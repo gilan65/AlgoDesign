@@ -132,6 +132,8 @@ Una cella che comincia con `=`, `+`, `-` o `@` e non è un numero (per esempio u
 
 Se AlgoDesign non si comporta come dovrebbe, lo si può segnalare perché venga corretto: dal menu **Aiuto** si salva un file con ciò che è successo e lo si allega a una segnalazione su GitHub, https://github.com/gilan65/AlgoDesign/issues/new, con una frase su che cosa ci si aspettava. AlgoDesign non invia nulla da solo. Tutto il percorso è nella **guida per segnalare un malfunzionamento**, [`GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md`](docs/GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md) (in inglese [`GUIDE-TO-REPORTING-A-MALFUNCTION.md`](docs/GUIDE-TO-REPORTING-A-MALFUNCTION.md)): nel pacchetto sta accanto al programma, nel repository nella cartella `docs`.
 
+Per una domanda, un'idea o per raccontare come usi AlgoDesign c'è invece lo spazio delle discussioni, https://github.com/gilan65/AlgoDesign/discussions.
+
 ## Come è stato sviluppato
 
 AlgoDesign è un progetto in *vibe coding*: l'autore descrive che cosa serve, prende le decisioni didattiche e verifica ogni risultato, mentre gran parte del codice è scritta da un assistente di intelligenza artificiale. Il diario dello sviluppo è sul sito:
