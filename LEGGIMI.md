@@ -2,7 +2,19 @@
 
 **Italiano** · [English](README.md)
 
-**Progettare algoritmi con i flowchart, eseguirli passo passo e tradurli in pseudocodice, Python, C e TypeScript.**
+**Alternativa open source (licenza MIT) e multipiattaforma a Flowgorithm, che è gratuito ma non open source e gira solo su Windows.** Diagrammi di flusso, esecuzione passo passo, traduzione in pseudocodice, Python, C e TypeScript. Funziona offline e senza installazione, anche sui PC di laboratorio senza diritti di amministratore.
+
+![AlgoDesign in pausa su un punto di interruzione: il flowchart col blocco corrente, il valore di un dato sotto il puntatore del mouse, il codice Python con la riga corrente evidenziata e la console](docs/img/it/finestra-in-pausa.png)
+
+**Scarica la versione 1.0.1:** [Windows](https://github.com/gilan65/AlgoDesign/releases/download/v1.0.1/AlgoDesign-1.0.1-windows-x64.zip) · [Linux](https://github.com/gilan65/AlgoDesign/releases/download/v1.0.1/AlgoDesign-1.0.1-linux-x64.tar.gz) · [macOS](https://github.com/gilan65/AlgoDesign/releases/download/v1.0.1/AlgoDesign-1.0.1-macos-universal.zip) · [tutti i file e le versioni precedenti](https://github.com/gilan65/AlgoDesign/releases)
+
+**Per cominciare, in 3 passi**
+
+1. Scarica il file del tuo sistema.
+2. Estrailo dove vuoi: il Desktop, una cartella dei documenti, una chiavetta USB (sul Mac lo estrae Safari da sé).
+3. Apri la cartella `AlgoDesign-1.0.1` e fai doppio clic su `AlgoDesign.exe` su Windows, su `AlgoDesign.AppImage` su Linux, su `AlgoDesign` sul Mac.
+
+Poi apri un esempio dal menu **Progetto**, «Esempi…», oppure segui la guida per cominciare, [`PER-COMINCIARE.md`](docs/PER-COMINCIARE.md). Al primo avvio Windows e macOS avvisano perché l'app non è firmata: che cosa fare è spiegato in [«Scaricare e avviare»](#scaricare-e-avviare).
 
 Versione 1.0.1 del 19 novembre 2026, per Windows 10 e 11 a 64 bit, per Linux a 64 bit e per macOS 13.3 o successivo.
 

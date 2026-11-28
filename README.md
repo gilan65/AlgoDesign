@@ -2,7 +2,19 @@
 
 **English** · [Italiano](LEGGIMI.md)
 
-**Design algorithms as flowcharts, run them step by step and translate them into pseudocode, Python, C and TypeScript.**
+**An open-source (MIT licence) cross-platform alternative to Flowgorithm, which is free but not open source and runs only on Windows.** Flowcharts, step-by-step execution, translation into pseudocode, Python, C and TypeScript. It works offline and without installation, even on lab PCs without administrator rights.
+
+![AlgoDesign paused at a breakpoint: the flowchart with the current block, the value of a data item under the mouse pointer, the Python code with the current line highlighted and the console](docs/img/en/finestra-in-pausa.png)
+
+**Download version 1.0.1:** [Windows](https://github.com/gilan65/AlgoDesign/releases/download/v1.0.1/AlgoDesign-1.0.1-windows-x64.zip) · [Linux](https://github.com/gilan65/AlgoDesign/releases/download/v1.0.1/AlgoDesign-1.0.1-linux-x64.tar.gz) · [macOS](https://github.com/gilan65/AlgoDesign/releases/download/v1.0.1/AlgoDesign-1.0.1-macos-universal.zip) · [all files and earlier versions](https://github.com/gilan65/AlgoDesign/releases)
+
+**Start in 3 steps**
+
+1. Download the file for your system.
+2. Extract it wherever you like: the Desktop, a documents folder, a USB stick (on the Mac Safari extracts it by itself).
+3. Open the folder `AlgoDesign-1.0.1` and double-click `AlgoDesign.exe` on Windows, `AlgoDesign.AppImage` on Linux, `AlgoDesign` on the Mac.
+
+Then open an example from the **Project** menu, “Examples…”, or follow the getting-started guide, [`GETTING-STARTED.md`](docs/GETTING-STARTED.md). At the first start Windows and macOS warn you because the app is not signed: what to do is explained in [“Download and start”](#download-and-start).
 
 Version 1.0.1 of 19 November 2026, for 64-bit Windows 10 and 11, for 64-bit Linux and for macOS 13.3 or later.
 
