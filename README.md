@@ -132,6 +132,8 @@ A cell that starts with `=`, `+`, `-` or `@` and is not a number (for example a 
 
 If AlgoDesign does not behave as it should, it can be reported so that it gets fixed: from the **Help** menu you save a file with what happened and you attach it to a report on GitHub, https://github.com/gilan65/AlgoDesign/issues/new, with a sentence about what you expected. AlgoDesign sends nothing on its own. The whole path is in the **guide to reporting a malfunction**, [`GUIDE-TO-REPORTING-A-MALFUNCTION.md`](docs/GUIDE-TO-REPORTING-A-MALFUNCTION.md) (in Italian [`GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md`](docs/GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md)): in the package it sits next to the program, in the repository in the `docs` folder.
 
+For a question, an idea or to tell how you use AlgoDesign, there are the Discussions instead: https://github.com/gilan65/AlgoDesign/discussions.
+
 ## How it was developed
 
 AlgoDesign is a *vibe coding* project: the author describes what is needed, makes the teaching decisions and checks every result, while most of the code is written by an artificial intelligence assistant. The development diary is on the site:
