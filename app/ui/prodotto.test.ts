@@ -373,9 +373,13 @@ test("la finestra delle informazioni mostra la versione dei file e la sua data, 
   }
 });
 
-test("il motto dei due README è quello dei dizionari, e la frase della versione la dice beta", () => {
-  expect(readFileSync(join(dirname(app), "LEGGIMI.md"), "utf8")).toContain(`**${it.informazioniMotto}**`);
-  expect(readFileSync(join(dirname(app), "README.md"), "utf8")).toContain(`**${en.informazioniMotto}**`);
+// Fino alla 1.0.1 i due README si aprivano col motto della finestra «Informazioni»; dopo (`a2e82d8`, «la presentazione
+// in testa al README e al LEGGIMI») si aprono con la presentazione, e il motto resta solo nei
+// dizionari: il confronto coi README è tolto, e la prova lo dice (il motto non c'è più nei README, così un ritorno si vede).
+test("il motto della finestra «Informazioni» è nei dizionari e non più in testa ai due README; la frase della versione la dice beta", () => {
+  expect(it.informazioniMotto.length * en.informazioniMotto.length).toBeGreaterThan(0);
+  expect(readFileSync(join(dirname(app), "LEGGIMI.md"), "utf8")).not.toContain(`**${it.informazioniMotto}**`);
+  expect(readFileSync(join(dirname(app), "README.md"), "utf8")).not.toContain(`**${en.informazioniMotto}**`);
   expect(it.informazioniProva).toContain("versione beta");
   expect(en.informazioniProva).toContain("beta version");
 });

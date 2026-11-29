@@ -14,8 +14,18 @@ import { citateNellaCartella, copiaLeFigure, differenzeDelleFigure, fileDi } fro
 
 const docs = join(import.meta.dir, "..", "..", "docs");
 
-test("le figure di docs/img sono tutte e sole quelle citate dai documenti di docs, e le due lingue hanno le stesse", () => {
-  const citate = citateNellaCartella(docs);
+test("le figure di docs/img sono tutte e sole quelle citate dai documenti di docs e dai due README, e le due lingue hanno le stesse", () => {
+  // Dopo la 1.0.1 i due README alla radice citano figure di `docs/img/` (`docs/img/…`, relative alla radice), in Markdown
+  // e in HTML (`<img src="…" width="…">`, per la larghezza delle finestre del primo avvio).
+  const deiReadme = ["LEGGIMI.md", "README.md"].flatMap((f) => {
+    const testo = readFileSync(join(docs, "..", f), "utf8");
+    return [...figureCitate(testo), ...[...testo.matchAll(/<img\s[^>]*src="([^"]+)"/g)].map((m) => m[1]!)]
+      .filter((c) => c.startsWith("docs/"))
+      .map((c) => c.slice("docs/".length));
+  });
+  console.log(`figure citate dai due README: ${deiReadme.length}`);
+  expect(deiReadme.length).toBeGreaterThan(0);
+  const citate = [...new Set([...citateNellaCartella(docs), ...deiReadme])].sort();
   const presenti = fileDi(join(docs, cartellaDelleFigure)).map((f) => `${cartellaDelleFigure}/${f}`);
   console.log(`figure: ${presenti.length} in docs/img, ${citate.length} citate`);
   expect(presenti.length).toBeGreaterThan(0);
@@ -41,7 +51,7 @@ test("la guida per cominciare e la cartella delle figure sono nel pacchetto dell
   for (const v of [...guidePerCominciare, `${cartellaDelleFigure}/`]) expect(elencoDelloStrumento).not.toContain(v);
 });
 
-test("la copia delle figure nel pacchetto: verde se coincidono, e vede la citata che manca e la copiata in più", () => {
+test("la copia delle figure nel pacchetto: solo le citate; verde se coincidono, e vede la citata che manca e la figura in più", () => {
   const radice = mkdtempSync(join(tmpdir(), "algodesign-figure-"));
   try {
     const repository = join(radice, "repository");
@@ -52,9 +62,15 @@ test("la copia delle figure nel pacchetto: verde se coincidono, e vede la citata
     writeFileSync(join(pacchetto, "GUIDA.md"), "![a](img/it/a.png)\n");
     expect(copiaLeFigure(repository, pacchetto)).toEqual({ copiate: 1, citate: 1, differenze: [] });
     rmSync(join(pacchetto, "img"), { recursive: true });
+    // Una figura del repository che il pacchetto non cita (come quelle dei soli README) non si copia.
     writeFileSync(join(repository, "docs", "img", "it", "b.png"), "b");
+    expect(copiaLeFigure(repository, pacchetto)).toEqual({ copiate: 1, citate: 1, differenze: [] });
+    rmSync(join(pacchetto, "img"), { recursive: true });
+    // I due versi: una citata che nel repository non c'è, e un file in più già nella cartella del pacchetto.
+    mkdirSync(join(pacchetto, "img", "it"), { recursive: true });
+    writeFileSync(join(pacchetto, "img", "it", "z.png"), "z");
     writeFileSync(join(pacchetto, "ALTRA.md"), "![c](img/it/c.png)\n");
-    expect(copiaLeFigure(repository, pacchetto).differenze).toEqual(["citata e assente img/it/c.png", "presente e non citata img/it/b.png"]);
+    expect(copiaLeFigure(repository, pacchetto).differenze).toEqual(["citata e assente img/it/c.png", "presente e non citata img/it/z.png"]);
   } finally {
     rmSync(radice, { recursive: true, force: true });
   }
