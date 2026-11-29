@@ -163,7 +163,8 @@ const stileDella = (cella: number | "regola"): CSSProperties => {
   return {
     width: `var(${v}, auto)`,
     minWidth: `var(${v}, 0px)`,
-    maxWidth: `var(${v}, ${cella === "regola" ? "13rem" : "none"})`,
+    // Il tetto della regola cresce col testo dello schermo proiettato (`tema.css`), o la regola si taglierebbe prima.
+    maxWidth: `var(${v}, ${cella === "regola" ? "calc(13rem * var(--testo-proiettato, 1))" : "none"})`,
     ...(cella === "regola" ? {} : ({ "--fila": `var(${v}, 26ch)` } as CSSProperties)),
   };
 };

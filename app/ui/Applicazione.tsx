@@ -127,7 +127,7 @@ import { disegniDiProva } from "./disegno/prova";
 import { testiDelDisegno } from "./disegno/testi";
 import { disegnoDellaFunzione, impaginaNellaLingua, opzioniDelDisegnoDa } from "./disegno/disegno-della-funzione";
 import { datiDi, fermataDel, funzioneCon, segniDelleVoci, vociDelControllo } from "./segnalazioni";
-import { areaDelDisegno, limitaLaScala, PASSO, scalaAdatta, VistaFlowchart } from "./disegno/VistaFlowchart";
+import { areaDelDisegno, limitaLaScala, MASSIMA, PASSO, scalaAdatta, VistaFlowchart } from "./disegno/VistaFlowchart";
 import { bozzaDi as bozzaDelDato, conIlValoreDi, datoDaBozza, intero, stessoDato, type BozzaDelDato, type Natura } from "./dati/bozza";
 import { tipoDelDato } from "./dati/righe";
 import { ConfermaEliminazione, testiDelDato, type DaEliminare } from "./dati/ConfermaEliminazione";
@@ -1271,11 +1271,14 @@ export function Applicazione({
 
   // «Adatta alla finestra» resta valida finché non si sceglie un'altra scala: il disegno che cambia (una
   // modifica, un altro esempio, la lingua) si riadatta.
+  // Con lo schermo proiettato «Adatta» ingrandisce anche oltre il 100%, fino alla scala più grande: il disegno riempie la
+  // vista. Accendere o spegnere la casella riadatta una vista adattata.
+  const adattaFinoA = scelte.schermoProiettato ? MASSIMA : 1;
   useLayoutEffect(() => {
     if (!adattata || !tela.current) return;
     const area = areaDelDisegno(tela.current);
-    setScala(scalaAdatta(disegno, area.larghezza, area.altezza));
-  }, [adattata, disegno]);
+    setScala(scalaAdatta(disegno, area.larghezza, area.altezza, adattaFinoA));
+  }, [adattata, disegno, adattaFinoA]);
 
   /** Applica l'operazione come un passo della cronologia; `dopo` riceve il progetto nuovo e dice che cosa
    * selezionare (con l'ancora, i blocchi fino a lei) e dove mettere il fuoco. */
@@ -3435,7 +3438,7 @@ export function Applicazione({
     if (!tela.current) return;
     const area = areaDelDisegno(tela.current);
     setScalaPrima(scala);
-    setScala(scalaAdatta(disegno, area.larghezza, area.altezza));
+    setScala(scalaAdatta(disegno, area.larghezza, area.altezza, adattaFinoA));
     setAdattata(true);
   }
   function scalaFissa(cambia: (s: number) => number): void {
@@ -3728,7 +3731,8 @@ export function Applicazione({
     );
 
   return (
-    <div className={stili.applicazione}>
+    // Con lo schermo proiettato, il testo di tabella di traccia e console più grande (`tema.css`, `--testo-proiettato`).
+    <div className={stili.applicazione} data-testo-proiettato={scelte.schermoProiettato ? scelte.testoProiettato : undefined}>
       <Barra testi={testi} presentazione={scelte.barra} azioni={azioni} stati={stati} flottante={scelte.esecuzioneFlottante} velata={conBarretta} conChiamate={sottoprogrammi.length > 0} />
       {conBarretta && <Barretta testi={testi} presentazione={scelte.barra} azioni={azioni} stati={stati} stato={statoInParole} sopra={tela} conChiamate={sottoprogrammi.length > 0} />}
       <main className={stili.viste}>
@@ -3900,6 +3904,7 @@ export function Applicazione({
           tasto={tastoSulFlowchart}
           morbida={inEsecuzione}
           fondoDeiCicli={scelte.fondoDeiCicli}
+          spesse={scelte.schermoProiettato}
           interazione={{
             struttura,
             selezionati: blocchiScelti,

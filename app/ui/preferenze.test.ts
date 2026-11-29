@@ -54,6 +54,9 @@ const tutte = {
   guidaSpostabile: true,
   // Il pulsante dei record acceso (il predefinito è spento).
   pulsanteDeiRecord: true,
+  // Lo schermo proiettato acceso e il testo a ×1,5 (i predefiniti sono spento e ×1,25).
+  schermoProiettato: true,
+  testoProiettato: "150",
 };
 
 test("la presentazione dei pulsanti: tre valori, il predefinito è il testo sotto l'icona, e i due di prima valgono così come sono scritti", () => {
@@ -127,7 +130,19 @@ const rotti: Record<string, readonly unknown[]> = {
   ricercaNellaGuida: ["sì", 1, null],
   guidaSpostabile: ["no", 0, null],
   pulsanteDeiRecord: ["sì", 1, null],
+  schermoProiettato: ["sì", 1, null],
+  // Il testo con lo schermo proiettato: le due voci scritte come stringhe; un numero non è una voce.
+  testoProiettato: ["175", 1.5, 150, null],
 };
+
+test("lo schermo proiettato: spento e a ×1,25 di partenza; un file di prima, senza i due campi, si legge con gli altri valori uguali", () => {
+  expect([scelteIniziali.schermoProiettato, scelteIniziali.testoProiettato]).toEqual([false, "125"]);
+  const { schermoProiettato: _a, testoProiettato: _b, ...diPrima } = tutte;
+  const letto = preferenzeDa(diPrima);
+  expect(letto.scelte).toEqual({ ...preferenzeDa(tutte).scelte, schermoProiettato: false, testoProiettato: "125" });
+  // Il controllo positivo: il file di prima ha davvero due campi in meno.
+  expect(Object.keys(tutte).length - Object.keys(diPrima).length).toBe(2);
+});
 
 test("un campo rotto scarta lui solo: gli altri restano", () => {
   let provati = 0;

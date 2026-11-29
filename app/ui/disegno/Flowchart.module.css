@@ -294,7 +294,7 @@
 .corrente > rect,
 .corrente > polygon {
   fill: var(--esecuzione-corrente);
-  stroke: var(--esecuzione-bordo);
+  stroke: var(--esecuzione-bordo-schermo);
   stroke-width: 4;
 }
 
@@ -312,13 +312,13 @@
 }
 
 .freccia {
-  fill: var(--esecuzione-bordo);
+  fill: var(--esecuzione-bordo-schermo);
 }
 
 /* La pausa sulla ripresa dopo un ritorno: il segno della riga della ripresa nella tabella, del colore del bordo. */
 .segnoDellaRipresa {
   font-size: 1.25rem;
-  fill: var(--esecuzione-bordo);
+  fill: var(--esecuzione-bordo-schermo);
   font-weight: 700;
 }
 
@@ -326,7 +326,7 @@
    colore del bordo del blocco corrente. */
 .rigaCorrente {
   fill: none;
-  stroke: var(--esecuzione-bordo);
+  stroke: var(--esecuzione-bordo-schermo);
   stroke-width: 2;
 }
 
@@ -381,4 +381,50 @@
   from {
     opacity: 0;
   }
+}
+
+/* Lo schermo proiettato (la LIM, le Impostazioni): le linee al doppio dello spessore, perché si leggano dal fondo
+   dell'aula; i segni dell'esecuzione, della scelta e del controllo restano più spessi del tratto. Solo sullo schermo:
+   stampa e immagini nascono dall'SVG del nucleo (`core/disegno/svg.ts`). Le punte
+   delle frecce non cambiano: il marcatore è in unità del disegno (`markerUnits="userSpaceOnUse"`). */
+.flowchart[data-spesse] .inizioEFine,
+.flowchart[data-spesse] .assegnazione,
+.flowchart[data-spesse] .procedura,
+.flowchart[data-spesse] .lettura,
+.flowchart[data-spesse] .scrittura,
+.flowchart[data-spesse] .se,
+.flowchart[data-spesse] .cicli,
+.flowchart[data-spesse] .commento,
+.flowchart[data-spesse] .latoDellaChiamata,
+.flowchart[data-spesse] .linea,
+.flowchart[data-spesse] .lineaNota {
+  stroke-width: 3;
+}
+
+.flowchart[data-spesse] .riquadro {
+  stroke-width: 2.5;
+}
+
+.flowchart[data-spesse] .unione {
+  stroke-width: 3.2;
+}
+
+.flowchart[data-spesse] .corrente > rect,
+.flowchart[data-spesse] .corrente > polygon {
+  stroke-width: 6;
+}
+
+.flowchart[data-spesse] .conPunto > rect,
+.flowchart[data-spesse] .conPunto > polygon,
+.flowchart[data-spesse] .rigaCorrente {
+  stroke-width: 4;
+}
+
+/* La scelta dopo l'errore: a parità di specificità vince l'ultima, e il contorno della scelta resta sopra. */
+.flowchart[data-spesse] .conErrore .areaDelBlocco {
+  stroke-width: 4;
+}
+
+.flowchart[data-spesse] .selezionato .areaDelBlocco {
+  stroke-width: 5;
 }

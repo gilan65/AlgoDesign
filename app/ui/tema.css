@@ -30,6 +30,11 @@
      giallo e il testo scuro restano gli stessi in scuro: il blocco corrente deve accendersi. */
   --esecuzione-corrente: #fff59d;
   --esecuzione-bordo: #d97706;
+  /* Lo stesso bordo sullo SCHERMO, un poco più scuro: sul fondo della finestra (#f7f7f5) l'arancione della carta fa
+     2,97:1, sotto la soglia di 3:1 dei segni non testuali; questo fa 3,45:1 (e 3,31:1 sul giallo del blocco). La carta
+     resta col suo (#d97706 su bianco, 3,19:1): l'esportazione legge `--esecuzione-bordo` e la tavolozza del nucleo lo
+     ripete (`core/disegno/tavolozze-della-carta.ts`). */
+  --esecuzione-bordo-schermo: #c96d05;
   --esecuzione-testo: #111111;
   --esecuzione-punto: #c62828;
   /* Nella tabella di traccia, la cella cambiata con l'azione: ambra fuori dalla riga corrente, più carica dentro. */
@@ -260,4 +265,15 @@ body {
   background: var(--colore-sfondo);
   color: var(--colore-testo);
   font-family: var(--carattere);
+}
+
+/* Lo schermo proiettato (la LIM, le Impostazioni): il testo di tabella di traccia e console moltiplicato per questo
+   fattore (le loro misure del carattere lo usano, `calc(… * var(--testo-proiettato, 1))`). Scelto sulle fotografie viste
+   dal fondo dell'aula: ×1,25 di partenza, ×1,5 per chi vuole leggere meglio e vedere meno colonne. */
+[data-testo-proiettato="125"] {
+  --testo-proiettato: 1.25;
+}
+
+[data-testo-proiettato="150"] {
+  --testo-proiettato: 1.5;
 }

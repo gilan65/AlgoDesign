@@ -93,6 +93,7 @@ import {
 import { denominatoriDaConfermare, differenze, leggiIConteggi, misuraIlCorpus, numeriNonDichiarati, testiDelCensimento } from "./corpus";
 import { confrontoDellaPorta, controlloPositivo } from "./guida-delle-prove";
 import { fileDellInterprete, improntaDi, leggiLaConferma } from "./mutazioni";
+import { differenzeDegliSpecATempo, specATempo, specCheImportanoLaSoglia } from "./prove-a-tempo";
 import { chiamate, senzaExact } from "./selettori";
 
 const argomenti = process.argv.slice(2);
@@ -1165,17 +1166,28 @@ function sondeDegliSpec(porta: string, osservate: ReadonlyMap<string, number>, p
 
 async function portaPlaywright(): Promise<void> {
   const report = join(cartellaLog, "playwright.json");
+  const reportDeiTempi = join(cartellaLog, "playwright-a-tempo.json");
   rmSync(report, { force: true });
+  rmSync(reportDeiTempi, { force: true });
+  // Gli spec che misurano tempi girano in una seconda corsa, con un processo solo (`strumenti/prove-a-tempo.ts`):
+  // l'elenco dichiarato coincide, nei due versi, con gli spec che importano la soglia, o uno nuovo resterebbe in parallelo.
+  const aTempo = differenzeDegliSpecATempo(specATempo, specCheImportanoLaSoglia(join(radice, "e2e")));
+  if (aTempo.length > 0) rosso("playwright", `spec a tempo diversi dall'elenco di strumenti/prove-a-tempo.ts: ${aTempo.join("; ")}`);
   const contenuto = `import { expect, test } from "@playwright/test";\ntest(${JSON.stringify(nomeProvaSonda)}, () => {\n  expect(1).toBe(2);\n});\n`;
   const esito = await conSonda(sondaPlaywright, contenuto, () =>
-    esegui([...comandoPlaywright, "--reporter=json"], { PLAYWRIGHT_JSON_OUTPUT_FILE: report }),
+    esegui([...comandoPlaywright, "--reporter=json"], { PLAYWRIGHT_JSON_OUTPUT_FILE: report, COLLAUDO_TEMPI: "fuori" }),
   );
   if (!existsSync(report)) rosso("playwright", "nessun report json: la suite non è partita");
-  const dati = JSON.parse(readFileSync(report, "utf8")) as {
-    config: { projects: { name: string }[] };
-    suites: SuitePlaywright[];
-    errors: { message?: string }[];
-  };
+  await esegui([...comandoPlaywright, "--reporter=json"], { PLAYWRIGHT_JSON_OUTPUT_FILE: reportDeiTempi, COLLAUDO_TEMPI: "solo" });
+  if (!existsSync(reportDeiTempi)) rosso("playwright", "nessun report json della corsa delle prove a tempo: non è partita");
+  type Report = { config: { projects: { name: string }[] }; suites: SuitePlaywright[]; errors: { message?: string }[] };
+  const dati = JSON.parse(readFileSync(report, "utf8")) as Report;
+  // Le due corse si leggono come una: le prove a tempo si aggiungono alle altre prima di ogni controllo (sonda,
+  // progetti, denominatore, spec), così un loro rosso o una loro assenza si vede come prima.
+  const deiTempi = JSON.parse(readFileSync(reportDeiTempi, "utf8")) as Report;
+  dati.suites.push(...deiTempi.suites);
+  dati.errors.push(...deiTempi.errors);
+  log(`prove a tempo in una corsa a parte, un processo: ${deiTempi.suites.flatMap(proveDi).length} (spec ${specATempo.join(", ")})`);
   // Errori fuori dalle prove (un server che non parte, un file che non si carica).
   if (dati.errors.length > 0) rosso("playwright", `errori del giro: ${dati.errors.map((errore) => errore.message ?? "?").join("; ")}`);
 
@@ -1261,6 +1273,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "impostazioni.e2e.ts": 13,
   "lavoro-al-sicuro.e2e.ts": 15,
   "libreria.e2e.ts": 2,
+  "lim.e2e.ts": 3,
   "lingua.e2e.ts": 5,
   "mac.e2e.ts": 3,
   "modifica-dati.e2e.ts": 10,

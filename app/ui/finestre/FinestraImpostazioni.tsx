@@ -327,6 +327,32 @@ function Contenuto({
             cambia={(colori) => cambia({ colori })}
           />
           <ColoriDeiBlocchi testi={testi} insieme={s.colori} colori={s.coloriDeiBlocchi} cambia={(coloriDeiBlocchi) => cambia({ coloriDeiBlocchi })} />
+          <fieldset className={stili.scelta}>
+            <legend>{testi.limTitolo}</legend>
+            <label className={stili.opzione}>
+              <input
+                type="checkbox"
+                checked={s.schermoProiettato}
+                aria-describedby={`${id}-lim`}
+                onChange={(e) => cambia({ schermoProiettato: e.target.checked })}
+              />
+              {testi.schermoProiettato}
+            </label>
+            <p id={`${id}-lim`} className={stili.spiegazione}>
+              {testi.schermoProiettatoSpiegazione}
+            </p>
+            {/* La sotto-voce compare solo con la casella accesa. */}
+            {s.schermoProiettato && (
+              <Opzioni
+                legenda={testi.testoProiettato}
+                nome="testoProiettato"
+                valore={s.testoProiettato}
+                ammessi={voci.testoProiettato}
+                testo={(v) => (v === "125" ? testi.testoProiettato125 : testi.testoProiettato150)}
+                cambia={(testoProiettato) => cambia({ testoProiettato })}
+              />
+            )}
+          </fieldset>
           <Opzioni
             legenda={testi.condizioniLunghe}
             nome="condizioni"

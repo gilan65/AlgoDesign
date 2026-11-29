@@ -124,7 +124,7 @@
 .riga[data-evidenziata="corrente"] {
   background: var(--esecuzione-corrente);
   color: var(--esecuzione-testo);
-  box-shadow: inset 4px 0px 0px var(--esecuzione-bordo);
+  box-shadow: inset 4px 0px 0px var(--esecuzione-bordo-schermo);
 }
 
 .riga[data-evidenziata="errore"] {
