@@ -68,7 +68,8 @@ const tavolozzaDellaTela = (page: Page, selettore: string) =>
         commento: v("--blocco-commento"),
       },
       corrente: v("--esecuzione-corrente"),
-      bordoCorrente: v("--esecuzione-bordo"),
+      // Sullo schermo il bordo del blocco corrente ha la sua variabile, un poco più scura di quella della carta (`tema.css`).
+      bordoCorrente: v("--esecuzione-bordo-schermo"),
       testoCorrente: v("--esecuzione-testo"),
       punto: v("--esecuzione-punto"),
     };

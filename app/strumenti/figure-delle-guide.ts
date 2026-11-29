@@ -1,12 +1,15 @@
-// Le figure delle guide (`docs/img/`) nel pacchetto di Windows e nell'archivio di Linux: la cartella si copia intera
-// accanto alle guide, così i collegamenti `img/…` valgono uguali nel repository e nel pacchetto, e le figure copiate si
-// confrontano con quelle citate dai testi Markdown del pacchetto, per elementi e nei due versi: una figura citata e non
-// copiata è un'immagine che manca, una copiata e non citata è un file in più.
+// Le figure delle guide (`docs/img/`) nel pacchetto di Windows e nell'archivio di Linux: si copiano accanto alle guide
+// le sole figure che i testi Markdown del pacchetto citano, così i collegamenti `img/…` valgono uguali nel repository e
+// nel pacchetto, e le figure copiate si confrontano con quelle citate, per elementi e nei due versi: una figura citata e
+// non copiata è un'immagine che manca, una copiata e non citata è un file in più. Dopo la 1.0.1 `docs/img/` ha anche le
+// figure dei due README alla radice del repository (la finestra in pausa, il primo avvio su Windows e sul Mac), che il
+// pacchetto non porta: per questo non si copia più la cartella intera. Che `docs/img/` abbia solo figure citate (dai
+// documenti di `docs/` o dai due README) lo dice `figure-delle-guide.test.ts`.
 //
 // Che cosa NON guarda: il contenuto delle figure (un'immagine vecchia resta verde), le immagini scritte in HTML
 // (`<img>`), e i testi fuori dal primo livello del pacchetto.
-import { cpSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { cartellaDelleFigure, figureCitate } from "./elenco-del-pacchetto";
 
 /** I file di una cartella e delle sue sottocartelle, coi percorsi relativi a lei e le barre in avanti, in ordine. */
@@ -31,11 +34,16 @@ export function citateNellaCartella(cartella: string): string[] {
   return [...new Set(testi.flatMap((f) => figureCitate(readFileSync(join(cartella, f), "utf8"))))].sort();
 }
 
-/** Copia `docs/img/` del repository nella cartella del pacchetto e confronta le figure copiate con quelle citate. */
+/** Copia dal `docs/` del repository le figure citate dai testi del pacchetto e confronta le copiate con le citate. */
 export function copiaLeFigure(repository: string, cartella: string): { copiate: number; citate: number; differenze: string[] } {
   const destinazione = join(cartella, cartellaDelleFigure);
-  cpSync(join(repository, "docs", cartellaDelleFigure), destinazione, { recursive: true });
-  const copiate = fileDi(destinazione).map((f) => `${cartellaDelleFigure}/${f}`);
   const citate = citateNellaCartella(cartella);
+  for (const c of citate) {
+    const sorgente = join(repository, "docs", c);
+    if (!existsSync(sorgente)) continue;
+    mkdirSync(dirname(join(cartella, c)), { recursive: true });
+    cpSync(sorgente, join(cartella, c));
+  }
+  const copiate = existsSync(destinazione) ? fileDi(destinazione).map((f) => `${cartellaDelleFigure}/${f}`) : [];
   return { copiate: copiate.length, citate: citate.length, differenze: differenzeDelleFigure(citate, copiate) };
 }

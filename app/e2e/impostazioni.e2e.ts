@@ -415,12 +415,12 @@ test("ogni gruppo di opzioni sta in un riquadro, con la sua domanda dentro", asy
     gruppi += visti.length;
     esiti.push(...visti.filter((v) => !/bordo [1-9][\d.]*\/[1-9][\d.]*\/[1-9][\d.]*\/[1-9][\d.]* solid$/.test(v)).map((v) => `${nome} · ${v}`));
   }
-  // Controllo positivo della premessa: i gruppi sono quelli che le schede hanno (14 in Aspetto, coi tre dei cicli, quello
+  // Controllo positivo della premessa: i gruppi sono quelli che le schede hanno (15 in Aspetto, coi tre dei cicli, quello
   // della copia di un vettore, quello dei blocchi selezionati, quello del blocco di Lettura, quello dei colori dei
-  // blocchi e quello della guida; 7 in Modifica, con quello delle parentesi, quello dei casi d'uso, quello dei record e quello di «Riesegui»; 7
+  // blocchi, quello della guida e quello della LIM, con la casella spenta: la voce del testo compare solo accesa; 7 in Modifica, con quello delle parentesi, quello dei casi d'uso, quello dei record e quello di «Riesegui»; 7
   // nella tabella di traccia, con quelli della forma delle matrici e delle tabelle; 2 nella console, con quello dei
   // linguaggi del codice generato).
-  expect({ gruppi, senzaRiquadro: esiti }).toEqual({ gruppi: 30, senzaRiquadro: [] });
+  expect({ gruppi, senzaRiquadro: esiti }).toEqual({ gruppi: 31, senzaRiquadro: [] });
 });
 
 test("il menu dei linguaggi: ▲ ▼ spostano una riga col fuoco sul pulsante, l'ultimo acceso non si spegne, «Conferma» dà le linguette nell'ordine e le scrive, e al riavvio tornano", async ({ page }) => {

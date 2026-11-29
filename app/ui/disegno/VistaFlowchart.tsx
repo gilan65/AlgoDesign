@@ -17,10 +17,10 @@ export const MASSIMA = 4;
 /** La scala dentro i limiti: «Riduci», «Ingrandisci» e «Adatta» si fermano agli stessi. */
 export const limitaLaScala = (s: number): number => Math.min(Math.max(s, MINIMA), MASSIMA);
 
-/** La scala che mostra tutto il disegno nell'area data, senza ingrandirlo oltre il 100% né rimpicciolirlo
- * sotto la minima. */
-export function scalaAdatta(disegno: Disegno, larghezza: number, altezza: number): number {
-  return limitaLaScala(Math.min(larghezza / disegno.larghezza, altezza / disegno.altezza, 1));
+/** La scala che mostra tutto il disegno nell'area data, senza ingrandirlo oltre `massima` (il 100%; con lo schermo
+ * proiettato fino alla scala più grande, così il disegno riempie la vista) né rimpicciolirlo sotto la minima. */
+export function scalaAdatta(disegno: Disegno, larghezza: number, altezza: number, massima = 1): number {
+  return limitaLaScala(Math.min(larghezza / disegno.larghezza, altezza / disegno.altezza, massima));
 }
 
 /** L'area dove sta il disegno: l'ingombro dell'elemento senza bordi e margini interni. Le barre di
@@ -45,6 +45,7 @@ export function VistaFlowchart({
   tasto,
   morbida = false,
   fondoDeiCicli = false,
+  spesse = false,
 }: {
   disegno: Disegno;
   /** Il nome accessibile del disegno. */
@@ -60,10 +61,12 @@ export function VistaFlowchart({
   morbida?: boolean;
   /** Il riquadro dei cicli col fondo colorato (un'opzione dell'app). */
   fondoDeiCicli?: boolean;
+  /** Lo schermo proiettato (la LIM): le linee del disegno più spesse. */
+  spesse?: boolean;
 }): ReactElement {
   return (
     <section ref={tela} aria-label={etichetta} className={morbida ? `${stili.tela} ${stili.morbida}` : stili.tela} onKeyDown={tasto}>
-      <Flowchart disegno={disegno} nome={nome} scala={scala} fondoDeiCicli={fondoDeiCicli} {...(interazione ? { interazione } : {})} />
+      <Flowchart disegno={disegno} nome={nome} scala={scala} fondoDeiCicli={fondoDeiCicli} spesse={spesse} {...(interazione ? { interazione } : {})} />
     </section>
   );
 }

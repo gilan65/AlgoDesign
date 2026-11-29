@@ -108,8 +108,10 @@ test("i collegamenti relativi dei documenti portano a un file che c'è, e quelli
   console.log(`collegamenti relativi: ${documenti.map((d) => `${d} ${collegamenti(leggi(d)).length}`).join(", ")}`);
   expect(rotti).toEqual([]);
   const attesi = ["LICENSE", "LICENSE-DOCS", "docs/PER-COMINCIARE.md", "docs/GETTING-STARTED.md", "docs/GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md", "docs/GUIDE-TO-REPORTING-A-MALFUNCTION.md"];
-  expect(collegamenti(leggi("LEGGIMI.md")).sort()).toEqual(["README.md", ...attesi].sort());
-  expect(collegamenti(leggi("README.md")).sort()).toEqual(["LEGGIMI.md", ...attesi].sort());
+  // Dopo la 1.0.1 i due README hanno anche il rimando alla loro sezione per scaricare, un secondo rimando alla guida per
+  // cominciare e la figura della finestra in pausa, ciascuno nella sua lingua.
+  expect(collegamenti(leggi("LEGGIMI.md")).sort()).toEqual(["README.md", ...attesi, "#scaricare-e-avviare", "docs/PER-COMINCIARE.md", "docs/img/it/finestra-in-pausa.png"].sort());
+  expect(collegamenti(leggi("README.md")).sort()).toEqual(["LEGGIMI.md", ...attesi, "#download-and-start", "docs/GETTING-STARTED.md", "docs/img/en/finestra-in-pausa.png"].sort());
 });
 
 test("il rilevatore vede un collegamento rotto vero, e non un indirizzo internet né un blocco di codice", () => {

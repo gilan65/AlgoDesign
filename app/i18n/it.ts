@@ -108,6 +108,12 @@ export const it = {
   copiaEspansa: "Espansa: nel riquadro, il «mentre» che copia un elemento alla volta, o un'assegnazione per campo",
   riquadroDeiCicli: "Riquadro dei cicli",
   fondoDeiCicli: "Col fondo colorato",
+  limTitolo: "LIM o proiettore",
+  schermoProiettato: "Schermo proiettato (LIM)",
+  schermoProiettatoSpiegazione: "Sullo schermo le linee del flowchart più spesse, «Adatta alla finestra» anche oltre il 100%, il testo di tabella di traccia e console più grande e la loro colonna più larga. Le immagini, la stampa e il file non cambiano.",
+  testoProiettato: "Testo di tabella di traccia e console",
+  testoProiettato125: "Più grande (×1,25): restano in vista più colonne",
+  testoProiettato150: "Molto più grande (×1,5): si legge meglio dal fondo dell'aula",
   // I blocchi scelti insieme (Maiusc+clic): oltre al bordo di ognuno, un riquadro intorno a tutti.
   sceltaDiPiuBlocchi: "Blocchi selezionati",
   riquadroDellaScelta: "Con un riquadro intorno",

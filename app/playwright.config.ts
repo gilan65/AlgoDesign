@@ -5,6 +5,13 @@
 // predefinito, tutti e quattro con `--completo` (`strumenti/collaudo.ts`).
 import { defineConfig, devices } from "@playwright/test";
 import { portaAnteprima, portaSviluppo } from "./strumenti/porte";
+import { specATempo } from "./strumenti/prove-a-tempo";
+
+// Le prove che misurano tempi: con `COLLAUDO_TEMPI=fuori` escluse, con `solo` le sole, in un processo solo (il collaudo
+// le corre così dopo le altre, `strumenti/prove-a-tempo.ts`); senza, tutte.
+const tempi = process.env.COLLAUDO_TEMPI;
+const aTempo = specATempo.map((f) => `**/${f}`);
+const sceltaDeiTempi = tempi === "fuori" ? { testIgnore: aTempo } : tempi === "solo" ? { testMatch: aTempo, workers: 1 } : {};
 
 // Il dispositivo «Desktop Safari» dichiara un Mac nel suo `userAgent`, e l'interfaccia ne fa i tasti e il menu del
 // Mac: le prove di WebKit girano invece col nome di un WebKit per Linux, la piattaforma di cui sono la controfigura. I
@@ -38,6 +45,7 @@ export default defineConfig({
   use: { actionTimeout: 30_000 },
   // `.e2e.ts`, non `.spec.ts`: `bun test` raccoglie anche i `.spec.*` e proverebbe a eseguirli.
   testMatch: "**/*.e2e.ts",
+  ...sceltaDeiTempi,
   outputDir: ".collaudo/playwright",
   projects: motori.flatMap((m) =>
     bersagli.map((b) => ({ name: `${m.nome}-${b.nome}`, use: { ...m.dispositivo, baseURL: b.url }, ...(b.escluse !== undefined ? { grepInvert: b.escluse } : {}) })),

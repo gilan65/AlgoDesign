@@ -206,7 +206,9 @@
    il bordo; sopra la tabella di traccia, sotto la console che riempie l'altezza che resta. */
 .colonna {
   flex: none;
-  width: 34vw;
+  /* Con lo schermo proiettato più larga dello stesso fattore del testo (`--testo-proiettato`, `tema.css`), fino a metà
+     finestra: le colonne dei valori, più larghe, restano in vista (misurato sulle fotografie di `RIFINITURA-3`). */
+  width: min(calc(34vw * var(--testo-proiettato, 1)), 50vw);
   max-width: max(160px, 50vw);
   display: flex;
   flex-direction: column;

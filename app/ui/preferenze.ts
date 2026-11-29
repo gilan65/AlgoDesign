@@ -46,6 +46,10 @@ export type ModoDelleRigheLunghe = RigheLunghe["modo"];
 export type VelocitaAnimata = "lenta" | "media" | "veloce";
 /** Quanto dura un passo dell'esecuzione animata, in millisecondi, per ogni velocità. */
 export const durataDelPasso: Readonly<Record<VelocitaAnimata, number>> = { lenta: 1000, media: 500, veloce: 200 };
+/** Con lo schermo proiettato (la LIM), di quanto si ingrandisce il testo di tabella di traccia e console: ×1,25 (due
+ * colonne di valori restano in vista) o ×1,5 (più leggibile dal fondo, una colonna). Scelto sulle fotografie viste dal
+ * fondo dell'aula. I fattori stanno in `tema.css` (`[data-testo-proiettato]`). */
+export type TestoProiettato = "125" | "150";
 
 /** Le preferenze, tutte con un valore (quelle assenti dal file prendono il predefinito). La lingua
  * no: senza preferenza la decide il sistema, all'avvio. */
@@ -116,6 +120,11 @@ export interface Scelte {
   readonly guidaSpostabile: boolean;
   /** «Aggiungi un record» nella vista dei dati anche senza record (altrimenti il primo nasce dal menu «Progetto»). */
   readonly pulsanteDeiRecord: boolean;
+  /** Lo schermo proiettato (la LIM): sullo schermo linee del flowchart più spesse, «Adatta» anche oltre il 100%, il
+   * testo di tabella di traccia e console più grande. Immagini, stampa e file non cambiano. */
+  readonly schermoProiettato: boolean;
+  /** Con lo schermo proiettato, l'ingrandimento del testo di tabella di traccia e console. */
+  readonly testoProiettato: TestoProiettato;
 }
 
 export const scelteIniziali: Scelte = {
@@ -156,6 +165,8 @@ export const scelteIniziali: Scelte = {
   ricercaNellaGuida: true,
   guidaSpostabile: false,
   pulsanteDeiRecord: false,
+  schermoProiettato: false,
+  testoProiettato: "125",
 };
 
 export const voci = {
@@ -179,6 +190,7 @@ export const voci = {
   cicliPer: ["aperto", "chiuso"],
   cicliPerOgni: ["posizione", "parole", "chiuso"],
   copiaDeiVettori: ["compatta", "espansa"],
+  testoProiettato: ["125", "150"],
 } as const satisfies {
   [K in
     | "colori"
@@ -200,7 +212,8 @@ export const voci = {
     | "valoreRipetuto"
     | "cicliPer"
     | "cicliPerOgni"
-    | "copiaDeiVettori"]: readonly Scelte[K][];
+    | "copiaDeiVettori"
+    | "testoProiettato"]: readonly Scelte[K][];
 };
 
 /** I separatori del CSV in uso: quelli scelti, o quelli della lingua. */
@@ -317,6 +330,8 @@ export function preferenzeDa(file: unknown): { lingua: Lingua | undefined; scelt
       ricercaNellaGuida: typeof f.ricercaNellaGuida === "boolean" ? f.ricercaNellaGuida : scelteIniziali.ricercaNellaGuida,
       guidaSpostabile: typeof f.guidaSpostabile === "boolean" ? f.guidaSpostabile : scelteIniziali.guidaSpostabile,
       pulsanteDeiRecord: typeof f.pulsanteDeiRecord === "boolean" ? f.pulsanteDeiRecord : scelteIniziali.pulsanteDeiRecord,
+      schermoProiettato: typeof f.schermoProiettato === "boolean" ? f.schermoProiettato : scelteIniziali.schermoProiettato,
+      testoProiettato: uno(voci.testoProiettato, f.testoProiettato) ?? scelteIniziali.testoProiettato,
     },
   };
 }
@@ -362,6 +377,8 @@ export function fileDa(lingua: Lingua, s: Scelte): Record<string, unknown> {
     ricercaNellaGuida: s.ricercaNellaGuida,
     guidaSpostabile: s.guidaSpostabile,
     pulsanteDeiRecord: s.pulsanteDeiRecord,
+    schermoProiettato: s.schermoProiettato,
+    testoProiettato: s.testoProiettato,
   };
 }
 

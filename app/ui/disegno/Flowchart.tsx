@@ -485,6 +485,7 @@ export function Flowchart({
   tema = geometriaPredefinita,
   interazione,
   fondoDeiCicli = false,
+  spesse = false,
 }: {
   disegno: Disegno;
   /** Il nome accessibile: il flowchart si trova per ruolo e nome. */
@@ -495,6 +496,9 @@ export function Flowchart({
   interazione?: Interazione;
   /** Il riquadro dei cicli col fondo colorato (un'opzione dell'app). */
   fondoDeiCicli?: boolean;
+  /** Lo schermo proiettato (la LIM): le linee al doppio dello spessore, solo qui sullo schermo (stampa e immagini
+   * nascono dall'SVG del nucleo, `core/disegno/svg.ts`). */
+  spesse?: boolean;
 }): ReactElement {
   // Un id per disegno: sulla stessa pagina possono esserci più flowchart.
   const punta = `punta-${useId().replace(/\W/g, "")}`;
@@ -658,7 +662,14 @@ export function Flowchart({
     </>
     );
   }
-  const dimensioni = { className: stili.flowchart, viewBox: `0 0 ${larghezza} ${altezza}`, width: larghezza * scala, height: altezza * scala, fontSize: tema.carattere };
+  const dimensioni = {
+    className: stili.flowchart,
+    viewBox: `0 0 ${larghezza} ${altezza}`,
+    width: larghezza * scala,
+    height: altezza * scala,
+    fontSize: tema.carattere,
+    ...(spesse ? { "data-spesse": "" } : {}),
+  };
   if (!interazione)
     return (
       <svg role="img" aria-label={nome} {...dimensioni}>
