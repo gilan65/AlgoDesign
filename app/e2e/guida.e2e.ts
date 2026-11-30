@@ -2,33 +2,44 @@
 // voti aperto: la guida sul progetto «anteprima» viene dal `dist/` della build (la macro che converte il Markdown ha
 // girato lì), sul progetto di sviluppo dal server di sviluppo.
 //
+// - Gli scenari del compito, scritti prima del codice: F1 apre la guida con
+//   la ricerca anche con le preferenze di prima, senza coprire la barretta dell'esecuzione, ed Esc la chiude; «Per
+//   cominciare» dal menu «Aiuto» apre il primo progetto passo per passo, ed Esc torna al menu. Un passo che l'app non ha
+//   ferma lo scenario col marcatore «SCENARIO DELLA GUIDA»; ogni altro rosso è un errore della prova.
 // - La guida dal menu «Aiuto»: a destra, fra la barra e la riga di stato senza coprirle; i capitoli dell'indice sono
 //   quelli del Markdown di `docs/` letto qui dal disco, e un clic porta il capitolo in cima al testo; il menu «Aiuto»
-//   aperto con la guida aperta sta sopra di lei (un clic sulla voce arriva alla voce); F10 fa un passo; Esc la chiude.
+//   aperto con la guida aperta sta sopra di lei (un clic sulla voce arriva alla voce); Esc premuto subito col menu
+//   aperto sopra la guida chiude il menu, non la guida; F10 fa un passo; Esc la chiude.
 // - La lingua cambiata dalla riga di stato con la guida aperta: la guida in inglese, sullo stesso capitolo.
-// - La ricerca: le parole trovate come nel Markdown, Invio porta la successiva dentro il testo visibile.
-// - Con la preferenza la guida si sposta dal titolo e si ridimensiona dall'angolo; chiusa e riaperta torna lì, e in una
-//   finestra diventata più stretta rientra tutta.
+// - La ricerca: le parole trovate come nel Markdown, Invio porta la successiva dentro il testo visibile; le parole
+//   trovate si leggono (almeno 4,5:1) nel tema chiaro e in quello scuro, col controllo positivo.
+// - Alla misura del portatile del laboratorio (1093 × 614): la guida lascia al testo lo spazio, con «Chiudi» nella riga
+//   del titolo.
 //
 // CHE COSA NON GUARDA: ogni parola del testo contro il Markdown (la prova di unità `ui/guida/guida.test.ts`, sull'HTML
-// della stessa conversione); la WebView2 vera (la prova sul prodotto).
+// della stessa conversione); la WebView2 vera e F1 sul motore (la prova sul prodotto).
 import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { en } from "../i18n/en";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
+import { contrasto } from "./contrasto";
 import { apri, costruisciFinzione, voceDellAiuto } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 test.use({ locale: "it-IT" });
 
 const markdown = (nome: string) => readFileSync(fileURLToPath(new URL(`../../docs/${nome}`, import.meta.url)), "utf8").replaceAll("\r\n", "\n");
-const capitoliDi = (md: string) => [...md.matchAll(/^## (.*)$/gm)].map((m) => m[1]!.replace(/[*`]/g, ""));
+/** I titoli dei capitoli del Markdown, come li mostra l'indice: senza i segni e senza l'àncora. */
+const capitoliDi = (md: string) => [...md.matchAll(/^## (.*)$/gm)].map((m) => m[1]!.replace(/\s*<!--.*?-->\s*$/, "").replace(/[*`]/g, ""));
 const capitoliIt = capitoliDi(markdown("GUIDA-PER-LO-STUDENTE.md"));
 const capitoliEn = capitoliDi(markdown("STUDENT-GUIDE.md"));
+/** Il capitolo con l'àncora di «Per cominciare», contato da 0. */
+const capitoloPerCominciare = [...markdown("GUIDA-PER-LO-STUDENTE.md").matchAll(/^## (.*)$/gm)].findIndex((m) => /<!--\s*#per-cominciare\s*-->\s*$/.test(m[1]!));
 
 const guida = (page: Page) => page.locator("[data-finestra-guida]");
+const pulsanteDellAiuto = (page: Page) => page.getByRole("banner").getByRole("button", { name: it.menuAiuto, exact: true });
 
 async function apriLaGuida(page: Page, testi = it): Promise<void> {
   await (await voceDellAiuto(page, testi.guida, testi)).click();
@@ -42,6 +53,81 @@ const capitoloInCima = (page: Page) =>
     const cima = t.getBoundingClientRect().top;
     return [...t.querySelectorAll("h2")].findIndex((h) => Math.abs(h.getBoundingClientRect().top - cima) < 24);
   });
+
+// ------------------------------------------------------------------------------------------- gli scenari del compito
+
+const MARCATORE = "SCENARIO DELLA GUIDA";
+/** Un passo del copione: se in 5 s non è fatto, lo scenario si ferma col marcatore, il passo e che cosa manca. */
+async function passo(n: number, di: number, cosa: string, fatto: () => Promise<boolean>): Promise<void> {
+  const riuscito = await expect
+    .poll(() => fatto().catch(() => false), { timeout: 5_000 })
+    .toBe(true)
+    .then(
+      () => true,
+      () => false,
+    );
+  if (!riuscito) throw new Error(`${MARCATORE}: passo ${n} di ${di} assente: ${cosa}`);
+}
+
+/** La barretta dell'esecuzione e la guida: se si sovrappongono, e se al centro di ogni sua parte (la maniglia, i
+ * pulsanti, lo stato) c'è la barretta. */
+const barrettaFuoriDallaGuida = (page: Page) =>
+  page.evaluate((nome) => {
+    const barretta = document.querySelector(`[role="toolbar"][aria-label="${nome}"]`);
+    const g = document.querySelector("[data-finestra-guida]");
+    if (barretta === null || g === null) return { sovrapposte: true, inCima: false };
+    const [b, r] = [barretta.getBoundingClientRect(), g.getBoundingClientRect()];
+    const inCima = [...barretta.children].every((p) => {
+      const q = p.getBoundingClientRect();
+      return barretta.contains(document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2));
+    });
+    return { sovrapposte: b.right > r.left && b.left < r.right && b.bottom > r.top && b.top < r.bottom, inCima };
+  }, it.barrettaEsecuzione);
+
+test.describe("gli scenari del compito, alla misura del portatile del laboratorio", () => {
+  test.use({ viewport: { width: 1093, height: 614 } });
+
+  test("cercare nella guida: con le preferenze di prima e la barretta dell'esecuzione, F1 apre la guida con la ricerca, che non copre la barretta; Esc la chiude (due gesti)", async ({ page }) => {
+    // Le preferenze di prima: la ricerca spenta nelle Impostazioni della 1.0.1, la barretta dell'esecuzione accesa.
+    await apri(page, { lingua: "it", ricercaNellaGuida: false, guidaSpostabile: false, esecuzioneFlottante: true });
+    // La premessa (non un passo del compito): un'esecuzione in pausa, con la barretta sopra il flowchart.
+    await page.keyboard.press("F10");
+    const barretta = page.getByRole("toolbar", { name: it.barrettaEsecuzione, exact: true });
+    await expect(barretta).toBeVisible();
+    const prima = (await barretta.boundingBox())!;
+    let gesti = 0;
+    gesti++;
+    await page.keyboard.press("F1");
+    await passo(1, 4, "F1 apre la guida", async () => (await guida(page).count()) === 1);
+    await passo(2, 4, "la ricerca sopra il testo, senza passare dalle Impostazioni", async () => (await guida(page).getByRole("searchbox", { name: it.guidaCerca, exact: true }).count()) === 1);
+    await passo(3, 4, "la guida non copre la barretta dell'esecuzione", async () => JSON.stringify(await barrettaFuoriDallaGuida(page)) === JSON.stringify({ sovrapposte: false, inCima: true }));
+    // La barretta, se si è scansata, è rimasta alla sua altezza.
+    expect(Math.round((await barretta.boundingBox())!.y)).toBe(Math.round(prima.y));
+    gesti++;
+    await page.keyboard.press("Escape");
+    await passo(4, 4, "Esc chiude la guida", async () => (await guida(page).count()) === 0);
+    expect(gesti).toBeLessThanOrEqual(2);
+  });
+
+  test("il primo progetto: «Per cominciare» dal menu «Aiuto» apre il primo progetto passo per passo, col fuoco sul titolo; Esc torna al menu (due gesti, uno per tornare)", async ({ page }) => {
+    expect(capitoloPerCominciare).toBeGreaterThan(0);
+    await apri(page, { lingua: "it" });
+    let gesti = 0;
+    gesti++;
+    await pulsanteDellAiuto(page).click();
+    const voce = page.getByRole("menu", { name: it.menuAiuto, exact: true }).getByRole("menuitem", { name: it.perCominciare, exact: true });
+    await passo(1, 3, "«Per cominciare» nel menu «Aiuto»", async () => (await voce.count()) === 1);
+    gesti++;
+    await voce.click();
+    await passo(2, 3, "la guida aperta col primo progetto passo per passo in cima, e il fuoco sul suo titolo", async () => (await guida(page).count()) === 1 && (await capitoloInCima(page)) === capitoloPerCominciare && (await guida(page).locator("#guida-per-cominciare").evaluate((h) => h === document.activeElement)));
+    await expect(guida(page).locator("#guida-per-cominciare")).toHaveText(capitoliIt[capitoloPerCominciare]!);
+    await page.keyboard.press("Escape");
+    await passo(3, 3, "Esc chiude la guida e torna al menu «Aiuto»", async () => (await guida(page).count()) === 0 && (await pulsanteDellAiuto(page).evaluate((p) => p === document.activeElement)));
+    expect(gesti).toBeLessThanOrEqual(2);
+  });
+});
+
+// ------------------------------------------------------------------------------------------------------ la finestra
 
 test("la guida dal menu «Aiuto»: a destra fra la barra e la riga di stato, i capitoli del Markdown, il menu sopra di lei, F10 con la guida aperta, Esc la chiude", async ({ page }) => {
   await apri(page, { lingua: "it" });
@@ -92,6 +178,23 @@ test("la guida dal menu «Aiuto»: a destra fra la barra e la riga di stato, i c
   await expect(guida(page)).toHaveCount(0);
 });
 
+test("Esc premuto subito col menu «Aiuto» aperto sopra la guida chiude il menu, non la guida", async ({ page }) => {
+  await apri(page, { lingua: "it" });
+  await apriLaGuida(page);
+  await guida(page).getByRole("navigation", { name: it.guidaIndice, exact: true }).getByRole("button", { name: capitoliIt[4]!, exact: true }).click();
+  await expect(guida(page).locator("article h2").nth(4)).toBeFocused();
+  await pulsanteDellAiuto(page).click();
+  await expect(page.getByRole("menu", { name: it.menuAiuto, exact: true })).toBeVisible();
+  // Il caso del difetto, senza dipendere dai tempi: Esc arrivato alla guida (il fuoco ancora lì, prima che il menu lo
+  // prenda) col menu aperto. La guida lo lascia passare e resta aperta (sulla 1.0.1 la guida si chiudeva).
+  await guida(page).evaluate((g) => void g.querySelector("article")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
+  await expect(guida(page)).toBeVisible();
+  // Poi Esc vero chiude il menu, e la guida resta.
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(guida(page)).toBeVisible();
+});
+
 test("la lingua cambiata dalla riga di stato con la guida aperta: la guida in inglese, sullo stesso capitolo", async ({ page }) => {
   await apri(page, { lingua: "it" });
   await apriLaGuida(page);
@@ -130,69 +233,89 @@ test("la ricerca: le parole trovate come nel Markdown, Invio porta la successiva
   await expect.poll(inVista).toBe(true);
 });
 
-test("con la preferenza la guida si sposta dal titolo e si allarga dall'angolo; chiusa e riaperta torna lì", async ({ page, browserName }) => {
-  await apri(page, { lingua: "it", guidaSpostabile: true });
-  // L'angolo è quello del motore (`resize: both`). Nel WebKit di Playwright per Linux il mouse simulato non lo muove, da
-  // nessun punto e con uno o due pixel per punto (misurato nel container); nel WebKitGTK del programma, col mouse vero,
-  // la guida si allarga (misurato sul desktop di Ubuntu). Lì la prova guarda lo spostamento e la riapertura.
-  const conLAngolo = !(browserName === "webkit" && (await page.evaluate(() => navigator.platform)).startsWith("Linux"));
-  await apriLaGuida(page);
-  const misura = () => guida(page).evaluate((g) => {
-    const r = g.getBoundingClientRect();
-    return { x: Math.round(r.left), y: Math.round(r.top), larga: Math.round(r.width), alta: Math.round(r.height) };
+for (const schema of ["light", "dark"] as const) {
+  test(`le parole trovate dalla ricerca si leggono nel tema ${schema === "light" ? "chiaro" : "scuro"}: almeno 4,5:1, col controllo positivo`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: schema });
+    await apri(page, { lingua: "it" });
+    await apriLaGuida(page);
+    await guida(page).getByRole("searchbox", { name: it.guidaCerca, exact: true }).fill("tabella di traccia");
+    await expect(guida(page).locator("article mark[data-corrente]")).toBeVisible();
+    // Il colore del testo e il fondo sotto di lui, composto con la trasparenza dei fondi fino al primo pieno. La sonda: una
+    // parola grigio chiaro su bianco (1,67:1), che il rilevatore deve dire sotto soglia.
+    const misure = await guida(page).evaluate((g) => {
+      const sonda = document.createElement("mark");
+      sonda.textContent = "sonda";
+      // Coi colori dati per CSSOM: nel prodotto la politica di sicurezza dei contenuti blocca l'attributo `style`
+      // scritto a mano (sul progetto che serve `dist/` la sonda restava gialla e il controllo positivo spento: misurato).
+      sonda.style.color = "rgb(200, 200, 200)";
+      sonda.style.background = "rgb(255, 255, 255)";
+      sonda.dataset.sonda = "";
+      g.querySelector("article p")!.append(sonda);
+      const numeri = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number);
+      const fondo = (e: Element | null): string => {
+        const strati: number[][] = [];
+        for (let x = e; x !== null; x = x.parentElement) {
+          const [r = 0, v = 0, b = 0, a = 1] = numeri(getComputedStyle(x).backgroundColor);
+          if (a > 0) strati.push([r, v, b, a]);
+          if (a >= 1) break;
+        }
+        let base = [255, 255, 255];
+        for (const [r, v, b, a] of strati.reverse()) base = [r! * a! + base[0]! * (1 - a!), v! * a! + base[1]! * (1 - a!), b! * a! + base[2]! * (1 - a!)];
+        return `rgb(${base.map((n) => Math.round(n)).join(", ")})`;
+      };
+      const coppie = [...g.querySelectorAll("article mark")].map((m) => ({ sonda: m.hasAttribute("data-sonda"), corrente: m.hasAttribute("data-corrente"), testo: getComputedStyle(m).color, fondo: fondo(m) }));
+      sonda.remove();
+      return coppie;
+    });
+    const rapporti = misure.map((m) => ({ ...m, rapporto: contrasto(m.testo, m.fondo) }));
+    const vere = rapporti.filter((r) => !r.sonda);
+    const sotto = vere.filter((r) => r.rapporto < 4.5).map((r) => `${r.rapporto.toFixed(2)}:1 (${r.testo} su ${r.fondo}${r.corrente ? ", la corrente" : ""})`);
+    const sonda = rapporti.find((r) => r.sonda)!;
+    console.log(`parole trovate nel tema ${schema}: ${vere.length}, minimo ${Math.min(...vere.map((r) => r.rapporto)).toFixed(2)}:1, sotto soglia ${sotto.length} | controllo positivo: la sonda a ${sonda.rapporto.toFixed(2)}:1`);
+    // Il denominatore: più di una parola trovata, e la corrente fra loro; il rilevatore si accende sulla sonda.
+    expect({ piuDiUna: vere.length > 1, conLaCorrente: vere.some((r) => r.corrente), sondaSotto: sonda.rapporto < 4.5 }).toEqual({ piuDiUna: true, conLaCorrente: true, sondaSotto: true });
+    expect(sotto).toEqual([]);
   });
-  const prima = await misura();
-  // Trascinata dal titolo: 300 px a sinistra, 30 in alto (in basso non c'è posto: alta fino alla riga di stato, la
-  // guida resta dentro la finestra).
-  const titolo = (await guida(page).getByRole("heading", { name: it.guidaTitolo, exact: true }).boundingBox())!;
-  await page.mouse.move(titolo.x + 20, titolo.y + titolo.height / 2);
-  await page.mouse.down();
-  for (let i = 1; i <= 10; i++) await page.mouse.move(titolo.x + 20 - 30 * i, titolo.y + titolo.height / 2 - 3 * i);
-  await page.mouse.up();
-  await expect.poll(misura).toEqual({ ...prima, x: prima.x - 300, y: prima.y - 30 });
-  // Allargata dall'angolo in basso a destra: 120 px.
-  const spostata = await misura();
-  if (conLAngolo) {
-    await page.mouse.move(spostata.x + spostata.larga - 3, spostata.y + spostata.alta - 3);
-    await page.mouse.down();
-    for (let i = 1; i <= 6; i++) await page.mouse.move(spostata.x + spostata.larga - 3 + 20 * i, spostata.y + spostata.alta - 3);
-    await page.mouse.up();
-    await expect.poll(async () => (await misura()).larga).toBe(spostata.larga + 120);
-  }
-  const dopo = await misura();
-  // Chiusa con Esc e riaperta: lo stesso posto e le stesse misure.
-  await guida(page).locator("article").focus();
-  await page.keyboard.press("Escape");
-  await expect(guida(page)).toHaveCount(0);
-  await apriLaGuida(page);
-  expect(await misura()).toEqual(dopo);
-});
+}
 
-test("la guida spostata, chiusa e riaperta in una finestra più stretta: rientra tutta, col titolo da trascinare", async ({ page }) => {
-  await page.setViewportSize({ width: 1600, height: 900 });
-  await apri(page, { lingua: "it", guidaSpostabile: true });
-  await apriLaGuida(page);
-  const titolo = guida(page).getByRole("heading", { name: it.guidaTitolo, exact: true });
-  const t = (await titolo.boundingBox())!;
-  await page.mouse.move(t.x + 20, t.y + t.height / 2);
-  await page.mouse.down();
-  for (let i = 1; i <= 3; i++) await page.mouse.move(t.x + 20 - 10 * i, t.y + t.height / 2);
-  await page.mouse.up();
-  await expect.poll(async () => Math.round((await titolo.boundingBox())!.x)).toBe(Math.round(t.x - 30));
-  await guida(page).locator("article").focus();
-  await page.keyboard.press("Escape");
-  await expect(guida(page)).toHaveCount(0);
-  // Premessa: la sinistra della guida spostata sta oltre la larghezza della finestra nuova.
-  expect(t.x - 30).toBeGreaterThan(840);
-  await page.setViewportSize({ width: 840, height: 700 });
-  await apriLaGuida(page);
-  const posto = await guida(page).evaluate((g) => {
-    const r = g.getBoundingClientRect();
-    const h = g.querySelector("h2")!.getBoundingClientRect();
-    return {
-      dentro: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
-      titolo: g.querySelector("h2")!.contains(document.elementFromPoint(h.left + h.width / 2, h.top + h.height / 2)),
-    };
+test.describe("alla misura del portatile del laboratorio", () => {
+  test.use({ viewport: { width: 1093, height: 614 } });
+
+  test("con la guida aperta dal menu la barretta dell'esecuzione non le sta sotto: scivola a sinistra alla sua altezza", async ({ page }) => {
+    await apri(page, { lingua: "it", esecuzioneFlottante: true });
+    await page.keyboard.press("F10");
+    const barretta = page.getByRole("toolbar", { name: it.barrettaEsecuzione, exact: true });
+    await expect(barretta).toBeVisible();
+    const prima = (await barretta.boundingBox())!;
+    await apriLaGuida(page);
+    // Premessa: dove nasce, la barretta sta (almeno in parte) dove si apre la guida.
+    const sinistraDellaGuida = await guida(page).evaluate((g) => Math.round(g.getBoundingClientRect().left));
+    const sottoPrima = prima.x + prima.width > sinistraDellaGuida;
+    console.log(`la barretta a 1093 × 614: x ${Math.round(prima.x)}–${Math.round(prima.x + prima.width)}, la guida da x ${sinistraDellaGuida}; subito dopo l'apertura: ${JSON.stringify(await barrettaFuoriDallaGuida(page))}`);
+    expect(sottoPrima).toBe(true);
+    await expect.poll(() => barrettaFuoriDallaGuida(page)).toEqual({ sovrapposte: false, inCima: true });
+    expect(Math.round((await barretta.boundingBox())!.y)).toBe(Math.round(prima.y));
+    const dopo = await barretta.evaluate((b) => {
+      const r = b.getBoundingClientRect();
+      return { x: `${Math.round(r.left)}–${Math.round(r.right)}`, alta: Math.round(r.height), righe: new Set([...b.children].map((c) => Math.round(c.getBoundingClientRect().top))).size };
+    });
+    console.log(`la barretta dopo l'apertura della guida: ${JSON.stringify(dopo)}`);
   });
-  expect(posto).toEqual({ dentro: true, titolo: true });
+
+  test("la guida lascia al testo lo spazio: larga almeno 34 em, il testo più largo dell'indice di metà almeno, «Chiudi» nella riga del titolo", async ({ page }) => {
+    await apri(page, { lingua: "it" });
+    await apriLaGuida(page);
+    const misure = await guida(page).evaluate((g, chiudi) => {
+      const testo = g.querySelector("article")!.getBoundingClientRect();
+      const indice = g.querySelector("nav")!.getBoundingClientRect();
+      const titolo = g.querySelector("h2")!.getBoundingClientRect();
+      const pulsante = [...g.querySelectorAll("button")].find((b) => b.textContent === chiudi)!.getBoundingClientRect();
+      return {
+        larga: Math.round(g.getBoundingClientRect().width) >= 34 * 16,
+        testoLargo: testo.width >= indice.width * 1.5,
+        chiudiNelTitolo: pulsante.top < titolo.bottom && pulsante.bottom > titolo.top,
+      };
+    }, it.chiudiEsc);
+    expect(misure).toEqual({ larga: true, testoLargo: true, chiudiNelTitolo: true });
+  });
 });

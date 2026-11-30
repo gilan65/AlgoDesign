@@ -2,7 +2,8 @@
 // limiti coi loro intervalli (vettori e stringhe fino a 1000, i caratteri di un vettore di stringhe fino a 10 000), i separatori del CSV, la
 // velocità dell'esecuzione animata, la forma dei vettori nella tabella e quella del CSV, le righe lunghe della console
 // e i suoi caratteri per riga (da 50 a 1000), le forme dei cicli nel flowchart e il fondo del loro riquadro, i colori dei
-// generi di blocco, la ricerca e la finestra della guida, i linguaggi del codice generato accesi e il loro ordine.
+// generi di blocco, i linguaggi del codice generato accesi e il loro ordine; un file di prima con le due caselle della
+// guida, tolte, si legge con gli altri valori uguali.
 //
 // CHE COSA NON GUARDA: le Impostazioni a schermo (i campi e i messaggi: `e2e/impostazioni.e2e.ts`)
 // né il file sul disco (lo scrive il guscio: `cargo test`).
@@ -49,9 +50,6 @@ const tutte = {
   offriCasoDallEsecuzione: false,
   // Il predefinito è spenta: qui accesa, perché il ritorno si veda.
   rieseguiDopoUnErrore: true,
-  // I valori diversi dai predefiniti (la ricerca accesa, la guida fissa), perché il ritorno si veda.
-  ricercaNellaGuida: false,
-  guidaSpostabile: true,
   // Il pulsante dei record acceso (il predefinito è spento).
   pulsanteDeiRecord: true,
   // Lo schermo proiettato acceso e il testo a ×1,5 (i predefiniti sono spento e ×1,25).
@@ -127,8 +125,6 @@ const rotti: Record<string, readonly unknown[]> = {
   domandaNellaLettura: ["sì", 1, null],
   offriCasoDallEsecuzione: ["no", 0, null],
   rieseguiDopoUnErrore: ["no", 0, null],
-  ricercaNellaGuida: ["sì", 1, null],
-  guidaSpostabile: ["no", 0, null],
   pulsanteDeiRecord: ["sì", 1, null],
   schermoProiettato: ["sì", 1, null],
   // Il testo con lo schermo proiettato: le due voci scritte come stringhe; un numero non è una voce.
@@ -335,12 +331,20 @@ test("TypeScript nasce spento e in fondo al menu: con le preferenze senza il cam
   expect(accesiDiPartenza(diPartenza)).toContain("typescript");
 });
 
-test("la guida: la ricerca accesa e la finestra fissa di partenza, anche in un file scritto prima che le scelte esistessero; ogni valore torna uguale", () => {
-  expect([scelteIniziali.ricercaNellaGuida, scelteIniziali.guidaSpostabile]).toEqual([true, false]);
-  const { scelte } = preferenzeDa({ lingua: "it" });
-  expect([scelte.ricercaNellaGuida, scelte.guidaSpostabile]).toEqual([true, false]);
-  for (const v of [true, false]) {
-    const letto = fileDa("it", preferenzeDa({ ricercaNellaGuida: v, guidaSpostabile: v }).scelte);
-    expect([letto.ricercaNellaGuida, letto.guidaSpostabile]).toEqual([v, v]);
+test("la guida senza opzioni: un file di prima con le due caselle della guida si apre con gli altri valori uguali, e il file riscritto non le porta più", () => {
+  // Le due caselle tolte (la ricerca nella guida e la finestra da spostare), con i valori che si scrivevano diversi dai
+  // predefiniti di allora e con quelli predefiniti.
+  for (const [ricercaNellaGuida, guidaSpostabile] of [
+    [false, true],
+    [true, false],
+  ] as const) {
+    const diPrima = { ...tutte, ricercaNellaGuida, guidaSpostabile };
+    // Il controllo positivo: il file di prima ha davvero i due campi in più.
+    expect(Object.keys(diPrima).length - Object.keys(tutte).length).toBe(2);
+    const letto = preferenzeDa(diPrima);
+    expect(letto).toEqual(preferenzeDa(tutte));
+    // Riscritto, è il file di oggi chiave per chiave: rosso se una chiave si perde o se le due tornano.
+    expect(fileDa("en", letto.scelte)).toEqual(tutte);
   }
+  expect(Object.keys(scelteIniziali).filter((k) => /guida/i.test(k))).toEqual([]);
 });

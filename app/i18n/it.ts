@@ -198,18 +198,23 @@ export const it = {
   informazioniLicenza: "Licenza MIT · © 2026 Giuseppe Lancellotti",
   informazioniFile: "Il testo della licenza è nel file LICENSE, accanto al programma; le librerie che AlgoDesign usa, con le loro licenze, sono nel file LICENZE-DI-TERZE-PARTI.txt.",
   informazioniDocumenti: "La guida per lo studente è distribuita con licenza Creative Commons Attribuzione 4.0 (CC BY 4.0), nel file LICENSE-DOCS.",
-  // La finestra con la guida per lo studente, nella lingua dell'interfaccia: la voce del menu «Aiuto», il titolo,
-  // l'indice dei capitoli.
+  // La finestra con la guida per lo studente, nella lingua dell'interfaccia: la voce del menu «Aiuto» (anche F1), la voce
+  // che la apre sul primo progetto passo per passo, il titolo, l'indice dei capitoli.
   guida: "Guida per lo studente",
+  /** Il suggerimento di «Guida per lo studente» nel menu «Aiuto» (il tasto lo aggiunge l'app). */
+  guidaSuggerimento: "Apre la guida in una finestra a destra, che resta aperta mentre lavori",
+  perCominciare: "Per cominciare",
+  /** Il suggerimento di «Per cominciare» nel menu «Aiuto». */
+  perCominciareSuggerimento: "Apre la guida al primo progetto, passo per passo",
   guidaTitolo: "Guida per lo studente",
+  /** Il suggerimento di «Chiudi» nella riga del titolo della guida. */
+  guidaChiudiSuggerimento: "Chiude la guida: F1 la riapre dove l'avevi lasciata",
   guidaIndice: "Capitoli",
-  // La ricerca nella guida: il campo (anche il suo nome) e quante parole ha trovato; le due caselle delle Impostazioni.
+  // La ricerca nella guida: il campo (anche il suo nome) e quante parole ha trovato.
   guidaCerca: "Cerca nella guida",
   /** {n} la parola segnata, {totale} quante ne ha trovate. */
   guidaTrovate: "{n} di {totale}",
   guidaNessuna: "Nessun risultato",
-  ricercaNellaGuida: "Mostra la ricerca nella guida",
-  guidaSpostabile: "La finestra della guida si sposta e si ridimensiona",
   // La lingua all'estrema destra della riga di stato: il nome del pulsante, seguito dalla lingua scelta.
   linguaDellInterfaccia: "Lingua dell'interfaccia",
   filtroDelFile: "Progetti AlgoDesign",

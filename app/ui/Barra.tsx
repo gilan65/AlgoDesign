@@ -215,6 +215,7 @@ function MenuDeiComandi({ menu, testi, azioni, stati }: { menu: keyof typeof MEN
                   data-comando={v}
                   aria-disabled={!disponibile}
                   aria-keyshortcuts={tasto}
+                  title={c.suggerimento === undefined ? undefined : `${testi[c.suggerimento]}${tasto === undefined ? "" : ` (${tastoMostrato(tasto, testi)})`}`}
                   closeOnSelect={disponibile}
                 >
                   {icone[c.icona]}

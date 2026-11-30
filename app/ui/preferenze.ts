@@ -114,10 +114,6 @@ export interface Scelte {
   readonly offriCasoDallEsecuzione: boolean;
   /** Dopo un errore che ha fermato il programma, col programma cambiato, «Riesegui» con le stesse letture. */
   readonly rieseguiDopoUnErrore: boolean;
-  /** Nella guida per lo studente, la ricerca sopra il testo. */
-  readonly ricercaNellaGuida: boolean;
-  /** La finestra della guida si sposta dal titolo e si ridimensiona dall'angolo; altrimenti sta fissa a destra. */
-  readonly guidaSpostabile: boolean;
   /** «Aggiungi un record» nella vista dei dati anche senza record (altrimenti il primo nasce dal menu «Progetto»). */
   readonly pulsanteDeiRecord: boolean;
   /** Lo schermo proiettato (la LIM): sullo schermo linee del flowchart più spesse, «Adatta» anche oltre il 100%, il
@@ -162,8 +158,6 @@ export const scelteIniziali: Scelte = {
   domandaNellaLettura: false,
   offriCasoDallEsecuzione: true,
   rieseguiDopoUnErrore: false,
-  ricercaNellaGuida: true,
-  guidaSpostabile: false,
   pulsanteDeiRecord: false,
   schermoProiettato: false,
   testoProiettato: "125",
@@ -283,7 +277,8 @@ const oggetto = (v: unknown): Record<string, unknown> | undefined => (typeof v =
 
 /** Le preferenze lette dal file: ogni campo per sé, e quello che non si legge prende il predefinito (la
  * lingua resta assente: la decide il sistema). I caratteri di un vettore di stringhe sotto gli elementi letti non
- * valgono; lo spazio in KiB scritto da una versione di prima non si legge più. */
+ * valgono; lo spazio in KiB scritto da una versione di prima non si legge più, né le due caselle della guida (la
+ * ricerca e la finestra da spostare), tolte: la ricerca c'è sempre e la guida sta ferma a destra. */
 export function preferenzeDa(file: unknown): { lingua: Lingua | undefined; scelte: Scelte } {
   const f = oggetto(file) ?? {};
   const limiti = oggetto(f.limiti) ?? {};
@@ -327,8 +322,6 @@ export function preferenzeDa(file: unknown): { lingua: Lingua | undefined; scelt
       domandaNellaLettura: typeof f.domandaNellaLettura === "boolean" ? f.domandaNellaLettura : scelteIniziali.domandaNellaLettura,
       offriCasoDallEsecuzione: typeof f.offriCasoDallEsecuzione === "boolean" ? f.offriCasoDallEsecuzione : scelteIniziali.offriCasoDallEsecuzione,
       rieseguiDopoUnErrore: typeof f.rieseguiDopoUnErrore === "boolean" ? f.rieseguiDopoUnErrore : scelteIniziali.rieseguiDopoUnErrore,
-      ricercaNellaGuida: typeof f.ricercaNellaGuida === "boolean" ? f.ricercaNellaGuida : scelteIniziali.ricercaNellaGuida,
-      guidaSpostabile: typeof f.guidaSpostabile === "boolean" ? f.guidaSpostabile : scelteIniziali.guidaSpostabile,
       pulsanteDeiRecord: typeof f.pulsanteDeiRecord === "boolean" ? f.pulsanteDeiRecord : scelteIniziali.pulsanteDeiRecord,
       schermoProiettato: typeof f.schermoProiettato === "boolean" ? f.schermoProiettato : scelteIniziali.schermoProiettato,
       testoProiettato: uno(voci.testoProiettato, f.testoProiettato) ?? scelteIniziali.testoProiettato,
@@ -374,8 +367,6 @@ export function fileDa(lingua: Lingua, s: Scelte): Record<string, unknown> {
     domandaNellaLettura: s.domandaNellaLettura,
     offriCasoDallEsecuzione: s.offriCasoDallEsecuzione,
     rieseguiDopoUnErrore: s.rieseguiDopoUnErrore,
-    ricercaNellaGuida: s.ricercaNellaGuida,
-    guidaSpostabile: s.guidaSpostabile,
     pulsanteDeiRecord: s.pulsanteDeiRecord,
     schermoProiettato: s.schermoProiettato,
     testoProiettato: s.testoProiettato,

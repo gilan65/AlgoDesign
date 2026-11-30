@@ -27,6 +27,9 @@ export interface Comando {
   readonly icona: keyof typeof icone;
   /** Il tasto che fa lo stesso, coi nomi standard («Control+Shift+S»). */
   readonly tasto?: string;
+  /** Per una voce di un menu: il suggerimento al passaggio del puntatore del mouse, che dice che cosa succede dopo il
+   * clic, quando il nome non basta. */
+  readonly suggerimento?: ChiaveDelTesto;
   readonly gruppo: Gruppo;
   readonly posti: readonly Posto[];
 }
@@ -73,7 +76,9 @@ export const catalogo = {
   tabella: { testo: "pannelloTabella", icona: "tabella", gruppo: "viste", posti: ["barra"] },
   genera: { testo: "pannelloCodice", icona: "codice", gruppo: "viste", posti: ["barra"] },
   impostazioni: { testo: "impostazioni", icona: "impostazioni", gruppo: "applicazione", posti: ["barra"] },
-  guida: { testo: "guida", icona: "guida", gruppo: "applicazione", posti: ["menu"] },
+  // La guida per lo studente, anche con F1; «Per cominciare» la apre sul primo progetto passo per passo.
+  guida: { testo: "guida", icona: "guida", tasto: "F1", suggerimento: "guidaSuggerimento", gruppo: "applicazione", posti: ["menu"] },
+  perCominciare: { testo: "perCominciare", icona: "guida", suggerimento: "perCominciareSuggerimento", gruppo: "applicazione", posti: ["menu"] },
   esempi: { testo: "esempi", icona: "esempio", gruppo: "applicazione", posti: ["menu"] },
   // Attiva e disattiva la registrazione delle esecuzioni: c'è sempre, e il testo dice che cosa farà (lo dà lo stato).
   registra: { testo: "registraAttiva", icona: "registra", gruppo: "applicazione", posti: ["menu"] },
@@ -95,7 +100,7 @@ export const delGruppo = (g: Gruppo, posto: Posto): IdComando[] =>
 /** Le voci del menu «Progetto»: i comandi del gruppo che stanno nel menu, con le linee che li separano. */
 export const VOCI_DEL_MENU: readonly (IdComando | "—")[] = ["nuovo", "apri", "—", "salva", "salvaConNome", "salvaComeLibreria", "—", "proprieta", "—", "aggiungiRecord", "nuovaFunzione", "funzioni", "importa", "—", "esportaFlowchart", "esportaTabella", "—", "stampa", "—", "chiudiProgetto", "esciDallApp"];
 /** Le voci del menu «Aiuto», alla destra di «Impostazioni»: i comandi del gruppo dell'applicazione che stanno nel menu. */
-export const VOCI_DELL_AIUTO: readonly (IdComando | "—")[] = ["guida", "esempi", "—", "registra", "segnala", "—", "informazioni"];
+export const VOCI_DELL_AIUTO: readonly (IdComando | "—")[] = ["guida", "perCominciare", "esempi", "—", "registra", "segnala", "—", "informazioni"];
 
 /** Il tasto di un comando sulla piattaforma: sul Mac Cmd (`Meta`) al posto di Ctrl, e Ripeti è Cmd+Maiusc+Z, come
  * nel menu Modifica del Mac (Cmd+Y vale lo stesso). */

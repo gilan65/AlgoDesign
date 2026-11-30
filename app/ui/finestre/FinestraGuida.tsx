@@ -1,16 +1,20 @@
-// La finestra «Guida», dal menu «Aiuto»: la guida per lo studente nella lingua dell'interfaccia, convertita in HTML
-// durante la build (`ui/guida/guide.ts`): il prodotto porta l'HTML, non il Markdown né un convertitore.
+// La finestra «Guida», dal menu «Aiuto» (anche F1): la guida per lo studente nella lingua dell'interfaccia, convertita
+// in HTML durante la build (`ui/guida/guide.ts`): il prodotto porta l'HTML, non il Markdown né un convertitore.
 //
-// Non è modale: sta a destra, fra la barra e la riga di stato, e resta aperta mentre si lavora; l'app accanto si usa
-// ancora, coi suoi tasti (F5, F10…), e le altre finestre si aprono sopra di lei. Per questo non usa la base delle
+// Non è modale: sta ferma a destra, fra la barra e la riga di stato, e resta aperta mentre si lavora; l'app accanto si
+// usa ancora, coi suoi tasti (F5, F10…), e le altre finestre si aprono sopra di lei. Per questo non usa la base delle
 // finestre (`Finestra.tsx`, che trattiene il fuoco) né un `Dialog` di Ark non modale, che chiuderebbe la guida con Esc
-// premuto in qualunque punto della pagina: Esc la chiude solo col fuoco dentro, e lì si ferma.
+// premuto in qualunque punto della pagina: Esc la chiude solo col fuoco dentro, e lì si ferma, tranne con un menu aperto
+// sopra di lei, che è suo.
 //
 // A sinistra l'indice dei capitoli (un clic, o Invio, porta al capitolo e gli dà il fuoco), a destra il testo, che
-// prende il fuoco all'apertura, così le frecce e Pag giù lo fanno scorrere subito; sopra il testo la ricerca, se le
-// Impostazioni la mostrano. Se la lingua cambia con la guida aperta, la guida cambia lingua e resta sullo stesso
-// capitolo. Con l'impostazione «si sposta e si ridimensiona» si trascina dal titolo e si allarga dall'angolo in basso.
-// Chiusa e riaperta, finché AlgoDesign è aperto, torna dove era: posto, misure, punto del testo (`MemoriaDellaGuida`).
+// prende il fuoco all'apertura, così le frecce e Pag giù lo fanno scorrere subito; sopra il testo la ricerca. Se la
+// lingua cambia con la guida aperta, la guida cambia lingua e resta sullo stesso capitolo. Chiusa e riaperta, finché
+// AlgoDesign è aperto, torna al punto del testo dove era (`MemoriaDellaGuida`).
+//
+// Il capitolo da fuori: chi apre la guida può dare un'àncora (`vaiA`, il nome scritto nel Markdown come
+// `<!-- #nome -->`: la voce «Per cominciare»): la guida si apre, o resta aperta, con quel titolo in cima al testo e il
+// fuoco su di lui. Ogni richiesta ha il suo numero, così la stessa àncora chiesta di nuovo ci riporta.
 //
 // L'HTML viene dal Markdown di `docs/` e la conversione lascia passare solo le etichette che la guida usa, senza
 // attributi (`ui/guida/guida.ts`): per questo si può mettere nella pagina così com'è.
@@ -18,8 +22,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type R
 import { createPortal } from "react-dom";
 import type { Dizionario } from "../../i18n/it";
 import { riempi, type Lingua } from "../../i18n/lingue";
+import { idDellAncora } from "../guida/guida";
 import { guide } from "../guida/guide" with { type: "macro" };
-import { useSpostabile, type Posizione } from "../spostabile";
 import stiliDellaFinestra from "./Finestra.module.css";
 import stili from "./FinestraGuida.module.css";
 
@@ -29,17 +33,21 @@ export const GUIDE = guide();
 
 /** Ciò che la guida ricorda fra una chiusura e la riapertura, finché AlgoDesign è aperto. */
 export interface MemoriaDellaGuida {
-  posizione: Posizione | null;
-  misure: { larghezza: number; altezza: number } | null;
   /** Il punto del testo, nella lingua in cui lo si leggeva. */
   scorrimento: { lingua: Lingua; alto: number } | null;
   /** Il capitolo in cima al testo, contato da 0 (-1 prima del primo): dopo un cambio di lingua si torna lì. */
   capitolo: number;
 }
 
-export const memoriaNuova = (): MemoriaDellaGuida => ({ posizione: null, misure: null, scorrimento: null, capitolo: -1 });
+export const memoriaNuova = (): MemoriaDellaGuida => ({ scorrimento: null, capitolo: -1 });
 
-/** Il posto della guida fissa: a destra, fra la barra e la riga di stato (lette dal documento). */
+/** Una richiesta di aprire la guida a un'àncora: il numero distingue due richieste della stessa àncora. */
+export interface VaiA {
+  readonly ancora: string;
+  readonly numero: number;
+}
+
+/** Il posto della guida: a destra, fra la barra e la riga di stato (lette dal documento). */
 interface Posto {
   readonly alto: number;
   readonly basso: number;
@@ -51,50 +59,39 @@ function postoDellaGuida(): Posto {
   return { alto: Math.round((barra?.bottom ?? 0) + 6), basso: Math.round(riga ? Math.max(0, window.innerHeight - riga.top) + 4 : 8) };
 }
 
+/** La larghezza della guida: il 46% della finestra, almeno 34 em, così il testo accanto all'indice ha righe da leggere
+ * anche sul portatile del laboratorio (1093 pixel: col solo 46% le righe erano di circa 30 caratteri), al più 44 em, e
+ * mai oltre la finestra. */
+export const larghezzaDellaGuida = (finestra: number): number => Math.min(44 * 16, Math.max(34 * 16, Math.round(finestra * 0.46)), finestra - 16);
+
 export function FinestraGuida({
   aperta,
   testi,
   lingua,
-  ricerca,
-  spostabile,
   memoria,
+  vaiA,
   chiudi,
 }: {
   aperta: boolean;
   testi: Dizionario;
   lingua: Lingua;
-  /** La ricerca sopra il testo (Impostazioni). */
-  ricerca: boolean;
-  /** La finestra si sposta e si ridimensiona (Impostazioni); altrimenti sta fissa a destra. */
-  spostabile: boolean;
   memoria: MemoriaDellaGuida;
+  /** L'àncora a cui aprire la guida, o null per riaprirla dove era. */
+  vaiA: VaiA | null;
   chiudi: () => void;
 }): ReactElement {
   if (!aperta) return <></>;
-  return createPortal(<Guida testi={testi} lingua={lingua} ricerca={ricerca} spostabile={spostabile} memoria={memoria} chiudi={chiudi} />, document.body);
+  return createPortal(<Guida testi={testi} lingua={lingua} memoria={memoria} vaiA={vaiA} chiudi={chiudi} />, document.body);
 }
 
-function Guida({
-  testi,
-  lingua,
-  ricerca,
-  spostabile,
-  memoria,
-  chiudi,
-}: {
-  testi: Dizionario;
-  lingua: Lingua;
-  ricerca: boolean;
-  spostabile: boolean;
-  memoria: MemoriaDellaGuida;
-  chiudi: () => void;
-}): ReactElement {
+function Guida({ testi, lingua, memoria, vaiA, chiudi }: { testi: Dizionario; lingua: Lingua; memoria: MemoriaDellaGuida; vaiA: VaiA | null; chiudi: () => void }): ReactElement {
   const finestra = useRef<HTMLElement>(null);
   const testo = useRef<HTMLElement>(null);
   const linguaPrima = useRef(lingua);
   const primaDiAprire = useRef<HTMLElement | null>(null);
+  const richiestaFatta = useRef<number | null>(null);
   const [posto, setPosto] = useState<Posto>(postoDellaGuida);
-  const { posizione, trascina } = useSpostabile(finestra, memoria.posizione);
+  const [larga, setLarga] = useState(() => larghezzaDellaGuida(window.innerWidth));
   const guida = GUIDE[lingua];
 
   const capitoloInCima = (): number => {
@@ -111,22 +108,43 @@ function Guida({
     memoria.capitolo = indice;
     if (fuoco) h.focus({ preventScroll: true });
   };
+  /** Il titolo con l'àncora in cima al testo, col fuoco; il capitolo che lo contiene diventa quello della memoria. Un'àncora
+   * che la guida non ha (un errore di chi la chiede) lascia il testo dov'è. */
+  const vaiAllAncora = (ancora: string): boolean => {
+    const t = testo.current;
+    const h = t?.querySelector<HTMLElement>(`#${idDellAncora(ancora)}`);
+    if (!t || !h) return false;
+    h.scrollIntoView({ block: "start" });
+    const capitoli = [...t.querySelectorAll("h2")];
+    memoria.capitolo = capitoli.filter((c) => c === h || (c.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).length - 1;
+    h.focus({ preventScroll: true });
+    return true;
+  };
 
-  // All'apertura: il fuoco nel testo, e il testo dove lo si era lasciato. Chiusa col fuoco dentro, il fuoco torna
-  // dov'era prima di aprirla (il menu «Aiuto»).
+  // All'apertura: il testo all'àncora chiesta, o dove lo si era lasciato, e il fuoco nel testo (o sul titolo
+  // dell'àncora). Chiusa col fuoco dentro, il fuoco torna dov'era prima di aprirla (il menu «Aiuto»).
   useLayoutEffect(() => {
     const dovEra = document.activeElement;
     primaDiAprire.current = dovEra instanceof HTMLElement ? dovEra : null;
     const t = testo.current;
-    if (t && memoria.scorrimento?.lingua === lingua) t.scrollTop = memoria.scorrimento.alto;
-    else if (memoria.capitolo >= 0) vaiAl(memoria.capitolo, false);
-    t?.focus({ preventScroll: true });
+    richiestaFatta.current = vaiA?.numero ?? null;
+    if (!(vaiA !== null && vaiAllAncora(vaiA.ancora))) {
+      if (t && memoria.scorrimento?.lingua === lingua) t.scrollTop = memoria.scorrimento.alto;
+      else if (memoria.capitolo >= 0) vaiAl(memoria.capitolo, false);
+      t?.focus({ preventScroll: true });
+    }
     const lei = finestra.current;
     return () => {
       const attivo = document.activeElement;
       if (attivo === null || attivo === document.body || lei?.contains(attivo)) primaDiAprire.current?.focus({ preventScroll: true });
     };
   }, []);
+  // Un'àncora chiesta con la guida già aperta.
+  useLayoutEffect(() => {
+    if (vaiA === null || richiestaFatta.current === vaiA.numero) return;
+    richiestaFatta.current = vaiA.numero;
+    vaiAllAncora(vaiA.ancora);
+  }, [vaiA]);
   // La lingua cambiata con la guida aperta: lo stesso capitolo nell'altra lingua.
   useLayoutEffect(() => {
     if (linguaPrima.current === lingua) return;
@@ -134,9 +152,12 @@ function Guida({
     if (memoria.capitolo >= 0) vaiAl(memoria.capitolo, false);
     else testo.current?.scrollTo({ top: 0 });
   }, [lingua]);
-  // La guida fissa segue la barra e la riga di stato (la finestra ridimensionata, la barra con un'altra presentazione).
+  // La guida segue la barra e la riga di stato (la finestra ridimensionata, la barra con un'altra presentazione).
   useEffect(() => {
-    const aggiorna = () => setPosto(postoDellaGuida());
+    const aggiorna = () => {
+      setPosto(postoDellaGuida());
+      setLarga(larghezzaDellaGuida(window.innerWidth));
+    };
     const osserva = new ResizeObserver(aggiorna);
     for (const e of [document.querySelector("header"), document.querySelector("[data-riga-di-stato]")]) if (e) osserva.observe(e);
     window.addEventListener("resize", aggiorna);
@@ -145,33 +166,6 @@ function Guida({
       window.removeEventListener("resize", aggiorna);
     };
   }, []);
-  // Le misure date dall'utente trascinando l'angolo si ricordano.
-  useEffect(() => {
-    const f = finestra.current;
-    if (!f || !spostabile) return;
-    const osserva = new ResizeObserver(() => {
-      if (f.offsetWidth > 0) memoria.misure = { larghezza: f.offsetWidth, altezza: f.offsetHeight };
-    });
-    osserva.observe(f);
-    return () => osserva.disconnect();
-  }, [spostabile]);
-  useEffect(() => {
-    memoria.posizione = posizione;
-  }, [posizione]);
-
-  const larghezza = Math.min(44 * 16, Math.round(window.innerWidth * 0.46));
-  const alta = Math.max(240, window.innerHeight - posto.alto - posto.basso);
-  // Le misure date trascinando l'angolo valgono finché la finestra le contiene: in una finestra più stretta o più bassa
-  // la guida si adatta, e la posizione ricordata rientra (`useSpostabile`).
-  const larga = Math.min(memoria.misure?.larghezza ?? larghezza, window.innerWidth - 16);
-  const stile = spostabile
-    ? {
-        left: posizione?.x ?? window.innerWidth - 8 - larga,
-        top: posizione?.y ?? posto.alto,
-        width: larga,
-        height: Math.min(memoria.misure?.altezza ?? alta, window.innerHeight - 16),
-      }
-    : { right: 8, top: posto.alto, bottom: posto.basso, width: larghezza };
 
   return (
     <section
@@ -180,18 +174,27 @@ function Guida({
       data-finestra-guida={lingua}
       aria-labelledby="titolo-della-guida"
       aria-modal="false"
-      className={spostabile ? `${stili.guida} ${stili.spostabile}` : stili.guida}
-      style={stile}
+      className={stili.guida}
+      style={{ right: 8, top: posto.alto, bottom: posto.basso, width: larga }}
       onKeyDown={(tasto) => {
         if (tasto.key !== "Escape" || tasto.nativeEvent.isComposing) return;
+        // Un menu aperto sopra la guida (il menu «Aiuto») è lo strato più in alto: Esc è suo, anche se il fuoco non ci è
+        // ancora arrivato (il menu lo prende un istante dopo essersi aperto: misurato nei motori, `e2e/guida.e2e.ts`).
+        if (document.querySelector('[role="menu"]') !== null) return;
         tasto.preventDefault();
         tasto.stopPropagation();
         chiudi();
       }}
     >
-      <h2 id="titolo-della-guida" className={stili.titolo} onPointerDown={spostabile ? trascina : undefined}>
-        {testi.guidaTitolo}
-      </h2>
+      {/* «Chiudi» nella riga del titolo: una riga in più per il testo. */}
+      <div className={stili.testata}>
+        <h2 id="titolo-della-guida" className={stili.titolo}>
+          {testi.guidaTitolo}
+        </h2>
+        <button type="button" className={stiliDellaFinestra.comando} title={testi.guidaChiudiSuggerimento} onClick={chiudi}>
+          {testi.chiudiEsc}
+        </button>
+      </div>
       <div className={stili.corpo}>
         <nav aria-label={testi.guidaIndice} className={stili.indice}>
           <ul>
@@ -205,7 +208,7 @@ function Guida({
           </ul>
         </nav>
         <div className={stili.colonna}>
-          {ricerca && <Ricerca testo={testo} html={guida.html} testi={testi} />}
+          <Ricerca testo={testo} html={guida.html} testi={testi} />
           <article
             ref={testo}
             className={stili.testo}
@@ -219,11 +222,6 @@ function Guida({
             dangerouslySetInnerHTML={{ __html: guida.html }}
           />
         </div>
-      </div>
-      <div className={stiliDellaFinestra.comandi}>
-        <button type="button" className={stiliDellaFinestra.comando} onClick={chiudi}>
-          {testi.chiudiEsc}
-        </button>
       </div>
     </section>
   );
@@ -246,7 +244,13 @@ function Ricerca({ testo, html, testi }: { testo: RefObject<HTMLElement | null>;
   useEffect(() => {
     const t = testo.current;
     if (!t) return;
-    // Il testo com'è uscito dalla build, poi i segni sulla parola cercata.
+    // Il testo com'è uscito dalla build, poi i segni sulla parola cercata. Senza una parola il testo non si tocca: è
+    // già quello della build, e riscriverlo toglierebbe il fuoco al titolo dell'àncora appena raggiunta.
+    if (cercata.length < 2 && segni.current.length === 0 && cercataPrima.current.length < 2) {
+      setTrovate(0);
+      cercataPrima.current = cercata;
+      return;
+    }
     t.innerHTML = html;
     segni.current = cercata.length < 2 ? [] : segnaLaParola(t, cercata);
     setTrovate(segni.current.length);
@@ -254,10 +258,6 @@ function Ricerca({ testo, html, testi }: { testo: RefObject<HTMLElement | null>;
     // La guida va alla prima trovata solo quando cambia la parola: con l'altra lingua resta sul capitolo.
     segna(0, cercataPrima.current !== cercata);
     cercataPrima.current = cercata;
-    // La ricerca che va via (spenta nelle Impostazioni con la guida aperta) non lascia i suoi segni nel testo.
-    return () => {
-      if (testo.current) testo.current.innerHTML = html;
-    };
   }, [cercata, html]);
   const vai = (passo: number) => {
     if (trovate === 0) return;

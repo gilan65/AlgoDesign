@@ -394,33 +394,67 @@ test("i valori iniziali nascosti spariscono dal flowchart; il valore iniziale di
   await expect.poll(blocchi).toEqual(["doppi ← 0 in ogni elemento", "voti ← {7, 4, 9, 6, 8}"]);
 });
 
+/** I gruppi di opzioni delle Impostazioni, scheda per scheda, con la loro domanda. */
+const GRUPPI_DELLE_IMPOSTAZIONI: readonly string[] = [
+  "Aspetto · Colori del flowchart",
+  "Aspetto · Colori dei blocchi",
+  "Aspetto · LIM o proiettore",
+  "Aspetto · Condizioni lunghe",
+  "Aspetto · Valori iniziali nel flowchart",
+  "Aspetto · Valore iniziale di un vettore",
+  "Aspetto · Cicli «per»",
+  "Aspetto · Cicli «per ogni»",
+  "Aspetto · Copia di un vettore o di un record col suo nome",
+  "Aspetto · Riquadro dei cicli",
+  "Aspetto · Blocchi selezionati",
+  "Aspetto · Blocco di Lettura",
+  "Aspetto · Comandi della barra",
+  "Aspetto · Lingua",
+  "Modifica · Campi di un blocco",
+  "Modifica · Modifica dei dati",
+  "Modifica · Record",
+  "Modifica · Prima di eliminare un dato, chiedere conferma",
+  "Modifica · Parentesi e virgolette",
+  "Modifica · Casi d'uso",
+  "Modifica · Riesegui",
+  "Tabella di traccia · Come si mostra un vettore nella tabella",
+  "Tabella di traccia · Come si mostra una matrice nella tabella",
+  "Tabella di traccia · Come si mostra una tabella nella tabella di traccia",
+  "Tabella di traccia · Scorrendo la tabella di lato, restano ferme",
+  "Tabella di traccia · Il CSV esportato",
+  "Tabella di traccia · Separatore fra le celle",
+  "Tabella di traccia · Separatore dei decimali",
+  "Console · Una riga più lunga dei caratteri scelti qui sotto",
+  "Console · Linguaggi del codice generato",
+];
+
 test("ogni gruppo di opzioni sta in un riquadro, con la sua domanda dentro", async ({ page }) => {
   await apriVuota(page, { lingua: "it" });
   const f = await apriLe(page);
   const esiti: string[] = [];
-  let gruppi = 0;
+  const gruppi: string[] = [];
   for (const nome of [it.impostazioniDisegno, it.impostazioniModifica, it.impostazioniLimiti, it.impostazioniPercorsi, it.impostazioniTabella, it.impostazioniConsole]) {
     await scheda(f, nome);
     const visti = await f.getByRole("tabpanel", { name: nome, exact: true }).evaluate((p) =>
       [...new Set([...p.querySelectorAll('input[type="radio"], input[type="checkbox"]')].map((r) => r.closest("fieldset")))].map((g) => {
-        if (g === null) return "un'opzione fuori da ogni gruppo";
+        if (g === null) return { domanda: "un'opzione fuori da ogni gruppo", esito: "un'opzione fuori da ogni gruppo" };
         const s = getComputedStyle(g);
         const lati = [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth].map(parseFloat);
         const legenda = g.querySelector(":scope > legend")?.getBoundingClientRect();
         const r = g.getBoundingClientRect();
         const dentro = legenda !== undefined && legenda.top >= r.top - 1 && legenda.left >= r.left;
-        return `${g.querySelector("legend")?.textContent}: bordo ${lati.join("/")} ${s.borderTopStyle}${dentro ? "" : ", domanda fuori"}`;
+        const domanda = g.querySelector("legend")?.textContent ?? "";
+        return { domanda, esito: `${domanda}: bordo ${lati.join("/")} ${s.borderTopStyle}${dentro ? "" : ", domanda fuori"}` };
       }),
     );
-    gruppi += visti.length;
-    esiti.push(...visti.filter((v) => !/bordo [1-9][\d.]*\/[1-9][\d.]*\/[1-9][\d.]*\/[1-9][\d.]* solid$/.test(v)).map((v) => `${nome} · ${v}`));
+    gruppi.push(...visti.map((v) => `${nome} · ${v.domanda}`));
+    esiti.push(...visti.filter((v) => !/bordo [1-9][\d.]*\/[1-9][\d.]*\/[1-9][\d.]*\/[1-9][\d.]* solid$/.test(v.esito)).map((v) => `${nome} · ${v.esito}`));
   }
-  // Controllo positivo della premessa: i gruppi sono quelli che le schede hanno (15 in Aspetto, coi tre dei cicli, quello
-  // della copia di un vettore, quello dei blocchi selezionati, quello del blocco di Lettura, quello dei colori dei
-  // blocchi, quello della guida e quello della LIM, con la casella spenta: la voce del testo compare solo accesa; 7 in Modifica, con quello delle parentesi, quello dei casi d'uso, quello dei record e quello di «Riesegui»; 7
-  // nella tabella di traccia, con quelli della forma delle matrici e delle tabelle; 2 nella console, con quello dei
-  // linguaggi del codice generato).
-  expect({ gruppi, senzaRiquadro: esiti }).toEqual({ gruppi: 31, senzaRiquadro: [] });
+  console.log(`gruppi delle Impostazioni: ${gruppi.length}\n${gruppi.join("\n")}`);
+  // Controllo positivo della premessa: i gruppi sono quelli che le schede hanno, per elemento e non per numero (un
+  // gruppo in più e uno in meno danno lo stesso conto). In «Aspetto» il riquadro della LIM ha la casella spenta: la voce
+  // del testo compare solo accesa.
+  expect({ gruppi, senzaRiquadro: esiti }).toEqual({ gruppi: GRUPPI_DELLE_IMPOSTAZIONI, senzaRiquadro: [] });
 });
 
 test("il menu dei linguaggi: ▲ ▼ spostano una riga col fuoco sul pulsante, l'ultimo acceso non si spegne, «Conferma» dà le linguette nell'ordine e le scrive, e al riavvio tornano", async ({ page }) => {

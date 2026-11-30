@@ -10,8 +10,8 @@
 //   pulsante; una voce chiude il menu e fa il suo comando, col clic e con Invio, anche quando non apre una finestra
 //   («Salva»: una finestra della pagina chiuderebbe il menu da sé, e la mutazione «la voce non chiude» uscirebbe
 //   verde); una voce non disponibile si raggiunge e non fa nulla.
-// - Il menu «Aiuto»: l'ultimo della barra, alla destra di «Impostazioni» (il pulsante «Esempi» non c'è più), con
-//   «Esempi…» e «Informazioni su AlgoDesign»; le informazioni dicono la versione e la data lette da `package.json`
+// - Il menu «Aiuto»: l'ultimo della barra, alla destra di «Impostazioni» (il pulsante «Esempi» non c'è più), con la
+//   guida (F1, scritto accanto), «Per cominciare», «Esempi…» e «Informazioni su AlgoDesign»; le informazioni dicono la versione e la data lette da `package.json`
 //   (dal disco, non dal programma), ed Esc rimette il fuoco sul pulsante del menu.
 // - La riga di stato: una sola percentuale in tutta la finestra (controllo positivo: una seconda, messa nella
 //   barra, si conta); un clic sulla percentuale torna al 100%; meno, più, «Adatta», che poi cambia nome e torna
@@ -23,7 +23,8 @@
 //   nella barra restano Esegui, Passo, l'animata con la sua velocità, Interruzione e «Togli i punti», nascosti
 //   mentre c'è la barretta. Dalla tastiera il fuoco passa dal comando della barra allo stesso nella barretta, e
 //   torna a «Esegui» quando sparisce; col fuoco altrove non si muove (il controllo positivo). Trascinata oltre un
-//   bordo, o con la finestra che si stringe, resta tutta dentro la finestra (controllo positivo: si sposta davvero).
+//   bordo, o con la finestra che si stringe, resta tutta dentro la finestra (controllo positivo: si sposta davvero);
+//   più larga del flowchart (icona e testo, a 1093 × 614) va a capo invece di uscire dallo schermo.
 //   Sta sotto le finestre: dove copre le Impostazioni, sopra ci sono le Impostazioni (chi è disegnato sopra, chiesto
 //   alla pagina).
 //
@@ -359,7 +360,13 @@ test("il menu «Aiuto» è l'ultimo della barra, alla destra di «Impostazioni»
   await expect(menuAiuto).toBeVisible();
   await fuocoNelMenu(page);
   const voci = await menuAiuto.getByRole("menuitem").evaluateAll((v) => v.map((x) => `${x.getAttribute("data-comando")}: ${x.querySelector("[data-testo]")?.textContent}`));
-  expect(voci).toEqual([`guida: ${it.guida}`, `esempi: ${it.esempi}`, `registra: ${it.registraAttiva}`, `segnala: ${it.segnalaComando}`, `informazioni: ${it.informazioni}`]);
+  expect(voci).toEqual([`guida: ${it.guida}`, `perCominciare: ${it.perCominciare}`, `esempi: ${it.esempi}`, `registra: ${it.registraAttiva}`, `segnala: ${it.segnalaComando}`, `informazioni: ${it.informazioni}`]);
+  // La guida col suo tasto, scritto accanto; le due voci della guida col suggerimento al passaggio del puntatore del mouse.
+  const guida = menuAiuto.getByRole("menuitem", { name: it.guida, exact: true });
+  await expect(guida).toHaveAttribute("aria-keyshortcuts", "F1");
+  await expect(guida.locator("[data-tasto]")).toHaveText("F1");
+  await expect(guida).toHaveAttribute("title", `${it.guidaSuggerimento} (F1)`);
+  await expect(menuAiuto.getByRole("menuitem", { name: it.perCominciare, exact: true })).toHaveAttribute("title", it.perCominciareSuggerimento);
 
   // Dalla tastiera: Fine sull'ultima voce, Invio apre le informazioni; Esc le chiude e il fuoco torna al pulsante.
   await page.keyboard.press("End");
@@ -576,6 +583,22 @@ test("la barretta trascinata oltre il bordo, o con la finestra che si stringe, r
   // Controllo positivo: si sposta davvero (non è ferma al centro): dopo l'ultimo trascinamento tocca il bordo destro.
   const r = (await barretta(page).boundingBox())!;
   expect(Math.round(r.x + r.width)).toBeGreaterThanOrEqual(v.width - 280 - 2);
+});
+
+test("la barretta più larga del flowchart (icona e testo, a 1093 × 614) va a capo e resta dentro la finestra", async ({ page }) => {
+  await page.setViewportSize({ width: 1093, height: 614 });
+  await apri(page, { lingua: "it", esecuzioneFlottante: true, barra: "icone-e-testo" }, undefined, esempio);
+  await page.keyboard.press("F10");
+  await expect(barretta(page)).toBeVisible();
+  const misura = await barretta(page).evaluate((b) => {
+    const r = b.getBoundingClientRect();
+    const righe = new Set([...b.children].map((c) => Math.round(c.getBoundingClientRect().top))).size;
+    return { dentro: r.left >= 0 && r.right <= window.innerWidth, righe, x: Math.round(r.left), larga: Math.round(r.width), alta: Math.round(r.height) };
+  });
+  console.log(`barretta con icona e testo a 1093: ${JSON.stringify(misura)}`);
+  // Più di una riga: è la premessa (sulla 1.0.1 la barretta in una riga sola usciva dal bordo sinistro, x −94).
+  expect(misura.dentro).toBe(true);
+  expect(misura.righe).toBeGreaterThan(1);
 });
 
 test("la barretta sta sotto le finestre: dove copre le Impostazioni, sopra ci sono le Impostazioni", async ({ page }) => {

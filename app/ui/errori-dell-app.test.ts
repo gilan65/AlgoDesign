@@ -64,7 +64,8 @@ test("nessuna chiamata a `console.error` fuori dal punto unico e dal riparo, in 
   const file = readdirSync(radice, { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
   const colpi = file.flatMap((f) => (readFileSync(join(radice, f), "utf8").includes("console.error") ? [f.replaceAll("\\", "/")] : [])).sort();
   console.log(`console.error: file guardati ${file.length}, con la chiamata ${colpi.length}: ${JSON.stringify(colpi)}`);
-  // Il riparo la tiene per lo stack dei componenti, che annota anche nell'elenco.
-  expect(colpi).toEqual(["ErroreInatteso.tsx", "errori-dell-app.ts"]);
+  // Il riparo la tiene per lo stack dei componenti, che annota anche nell'elenco. La macro delle guide gira nella build,
+  // non nella pagina (nel prodotto resta solo il suo valore): scrive nel terminale della build il motivo che Bun perde.
+  expect(colpi).toEqual(["ErroreInatteso.tsx", "errori-dell-app.ts", "guida/guide.ts"]);
   expect(file.length).toBeGreaterThan(50);
 });

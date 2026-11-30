@@ -1249,7 +1249,7 @@ async function portaPlaywright(): Promise<void> {
 // altrimenti si confronterebbe con sé stesso. Uno spec tolto, rinominato fuori dal pattern o con una prova
 // in meno fa rosso.
 const proveAttesePerSpec: Record<string, number> = {
-  "barra.e2e.ts": 14,
+  "barra.e2e.ts": 15,
   "casi.e2e.ts": 8,
   "chiamate.e2e.ts": 7,
   "codice.e2e.ts": 11,
@@ -1269,7 +1269,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "fluida.e2e.ts": 1,
   "flowchart-in-svg.e2e.ts": 2,
   "funzioni.e2e.ts": 4,
-  "guida.e2e.ts": 5,
+  "guida.e2e.ts": 10,
   "impostazioni.e2e.ts": 13,
   "lavoro-al-sicuro.e2e.ts": 15,
   "libreria.e2e.ts": 2,

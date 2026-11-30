@@ -24,7 +24,7 @@
 //    dalla cartella di `--testi`, tracciati dal repository (una cartella fuori, come le note di una versione di prima
 //    rimaste fra i documenti di lavoro, è rossa), con `{{versione}}`, `{{delData}}` e `{{date}}` sostituiti (un segnaposto rimasto, un nome
 //    fra due graffe doppie, è rosso; il valore di una matrice come `{{1, 2}, {3, 4}}` no, con le sue sonde); le guide per lo
-//    studente, le tre guide dello strumento (ad «Accademico», ad `algodesign-tools`, ai file di Flowgorithm) da `docs/` del repository, così come sono (valgono per la versione del prodotto; un segnaposto è rosso); `README.md` e
+//    studente, le tre guide dello strumento (ad «Accademico», ad `algodesign-tools`, ai file di Flowgorithm) da `docs/` del repository, così come sono (valgono per la versione del prodotto; un segnaposto è rosso), salvo le àncore in fondo ai titoli delle guide per lo studente, che si tolgono (un'àncora rimasta fuori posto è rossa); `README.md` e
 //    `LEGGIMI.md` dalla radice, così come sono, rossi se non dicono la cartella della versione (`AlgoDesign-<versione>`);
 //    `CHANGELOG.md`
 //    dalla radice del repository, così com'è: senza la voce della versione («## <versione>, »), o con un
@@ -116,6 +116,7 @@ import {
 import { licenzeDelloStrumento, licenzeDiTerzeParti } from "./licenze";
 import { provaDelloStrumento } from "./prova-dello-strumento";
 import { segnapostoRimasto, sondaDeiSegnaposto as sondaComune } from "./segnaposto";
+import { guidaPerIlPacchetto } from "../ui/guida/guida";
 
 const argomenti = process.argv.slice(2);
 const posTesti = argomenti.indexOf("--testi");
@@ -344,7 +345,16 @@ function documento(clausola: string, d: string): string {
   sondaDeiSegnaposto(clausola);
   const rimasto = segnapostoRimasto(testo);
   if (rimasto !== null) rosso(clausola, `${relative(repository, sorgente)}: «${rimasto}», un segnaposto nel documento, che si copia così com'è`);
-  return testo;
+  return guidaDaLeggere(clausola, d, testo);
+}
+
+/** Le guide della finestra «Guida» si copiano senza le àncore dei titoli (nella finestra diventano gli id dei titoli,
+ * in un file da leggere sarebbero rumore); un commento rimasto è rosso. Gli altri documenti così come sono. */
+function guidaDaLeggere(clausola: string, d: string, testo: string): string {
+  if (!documentiDelPacchetto.includes(d)) return testo;
+  const guida = guidaPerIlPacchetto(testo);
+  if (guida.rimasto !== null) rosso(clausola, `${d}: «${guida.rimasto}» rimasto nella guida (un'àncora fuori dalla fine di un titolo)`);
+  return guida.testo;
 }
 
 /** Una cartella del pacchetto che c'è già si cancella solo se ha le sole voci dell'elenco e `data` vuota. */

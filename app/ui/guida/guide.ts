@@ -19,8 +19,15 @@ export function guide(): Record<Lingua, GuidaInHtml> {
   const fs = (import.meta as unknown as DentroBun).require("node:fs");
   const inHtml = (markdown: string) => (globalThis as unknown as Convertitore).Bun.markdown.html(markdown);
   const leggi = (nome: string) => fs.readFileSync(new URL(`../../../docs/${nome}`, import.meta.url), "utf8");
-  return {
-    it: convertiLaGuida(fileDelleGuide.it, leggi(fileDelleGuide.it), inHtml),
-    en: convertiLaGuida(fileDelleGuide.en, leggi(fileDelleGuide.en), inHtml),
-  };
+  try {
+    return {
+      it: convertiLaGuida(fileDelleGuide.it, leggi(fileDelleGuide.it), inHtml),
+      en: convertiLaGuida(fileDelleGuide.en, leggi(fileDelleGuide.en), inHtml),
+    };
+  } catch (e) {
+    // Dentro la build l'errore di una macro arriva a Bun senza il suo testo («cannot coerce Exception … to Bun's AST»,
+    // Bun 1.4.2, misurato in un altro progetto con lo stesso Bun): il motivo si stampa qui, poi la build si ferma lo stesso.
+    console.error(`la guida non si converte: ${e instanceof Error ? e.message : String(e)}`);
+    throw e;
+  }
 }

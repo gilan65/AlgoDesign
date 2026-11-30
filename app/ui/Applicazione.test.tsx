@@ -38,7 +38,8 @@ async function voceDellAiuto(voce: "guida" | "esempi" | "informazioni", testi = 
   });
   await giro();
   const menu = document.querySelector<HTMLElement>('[role="menu"]')!;
-  for (const tasto of voce === "informazioni" ? ["End"] : voce === "guida" ? ["Home"] : ["Home", "ArrowDown"]) {
+  // «Esempi…» è la terza voce, dopo la guida e «Per cominciare».
+  for (const tasto of voce === "informazioni" ? ["End"] : voce === "guida" ? ["Home"] : ["Home", "ArrowDown", "ArrowDown"]) {
     await act(async () => {
       fireEvent.keyDown(menu, { key: tasto });
     });

@@ -80,7 +80,7 @@ test("il comando è nel menu «Aiuto», dopo la voce della registrazione; c'è s
   };
   await (await voce(page)).waitFor();
   const voci = await page.getByRole("menu", { name: it.menuAiuto, exact: true }).getByRole("menuitem").allInnerTexts();
-  expect(voci.map((v) => v.trim().split("\n")[0])).toEqual([it.guida, it.esempi, it.registraAttiva, it.segnalaComando, it.informazioni]);
+  expect(voci.map((v) => v.trim().split("\n")[0])).toEqual([it.guida, it.perCominciare, it.esempi, it.registraAttiva, it.segnalaComando, it.informazioni]);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
 
