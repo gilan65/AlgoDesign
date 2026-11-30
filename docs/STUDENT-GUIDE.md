@@ -17,11 +17,11 @@ The words this guide uses are these: a **data item** is a constant or a variable
 - **The data view**, on the left, with two tabs: “Data” and “Test cases”. The “Data” button closes and reopens it; its right edge can be dragged to widen it.
 - **The flowchart**, on the right, with the zoom in the bottom bar (zoom out, the percentage, which goes back to 100% with a click, zoom in, “Fit to window”). When the project has procedures or functions, above the flowchart there is a tab for each of them (§9).
 - **The status bar**, at the bottom: the file name, “modified” if there are unsaved changes, the errors and warnings of the project (a click on “Show the list” lists them, and a click on an item leads to the block or the data item), the state of the run, “Recording” if execution recording is on (§15) and, at the far right, the interface language: “ITA” or “ENG”, and a click opens the menu with the two languages (the same choice as in the Settings).
-- **The student guide**: from the **Help** menu, in a window on the right that stays open while you work (§12).
+- **The student guide**: from the **Help** menu, or with **F1**, in a window on the right that stays open while you work; **Getting started**, in the same menu, opens it at the first project step by step (§3, §12).
 
 Every command can also be given from the keyboard: Tab moves from one element to the next, Enter opens and confirms, Esc cancels. The guide writes the keys of Windows and Linux; on the Mac they change, as §16 says.
 
-## 3. The first project, step by step
+## 3. The first project, step by step <!-- #per-cominciare -->
 
 As an example, a program that reads a whole number and writes whether it is even or odd. The same example, with a figure for each step, is in the getting started guide, `GETTING-STARTED.md`, which in the package is next to the program, in the repository in the `docs` folder.
 
@@ -508,7 +508,7 @@ A group is opened and closed with a click on its name; the **search** at the top
 
 In a folder used by an earlier version, the supplied examples move by themselves into their groups, your files stay where they are, and the new examples arrive with “Restore the supplied examples”. The folder is chosen in the Settings, “Paths” tab (§14), next to the libraries one: for example a folder shared with the class.
 
-From the same menu, **Student guide** opens this guide in a window on the right, in the language of the interface: on the left the chapters (a click leads to the chapter), on the right the text, with the search above it (a word, then Enter to go to the next one). The window stays open while you work: the app and its keys still work, and if the language changes the guide changes with it, staying on the same chapter. In the Settings, “Appearance” tab, it can also be moved, by dragging its title, and resized from its bottom corner. It closes with “Close” or with Esc. Finally, **About AlgoDesign** tells the version, its date and the licenses. The two items left in the menu, to record the runs and to report a malfunction, are in §15.
+From the same menu, **Student guide** (also with the **F1** key) opens this guide in a window on the right, in the language of the interface: on the left the chapters (a click leads to the chapter), on the right the text, with the search above it (a word, then Enter to go to the next one). **Getting started** opens it at §3, the first project step by step. The window stays open while you work: the app and its keys still work, and if the language changes the guide changes with it, staying on the same chapter; the small bar with the run commands, if the guide opens over it, moves to the left. It closes with “Close”, next to the title, or with Esc, and when opened again it goes back to where it was. Finally, **About AlgoDesign** tells the version, its date and the licenses. The two items left in the menu, to record the runs and to report a malfunction, are in §15.
 
 ## 13. Printing and exporting
 
@@ -543,7 +543,7 @@ At first the flowchart and the code side by side are chosen, in the language of 
 
 The **Settings** button opens a window with six tabs; the choices apply after **Confirm** and stay after a restart:
 
-- **Appearance**: the language (Italian or English; it can also be changed from the status bar, §2), the flowchart colors (Soft, High contrast, Black and white) and the block colors (further below), the projected screen, for the whiteboard (further below), long conditions on one or two lines, the initial values shown in the flowchart below “Start” or hidden, and the initial value of an array in a list or with a single value, how the “For” and “For each” loops and their frame are drawn (§4), the frame around the selected blocks (§3), the copy of an array or a record by its name, compact or expanded (§4), the question in the Read block (§3), the look of the toolbar buttons, the run commands in a small bar above the flowchart, the search in the guide and its window, fixed or movable (§12);
+- **Appearance**: the language (Italian or English; it can also be changed from the status bar, §2), the flowchart colors (Soft, High contrast, Black and white) and the block colors (further below), the projected screen, for the whiteboard (further below), long conditions on one or two lines, the initial values shown in the flowchart below “Start” or hidden, and the initial value of an array in a list or with a single value, how the “For” and “For each” loops and their frame are drawn (§4), the frame around the selected blocks (§3), the copy of an array or a record by its name, compact or expanded (§4), the question in the Read block (§3), the look of the toolbar buttons and the run commands in a small bar above the flowchart;
 - **Editing**: where the fields of a block are written (in a box next to the block or in a panel on the right) and those of a data item (in a card below the row or in every cell), whether “Add a record” is in the data view even without records (§5), when to ask for confirmation before deleting a data item, whether brackets and quotes close by themselves as you type (§3), whether to offer to save a run as a test case (§7), whether to offer to rerun after an error without typing the reads again (§6);
 - **Limits**: the elements of an array, the characters of a string and the characters of an array of strings (elements × maximum length), which can only be lowered; and the places of the call stack a new project starts with, from 5 to 500, which each project then changes in its Properties (§10);
 - **Paths**: the libraries folder (§11) and the examples one (§12);
@@ -581,6 +581,7 @@ On the Mac AlgoDesign works the same way, with the Mac keys. With the mouse poin
 | Del | ⌫ | Deletes the chosen block, data item or case |
 | F5, F10, F9, Shift+F5 | fn+F5, fn+F10, fn+F9, fn+⇧F5 | Run, Step, Breakpoint, Stop |
 | F11, Shift+F11 | fn+F11, fn+⇧F11 | Step in, Step out |
+| F1 | fn+F1 | The student guide |
 | the Menu key, or Shift+F10 | the right button, or Ctrl+click | the menu of a block, a data item, a case, a column, a procedure or a function |
 
 On Mac keyboards the keys F1…F12 control brightness, volume and the like: to use them as function keys you hold down **fn**. Some, such as F11, macOS may keep for itself (F11 shows the desktop). The buttons of the bar do the same things and always work.

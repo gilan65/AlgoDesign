@@ -25,7 +25,7 @@
 //    `elencoDiLinux`; i testi per l'utente dalla cartella di `--testi` coi segnaposto sostituiti (un segnaposto rimasto
 //    è rosso, col rilevatore di `segnaposto.ts`, lo stesso di Windows: il valore di una matrice nelle guide non lo è); le
 //    due guide per lo studente, le tre guide dello strumento (ad «Accademico», ad `algodesign-tools`, ai file di Flowgorithm) da `docs/`, i due README e il registro delle modifiche dalla radice, così come sono (come per
-//    Windows); le licenze
+//    Windows), salvo le àncore in fondo ai titoli delle guide per lo studente, che si tolgono; le licenze
 //    di terze parti per `x86_64-unknown-linux-gnu` con `licenze.ts`. Le voci, al primo livello e nella cartella delle
 //    librerie di sistema, si confrontano con l'atteso nei due versi; controllo positivo: lo stesso confronto, con una
 //    voce tolta e una in più, le dice tutte e due. L'AppImage ha i permessi 0755, gli altri file 0644, `data/` è vuota.
@@ -108,6 +108,7 @@ import { licenzeDelloStrumento, licenzeDiTerzeParti } from "./licenze";
 import { degliAttributiDelMac, permessiDiversi } from "./permessi";
 import { provaDelloStrumento } from "./prova-dello-strumento";
 import { segnapostoRimasto, sondaDeiSegnaposto, sostituisci } from "./segnaposto";
+import { guidaPerIlPacchetto } from "../ui/guida/guida";
 
 /** La glibc più vecchia su cui l'AppImage deve partire: quella che il testo di Linux promette. */
 const glibcPromessa = "2.34";
@@ -552,7 +553,11 @@ function documento(clausola: string, percorso: string): string {
   sondaDelRilevatore(clausola);
   const rimasto = segnapostoRimasto(testo);
   if (rimasto !== null) rosso(clausola, `${percorso}: «${rimasto}», un segnaposto nel documento, che si copia così com'è`);
-  return testo;
+  // Le guide della finestra «Guida» senza le àncore dei titoli, come nel pacchetto di Windows (`pacchetto.ts`).
+  if (!documentiDelPacchetto.includes(basename(percorso))) return testo;
+  const guida = guidaPerIlPacchetto(testo);
+  if (guida.rimasto !== null) rosso(clausola, `${percorso}: «${guida.rimasto}» rimasto nella guida (un'àncora fuori dalla fine di un titolo)`);
+  return guida.testo;
 }
 
 /** 9. La cartella dello strumento. */

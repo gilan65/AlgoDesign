@@ -6,8 +6,9 @@
 //   chiude e il fuoco torna al pulsante del menu.
 // - La lingua dalla riga di stato: «ITA», il menu delle due lingue, «English»; l'interfaccia e la guida aperta passano
 //   all'inglese, la preferenza si scrive con la lingua nuova, e le Impostazioni la mostrano.
-// - La ricerca: c'è o no secondo la preferenza; segna ogni volta che il testo contiene la parola, e Invio va alla
-//   successiva; spenta con la guida aperta, i segni vanno via. La finestra fissa a destra o, con la preferenza, spostabile (le sue misure scritte, l'angolo che allarga).
+// - La ricerca: c'è sempre; segna ogni volta che il testo contiene la parola, e Invio va alla successiva. La finestra sta
+//   ferma a destra, senza maniglia né angolo che allarga.
+// - F1 apre la guida, come «Guida per lo studente» nel menu «Aiuto».
 //
 // Che cosa NON guarda: le misure e lo scorrimento (happy-dom non dispone la pagina: li guardano i motori,
 // `e2e/guida.e2e.ts`, col capitolo tenuto al cambio di lingua e i menu sopra la guida).
@@ -19,8 +20,8 @@ import { en } from "../../i18n/en";
 import { it } from "../../i18n/it";
 import { riempi } from "../../i18n/lingue";
 import { Applicazione } from "../Applicazione";
-import { FinestraGuida, GUIDE, memoriaNuova } from "../finestre/FinestraGuida";
-import { scelteIniziali, type Scelte } from "../preferenze";
+import { GUIDE } from "../finestre/FinestraGuida";
+import { fileDa, preferenzeDa, scelteIniziali, type Scelte } from "../preferenze";
 import { testoDi } from "./guida";
 
 const misura = (t: string) => [...t].length * 10;
@@ -131,14 +132,14 @@ test("la lingua dalla riga di stato: «ITA», il menu, «English»; l'interfacci
   // La guida aperta ha cambiato lingua.
   expect({ lingua: guida()?.getAttribute("data-finestra-guida"), titolo: guida()?.querySelector("h2")?.textContent, testo: guida()?.querySelector("article")?.innerHTML === nelDom(GUIDE.en.html) }).toEqual({ lingua: "en", titolo: en.guidaTitolo, testo: true });
   // La preferenza scritta: la lingua nuova, le altre scelte com'erano.
-  expect(scritte.at(-1)).toMatchObject({ lingua: "en", ricercaNellaGuida: true, guidaSpostabile: false });
+  expect(scritte.at(-1)).toMatchObject({ lingua: "en", colori: scelteIniziali.colori });
   // Le Impostazioni, aperte dopo, mostrano l'inglese.
   await act(async () => void fireEvent.click(document.querySelector<HTMLElement>('header [data-comando="impostazioni"]')!));
   await aspetta("le Impostazioni", () => document.querySelector('input[name="lingua"]') !== null);
   expect(document.querySelector<HTMLInputElement>('input[name="lingua"]:checked')?.value).toBe("en");
 });
 
-test("la ricerca: c'è secondo la preferenza, segna ogni volta che il testo contiene la parola, Invio va alla successiva", async () => {
+test("la ricerca: c'è sempre, segna ogni volta che il testo contiene la parola, Invio va alla successiva", async () => {
   await apri();
   await apriLaGuida();
   await aspetta("la guida aperta", () => guida() !== null);
@@ -158,37 +159,26 @@ test("la ricerca: c'è secondo la preferenza, segna ogni volta che il testo cont
   await act(async () => void fireEvent.change(campo!, { target: { value: "zzqq" } }));
   await giro();
   expect({ segni: guida()!.querySelectorAll("article mark").length, detto: trovate() }).toEqual({ segni: 0, detto: it.guidaNessuna });
-  cleanup();
-  // Con la ricerca spenta nelle Impostazioni il campo non c'è.
-  await apri({ ...scelteIniziali, ricercaNellaGuida: false });
+});
+
+test("la guida sta ferma a destra, senza maniglia né angolo che allarga, anche con le preferenze di prima che la volevano da spostare", async () => {
+  // Le preferenze di prima arrivano dal file attraverso il lettore, che i due campi tolti li ignora.
+  await apri(preferenzeDa({ ...fileDa("it", scelteIniziali), ricercaNellaGuida: false, guidaSpostabile: true }).scelte);
   await apriLaGuida();
   await aspetta("la guida aperta", () => guida() !== null);
-  expect(guida()!.querySelector('input[type="search"]')?.outerHTML ?? "nessun campo").toBe("nessun campo");
+  const g = guida()!;
+  expect({ destra: g.style.right, sinistra: g.style.left, altezza: g.style.height, ridimensiona: g.style.resize, ricerca: g.querySelector('input[type="search"]') !== null }).toEqual({ destra: "8px", sinistra: "", altezza: "", ridimensiona: "", ricerca: true });
 });
 
-test("la ricerca spenta con la guida aperta non lascia segni nel testo", async () => {
-  const memoria = memoriaNuova();
-  const finestra = (ricerca: boolean) => <FinestraGuida aperta testi={it} lingua="it" ricerca={ricerca} spostabile={false} memoria={memoria} chiudi={() => {}} />;
-  const { rerender } = render(finestra(true));
-  const campo = guida()!.querySelector<HTMLInputElement>('input[type="search"]')!;
-  await act(async () => void fireEvent.change(campo, { target: { value: "Maiusc+F9" } }));
-  await giro();
-  // Premessa: i segni ci sono.
-  expect(guida()!.querySelectorAll("article mark").length).toBeGreaterThan(1);
-  await act(async () => void rerender(finestra(false)));
-  expect({ segni: guida()!.querySelectorAll("article mark").length, testo: guida()!.querySelector("article")!.innerHTML === nelDom(GUIDE.it.html) }).toEqual({ segni: 0, testo: true });
-});
-
-test("la guida fissa sta a destra; con la preferenza si sposta dal titolo e si ridimensiona dall'angolo", async () => {
+test("F1 apre la guida, come la voce del menu «Aiuto»; con la guida aperta le riporta il fuoco", async () => {
   await apri();
-  await apriLaGuida();
-  await aspetta("la guida aperta", () => guida() !== null);
-  const fissa = guida()!;
-  expect({ destra: fissa.style.right, sinistra: fissa.style.left, altezza: fissa.style.height, spostabile: fissa.className.includes("spostabile") }).toEqual({ destra: "8px", sinistra: "", altezza: "", spostabile: false });
-  cleanup();
-  await apri({ ...scelteIniziali, guidaSpostabile: true });
-  await apriLaGuida();
-  await aspetta("la guida aperta", () => guida() !== null);
-  const mobile = guida()!;
-  expect({ destra: mobile.style.right, sinistra: mobile.style.left !== "", altezza: mobile.style.height !== "", spostabile: mobile.className.includes("spostabile") }).toEqual({ destra: "", sinistra: true, altezza: true, spostabile: true });
+  expect(guida()).toBeNull();
+  await act(async () => void fireEvent.keyDown(document.body, { key: "F1" }));
+  await aspetta("la guida aperta con F1", () => guida() !== null);
+  expect(document.activeElement?.tagName).toBe("ARTICLE");
+  // Il fuoco altrove (il pulsante del menu «Aiuto»), F1 lo riporta nel testo della guida, che resta una.
+  pulsanteDellAiuto().focus();
+  await act(async () => void fireEvent.keyDown(document.activeElement!, { key: "F1" }));
+  await aspetta("il fuoco nel testo", () => document.activeElement?.tagName === "ARTICLE");
+  expect(document.querySelectorAll("[data-finestra-guida]").length).toBe(1);
 });

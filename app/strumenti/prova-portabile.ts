@@ -13,7 +13,9 @@
 //      insieme alla lingua, e il file li contiene. Controllo positivo: tolto il file, si riapre nella lingua iniziale,
 //      coi colori predefiniti e le tre linguette (è il file a ripristinarli);
 //    - GUIDA: «Guida per lo studente» dal menu «Aiuto» apre sulla WebView2 vera la finestra della guida, col titolo e
-//      l'indice coi capitoli del Markdown della lingua; Esc la chiude. Controllo positivo: prima del clic non c'è;
+//      l'indice coi capitoli del Markdown della lingua; Esc la chiude; F1, come messaggio alla finestra d'input, la
+//      riapre e il motore non apre altro; «Per cominciare» la apre sul primo progetto passo per passo, col fuoco sul
+//      titolo. Controlli positivi: prima del clic non c'è; su about:blank F1 arriva alla pagina e il motore non apre nulla;
 //    - FILE: l'app parte col file di un progetto dato come argomento, FUORI da `data\` (accanto
 //      all'eseguibile, con spazi nel nome); dall'interfaccia si cambia l'autore (finestra Proprietà) e «Salva»
 //      riscrive quel file senza chiedere dove: sul disco ci sono esattamente i byte attesi (il progetto del
@@ -328,6 +330,7 @@ import { politicaDelProdotto } from "./politica";
 import { direttiveSenzaSonda, provaLaSonda, sonde } from "./sonde-della-politica";
 import { testoDelMessaggio } from "../i18n/codici";
 import { fileDelleGuide } from "../ui/guida/guide";
+import { ANCORE_DELL_APP, idDellAncora, senzaAncore } from "../ui/guida/guida";
 import { tetti } from "../core/controllo/controllo";
 import { partiDellaFine } from "../core/disegno/impaginazione";
 import type { Generato } from "../core/genera/forma";
@@ -416,7 +419,7 @@ const clausole: [string, string][] = [
   ["FINESTRA", "finestra"],
   ["LINGUA", "lingua"],
   ["PREFERENZE", "preferenze"],
-  ["GUIDA", "guida dal menu «Aiuto»"],
+  ["GUIDA", "guida dal menu «Aiuto», con F1 e «Per cominciare»"],
   ["FILE", "file"],
   ["LIBRERIA", "libreria aggiunta"],
   ["COSTRUZIONE", "costruzione"],
@@ -841,7 +844,7 @@ async function chiudiLaFinestraVera(pid: number): Promise<void> {
 
 /** Il messaggio di un tasto alla finestra d'input di WebView2; se non parte, la clausola è rossa (un gesto non
  * eseguito non è mai un verde). */
-async function tastoVero(pid: number, tasto: "f5" | "z", clausola: string): Promise<void> {
+async function tastoVero(pid: number, tasto: "f5" | "f1" | "z", clausola: string): Promise<void> {
   const esito = await finestraVera(pid, "tasto", tasto);
   if (esito !== "inviato") rosso(clausola, `il tasto «${tasto}» non è stato mandato alla finestra: ${esito}`);
 }
@@ -1788,8 +1791,13 @@ async function giroDellaRicorsione(lingua: Lingua): Promise<void> {
 }
 
 /** La clausola GUIDA: sulla WebView2 vera, «Guida per lo studente» dal menu «Aiuto» apre la finestra della guida col
- * suo titolo e l'indice coi capitoli del Markdown della lingua dell'interfaccia (quello di `docs/`, che il build porta
- * dentro l'app); Esc la chiude. Controllo positivo: prima del clic la guida non c'è. */
+ * suo titolo e l'indice coi capitoli del Markdown della lingua dell'interfaccia (quello di `docs/` senza le àncore, che
+ * il build porta dentro l'app); Esc la chiude. F1, mandato come messaggio alla finestra d'input (la via dei tasti veri,
+ * che arriva agli acceleratori del motore: i tasti via CDP no), la riapre, e il motore non fa altro: le pagine sono le
+ * stesse e l'indirizzo non cambia. «Per cominciare» la apre sul primo progetto passo per passo, in cima al testo col
+ * fuoco sul titolo; Esc la chiude e il fuoco torna al menu «Aiuto». Controlli positivi: prima del clic la guida non c'è;
+ * lo stesso F1 su una pagina senza l'app (`about:blank`, senza nessun fermo) arriva alla pagina e il motore non apre
+ * nulla nemmeno lì: F1 non è un acceleratore della WebView2. */
 async function giroDellaGuida(): Promise<void> {
   const a = await avvia();
   const { lingua } = await linguaMostrata(a.pagina);
@@ -1805,17 +1813,62 @@ async function giroDellaGuida(): Promise<void> {
     rosso("GUIDA", `dal menu «${testi.menuAiuto}» la guida non si apre col titolo «${testi.guidaTitolo}» (finestre della guida: ${await guida.count()})`);
   }
   const markdown = readFileSync(join(radice, "..", "docs", fileDelleGuide[lingua]), "utf8");
-  const attesi = [...markdown.matchAll(/^## (.*)$/gm)].map((m) => m[1]!.replace(/[*`]/g, ""));
+  const attesi = [...senzaAncore(markdown).matchAll(/^## (.*)$/gm)].map((m) => m[1]!.replace(/[*`]/g, "").trim());
   const capitoli = await guida.getByRole("navigation", { name: testi.guidaIndice, exact: true }).getByRole("button").allTextContents();
   if (attesi.length === 0 || JSON.stringify(capitoli) !== JSON.stringify(attesi)) rosso("GUIDA", `l'indice della guida è ${JSON.stringify(capitoli)} invece dei ${attesi.length} capitoli del Markdown`);
-  await a.pagina.keyboard.press("Escape");
+  const chiudiConEsc = async (quando: string) => {
+    await a.pagina.keyboard.press("Escape");
+    try {
+      await guida.waitFor({ state: "detached", timeout: 10_000 });
+    } catch {
+      rosso("GUIDA", `Esc non chiude la guida (${quando})`);
+    }
+  };
+  await chiudiConEsc("aperta dal menu");
+  // F1 come messaggio alla finestra d'input: la guida si riapre, e il motore non apre nient'altro.
+  const pagine = () => a.browser.contexts().flatMap((c) => c.pages()).length;
+  const [paginePrima, indirizzo] = [pagine(), a.pagina.url()];
+  await tastoVero(a.proc.pid, "f1", "GUIDA");
   try {
-    await guida.waitFor({ state: "detached", timeout: 10_000 });
+    await guida.getByRole("heading", { name: testi.guidaTitolo, exact: true }).waitFor({ timeout: 10_000 });
   } catch {
-    rosso("GUIDA", "Esc non chiude la guida");
+    rosso("GUIDA", `F1 mandato alla finestra non apre la guida (finestre della guida: ${await guida.count()})`);
   }
+  await a.pagina.waitForTimeout(1500);
+  if (pagine() !== paginePrima || a.pagina.url() !== indirizzo) rosso("GUIDA", `F1 ha aperto altro nel motore: pagine ${paginePrima} → ${pagine()}, indirizzo ${indirizzo} → ${a.pagina.url()}`);
+  await chiudiConEsc("aperta con F1");
+  // «Per cominciare»: la guida sul primo progetto passo per passo, in cima al testo e col fuoco sul titolo.
+  const aiuto = a.pagina.getByRole("banner").getByRole("button", { name: testi.menuAiuto, exact: true });
+  await aiuto.click();
+  await a.pagina.getByRole("menu", { name: testi.menuAiuto, exact: true }).getByRole("menuitem", { name: testi.perCominciare, exact: true }).click();
+  const titolo = guida.locator(`#${idDellAncora(ANCORE_DELL_APP.perCominciare)}`);
+  try {
+    await titolo.waitFor({ timeout: 10_000 });
+  } catch {
+    rosso("GUIDA", `«${testi.perCominciare}» non apre la guida sul primo progetto (finestre della guida: ${await guida.count()})`);
+  }
+  await a.pagina.waitForTimeout(300);
+  const comeSta = await titolo.evaluate((h) => {
+    const t = h.closest("article")!.getBoundingClientRect();
+    return { inCima: Math.abs(h.getBoundingClientRect().top - t.top) < 24, fuoco: h === document.activeElement, testo: h.textContent ?? "" };
+  });
+  if (!comeSta.inCima || !comeSta.fuoco) rosso("GUIDA", `«${testi.perCominciare}»: il titolo «${comeSta.testo}» ${comeSta.inCima ? "in cima" : "non in cima"} al testo, ${comeSta.fuoco ? "col fuoco" : "senza il fuoco"}`);
+  await chiudiConEsc("aperta da «Per cominciare»");
+  if (!(await aiuto.evaluate((p) => p === document.activeElement))) rosso("GUIDA", `chiusa la guida di «${testi.perCominciare}», il fuoco non torna al menu «${testi.menuAiuto}»`);
+  // Controllo positivo dello stesso livello: su una pagina senza l'app F1 arriva alla pagina, e il motore non apre nulla.
+  await a.pagina.goto("about:blank", { timeout: 15_000 });
+  await a.pagina.evaluate(() => window.addEventListener("keydown", (e) => Object.assign(window, { __tastoArrivato__: e.key })));
+  const [pagineVuote, indirizzoVuoto] = [pagine(), a.pagina.url()];
+  await tastoVero(a.proc.pid, "f1", "GUIDA");
+  await a.pagina.waitForTimeout(1500);
+  const arrivato = await a.pagina.evaluate(() => (window as unknown as { __tastoArrivato__?: string }).__tastoArrivato__ ?? "nessuno");
+  if (arrivato !== "F1") rosso("GUIDA", `su about:blank F1 mandato alla finestra non arriva alla pagina (arrivato: ${arrivato}): il controllo positivo non dice nulla`);
+  if (pagine() !== pagineVuote || a.pagina.url() !== indirizzoVuoto) rosso("GUIDA", `su about:blank, senza nessun fermo, F1 apre altro nel motore: pagine ${pagineVuote} → ${pagine()}, indirizzo ${indirizzoVuoto} → ${a.pagina.url()}`);
   await chiudi(a);
-  verde("GUIDA", `in «${lingua}», «${testi.guida}» dal menu «${testi.menuAiuto}» apre la guida col titolo e i ${capitoli.length} capitoli del Markdown nell'indice; Esc la chiude | controllo positivo: prima del clic la guida non c'è`);
+  verde(
+    "GUIDA",
+    `in «${lingua}», «${testi.guida}» dal menu «${testi.menuAiuto}» apre la guida col titolo e i ${capitoli.length} capitoli del Markdown nell'indice; Esc la chiude; F1 alla finestra d'input la riapre (pagine ${paginePrima}, indirizzo invariato); «${testi.perCominciare}» la apre su «${comeSta.testo}», in cima e col fuoco, ed Esc torna al menu | controlli positivi: prima del clic la guida non c'è; su about:blank F1 arriva alla pagina e il motore non apre nulla (pagine ${pagineVuote})`,
+  );
 }
 
 /** La clausola RICARICA: con un progetto modificato, F5 mandato come messaggio alla finestra d'input (la via dei

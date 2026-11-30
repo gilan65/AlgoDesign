@@ -10,6 +10,14 @@
 //
 // Il titolo del documento (`# …`) non entra nel testo: lo dice già il titolo della finestra. I capitoli (`## …`)
 // ricevono un `id` per l'indice.
+//
+// Le àncore: un capitolo o una sezione (`### …`) che si apre da fuori (una voce del menu, il collegamento da un avviso)
+// finisce con un commento, `<!-- #nome -->`, lettere minuscole, cifre e trattini, lo stesso nome nelle due lingue. Un
+// commento e non `{#nome}` perché la guida si legge anche su GitHub, che il commento lo nasconde e `{#nome}` lo lascia
+// nel titolo (misurato col convertitore di GitHub). Il convertitore di Bun lascia il commento nel titolo
+// (Bun 1.4.2, misurato): qui si toglie e diventa l'`id` del titolo, `guida-<nome>`. Un'àncora ripetuta, scritta male o
+// fuori dalla fine di un titolo, e ogni altro commento, fermano la conversione. I capitoli senza àncora hanno l'`id`
+// dell'indice, `guida-capitolo-<n>`, che nessuno da fuori deve usare: cambia se un capitolo si aggiunge prima.
 
 /** Le etichette che la finestra sa mostrare, senza attributi. */
 export const ETICHETTE_AMMESSE: readonly string[] = ["h1", "h2", "h3", "p", "ul", "ol", "li", "table", "thead", "tbody", "tr", "th", "td", "strong", "em", "code"];
@@ -24,13 +32,39 @@ export interface GuidaInHtml {
   readonly titolo: string;
   readonly html: string;
   readonly capitoli: readonly Capitolo[];
+  /** Le àncore, nell'ordine del testo: il nome scritto nel Markdown (senza `#` e senza `guida-`). */
+  readonly ancore: readonly string[];
 }
+
+/** Le àncore che l'app apre da fuori, per nome: ognuna c'è nelle due guide (`guida.test.ts`). */
+export const ANCORE_DELL_APP = {
+  /** La voce «Per cominciare» del menu Aiuto: il primo progetto passo per passo. */
+  perCominciare: "per-cominciare",
+} as const;
+
+/** L'`id` nella pagina del titolo con l'àncora data. */
+export const idDellAncora = (ancora: string): string => `guida-${ancora}`;
+
+/** L'àncora in fondo a un titolo, come la scrive il convertitore: ` <!-- #nome -->`. */
+const ANCORA_IN_FONDO = /\s*<!--\s*#(.*?)\s*-->\s*$/;
+const NOME_DELL_ANCORA = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /** Il testo di un frammento HTML del convertitore: senza etichette, con le sue entità sciolte. */
 export function testoDi(html: string): string {
   return html
     .replace(/<[^>]*>/g, "")
     .replace(/&(lt|gt|quot|#39|amp);/g, (_, e: string) => ({ lt: "<", gt: ">", quot: '"', "#39": "'", amp: "&" })[e]!);
+}
+
+/** Il Markdown senza le àncore dei titoli: il testo da leggere (la copia nel pacchetto, le prove che lo confrontano con
+ * la finestra). */
+export const senzaAncore = (markdown: string): string => markdown.replace(/^(#{2,3} .*?)[ \t]*<!--[ \t]*#[^\n]*?-->[ \t]*(\r?)$/gm, "$1$2");
+
+/** La guida da copiare nel pacchetto: senza le àncore dei titoli, e il primo commento che resta (un'àncora fuori dalla
+ * fine di un titolo), o null. */
+export function guidaPerIlPacchetto(markdown: string): { testo: string; rimasto: string | null } {
+  const testo = senzaAncore(markdown);
+  return { testo, rimasto: /<!--[^\r\n]*/.exec(testo)?.[0] ?? null };
 }
 
 /** Converte la guida col convertitore dato (`Bun.markdown.html` nella build) e controlla che ne escano solo le
@@ -46,10 +80,26 @@ export function convertiLaGuida(nome: string, markdown: string, inHtml: (markdow
   const titolo = html.match(/^<h1>(.*?)<\/h1>\n?/);
   if (!titolo) throw new Error(`${nome}: la guida non comincia col suo titolo («# …»)`);
   const capitoli: Capitolo[] = [];
-  const corpo = html.slice(titolo[0].length).replace(/<h2>(.*?)<\/h2>/g, (_, dentro: string) => {
-    const id = `guida-capitolo-${capitoli.length + 1}`;
-    capitoli.push({ id, titolo: testoDi(dentro) });
-    return `<h2 id="${id}" tabindex="-1">${dentro}</h2>`;
+  const ancore: string[] = [];
+  const conAncora = (dentro: string): { id: string | null; dentro: string } => {
+    const a = ANCORA_IN_FONDO.exec(dentro);
+    if (!a) return { id: null, dentro };
+    const ancora = a[1]!;
+    if (!NOME_DELL_ANCORA.test(ancora)) throw new Error(`${nome}: l'àncora «<!-- #${ancora} -->» del titolo «${testoDi(dentro)}» non è un nome di lettere minuscole, cifre e trattini`);
+    if (ancore.includes(ancora)) throw new Error(`${nome}: l'àncora «<!-- #${ancora} -->» compare due volte`);
+    ancore.push(ancora);
+    return { id: idDellAncora(ancora), dentro: dentro.slice(0, a.index) };
+  };
+  const corpo = html.slice(titolo[0].length).replace(/<h([23])>(.*?)<\/h\1>/g, (_, livello: string, prima: string) => {
+    const { id, dentro } = conAncora(prima);
+    if (livello === "3") return id === null ? `<h3>${dentro}</h3>` : `<h3 id="${id}" tabindex="-1">${dentro}</h3>`;
+    const idDelCapitolo = id ?? `guida-capitolo-${capitoli.length + 1}`;
+    capitoli.push({ id: idDelCapitolo, titolo: testoDi(dentro) });
+    return `<h2 id="${idDelCapitolo}" tabindex="-1">${dentro}</h2>`;
   });
-  return { titolo: testoDi(titolo[1]!), html: corpo, capitoli };
+  // Un commento rimasto (un'àncora nel titolo del documento, in un paragrafo, a metà di un titolo, o un commento che non
+  // è un'àncora) entrerebbe nella pagina: non si vede, ma nessuno lo saprebbe usare.
+  const rimasto = /<!--[\s\S]*?(-->|$)/.exec(`${titolo[1]!}\n${corpo}`);
+  if (rimasto) throw new Error(`${nome}: «${rimasto[0]}» fuori dalla fine di un titolo di capitolo («## …») o di sezione («### …»): nella guida i commenti sono solo le àncore, in fondo a quei titoli`);
+  return { titolo: testoDi(titolo[1]!), html: corpo, capitoli, ancore };
 }

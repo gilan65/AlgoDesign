@@ -4,8 +4,12 @@
   position: fixed;
   z-index: 15;
   display: flex;
+  /* Più larga del posto che ha (la larghezza massima la dà `Barretta.tsx`): va a capo, non esce dallo schermo. */
+  flex-wrap: wrap;
   column-gap: 0.25rem;
+  row-gap: 0.25rem;
   place-items: center;
+  box-sizing: border-box;
   padding: 4px 6px;
   font-size: 15px;
   background: var(--colore-sfondo);

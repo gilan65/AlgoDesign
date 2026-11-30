@@ -249,7 +249,10 @@ const bersagliDelBlocco = [
     "il corpo della pagina dopo un clic sulla casella",
     async (p: Page) => {
       await casella(p).click(conTempo);
-      await p.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      // Dopo il timer con cui l'app ridà il fuoco all'elemento cliccato (`setTimeout(0)` in `ui/fuoco-al-clic.ts`): tolto
+      // prima, a volte il timer lo rimetteva sulla casella e la premessa contava 5 invece di 6 (1 volta su 12, misurato
+      // anche sulla versione di prima).
+      await p.evaluate(() => new Promise<void>((fatto) => setTimeout(() => fatto((document.activeElement as HTMLElement | null)?.blur()), 50)));
     },
   ],
 ] as const;

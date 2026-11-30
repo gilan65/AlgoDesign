@@ -91,7 +91,7 @@ test("la voce sta prima di «Salva per segnalare…» e c'è sempre; la attiva e
   await expect(segno(page)).toHaveCount(0);
   await (await voceDellAiuto(page, it.registraAttiva)).waitFor();
   const voci = await page.getByRole("menu", { name: it.menuAiuto, exact: true }).getByRole("menuitem").allInnerTexts();
-  expect(voci.map((v) => v.trim().split("\n")[0])).toEqual([it.guida, it.esempi, it.registraAttiva, it.segnalaComando, it.informazioni]);
+  expect(voci.map((v) => v.trim().split("\n")[0])).toEqual([it.guida, it.perCominciare, it.esempi, it.registraAttiva, it.segnalaComando, it.informazioni]);
   await page.keyboard.press("Escape");
   await menuChiuso(page);
 

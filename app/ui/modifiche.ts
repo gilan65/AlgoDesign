@@ -37,6 +37,13 @@ export function comandoDelFile(e: { key: string; ctrlKey: boolean; metaKey: bool
   return tasto === "n" ? "nuovo" : tasto === "o" ? "apri" : null;
 }
 
+/** F1 da solo apre la guida per lo studente. Nella WebView2 non ha altri usi: mandato alla finestra d'input
+ * dell'eseguibile su una pagina senza l'app (`about:blank`), arriva alla pagina e il motore non apre nulla (la clausola
+ * GUIDA della prova sul prodotto). Sul Mac si usa fn+F1, come per gli altri tasti funzione. */
+export function comandoDellAiuto(e: { key: string; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }): "guida" | null {
+  return e.key === "F1" && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey ? "guida" : null;
+}
+
 /** I tasti che nel motore ricaricano la pagina: F5 (anche con Ctrl) e Ctrl+R (anche con Maiusc; Cmd su macOS).
  * Il motore guarda il tasto fisico: con una tastiera non latina Ctrl+R ha un'altra lettera, ma `code` è «KeyR». */
 export function ricarica(e: { key: string; code?: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean }): boolean {

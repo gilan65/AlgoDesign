@@ -2,7 +2,7 @@
 # finestra del processo dato (mai cercata per nome), senza portarla in primo piano.
 #
 #   finestra-vera.ps1 <pid> tasto <tasto>   WM_KEYDOWN e WM_KEYUP alla finestra d'input di WebView2
-#                                           (Chrome_RenderWidgetHostHWND): <tasto> e "f5" o "z"
+#                                           (Chrome_RenderWidgetHostHWND): <tasto> e "f5", "f1" o "z"
 #   finestra-vera.ps1 <pid> tasto-vero <tasti>
 #                                           i tasti veri (keybd_event) dopo aver dato il primo piano alla finestra
 #                                           (AttachThreadInput sui due thread, SetForegroundWindow, MAI SetFocus):
@@ -221,7 +221,7 @@ if ($azione -eq "tasto-vero") {
   exit 0
 }
 # Codice virtuale e codice di scansione di ogni tasto.
-$codici = @{ f5 = @(0x74, 0x3F); z = @(0x5A, 0x2C) }
+$codici = @{ f5 = @(0x74, 0x3F); z = @(0x5A, 0x2C); f1 = @(0x70, 0x3B) }
 if ($azione -ne "tasto" -or -not $codici.ContainsKey($tasto)) { "NON inviato: azione o tasto sconosciuti ($azione $tasto)"; exit 2 }
 $ingresso = [FinestraVera]::Figlie($finestra, "Chrome_RenderWidgetHostHWND")
 if ($ingresso.Count -ne 1) { "NON inviato: finestre d'input di WebView2 $($ingresso.Count) invece di 1"; exit 0 }

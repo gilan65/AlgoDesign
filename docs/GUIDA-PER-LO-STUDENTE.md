@@ -17,11 +17,11 @@ Le parole che la guida usa sono queste: un **dato** è una costante o una variab
 - **La vista dei dati**, a sinistra, con due schede: «Dati» e «Casi d'uso». Il pulsante «Dati» la chiude e la riapre; il suo bordo destro si trascina per allargarla.
 - **Il flowchart**, a destra, con lo zoom nella riga in fondo (meno, la percentuale che con un clic torna al 100%, più, «Adatta alla finestra»). Quando il progetto ha procedure o funzioni, sopra il flowchart c'è una scheda per ciascuna (§9).
 - **La riga di stato**, in fondo: il nome del file, «modificato» se ci sono modifiche non salvate, gli errori e gli avvisi del progetto (un clic su «Mostra l'elenco» li elenca, e un clic su una voce porta al blocco o al dato), lo stato dell'esecuzione, «In registrazione» se la registrazione delle esecuzioni è attiva (§15) e, all'estrema destra, la lingua dell'interfaccia: «ITA» o «ENG», e un clic apre il menu con le due lingue (la stessa scelta delle Impostazioni).
-- **La guida per lo studente**: dal menu **Aiuto**, in una finestra a destra che resta aperta mentre si lavora (§12).
+- **La guida per lo studente**: dal menu **Aiuto**, o con **F1**, in una finestra a destra che resta aperta mentre si lavora; **Per cominciare**, nello stesso menu, la apre sul primo progetto passo per passo (§3, §12).
 
 Ogni comando si dà anche da tastiera: Tab porta da un elemento all'altro, Invio apre e conferma, Esc rinuncia. La guida scrive i tasti di Windows e di Linux; sul Mac cambiano, come dice il §16.
 
-## 3. Il primo progetto, passo per passo
+## 3. Il primo progetto, passo per passo <!-- #per-cominciare -->
 
 Come esempio, un programma che legge un numero intero e scrive se è pari o dispari. Lo stesso esempio, con le figure di ogni passo, è nella guida «per cominciare», `PER-COMINCIARE.md`, che nel pacchetto sta accanto al programma, nel repository nella cartella `docs`.
 
@@ -508,7 +508,7 @@ Un gruppo si apre e si chiude con un clic sul suo nome; la **ricerca** in cima t
 
 In una cartella usata da una versione precedente, gli esempi forniti si spostano da soli nei loro gruppi, i tuoi file restano dove sono, e gli esempi nuovi arrivano con «Ripristina gli esempi forniti». La cartella si sceglie nelle Impostazioni, scheda «Percorsi» (§14), accanto a quella delle librerie: per esempio una cartella condivisa con la classe.
 
-Dallo stesso menu, **Guida per lo studente** apre questa guida in una finestra a destra, nella lingua dell'interfaccia: a sinistra i capitoli (un clic porta al capitolo), a destra il testo, con sopra la ricerca (una parola, poi Invio per andare alla successiva). La finestra resta aperta mentre si lavora: l'app e i suoi tasti funzionano, e se la lingua cambia la guida cambia con lei, restando sullo stesso capitolo. Nelle Impostazioni, scheda «Aspetto», la si può anche spostare, trascinandone il titolo, e ridimensionare dall'angolo in basso. Si chiude con «Chiudi» o con Esc. Infine **Informazioni su AlgoDesign** dice la versione, la sua data e le licenze. Le due voci che restano nel menu, per registrare le esecuzioni e per segnalare un malfunzionamento, sono nel §15.
+Dallo stesso menu, **Guida per lo studente** (anche col tasto **F1**) apre questa guida in una finestra a destra, nella lingua dell'interfaccia: a sinistra i capitoli (un clic porta al capitolo), a destra il testo, con sopra la ricerca (una parola, poi Invio per andare alla successiva). **Per cominciare** la apre sul §3, il primo progetto passo per passo. La finestra resta aperta mentre si lavora: l'app e i suoi tasti funzionano, e se la lingua cambia la guida cambia con lei, restando sullo stesso capitolo; la barretta dell'esecuzione, se la guida le si apre sopra, si sposta a sinistra. Si chiude con «Chiudi», accanto al titolo, o con Esc, e riaperta torna al punto dove era. Infine **Informazioni su AlgoDesign** dice la versione, la sua data e le licenze. Le due voci che restano nel menu, per registrare le esecuzioni e per segnalare un malfunzionamento, sono nel §15.
 
 ## 13. Stampare ed esportare
 
@@ -543,7 +543,7 @@ Di partenza sono scelti il flowchart e il codice affiancati, nel linguaggio dell
 
 Il pulsante **Impostazioni** apre una finestra a sei schede; le scelte valgono dopo **Conferma** e restano dopo il riavvio:
 
-- **Aspetto**: la lingua (italiano o inglese; si cambia anche dalla riga di stato, §2), i colori del flowchart (Tenui, Contrasto forte, Bianco e nero) e i colori dei blocchi (più sotto), lo schermo proiettato, per la LIM (più sotto), le condizioni lunghe su una o due righe, i valori iniziali mostrati nel flowchart sotto «Inizio» o nascosti, e il valore iniziale di un vettore in un elenco o con un valore solo, come si disegnano i cicli «per» e «per ogni» e il loro riquadro (§4), il riquadro intorno ai blocchi selezionati (§3), la copia di un vettore o di un record col suo nome, compatta o espansa (§4), la domanda nel blocco di Lettura (§3), l'aspetto dei pulsanti della barra, i comandi dell'esecuzione in una barretta sopra il flowchart, la ricerca nella guida e la sua finestra fissa o da spostare (§12);
+- **Aspetto**: la lingua (italiano o inglese; si cambia anche dalla riga di stato, §2), i colori del flowchart (Tenui, Contrasto forte, Bianco e nero) e i colori dei blocchi (più sotto), lo schermo proiettato, per la LIM (più sotto), le condizioni lunghe su una o due righe, i valori iniziali mostrati nel flowchart sotto «Inizio» o nascosti, e il valore iniziale di un vettore in un elenco o con un valore solo, come si disegnano i cicli «per» e «per ogni» e il loro riquadro (§4), il riquadro intorno ai blocchi selezionati (§3), la copia di un vettore o di un record col suo nome, compatta o espansa (§4), la domanda nel blocco di Lettura (§3), l'aspetto dei pulsanti della barra e i comandi dell'esecuzione in una barretta sopra il flowchart;
 - **Modifica**: dove si scrivono i campi di un blocco (in un riquadro accanto al blocco o in un pannello a destra) e quelli di un dato (in una scheda sotto la riga o in ogni cella), se «Aggiungi un record» sta nella vista dei dati anche senza record (§5), quando chiedere conferma prima di eliminare un dato, se parentesi e virgolette si chiudono da sé mentre scrivi (§3), se offrire di salvare un'esecuzione come caso d'uso (§7), se offrire di rieseguire dopo un errore senza riscrivere le letture (§6);
 - **Limiti**: gli elementi di un vettore, i caratteri di una stringa e i caratteri di un vettore di stringhe (elementi × lunghezza massima), che si possono solo abbassare; e i posti della pila delle chiamate con cui nasce un progetto nuovo, da 5 a 500, che ogni progetto cambia poi nelle sue Proprietà (§10);
 - **Percorsi**: la cartella delle librerie (§11) e quella degli esempi (§12);
@@ -581,6 +581,7 @@ Sul Mac AlgoDesign funziona allo stesso modo, con i tasti del Mac. Col puntatore
 | Canc | ⌫ | Elimina il blocco, il dato o il caso scelto |
 | F5, F10, F9, Maiusc+F5 | fn+F5, fn+F10, fn+F9, fn+⇧F5 | Esegui, Passo, Interruzione, Ferma |
 | F11, Maiusc+F11 | fn+F11, fn+⇧F11 | Entra, Esci |
+| F1 | fn+F1 | La guida per lo studente |
 | il tasto Menu, o Maiusc+F10 | il tasto destro, o Ctrl+clic | il menu di un blocco, di un dato, di un caso, di una colonna, di una procedura o di una funzione |
 
 Sulle tastiere del Mac i tasti F1…F12 regolano luminosità, volume e simili: per usarli come tasti funzione si tiene premuto **fn**. Alcuni, come F11, macOS può tenerli per sé (F11 mostra la scrivania). I pulsanti della barra fanno le stesse cose e funzionano sempre.

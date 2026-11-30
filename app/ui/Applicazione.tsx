@@ -96,7 +96,7 @@ import { applicaLaChiusura } from "./chiusura";
 import { suggerimento, tastoDelComando, tastoDiEliminazione, tastoMostrato, tastoSullaPiattaforma } from "./comandi";
 import { eventoDelMenu, impostaMenu, VOCI_DELL_INTERFACCIA, type VoceDellInterfaccia } from "./menu";
 import { sulMac } from "./piattaforma";
-import { bloccoNelPosto, campoDiTesto, comandoDelFile, comandoDellaCronologia, lasciaLaPagina, nelCampo, tastoCheElimina } from "./modifiche";
+import { bloccoNelPosto, campoDiTesto, comandoDelFile, comandoDellAiuto, comandoDellaCronologia, lasciaLaPagina, nelCampo, tastoCheElimina } from "./modifiche";
 import { testiDeiCodiciCol, testoDelMessaggio, testoDellaSegnalazione, type Codice } from "../i18n/codici";
 import { testiDeiMotivi } from "../i18n/motivi";
 import { dizionari, riempi, type Lingua } from "../i18n/lingue";
@@ -198,7 +198,8 @@ import {
 } from "./stampa/parti";
 import { estensioneDel, FATTORE_DEL_PNG, inBase64, nomeDellImmagine, pngDallSvg, sceltePredefinite as esportazionePredefinita, SFONDO_DELLA_CARTA, tavolozzaDellaPagina, type ScelteDellEsportazione } from "./disegno/esporta";
 import { FinestraImporta, nomiCheEntrano, type DaUnFile } from "./finestre/FinestraImporta";
-import { FinestraGuida, memoriaNuova } from "./finestre/FinestraGuida";
+import { FinestraGuida, memoriaNuova, type VaiA } from "./finestre/FinestraGuida";
+import { ANCORE_DELL_APP } from "./guida/guida";
 import { FinestraInformazioni } from "./finestre/FinestraInformazioni";
 import { FinestraSegnala } from "./finestre/FinestraSegnala";
 import { FinestraImpostazioni } from "./finestre/FinestraImpostazioni";
@@ -347,8 +348,24 @@ export function Applicazione({
   // disegno che segue mostra il numero: come per l'esecuzione.
   const [registrazione, setRegistrazione] = useState<InRegistrazione | null>(null);
   // La guida per lo studente: non è una delle finestre (`finestra`), resta aperta mentre si lavora e i tasti valgono.
+  // Accanto all'aperta, l'àncora chiesta per ultima («Per cominciare») e ciò che ricorda fino alla chiusura dell'app.
   const [guidaAperta, setGuidaAperta] = useState(false);
+  const [vaiAllaGuida, setVaiAllaGuida] = useState<VaiA | null>(null);
+  const richiesteDellaGuida = useRef(0);
   const memoriaDellaGuida = useRef(memoriaNuova());
+  /** La guida dal menu «Aiuto» o con F1: chiusa si apre dove era; già aperta, le torna il fuoco. Con un'àncora («Per
+   * cominciare») si apre, o resta aperta, su quel titolo. */
+  const apriLaGuida = (ancora: string | null) => {
+    if (ancora !== null) {
+      richiesteDellaGuida.current += 1;
+      setVaiAllaGuida({ ancora, numero: richiesteDellaGuida.current });
+      setGuidaAperta(true);
+    } else if (guidaAperta) document.querySelector<HTMLElement>("[data-finestra-guida] article")?.focus();
+    else {
+      setVaiAllaGuida(null);
+      setGuidaAperta(true);
+    }
+  };
   const { condizioni, modoDeiBlocchi: modo, modoDeiDati: modoDati, limiti } = scelte;
   const sempre = scelte.conferma === "sempre";
   const cartellaScelta = scelte.cartellaEsempi;
@@ -2368,10 +2385,16 @@ export function Applicazione({
       const comando = comandoDellaCronologia(e);
       const delFile = comandoDelFile(e);
       const tasto = tastoDellEsecuzione(e);
-      // Le scorciatoie dei file e i tasti dell'esecuzione non arrivano mai al motore (Ctrl+N aprirebbe una
+      const dellAiuto = comandoDellAiuto(e);
+      // Le scorciatoie dei file, i tasti dell'esecuzione e F1 non arrivano mai al motore (Ctrl+N aprirebbe una
       // finestra del browser, Ctrl+P la sua stampa, F10 il menu della finestra).
-      if (delFile !== null || tasto !== null) e.preventDefault();
+      if (delFile !== null || tasto !== null || dellAiuto !== null) e.preventDefault();
       if (conUnaFinestra()) return;
+      // F1 apre la guida (o le riporta il fuoco), come la voce del menu «Aiuto», anche durante un'esecuzione.
+      if (dellAiuto !== null) {
+        apriLaGuida(null);
+        return;
+      }
       // Durante «Esegui tutti» Maiusc+F5 lo ferma, e gli altri tasti dell'esecuzione non fanno nulla.
       if (tasto !== null && tutti !== null) {
         if (tasto === "Maiusc+F5") fermaTutti();
@@ -3456,7 +3479,8 @@ export function Applicazione({
     // La guida resta aperta mentre si lavora: già aperta, la voce le riporta il fuoco.
     registra: registrazione === null ? attivaLaRegistrazione : disattivaLaRegistrazione,
     ...((esecuzione !== null || (registrazione?.numero ?? 0) > 0) && situazione !== "in corso" && tutti === null ? { segnala: apriLaSegnalazione } : {}),
-    guida: () => (guidaAperta ? document.querySelector<HTMLElement>("[data-finestra-guida] article")?.focus() : setGuidaAperta(true)),
+    guida: () => apriLaGuida(null),
+    perCominciare: () => apriLaGuida(ANCORE_DELL_APP.perCominciare),
     ...(siAnnulla(cronologia) && !soloLettura ? { annulla: () => passo("annulla") } : {}),
     ...(siRipete(cronologia) && !soloLettura ? { ripeti: () => passo("ripeti") } : {}),
     ...(scelto !== null && !soloLettura
@@ -3734,7 +3758,7 @@ export function Applicazione({
     // Con lo schermo proiettato, il testo di tabella di traccia e console più grande (`tema.css`, `--testo-proiettato`).
     <div className={stili.applicazione} data-testo-proiettato={scelte.schermoProiettato ? scelte.testoProiettato : undefined}>
       <Barra testi={testi} presentazione={scelte.barra} azioni={azioni} stati={stati} flottante={scelte.esecuzioneFlottante} velata={conBarretta} conChiamate={sottoprogrammi.length > 0} />
-      {conBarretta && <Barretta testi={testi} presentazione={scelte.barra} azioni={azioni} stati={stati} stato={statoInParole} sopra={tela} conChiamate={sottoprogrammi.length > 0} />}
+      {conBarretta && <Barretta testi={testi} presentazione={scelte.barra} azioni={azioni} stati={stati} stato={statoInParole} sopra={tela} conChiamate={sottoprogrammi.length > 0} guidaAperta={guidaAperta} />}
       <main className={stili.viste}>
         <section
           ref={pannello}
@@ -4391,9 +4415,8 @@ export function Applicazione({
         aperta={guidaAperta}
         testi={testi}
         lingua={lingua}
-        ricerca={scelte.ricercaNellaGuida}
-        spostabile={scelte.guidaSpostabile}
         memoria={memoriaDellaGuida.current}
+        vaiA={vaiAllaGuida}
         chiudi={() => setGuidaAperta(false)}
       />
       <FinestraErrori errori={errori} testi={testi} chiudi={() => setErrori(null)} />
