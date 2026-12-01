@@ -17,6 +17,11 @@
 // `GuidaDelleRighe` è il punto solo che dà le righe a un'esecuzione guidata: la usa anche la riproduzione di una registrazione. `RipetizioneDelleModifiche` è il punto solo
 // che ripete i valori scritti a mano allo stesso numero di avanzamenti, usato anche dalla riproduzione.
 //
+// - Un dato rinominato dopo la pausa (stesso posto nella vista dei dati, stesso tipo: `rinomine`): le righe date, i valori scritti a mano e il posto di un valore iniziale
+//   vanno al nome nuovo, e la pausa si ritrova come senza la rinomina.
+// - Le righe date che non sono servite per arrivare (una lettura tolta) restano accanto all'esecuzione nuova (`righeTenute`): la riesecuzione dopo (la lettura rimessa
+//   con Annulla) le ridà dopo le righe date, e non le richiede. Una riga data a mano le toglie.
+//
 // - Da un errore che ha fermato il programma: il punto è l'ultima fermata prima della fine, cioè il blocco dell'errore al suo passaggio. Il posto cancellato qui non ferma: il
 //   programma corretto va fin dove va con le stesse righe, e se ci arriva si ferma lì.
 //
@@ -34,6 +39,56 @@ const comeRiga = (v: VoceDiUnaFunzione): Exclude<Riga, undefined> => {
   return v.each === true ? { ognuno: testo } : testo;
 };
 
+/** I nomi dei dati rinominati fra il progetto di una pausa e quello di adesso: il nome nuovo di un nome di allora (lo stesso, se non è
+ * stato rinominato). `funzione`: dove il dato sta (nessuna, il programma principale); senza, il nome se è rinominato allo stesso modo
+ * dovunque (una riga data dice solo il nome del dato letto). */
+export interface Rinomine {
+  readonly delDato: (nome: string, funzione?: string) => string;
+}
+
+export const nessunaRinomina: Rinomine = { delDato: (nome) => nome };
+
+/** Le rinomine fra due progetti: in ogni funzione (per `id`) e fra le costanti comuni, un dato allo stesso posto della vista dei dati, con
+ * lo stesso tipo, il cui nome c'era solo prima mentre quello al suo posto c'è solo dopo. Un dato tolto, aggiunto o spostato non è una
+ * rinomina. */
+export function rinomine(prima: Progetto, dopo: Progetto): Rinomine {
+  const coppie = (a: readonly { name: string; type: string }[], b: readonly { name: string; type: string }[]): Map<string, string> => {
+    const m = new Map<string, string>();
+    if (a.length !== b.length) return m;
+    const diPrima = new Set(a.map((d) => d.name));
+    const diDopo = new Set(b.map((d) => d.name));
+    a.forEach((d, i) => {
+      const e = b[i]!;
+      if (d.name !== e.name && d.type === e.type && !diDopo.has(d.name) && !diPrima.has(e.name)) m.set(d.name, e.name);
+    });
+    return m;
+  };
+  const principaleDi = (p: Progetto) => p.functions.find((f) => f.kind === "main");
+  const perFunzione = new Map<string | undefined, Map<string, string>>();
+  for (const f of prima.functions) {
+    const g = f.kind === "main" ? principaleDi(dopo) : dopo.functions.find((x) => x.id === f.id);
+    if (g) perFunzione.set(f.kind === "main" ? undefined : f.id, coppie(f.data, g.data));
+  }
+  const comuni = coppie(prima.shared_constants ?? [], dopo.shared_constants ?? []);
+  // Senza la funzione: il nome nuovo se tutte le rinomine di quel nome sono uguali.
+  const dovunque = new Map<string, string | null>();
+  for (const m of [...perFunzione.values(), comuni])
+    for (const [da, a] of m) dovunque.set(da, dovunque.has(da) && dovunque.get(da) !== a ? null : a);
+  return {
+    delDato: (nome, ...resto) => {
+      if (resto.length > 0) return perFunzione.get(resto[0])?.get(nome) ?? comuni.get(nome) ?? nome;
+      return dovunque.get(nome) ?? nome;
+    },
+  };
+}
+
+/** Il posto di una pausa con il dato del valore iniziale rinominato. */
+const postoRinominato = (posto: string, nomi: Rinomine): string => {
+  const p = JSON.parse(posto) as unknown[];
+  if (typeof p[1] === "string") p[1] = nomi.delDato(p[1], (p[2] as string | null) ?? undefined);
+  return JSON.stringify(p);
+};
+
 /** Perché la guida si è fermata senza che lo chiedesse chi guida. */
 export type FermataDelleRighe = "fine" | "riga_mancante" | "riga_per_un_altro_dato" | "riga_non_ammessa";
 
@@ -46,12 +101,15 @@ export class GuidaDelleRighe<C extends CasoDiUnaFunzione, M> {
   readonly #righe: readonly VoceDiUnaFunzione[];
   readonly #comando: Comando;
   readonly #ferma: () => M | undefined;
+  readonly #nomi: Rinomine;
 
-  constructor(es: Esecuzione<C>, righe: readonly VoceDiUnaFunzione[], comando: Comando, ferma: () => M | undefined) {
+  /** `nomi`: una riga data a un dato poi rinominato va al nome nuovo. */
+  constructor(es: Esecuzione<C>, righe: readonly VoceDiUnaFunzione[], comando: Comando, ferma: () => M | undefined, nomi: Rinomine = nessunaRinomina) {
     this.#es = es;
     this.#righe = righe;
     this.#comando = comando;
     this.#ferma = ferma;
+    this.#nomi = nomi;
   }
 
   /** Perché si è fermata; finché è `undefined` si chiama ancora `fetta`. */
@@ -85,7 +143,7 @@ export class GuidaDelleRighe<C extends CasoDiUnaFunzione, M> {
     else if (s.genere === "chiede") {
       const riga = this.#righe[this.#date];
       if (riga === undefined) this.#fermata = "riga_mancante";
-      else if (riga.data !== s.dato) this.#fermata = "riga_per_un_altro_dato";
+      else if (this.#nomi.delDato(riga.data) !== s.dato) this.#fermata = "riga_per_un_altro_dato";
       else {
         this.#date++;
         try {
@@ -256,11 +314,27 @@ export class Ripartenza<C extends CasoDiUnaFunzione> {
   readonly #guida: GuidaDelleRighe<C, "arrivata" | "riga_ora_rifiutata" | "riga_ora_valida" | "modifica_persa" | "modifica_rifiutata"> | undefined;
   readonly #righe: readonly RigaData[];
 
-  /** `modifiche`: i valori scritti a mano da riapplicare, ognuno al suo punto. `dopoUnErrore`: senza il punto (o col suo posto cancellato) non ci si ferma: si corre con le stesse righe. */
-  constructor(p: Progetto, limiti: Tetti, opzioni: OpzioniDellEsecuzione<C>, righe: readonly RigaData[], puntoDato: PuntoDellaPausa | undefined, modifiche: readonly ModificaDaRiapplicare[] = [], dopoUnErrore = false) {
+  /** `modifiche`: i valori scritti a mano da riapplicare, ognuno al suo punto. `dopoUnErrore`: senza il punto (o col suo posto cancellato) non ci si ferma: si corre con le stesse righe.
+   * `nomi`: i dati rinominati dal progetto della pausa: righe, valori scritti a mano e posti vanno ai nomi nuovi. */
+  constructor(
+    p: Progetto,
+    limiti: Tetti,
+    opzioni: OpzioniDellEsecuzione<C>,
+    righe: readonly RigaData[],
+    puntoDiAllora: PuntoDellaPausa | undefined,
+    modificheDiAllora: readonly ModificaDaRiapplicare[] = [],
+    dopoUnErrore = false,
+    nomi: Rinomine = nessunaRinomina,
+  ) {
     const es = new Esecuzione<C>(p, limiti, opzioni);
     this.esecuzione = es;
     this.#righe = righe;
+    const conNomi = (punto: PuntoDellaModifica): PuntoDellaModifica => ("posto" in punto ? { ...punto, posto: postoRinominato(punto.posto, nomi) } : punto);
+    const puntoDato =
+      puntoDiAllora === undefined
+        ? undefined
+        : { ...puntoDiAllora, posto: postoRinominato(puntoDiAllora.posto, nomi), ...(puntoDiAllora.dato !== undefined ? { dato: nomi.delDato(puntoDiAllora.dato, puntoDiAllora.funzione) } : {}) };
+    const modifiche = modificheDiAllora.map(({ modifica: m, punto }) => ({ modifica: { ...m, dato: nomi.delDato(m.dato, m.funzione) }, punto: conNomi(punto) }));
     const punto = puntoDato !== undefined && postoPresente(p, puntoDato) ? puntoDato : undefined;
     if (punto === undefined && !dopoUnErrore) {
       this.#esito = { ritrovato: false, motivo: "posto_cancellato" };
@@ -292,7 +366,7 @@ export class Ripartenza<C extends CasoDiUnaFunzione> {
       }
       if (punto === undefined || posto !== punto.posto || visti.get(posto) !== punto.occorrenza) return undefined;
       return daFare.length > 0 ? "modifica_persa" : "arrivata";
-    });
+    }, nomi);
     this.#guida = guida;
   }
 
@@ -310,7 +384,11 @@ export class Ripartenza<C extends CasoDiUnaFunzione> {
     const es = this.esecuzione;
     // Fermata fra due avanzamenti (una riga appena giudicata): si arriva alla fermata vera, la lettura richiesta o l'azione dopo.
     while (es.stato.genere === "in corso") es.fetta(orologio, 0);
-    if (fermata === "arrivata") this.#esito = { ritrovato: true, righeAvanzate: this.#righe.length - guida.date };
+    if (fermata === "arrivata") {
+      this.#esito = { ritrovato: true, righeAvanzate: this.#righe.length - guida.date };
+      // Le righe avanzate restano accanto all'esecuzione: una ripartenza dopo (la lettura rimessa) le ridà.
+      es.tieniLeRighe(this.#righe.slice(guida.date));
+    }
     else if (fermata === "fine") this.#esito = { ritrovato: false, motivo: es.stato.genere === "non parte" ? "non_parte" : "finito_prima" };
     else this.#esito = { ritrovato: false, motivo: fermata };
   }
@@ -359,7 +437,17 @@ export class Riesecuzione<C extends CasoDiUnaFunzione> {
       this.#esito = { ritrovato: false, motivo: "posto_cancellato" };
       return;
     }
-    this.#ripartenza ??= new Ripartenza<C>(this.#progetto, this.#limiti, this.#opzioni, this.#da.righeDate, this.#ricerca.punto, this.#valori === "tieni" ? this.#ricerca.modifiche : [], this.#da.stato.genere === "finita");
+    // Le righe date più quelle tenute da una ripartenza prima; i nomi dei dati rinominati dalla pausa.
+    this.#ripartenza ??= new Ripartenza<C>(
+      this.#progetto,
+      this.#limiti,
+      this.#opzioni,
+      [...this.#da.righeDate, ...this.#da.righeTenute],
+      this.#ricerca.punto,
+      this.#valori === "tieni" ? this.#ricerca.modifiche : [],
+      this.#da.stato.genere === "finita",
+      rinomine(this.#da.progetto, this.#progetto),
+    );
     this.#ripartenza.fetta(orologio, durata);
     this.#esito = this.#ripartenza.esito;
   }

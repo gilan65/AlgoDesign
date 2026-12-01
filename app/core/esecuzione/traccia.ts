@@ -786,6 +786,14 @@ export class TabellaMostrata {
     return this.#testi;
   }
 
+  /** La regola dell'azione che viene dopo (il blocco della pausa, o la Lettura che aspetta un valore), scritta come la
+   * scriverà la sua riga: la riga «▶» della tabella, che non è un'azione (CSV e stampa non la hanno). */
+  regolaDellaProssima(e: Pick<Riga, "blocco" | "dato" | "fase" | "campo" | "interno" | "funzione"> & { readonly ripresa?: Restituito | undefined }): string {
+    const { ripresa, ...resto } = e;
+    const r = { ...resto, ...(ripresa !== undefined ? { ripresa: true, restituito: ripresa } : {}) } as unknown as Riga;
+    return this.#regola(r);
+  }
+
   /** Il valore che una funzione ha restituito, come lo scrive la riga della ripresa: gli elementi di un vettore in fila,
    * quelli di una matrice con le righe separate, come i record di una tabella. */
   valoreRestituito(r: Restituito): string {

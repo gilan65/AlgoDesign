@@ -355,6 +355,41 @@ test("a fette: con la durata zero chi chiama torna più volte, prima di conoscer
   expect(fette).toBeGreaterThan(1);
 });
 
+/** Il programma della tabella col dato `n` rinominato in `k` (nella vista dei dati e nelle regole che lo nominano). */
+const conNRinominato = (): Progetto => {
+  const p = programma(conBlocco("b3", (b) => ({ ...b, to: "k" }))(conBlocco("b1", (b) => ({ ...b, target: "k" }))(corpo())));
+  const f = p.functions[0]!;
+  return { ...p, functions: [{ ...f, data: f.data.map((d) => (d.name === "n" ? { ...d, name: "k" } : d)) }] } as Progetto;
+};
+
+test("un dato letto rinominato in pausa: «Riesegui» dà la riga al nome nuovo e ritrova la pausa", () => {
+  const da = fermaSu(programma(), "b4", 3, ["5"]);
+  const { r } = riesegui(da, conNRinominato());
+  expect(r.esito).toEqual({ ritrovato: true, righeAvanzate: 0 });
+  expect(r.esecuzione!.stato).toMatchObject({ genere: "pausa", blocco: "b4" });
+  expect(r.esecuzione!.console.map((v) => v.testo)).toEqual(da.console.map((v) => v.testo));
+});
+
+test("un dato rinominato in pausa col valore scritto a mano: con «tieni» il valore si riapplica al nome nuovo", () => {
+  const da = fermaSu(programma(), "b4", 3, ["5"]);
+  expect(da.modifica({ dato: "n", elemento: 0 }, "7")).toEqual({ ok: true });
+  const r = new Riesecuzione<CasoDiUnaFunzione>(da, conNRinominato(), tetti, {}, "tieni");
+  for (let fette = 0; r.esito === undefined && fette < 100_000; fette++) r.fetta(senzaOrologio, Infinity);
+  expect(r.esito).toEqual({ ritrovato: true, righeAvanzate: 0 });
+  expect(r.esecuzione!.modifiche.map((m) => [m.dato, m.testo])).toEqual([["k", "7"]]);
+});
+
+test("le righe avanzate restano accanto all'esecuzione: tolta una lettura, poi rimessa (Annulla), «Riesegui» non chiede la riga", () => {
+  const p = programma();
+  const da = fermaSu(p, "b4", 3, ["5"]);
+  const senzaLettura = programma(conBlocco("b3", (b) => ({ ...b, to: "5" }))(corpo().slice(1)));
+  const { r: primo } = riesegui(da, senzaLettura);
+  expect(primo.esito).toEqual({ ritrovato: true, righeAvanzate: 1 });
+  const { r: secondo } = riesegui(primo.esecuzione!, p);
+  expect(secondo.esito).toEqual({ ritrovato: true, righeAvanzate: 0 });
+  expect(stessoStato(secondo.esecuzione!, da)).toBe(true);
+});
+
 test("una riesecuzione si chiede solo da una pausa", () => {
   const p = programma();
   expect(() => new Riesecuzione<CasoDiUnaFunzione>(new Esecuzione<CasoDiUnaFunzione>(p, tetti, {}), p, tetti, {})).toThrow();

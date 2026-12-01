@@ -7,7 +7,8 @@
 // - A esecuzione finita la tabella è l'atteso cella per cella: intestazione (nome e tipo), numero, regola, valori,
 //   condizione, scritto; sul riferimento e su un progetto con un vettore (una colonna per elemento).
 // - «Esporta la tabella» dal menu «Progetto» scrive il CSV dell'atteso byte per byte, nelle due lingue coi
-//   separatori della lingua, e coi separatori scelti nelle Impostazioni.
+//   separatori della lingua, e coi separatori scelti nelle Impostazioni. In pausa la riga «▶» della prossima azione sta in
+//   fondo alla tabella, nascosta agli ausili, e il CSV non la ha.
 // - Su `troppi-passi` le ultime 1000 righe, la numerazione vera e quante righe non ci sono più; con una riga sola
 //   tolta, la frase al singolare sopra la tabella e nel messaggio dopo l'esportazione.
 // - La riga che spiega che cosa si vede di un vettore oltre il tetto delle colonne e che cosa ha il CSV, con le
@@ -332,6 +333,24 @@ test("«Esporta la tabella» scrive il CSV dell'atteso byte per byte, in italian
     expect(proposti).toEqual([{ proposto: riempi(testi.nomeDellaTabella, { nome: progettoDelRiferimento.metadata.name }), filtro: testi.filtroDellaTabella }]);
   }
 }, 120_000);
+
+test("in pausa la riga «▶» della prossima azione sta in fondo alla tabella, nascosta agli ausili, e il CSV esportato non la ha", async () => {
+  await apriLaFinestra("riferimento-media-voti.algo", riferimento);
+  await premi("F10");
+  await aspetta("la prima pausa", () => statoMostrato() === riempi(it.statoInPausa, { n: "1" }));
+  const prossima = tabella()?.querySelectorAll("tbody tr[data-prossima]") ?? [];
+  expect(prossima.length).toBe(1);
+  const ultima = tabella()!.querySelector("tbody")!.lastElementChild!;
+  expect(ultima.getAttribute("data-prossima")).toBe("");
+  expect(ultima.getAttribute("aria-hidden")).toBe("true");
+  expect(ultima.textContent).toStartWith("▶");
+  // La riga corrente per gli ausili resta l'ultima azione fatta, la 0.
+  expect(correnti().map((tr) => celle(tr)[0])).toEqual(["0"]);
+  const scritto = await esporta(it);
+  expect(scritto.testo).not.toContain("▶");
+  // L'intestazione e le righe delle azioni, nient'altro.
+  expect(scritto.testo.slice(1).split("\r\n").filter((r) => r !== "").length).toBe(1 + righe().length);
+});
 
 test("i separatori scelti nelle Impostazioni valgono per l'esportazione", async () => {
   await apriLaFinestra("riferimento-media-voti.algo", riferimento, "it", { ...scelteIniziali, separatoreCsv: ",", decimaliCsv: "." });
@@ -729,10 +748,10 @@ test("una tabella nelle tre forme delle Impostazioni: la tabella e il file sono 
   expect(differenze(comeCsv(), t.copiaPerRecord).length).toBeGreaterThan(0);
 }, 180_000);
 
-// Il nome della pausa nella copia di una tabella col suo nome è quello del blocco, come nella copia di un vettore e di una
-// matrice (la fase è del riquadro, che la tabella evidenzia); nella copia di un record della tabella, l'assegnazione del
-// campo. Scritti a mano dal flowchart di `atteso-della-tabella.ts`.
-test("la pausa nella copia di una tabella dice il blocco; in quella di un record della tabella, il campo", async () => {
+// Il nome della pausa nella copia di una tabella col suo nome è quello della parte disegnata del riquadro, la stessa regola
+// che la tabella scrive per quell'azione (`atteso-della-tabella.ts`, scritto a mano: la partenza, il controllo, il campo
+// copiato, l'aumento); nella copia di un record della tabella, l'assegnazione del campo.
+test("la pausa nella copia di una tabella dice la parte disegnata; in quella di un record della tabella, il campo", async () => {
   await apriLaFinestra("copia.algo", JSON.stringify(dellaTabella.progettoDellaCopia), "it", { ...scelteIniziali, copiaDeiVettori: "espansa" });
   const visti: string[] = [];
   for (let k = 0; k < 16; k++) {
@@ -740,8 +759,10 @@ test("la pausa nella copia di una tabella dice il blocco; in quella di un record
     visti.push(avviso());
   }
   const messaggio = (testo: string, n: number) => riempi(it.annuncioPausa, { blocco: riempi(it.nomeDelBlocco, { genere: it.bloccoAssegnazione, testo }), n: String(n) });
+  /** La regola dell'azione `n` nell'atteso (la riga dopo l'intestazione e la riga 0). */
+  const regolaDellAzione = (n: number) => dellaTabella.copiaPerRecord[n + 1]!.split(";")[1]!;
   expect(visti.slice(1, 15)).toEqual([
-    ...Array.from({ length: 10 }, (_, k) => messaggio("u ← t", k + 2)),
+    ...Array.from({ length: 10 }, (_, k) => messaggio(regolaDellAzione(k + 2), k + 2)),
     messaggio("r.nome ← u[1].nome", 12),
     messaggio("r.voto ← u[1].voto", 13),
     messaggio("u[0].nome ← r.nome", 14),

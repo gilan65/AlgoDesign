@@ -106,7 +106,8 @@ test("ogni pulsante della barra e ogni voce del menu vengono dal catalogo, e ogn
   expect(mutato.senzaResa).toEqual(["copia @ barra", ...senzaChiamate]);
 });
 
-test("Entra ed Esci sono nel gruppo dell'esecuzione della barra solo con le chiamate, dopo «Passo»", () => {
+// In fondo al gruppo: comparendo con un progetto che ha funzioni non spostano gli altri comandi.
+test("Entra ed Esci sono nel gruppo dell'esecuzione della barra solo con le chiamate, in fondo", () => {
   const gruppo = (conChiamate: boolean) => {
     const r = render(<Barra testi={it} presentazione="icone-e-testo" azioni={{}} conChiamate={conChiamate} />);
     const ids = [...r.container.querySelectorAll<HTMLElement>('[data-gruppo="esecuzione"] [data-comando]')].map((e) => e.dataset.comando);
@@ -114,7 +115,7 @@ test("Entra ed Esci sono nel gruppo dell'esecuzione della barra solo con le chia
     return ids;
   };
   expect({ con: gruppo(true), senza: gruppo(false) }).toEqual({
-    con: ["esegui", "passo", "entra", "esci", "animata", "velocita", "ferma", "punto", "togliPunti"],
+    con: ["esegui", "passo", "animata", "velocita", "ferma", "punto", "togliPunti", "entra", "esci"],
     senza: ["esegui", "passo", "animata", "velocita", "ferma", "punto", "togliPunti"],
   });
 });

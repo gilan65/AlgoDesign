@@ -100,6 +100,14 @@ export const Watch = memo(function Watch({
     window.addEventListener("resize", ridimensiona);
     return () => window.removeEventListener("resize", ridimensiona);
   }, []);
+  // Al passaggio del puntatore il riquadro segue il nome quando la vista scorre (il blocco corrente portato al centro,
+  // morbido, può muoverla sotto il puntatore fermo); fermo, resta dov'è comparso.
+  useEffect(() => {
+    if (fermo) return;
+    const segui = () => setMisure((n) => n + 1);
+    document.addEventListener("scroll", segui, { capture: true, passive: true });
+    return () => document.removeEventListener("scroll", segui, { capture: true });
+  }, [fermo]);
   useLayoutEffect(() => {
     const el = riquadro.current;
     if (!el) return;

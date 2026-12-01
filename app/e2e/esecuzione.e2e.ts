@@ -399,9 +399,10 @@ test("l'avviso sopra il flowchart sta dentro la sua area e la segue quando la co
 
 test("l'avviso si sposta trascinando la sua maniglia, resta dentro la finestra, e il prossimo avviso torna al suo posto", async ({ page }) => {
   await apri(page, { lingua: "it" });
+  // Un avviso che non è la pausa (la pausa la dice la striscia in cima al flowchart): F9 senza un blocco scelto.
   await page.getByRole("region", { name: it.vistaFlowchart, exact: true }).click({ position: { x: 5, y: 5 } });
-  await page.keyboard.press("F10");
-  await expect(statoDi(page)).toHaveText(riempi(it.statoInPausa, { n: "1" }));
+  await page.keyboard.press("F9");
+  await expect(avviso(page)).toHaveText(it.annuncioSenzaBlocco);
   const riquadro = avviso(page).locator("xpath=..");
   const maniglia = riquadro.getByTitle(it.avvisoManiglia, { exact: true });
   // La misura dalla pagina, dopo il disegno (in WebKit `boundingBox` subito dopo il puntatore leggeva quella di prima).
@@ -428,11 +429,12 @@ test("l'avviso si sposta trascinando la sua maniglia, resta dentro la finestra, 
   // Finché è aperto resta dove l'utente l'ha messo.
   await giro(page);
   expect(Math.round((await rettangolo()).y)).toBe(Math.round(spostato.y));
-  // Chiuso con la ×, il prossimo avviso torna al posto calcolato (anche un passo, che toglie l'avviso e ne dà un altro).
+  // Chiuso con la ×, il prossimo avviso torna al posto calcolato.
   await riquadro.getByRole("button", { name: it.chiudiAvviso, exact: true }).click();
   await expect(avviso(page)).toHaveText("");
-  await page.keyboard.press("Shift+F5");
-  await expect(avviso(page)).not.toHaveText("");
+  await page.getByRole("region", { name: it.vistaFlowchart, exact: true }).click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("F9");
+  await expect(avviso(page)).toHaveText(it.annuncioSenzaBlocco);
   const dopo = (await rettangolo());
   expect(Math.round(dopo.y + dopo.height), JSON.stringify({ dovera, dopo, v })).toBe(Math.round(dovera.y + dovera.height));
 });

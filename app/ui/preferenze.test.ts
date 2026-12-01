@@ -3,7 +3,7 @@
 // velocità dell'esecuzione animata, la forma dei vettori nella tabella e quella del CSV, le righe lunghe della console
 // e i suoi caratteri per riga (da 50 a 1000), le forme dei cicli nel flowchart e il fondo del loro riquadro, i colori dei
 // generi di blocco, i linguaggi del codice generato accesi e il loro ordine; un file di prima con le due caselle della
-// guida, tolte, si legge con gli altri valori uguali.
+// guida, tolte, si legge con gli altri valori uguali; un file senza il riquadro «Ultimo passo» lo legge spento.
 //
 // CHE COSA NON GUARDA: le Impostazioni a schermo (i campi e i messaggi: `e2e/impostazioni.e2e.ts`)
 // né il file sul disco (lo scrive il guscio: `cargo test`).
@@ -55,6 +55,8 @@ const tutte = {
   // Lo schermo proiettato acceso e il testo a ×1,5 (i predefiniti sono spento e ×1,25).
   schermoProiettato: true,
   testoProiettato: "150",
+  // Il riquadro «Ultimo passo» acceso (il predefinito è spento).
+  riquadroUltimoPasso: true,
 };
 
 test("la presentazione dei pulsanti: tre valori, il predefinito è il testo sotto l'icona, e i due di prima valgono così come sono scritti", () => {
@@ -129,7 +131,16 @@ const rotti: Record<string, readonly unknown[]> = {
   schermoProiettato: ["sì", 1, null],
   // Il testo con lo schermo proiettato: le due voci scritte come stringhe; un numero non è una voce.
   testoProiettato: ["175", 1.5, 150, null],
+  riquadroUltimoPasso: ["sì", 1, null],
 };
+
+test("il riquadro «Ultimo passo»: spento di partenza; un file di prima, senza il campo, si legge con gli altri valori uguali", () => {
+  expect(scelteIniziali.riquadroUltimoPasso).toBe(false);
+  const { riquadroUltimoPasso: _a, ...diPrima } = tutte;
+  expect(preferenzeDa(diPrima).scelte).toEqual({ ...preferenzeDa(tutte).scelte, riquadroUltimoPasso: false });
+  // Il controllo positivo: il file di prima ha davvero un campo in meno.
+  expect(Object.keys(tutte).length - Object.keys(diPrima).length).toBe(1);
+});
 
 test("lo schermo proiettato: spento e a ×1,25 di partenza; un file di prima, senza i due campi, si legge con gli altri valori uguali", () => {
   expect([scelteIniziali.schermoProiettato, scelteIniziali.testoProiettato]).toEqual([false, "125"]);

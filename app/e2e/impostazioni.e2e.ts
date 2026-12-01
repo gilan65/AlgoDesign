@@ -417,6 +417,7 @@ const GRUPPI_DELLE_IMPOSTAZIONI: readonly string[] = [
   "Modifica · Parentesi e virgolette",
   "Modifica · Casi d'uso",
   "Modifica · Riesegui",
+  "Tabella di traccia · Nel passo passo",
   "Tabella di traccia · Come si mostra un vettore nella tabella",
   "Tabella di traccia · Come si mostra una matrice nella tabella",
   "Tabella di traccia · Come si mostra una tabella nella tabella di traccia",

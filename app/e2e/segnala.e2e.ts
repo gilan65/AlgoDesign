@@ -6,7 +6,7 @@
 //   percorso né il nome del profilo. Controllo positivo: il rilevatore si accende su un file delle preferenze vero.
 // - Nessuna scrittura senza il gesto: rinunciando alla finestra, a quella del sistema o alla domanda «Sostituire?» nessun file, e si torna
 //   allo stesso testo.
-// - L'esecuzione animata va avanti dietro la finestra: il testo resta quello dell'apertura.
+// - L'esecuzione animata aspetta dietro la finestra (il testo è quello dell'apertura) e riprende quando si chiude.
 //
 // CHE COSA NON GUARDA:
 // - la pagina dopo un errore nel disegno: `e2e/errori-dell-app.e2e.ts`;
@@ -20,7 +20,7 @@ import { apriRegistrazione } from "../core/registrazione/formato";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
 import { percorsiEProfilo } from "../strumenti/registrazioni-del-corpus";
-import { fileDa, scelteIniziali } from "../ui/preferenze";
+import { durataDelPasso, fileDa, scelteIniziali } from "../ui/preferenze";
 import { apriVuota, costruisciFinzione, voceDellAiuto } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
@@ -199,7 +199,7 @@ test("nessuna scrittura senza il gesto: rinunciando alla finestra, a quella del 
   expect((await finzione(page)).file["C:\\miei\\altra.txt"]).toBeUndefined();
 });
 
-test("l'esecuzione animata va avanti dietro la finestra: il testo resta quello dell'apertura, ed è quello scritto", async ({ page }) => {
+test("l'esecuzione animata aspetta dietro la finestra: il testo è quello dell'apertura, ed è quello scritto; chiusa la finestra riprende", async ({ page }) => {
   await apriIlProgetto(page, CHE_NON_FINISCE, DOVE, { daSalvareIlCodice: SCRITTO });
   await page.locator('[data-comando="animata"]').click();
   await expect(stato(page)).not.toHaveText(it.statoPronto);
@@ -212,10 +212,14 @@ test("l'esecuzione animata va avanti dietro la finestra: il testo resta quello d
   f = laFinestra(page);
   const testo = (await ilTesto(f).textContent())!;
   const prima = await stato(page).textContent();
-  await expect.poll(() => stato(page).textContent(), { message: "l'animata dietro la finestra non è andata avanti" }).not.toBe(prima);
+  // Ferma dietro la finestra: nessun passo in più di tre volte la durata di un passo (la velocità di partenza, media).
+  await page.waitForTimeout(3 * durataDelPasso.media);
+  expect(await stato(page).textContent()).toBe(prima);
   expect(await ilTesto(f).textContent()).toBe(testo);
   await conferma(f).click();
   await expect(f).toBeHidden();
+  // Chiusa la finestra, l'animata riprende.
+  await expect.poll(() => stato(page).textContent(), { message: "l'animata non è ripartita dopo la finestra" }).not.toBe(prima);
   await expect.poll(async () => (await finzione(page)).file[FILE]).toBe(testo);
   const riaperta = apriRegistrazione(testo);
   expect(riaperta.ok).toBe(true);

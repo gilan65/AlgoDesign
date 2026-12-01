@@ -1005,14 +1005,33 @@ export const it = {
   esci: "Esci",
   esciSuggerimento: "Esci: fino al ritorno a chi ha chiamato la procedura o la funzione in corso; nel programma principale continua fino alla fine o al prossimo punto di interruzione",
   ferma: "Ferma",
-  puntoDiInterruzione: "Interruzione",
-  togliPunti: "Togli i punti",
+  puntoDiInterruzione: "Pausa qui",
+  /** Il suggerimento di «Pausa qui»: {tasto} il suo tasto (F9). */
+  puntoSuggerimento: "Pausa qui ({tasto}): sul blocco scelto, «Esegui» e «Continua» si fermano prima di lui. Di nuovo {tasto} toglie la pausa.",
+  togliPunti: "Togli le pause",
+  togliPuntiSuggerimento: "Toglie tutte le pause messe con «Pausa qui»",
+  /** Nel menu di un blocco: esegue (o continua dalla pausa) fino a quel blocco; spenta, dice perché. */
+  eseguiFinoAQui: "Esegui fino a qui",
+  eseguiFinoAQuiSuggerimento: "Esegue il programma, o continua dalla pausa, e si ferma prima di questo blocco",
+  eseguiFinoAQuiCommento: "un commento non si esegue",
+  eseguiFinoAQuiCambiato: "il programma è cambiato: prima «Riesegui»",
+  /** Il riquadro «Ultimo passo» sul flowchart e il pulsante tondo che lo accende e lo spegne. */
+  ultimoPasso: "Ultimo passo",
+  ultimoPassoSuggerimento: "Mostra o nasconde il riquadro «Ultimo passo»: accanto alla regola appena eseguita, i suoi dati col prima e il dopo del dato cambiato",
+  ultimoPassoCondizione: "condizione: {valore}",
+  /** Nelle Impostazioni, scheda «Tabella di traccia». */
+  passoPassoTitolo: "Nel passo passo",
+  riquadroUltimoPasso: "Il riquadro «Ultimo passo» accanto alla regola eseguita",
+  riquadroUltimoPassoSpiegazione: "Mostra i dati della regola appena eseguita, col prima e il dopo del dato cambiato (per esempio «somma 7 → 15»). Si accende e si spegne anche con «Ultimo passo» nella striscia della pausa, o col pulsante tondo in basso a sinistra del flowchart.",
+  /** La striscia in cima al flowchart durante la pausa. */
+  strisciaDellaPausa: "In pausa prima di «{blocco}» (azione {n}).",
   /** L'esecuzione animata: un passo alla volta da sola, alla velocità scelta. */
   animata: "Animata",
   animataInCorso: "Animata in corso: un clic la mette in pausa",
   velocita: "Velocità dell'esecuzione animata",
   velocitaLenta: "Lenta",
-  velocitaMedia: "Media",
+  /** La velocità di mezzo: «Normale», perché nella barra «Media» si confondeva coi programmi che calcolano la media. */
+  velocitaMedia: "Normale",
   velocitaVeloce: "Veloce",
   statoPronto: "Pronto: F5 esegue, F10 fa un passo",
   statoInPausa: "In pausa, azione {n}",

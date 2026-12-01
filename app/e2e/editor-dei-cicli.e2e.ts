@@ -327,7 +327,8 @@ test("il menu di un blocco col tasto destro, anche su una parte del riquadro di 
   esiti.tornato = (await stato(flowchart)) === iniziale;
   console.log(`[${info.project.name}] menu del blocco: ${JSON.stringify(esiti)}`);
 
-  const attese = [it.menuTaglia, it.menuCopia, it.menuEliminaBlocco].map((v) => v.replace(/ \(.*\)$/, ""));
+  // In fondo «Esegui fino a qui», senza tasto.
+  const attese = [it.menuTaglia, it.menuCopia, it.menuEliminaBlocco, it.eseguiFinoAQui].map((v) => v.replace(/ \(.*\)$/, ""));
   expect(esiti).toEqual({ intestazione: attese, parte: attese, eliminato: 0, tornato: true });
 });
 

@@ -154,6 +154,71 @@
   visibility: hidden;
 }
 
+/* La pausa che la striscia in cima al flowchart mostra: l'avviso resta agli ausili, fuori dalla vista. */
+.avviso[data-solo-ausili] {
+  width: 1px;
+  height: 1px;
+  padding: 0px;
+  border: 0px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+/* La striscia della pausa: in cima al flowchart, larga quanto lui, alta una riga (30 pixel), gialla col bordo arancione
+   come il blocco corrente; il disegno comincia sotto. Un testo lungo si tronca coi puntini. */
+.strisciaDellaPausa {
+  flex: none;
+  display: flex;
+  align-items: center;
+  column-gap: 8px;
+  box-sizing: border-box;
+  min-height: 30px;
+  padding: 2px 4px 2px 12px;
+  font-size: 14px;
+  line-height: 19px;
+  color: var(--esecuzione-testo);
+  background: var(--esecuzione-corrente);
+  border-bottom: 1px solid var(--esecuzione-bordo-schermo);
+}
+
+.testoDellaStriscia {
+  flex: 1;
+  min-width: 0px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* L'interruttore del riquadro «Ultimo passo» a destra nella striscia: l'icona e la scritta; acceso, pieno. */
+.interruttoreDellaStriscia {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  column-gap: 4px;
+  min-height: 24px;
+  padding: 1px 8px;
+  border: 1px solid var(--esecuzione-bordo-schermo);
+  border-radius: 12px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--esecuzione-testo);
+  background: #ffffff;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.interruttoreDellaStriscia[aria-pressed="true"] {
+  color: #ffffff;
+  background: var(--colore-accento);
+  border-color: var(--colore-accento);
+}
+
+.interruttoreDellaStriscia:focus-visible {
+  outline: 2px solid var(--colore-accento);
+  outline-offset: 1px;
+}
+
 /* La × in alto a destra dell'avviso, che lo chiude. */
 .chiudiAvviso {
   position: absolute;
@@ -194,6 +259,8 @@
 /* Il flowchart con le schede delle procedure e delle funzioni sopra: prende lo spazio che resta accanto alla vista dei
    dati, e il flowchart l'altezza che le schede lasciano. */
 .colonnaDelFlowchart {
+  /* Il pulsante tondo del riquadro «Ultimo passo» sta nel suo angolo in basso a sinistra. */
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;

@@ -1,7 +1,7 @@
 /* La tabella di traccia: il titolo, la riga delle righe tolte, la tabella che scorre nei due versi con
    l'intestazione e la colonna dei numeri ferme. Le cifre in colonna (cifre di larghezza
-   uguale), i valori a destra; la riga corrente col giallo e il bordo del blocco corrente, e il testo scuro anche in
-   tema scuro; le celle cambiate in ambra; «non inizializzata» in corsivo e più tenue. Una colonna stretta dall'utente
+   uguale), i valori a destra; la riga «▶» della prossima azione col giallo e il bordo del blocco corrente, e il testo
+   scuro anche in tema scuro; la colonna del passo col bordo dell'accento; le celle cambiate in ambra; «non inizializzata» in corsivo e più tenue. Una colonna stretta dall'utente
    taglia il testo coi puntini; le intestazioni hanno sul bordo destro la maniglia della larghezza. Con procedure e
    funzioni una riga di intestazione in più coi gruppi, e le righe dei livelli di chiamata con lo sfondo del loro livello
    (sotto la cella cambiata e la riga corrente, che restano come sono). */
@@ -25,6 +25,7 @@
 }
 
 .scorre {
+  position: relative;
   flex: 1;
   min-height: 0px;
   overflow: auto;
@@ -212,7 +213,9 @@
   font-weight: 600;
 }
 
-.corrente > td {
+/* Il giallo col bordo arancione vuol dire «da fare», come sul blocco corrente: sta sulla riga «▶» della prossima azione,
+   in fondo, e l'ultima riga fatta (la corrente, coi valori di adesso) ha l'aspetto delle altre. */
+.prossima > td {
   background: var(--esecuzione-corrente);
   color: var(--esecuzione-testo);
   font-weight: 600;
@@ -220,8 +223,27 @@
   border-bottom: 2px solid var(--esecuzione-bordo-schermo);
 }
 
-.scorre .corrente > td[data-cambiata] {
-  background: var(--esecuzione-cambiata-corrente);
+.prossima > td.numero {
+  text-align: center;
+}
+
+/* La colonna del passo: un bordo ai lati per tutta l'altezza (un riquadro solo, sopra le celle che scorrono e sotto le
+   colonne ferme e l'intestazione) e sotto il nome. */
+.segnoDellaColonna {
+  position: absolute;
+  top: 0px;
+  z-index: 1;
+  pointer-events: none;
+  box-shadow:
+    inset 2px 0px 0px var(--colore-accento),
+    inset -2px 0px 0px var(--colore-accento);
+}
+
+.scorre th[data-segnata] {
+  box-shadow:
+    inset 0px -3px 0px var(--colore-accento),
+    inset 2px 0px 0px var(--colore-accento),
+    inset -2px 0px 0px var(--colore-accento);
 }
 
 /* La cella col valore scritto a mano: il suo colore, sopra il livello, l'ambra e la riga corrente; le parole accanto dicono il valore di prima. */
@@ -283,20 +305,10 @@
   font-weight: normal;
 }
 
-.scorre .corrente > td.inFila[data-cambiata] {
-  background: var(--esecuzione-corrente);
-  color: var(--esecuzione-testo);
-  font-weight: 600;
-}
-
 .cambiato {
   background: var(--esecuzione-cambiata);
   color: var(--esecuzione-testo);
   font-weight: 600;
-}
-
-.corrente .cambiato {
-  background: var(--esecuzione-cambiata-corrente);
 }
 
 /* In fila il segno è sull'elemento scritto a mano, e le parole stanno accanto alla fila, che così non le taglia. */
