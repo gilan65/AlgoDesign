@@ -254,6 +254,13 @@ export const icone = {
       <circle cx="9" cy="9" r="5" />
     </Icona>
   ),
+  /** Un fumetto con una freccia dentro: il prima e il dopo dell'ultimo passo. */
+  ultimoPasso: (
+    <Icona>
+      <rect x="2" y="2.5" width="14" height="9.5" rx="2" />
+      <path d="M5.5 12l-1.5 3.5 4.5-3.5M5 7.25h6.5M9.5 5l2.25 2.25L9.5 9.5" />
+    </Icona>
+  ),
   /** Il pallino barrato. */
   togliPunti: (
     <Icona>

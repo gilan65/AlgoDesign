@@ -38,7 +38,7 @@ const APPLICAZIONE: readonly string[] = [
   "modificaComuni={soloLettura ||",
   "modifica={soloLettura ? undefined : {", // i casi d'uso
   "!soloLettura", // l'atteso dall'esito di un caso
-  "(allarga && !soloLettura ?",
+  "if (allarga && !soloLettura) estendiA(id);",
   "...(soloLettura ? {} :",
   "solaLettura: soloLettura,",
   "daiUnValore={soloLettura ? undefined",
@@ -56,11 +56,18 @@ const APPLICAZIONE: readonly string[] = [
   "const conSegni = inEsecuzione && s.segni;",
   "const segni = inEsecuzione ?",
   "morbida={inEsecuzione}",
+  // La selezione di prima di «Esegui» non si disegna durante l'esecuzione, anche in pausa.
+  "selezionati: selezioneNascosta && inEsecuzione ?",
+  "riquadroDellaScelta: selezioneNascosta && inEsecuzione ?",
+  // La vista dei dati di prima di «Esegui»: solo se non si ricomincia da un'esecuzione aperta.
+  "if (!inEsecuzione) apertoPrimaDiEseguire.current = aperto;",
   "(mostrata.name ?? \"\"), inEsecuzione }",
   // Il programma cambiato in pausa.
   "azioneDelTasto(situazioneDeiTasti, t)",
   "programmaCambiato || campiAperti) {",
-  "scelte.velocitaAnimata, programmaCambiato, campiAperti]",
+  "scelte.velocitaAnimata, programmaCambiato, campiAperti, finestra]",
+  // «Esegui fino a qui» spenta col programma cambiato: proseguire andrebbe sul programma di prima.
+  "programmaCambiato ? testi.eseguiFinoAQuiCambiato",
   "adesso === \"in pausa\" && programmaCambiato ?",
   "animata: !tutti && !programmaCambiato &&",
   "esegui: programmaCambiato",

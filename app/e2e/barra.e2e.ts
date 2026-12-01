@@ -20,7 +20,7 @@
 //   scritti), scelte nelle Impostazioni e scritte; un errore di scrittura arriva all'utente.
 // - La barretta flottante: spenta non c'è; accesa compare all'avvio dell'esecuzione coi comandi del gruppo e lo
 //   stato, i comandi funzionano da lì, resta a esecuzione finita (la colonna è aperta) e sparisce con «Ferma»;
-//   nella barra restano Esegui, Passo, l'animata con la sua velocità, Interruzione e «Togli i punti», nascosti
+//   nella barra restano Esegui, Passo, l'animata con la sua velocità, «Pausa qui» e «Togli le pause», nascosti
 //   mentre c'è la barretta. Dalla tastiera il fuoco passa dal comando della barra allo stesso nella barretta, e
 //   torna a «Esegui» quando sparisce; col fuoco altrove non si muove (il controllo positivo). Trascinata oltre un
 //   bordo, o con la finestra che si stringe, resta tutta dentro la finestra (controllo positivo: si sposta davvero);
@@ -66,7 +66,7 @@ type Righe = Record<"it" | "en", Record<(typeof PRESENTAZIONI)[number], readonly
  * rosso. Le righe dipendono dal carattere del sistema (`system-ui`): su Linux valgono quelle di `RIGHE_ATTESE_SU_LINUX`. */
 const RIGHE_ATTESE: Righe = {
   it: { "icone-e-testo": [2, 2, 3], icone: [1, 1, 1], "testo-sotto": [1, 1, 1] },
-  // Col pulsante «Function» (accanto a «Save») e le voci più corte «Clear points» e «Code» (erano «Remove breakpoints» e
+  // Col pulsante «Function» (accanto a «Save») e le voci più corte «Clear pauses», lunga quanto «Clear points», e «Code» (erano «Remove breakpoints» e
   // «Generate»), la barra inglese con icona e testo sta in una riga a 1920 e in due a 1366 e a 1280 (misurato sulle
   // diciotto combinazioni).
   en: { "icone-e-testo": [1, 2, 2], icone: [1, 1, 1], "testo-sotto": [1, 1, 1] },
@@ -520,7 +520,7 @@ test("spenta, la barretta dell'esecuzione non c'è", async ({ page }) => {
 
 test("accesa, la barretta compare in esecuzione coi comandi che funzionano, resta a esecuzione finita e sparisce con «Ferma»", async ({ page }) => {
   await apri(page, { lingua: "it", esecuzioneFlottante: true }, undefined, esempio);
-  // Nella barra restano Esegui, Passo, l'animata con la sua velocità, Interruzione e «Togli i punti».
+  // Nella barra restano Esegui, Passo, l'animata con la sua velocità, «Pausa qui» e «Togli le pause».
   expect(await comandiIn(gruppoEsecuzione(page))).toEqual(["esegui", "passo", "animata", "velocita", "punto", "togliPunti"]);
   await expect(barretta(page)).toHaveCount(0);
   await page.keyboard.press("F10");

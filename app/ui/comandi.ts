@@ -63,15 +63,15 @@ export const catalogo = {
   elimina: { testo: "elimina", icona: "elimina", gruppo: "modifica", posti: ["barra"] },
   esegui: { testo: "esegui", icona: "esegui", tasto: "F5", gruppo: "esecuzione", posti: ["barra"] },
   passo: { testo: "unPasso", icona: "passo", tasto: "F10", gruppo: "esecuzione", posti: ["barra"] },
-  // Entra ed Esci: il passo dentro una chiamata e fuori da quella in corso; nella barra solo se il progetto ha procedure o
-  // funzioni (`conChiamate` della barra).
-  entra: { testo: "entra", icona: "entra", tasto: "F11", gruppo: "esecuzione", posti: ["barra"] },
-  esci: { testo: "esci", icona: "esci", tasto: "Shift+F11", gruppo: "esecuzione", posti: ["barra"] },
   animata: { testo: "animata", icona: "animata", gruppo: "esecuzione", posti: ["barra"] },
   velocita: { testo: "velocita", icona: "velocitaMedia", gruppo: "esecuzione", posti: ["barra"] },
   ferma: { testo: "ferma", icona: "ferma", tasto: "Shift+F5", gruppo: "esecuzione", posti: ["barra"] },
   punto: { testo: "puntoDiInterruzione", icona: "punto", tasto: "F9", gruppo: "esecuzione", posti: ["barra"] },
   togliPunti: { testo: "togliPunti", icona: "togliPunti", gruppo: "esecuzione", posti: ["barra"] },
+  // Entra ed Esci: il passo dentro una chiamata e fuori da quella in corso; nella barra solo se il progetto ha procedure o
+  // funzioni (`conChiamate` della barra), in fondo al gruppo: comparendo non spostano gli altri comandi.
+  entra: { testo: "entra", icona: "entra", tasto: "F11", gruppo: "esecuzione", posti: ["barra"] },
+  esci: { testo: "esci", icona: "esci", tasto: "Shift+F11", gruppo: "esecuzione", posti: ["barra"] },
   dati: { testo: "pannelloDati", icona: "dati", gruppo: "viste", posti: ["barra"] },
   tabella: { testo: "pannelloTabella", icona: "tabella", gruppo: "viste", posti: ["barra"] },
   genera: { testo: "pannelloCodice", icona: "codice", gruppo: "viste", posti: ["barra"] },

@@ -1,0 +1,66 @@
+/* Il riquadro «Ultimo passo»: la forma del riquadro del watch (bordo, angoli, ombra, colori del tema), accanto alla
+   regola appena eseguita; non prende il puntatore, e sta sotto la barretta dell'esecuzione (15), la guida (18) e le
+   finestre (20). Il testo segue l'ingrandimento della LIM, come la tabella e la console. */
+.riquadro {
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 14;
+  max-width: 24rem;
+  padding: 0.35rem 0.6rem;
+  font-size: calc(14px * var(--testo-proiettato, 1));
+  line-height: 1.45;
+  white-space: nowrap;
+  color: var(--colore-testo);
+  background: var(--colore-sfondo);
+  border: 1px solid var(--disegno-bordo);
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 25%);
+  pointer-events: none;
+}
+
+.titolo {
+  margin-bottom: 0.1rem;
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+
+.nome {
+  margin-right: 0.35em;
+}
+
+/* Il pulsante tondo in basso a sinistra del flowchart, nel passo passo: acceso e spento il riquadro. Grande (44 pixel,
+   l'icona a 26) perché si noti; sopra il disegno e sotto la barretta. */
+.tondo {
+  position: absolute;
+  left: 10px;
+  bottom: 18px;
+  z-index: 14;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0px;
+  border: 2px solid var(--colore-accento);
+  border-radius: 50%;
+  font: inherit;
+  font-size: 18px;
+  color: var(--colore-accento);
+  background: var(--colore-sfondo);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 35%);
+  cursor: pointer;
+}
+
+.tondo > svg {
+  width: 26px;
+  height: 26px;
+}
+
+.tondo[aria-pressed="true"] {
+  color: var(--colore-sfondo);
+  background: var(--colore-accento);
+}
+
+.tondo:focus-visible {
+  outline: 2px solid var(--colore-accento);
+  outline-offset: 2px;
+}

@@ -121,6 +121,9 @@ export interface Scelte {
   readonly schermoProiettato: boolean;
   /** Con lo schermo proiettato, l'ingrandimento del testo di tabella di traccia e console. */
   readonly testoProiettato: TestoProiettato;
+  /** Nel passo passo, il riquadro «Ultimo passo» accanto alla regola appena eseguita (anche dal pulsante tondo sul
+   * flowchart). */
+  readonly riquadroUltimoPasso: boolean;
 }
 
 export const scelteIniziali: Scelte = {
@@ -161,6 +164,7 @@ export const scelteIniziali: Scelte = {
   pulsanteDeiRecord: false,
   schermoProiettato: false,
   testoProiettato: "125",
+  riquadroUltimoPasso: false,
 };
 
 export const voci = {
@@ -325,6 +329,7 @@ export function preferenzeDa(file: unknown): { lingua: Lingua | undefined; scelt
       pulsanteDeiRecord: typeof f.pulsanteDeiRecord === "boolean" ? f.pulsanteDeiRecord : scelteIniziali.pulsanteDeiRecord,
       schermoProiettato: typeof f.schermoProiettato === "boolean" ? f.schermoProiettato : scelteIniziali.schermoProiettato,
       testoProiettato: uno(voci.testoProiettato, f.testoProiettato) ?? scelteIniziali.testoProiettato,
+      riquadroUltimoPasso: typeof f.riquadroUltimoPasso === "boolean" ? f.riquadroUltimoPasso : scelteIniziali.riquadroUltimoPasso,
     },
   };
 }
@@ -370,6 +375,7 @@ export function fileDa(lingua: Lingua, s: Scelte): Record<string, unknown> {
     pulsanteDeiRecord: s.pulsanteDeiRecord,
     schermoProiettato: s.schermoProiettato,
     testoProiettato: s.testoProiettato,
+    riquadroUltimoPasso: s.riquadroUltimoPasso,
   };
 }
 

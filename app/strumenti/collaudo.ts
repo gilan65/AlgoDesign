@@ -1263,6 +1263,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "editor.e2e.ts": 5,
   "errori-dell-app.e2e.ts": 7,
   "esecuzione.e2e.ts": 12,
+  "eseguire.e2e.ts": 10,
   "esporta.e2e.ts": 6,
   "espressioni.e2e.ts": 6,
   "finestra.e2e.ts": 9,

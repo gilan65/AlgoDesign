@@ -542,6 +542,21 @@ function Contenuto({
           {riquadroDellaCartella("cartellaEsempi", esempi, testi.percorsiEsempi, testi.cartellaSpiegazione)}
         </Tabs.Content>
         <Tabs.Content value="tabella" className={stili.scheda}>
+          <fieldset className={stili.scelta}>
+            <legend>{testi.passoPassoTitolo}</legend>
+            <label className={stili.opzione}>
+              <input
+                type="checkbox"
+                checked={s.riquadroUltimoPasso}
+                aria-describedby={`${id}-ultimo-passo`}
+                onChange={(e) => cambia({ riquadroUltimoPasso: e.target.checked })}
+              />
+              {testi.riquadroUltimoPasso}
+            </label>
+            <p id={`${id}-ultimo-passo`} className={stili.spiegazione}>
+              {testi.riquadroUltimoPassoSpiegazione}
+            </p>
+          </fieldset>
           <Opzioni
             legenda={testi.formaDeiVettori}
             nome="formaDeiVettori"

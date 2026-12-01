@@ -2,7 +2,8 @@
 // sull'esempio «Parola al contrario» (una lettura, un «per», un «per ogni», un valore iniziale):
 // - il tasto destro su un blocco apre il suo menu («Comandi del blocco «…»»): Taglia, Copia, Elimina, le azioni della
 //   barra (Elimina e Taglia tolgono il blocco, Copia e Taglia mettono «Incolla» nell'elenco di un «+»); il blocco cliccato
-//   diventa quello scelto; dalla tastiera Maiusc+F10 sul blocco, Esc lo chiude e torna sul blocco;
+//   diventa quello scelto; dalla tastiera Maiusc+F10 sul blocco, Esc lo chiude e torna sul blocco; in fondo «Esegui fino a
+//   qui» (provata nei motori: `e2e/eseguire.e2e.ts`);
 // - sul blocco del valore iniziale di un dato solo Elimina, che chiede di toglierlo;
 // - sul Mac le voci coi tasti del Mac (⌘X, ⌘C, ⌫), e ⌫ sul blocco lo toglie (fuori dal Mac no);
 // - in pausa il menu si apre, in sola lettura no (`e2e/riesegui.e2e.ts`, gesto per gesto);
@@ -19,6 +20,8 @@ import { Applicazione } from "../Applicazione";
 const misura = (t: string) => [...t].length * 10;
 // Le voci coi tasti di Windows e Linux, alla lettera: fuori dal Mac non cambiano.
 const [TAGLIA, COPIA, ELIMINA] = ["Taglia (Ctrl+X)", "Copia (Ctrl+C)", "Elimina (Canc)"];
+/** «Esegui fino a qui», in fondo al menu di un blocco (non di un valore iniziale): senza tasto. */
+const FINO_A_QUI = it.eseguiFinoAQui;
 // La finestra senza guscio, in qualunque ordine girino i file: una prova prima, nello stesso processo, può aver lasciato
 // il guscio simulato senza `invoke` (`clearMocks`), e la finestra crederebbe di averne uno.
 beforeAll(() => {
@@ -103,7 +106,7 @@ test("il tasto destro su un blocco: il suo menu con Taglia, Copia, Elimina; Elim
   await apriLaParola();
   await tastoDestro(blocco("b4")!);
   expect(menu()?.getAttribute("aria-label")).toBe(riempi(it.menuDelBlocco, { blocco: blocco("b4")!.getAttribute("aria-label")! }));
-  expect(voci()).toEqual([TAGLIA, COPIA, ELIMINA]);
+  expect(voci()).toEqual([TAGLIA, COPIA, ELIMINA, FINO_A_QUI]);
   expect(blocco("b4")!.getAttribute("aria-pressed")).toBe("true");
   await scegli(ELIMINA);
   expect(html(menu())).toBeNull();
@@ -130,7 +133,7 @@ test("dalla tastiera Maiusc+F10 sul blocco apre il menu col fuoco sulla prima vo
     fireEvent.keyDown(b, { key: "F10", shiftKey: true });
   });
   await giro();
-  expect(voci()).toEqual([TAGLIA, COPIA, ELIMINA]);
+  expect(voci()).toEqual([TAGLIA, COPIA, ELIMINA, FINO_A_QUI]);
   expect(document.activeElement?.textContent).toBe(TAGLIA);
   await act(async () => {
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
@@ -163,7 +166,7 @@ test("sul Mac le voci hanno i tasti del Mac e ⌫ sul blocco lo toglie; fuori da
   Object.defineProperty(navigator, "userAgent", { value: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)", configurable: true });
   try {
     await tastoDestro(blocco("b8")!);
-    expect(voci()).toEqual(["Taglia (⌘X)", "Copia (⌘C)", "Elimina (⌫)"]);
+    expect(voci()).toEqual(["Taglia (⌘X)", "Copia (⌘C)", "Elimina (⌫)", FINO_A_QUI]);
     await act(async () => {
       fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     });

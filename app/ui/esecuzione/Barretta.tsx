@@ -14,7 +14,7 @@
 // Il fuoco: quando la barretta compare non si muove, tranne se stava su un comando del gruppo della barra (che si
 // nasconde): passa allo stesso comando qui. Quando la barretta sparisce col fuoco dentro, torna a «Esegui» nella
 // barra. Nel documento la barretta sta subito dopo la barra, quindi il Tab la raggiunge dopo i suoi comandi.
-import { useLayoutEffect, useRef, useState, type ReactElement, type RefObject } from "react";
+import { useLayoutEffect, useReducer, useRef, useState, type ReactElement, type RefObject } from "react";
 import type { Dizionario } from "../../i18n/it";
 import { comandiDellEsecuzione, PulsanteDelComando, type Azioni, type Stati } from "../Barra";
 import type { ComandiDellaBarra } from "../preferenze";
@@ -96,6 +96,16 @@ export function Barretta({
   // In alto al centro del flowchart, finché non la si sposta; mai più larga del flowchart (o della finestra, spostata, o
   // del posto accanto alla guida): oltre, va a capo.
   const area = sopra.current?.getBoundingClientRect();
+  // L'area si legge durante il disegno, prima che la pagina cambi: la striscia della pausa, che compare insieme, sposta in
+  // giù il flowchart, e la barretta resterebbe sopra di lei fino al disegno dopo. Dopo ogni disegno si rimisura; se la cima
+  // è cambiata si ridisegna (una volta: al giro dopo la misura coincide).
+  const cimaUsata = useRef<number | undefined>(undefined);
+  cimaUsata.current = area?.top;
+  const [, ridisegnaLaBarretta] = useReducer((n: number) => n + 1, 0);
+  useLayoutEffect(() => {
+    const cima = sopra.current?.getBoundingClientRect().top;
+    if (posizione === null && cima !== undefined && cima !== cimaUsata.current) ridisegnaLaBarretta();
+  });
   const stile =
     posizione !== null
       ? { left: posizione.x, top: posizione.y, maxWidth: accantoAllaGuida ?? window.innerWidth - 2 * STACCO }

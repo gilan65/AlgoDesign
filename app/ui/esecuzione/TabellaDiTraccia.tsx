@@ -1,7 +1,9 @@
 // La tabella di traccia nella colonna dell'esecuzione: le righe le dà il nucleo (`TabellaMostrata`, coi testi
 // delle celle già scritti, gli stessi del CSV): qui non si ricalcola nulla. La riga corrente è l'ultima, quella coi
-// valori di adesso (in pausa su un'azione, i valori dopo quella di prima), evidenziata e detta agli ausili
-// (`aria-current`); resta in vista, senza scorrimento animato. Le celle cambiate con l'azione sono segnate, quelle
+// valori di adesso (in pausa su un'azione, i valori dopo quella di prima), detta agli ausili (`aria-current`) e con
+// l'aspetto delle altre: il giallo del blocco corrente, «da fare», sta sulla riga «▶» della prossima azione, sotto di
+// lei, che non è un'azione. Restano in vista, senza scorrimento animato; di lato la tabella scorre fino alla colonna
+// del passo (il dato cambiato), che è segnata, e l'ordine delle colonne non cambia. Le celle cambiate con l'azione sono segnate, quelle
 // senza valore dicono «non inizializzata». Oltre 1000 righe restano la riga 0 e le ultime 1000, e una riga sopra
 // la tabella dice quante non ci sono più. Un vettore ha la forma scelta nelle Impostazioni (le colonne dei primi
 // dieci e una per gli altri, o in fila in una colonna sola): le celle le scrive il nucleo, e una riga sopra la tabella,
@@ -496,6 +498,7 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
   disposizione,
   disponi,
   gesto,
+  prossima,
 }: {
   tabella: TabellaMostrata;
   traccia: Traccia;
@@ -519,6 +522,9 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
   disponi: Dispatch<SetStateAction<Disposizione>>;
   /** Scrivere un valore sulla riga corrente; nessuno quando non si può (in corso, a esecuzione finita, col programma cambiato). */
   gesto?: GestoDellaCella | undefined;
+  /** La regola della prossima azione (in pausa, o mentre la console aspetta un valore): la riga «▶» in fondo, gialla come
+   * il blocco corrente, che non è un'azione; nessuna a esecuzione finita. */
+  prossima?: string | undefined;
 }): ReactElement {
   const ridisegni = useRef(0);
   ridisegni.current += 1;
@@ -559,7 +565,10 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
     const c = contenitore.current;
     if (!c || !visibile) return;
     if (!inParte) {
-      c.querySelector('tr[aria-current="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      // In vista anche la riga «▶», sotto la corrente; lo scorrimento di lato lo decide la colonna del passo (qui sotto).
+      const x = c.scrollLeft;
+      (c.querySelector("tr[data-prossima]") ?? c.querySelector('tr[aria-current="true"]'))?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      c.scrollLeft = x;
       return;
     }
     if (c.clientHeight === 0) {
@@ -571,7 +580,7 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
     altezzaDellIntestazione.current = c.querySelector("thead")?.offsetHeight ?? 0;
     c.scrollTop = c.scrollHeight;
     setVista({ sopra: c.scrollTop, altezza: c.clientHeight, inFondo: true });
-  }, [ultima, versione, visibile, inParte]);
+  }, [ultima, versione, visibile, inParte, prossima]);
   // Seguendo il fondo, dopo ogni disegno si resta in fondo: l'altezza stimata delle righe non disegnate non conta i
   // bordi della tabella, e il fondo vero è un po' più giù (misurato: 14 px).
   const seguiIlFondo = inParte && visibile && (vista === null || vista.inFondo);
@@ -617,6 +626,59 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
       }),
     [voci, tabella],
   );
+  // La colonna del passo: quella del primo dato cambiato dall'ultima azione, nell'ordine mostrato; senza un dato cambiato,
+  // la condizione o lo scritto, se l'azione li ha. Dopo ogni passo la tabella scorre di lato fino a lei (se non si vede già
+  // intera) e la segna: l'ordine delle colonne non cambia.
+  const ultimaRiga = righe.at(-1);
+  const colonnaDelPasso = useMemo((): string | null => {
+    if (ultimaRiga === undefined) return null;
+    const n = tabella.colonne.length;
+    const colonne = voci.flatMap((v) => (v.genere === "colonna" ? [v.m] : []));
+    const cambiata = colonne.find((m) => m.cella < n && ultimaRiga.valori[m.cella]!.cambiata);
+    if (cambiata) return cambiata.chiave;
+    if (ultimaRiga.condizione !== "") return colonne.find((m) => m.cella === n)?.chiave ?? null;
+    if (ultimaRiga.scrive !== "") return colonne.find((m) => m.cella === n + 1)?.chiave ?? null;
+    return null;
+  }, [ultimaRiga, voci, tabella]);
+  const segnoDellaColonna = useRef<HTMLDivElement>(null);
+  // Il segno: un riquadro solo, sopra la colonna e alto quanto la tabella (le righe non si ridisegnano); misurato a ogni
+  // disegno, perché la colonna si allarga e si sposta.
+  useLayoutEffect(() => {
+    const c = contenitore.current;
+    const s = segnoDellaColonna.current;
+    if (!c || !s) return;
+    const th = colonnaDelPasso === null ? null : c.querySelector<HTMLElement>(`thead th[data-colonna="${CSS.escape(colonnaDelPasso)}"]`);
+    const t = c.querySelector("table");
+    if (!th || !t || !visibile) {
+      s.hidden = true;
+      return;
+    }
+    const q = c.getBoundingClientRect();
+    const r = th.getBoundingClientRect();
+    s.hidden = false;
+    s.style.left = `${r.left - q.left + c.scrollLeft}px`;
+    s.style.width = `${r.width}px`;
+    s.style.height = `${t.offsetHeight}px`;
+  });
+  // Dopo un passo, la colonna del passo in vista, se non si vede già intera: al bordo destro, così a sinistra restano in
+  // vista più colonne possibile (i dati che la regola ha letto stanno di solito prima); se è più larga del posto, accanto
+  // alle colonne ferme. Poi a colonne intere: una colonna a metà sotto le ferme (i valori senza il nome) esce di vista.
+  useLayoutEffect(() => {
+    const c = contenitore.current;
+    if (!c || !visibile || colonnaDelPasso === null) return;
+    const th = c.querySelector<HTMLElement>(`thead th[data-colonna="${CSS.escape(colonnaDelPasso)}"]`);
+    if (!th) return;
+    const intestazioni = [...c.querySelectorAll<HTMLElement>("thead tr:last-child th")];
+    const fermaDi = (h: HTMLElement) => getComputedStyle(h).position === "sticky" && getComputedStyle(h).left !== "auto";
+    const q = c.getBoundingClientRect();
+    const ferme = intestazioni.filter((h) => h !== th && fermaDi(h)).reduce((x, h) => Math.max(x, h.getBoundingClientRect().right), q.left);
+    const destra = q.left + c.clientWidth;
+    const r = th.getBoundingClientRect();
+    if (r.left >= ferme - 1 && r.right <= destra + 1) return;
+    c.scrollLeft += Math.min(r.right - destra, r.left - ferme);
+    const aMeta = intestazioni.find((h) => !fermaDi(h) && h.getBoundingClientRect().left < ferme - 1 && h.getBoundingClientRect().right > ferme + 1);
+    if (aMeta && aMeta !== th) c.scrollLeft += aMeta.getBoundingClientRect().right - ferme;
+  }, [ultima, versione, visibile, colonnaDelPasso]);
   /** I gruppi della regione di `gruppo` e quelli che si vedono (non in un gruppo chiuso). */
   const regioneDi = (gruppo: string) => {
     const regione = gruppiDellaRegione(mostrate, gruppo);
@@ -922,6 +984,7 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
         className={classeDell(m.cella, n)}
         style={stileDella(m.cella)}
         data-gruppo={m.gruppo}
+        data-segnata={m.chiave === colonnaDelPasso ? "" : undefined}
         data-trascinata={mira?.trascinato === m.gruppo && segno !== null ? "" : undefined}
         data-mira={segno?.gruppo === m.gruppo && (segno.lato === "prima" ? mostrate.find((x) => x.gruppo === m.gruppo) === m : mostrate.findLast((x) => x.gruppo === m.gruppo) === m) ? segno.lato : undefined}
         {...comandi(m.chiave, m.gruppo)}
@@ -977,6 +1040,7 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
           prossimoGiro.current = requestAnimationFrame(misuraLaVista);
         }}
       >
+        <div ref={segnoDellaColonna} className={stili.segnoDellaColonna} data-segno-della-colonna="" aria-hidden="true" hidden />
         <table aria-label={testi.tabellaDiTraccia} aria-rowcount={inParte ? righe.length + 1 : undefined} data-traccia>
           <thead>
             {conGruppi && (
@@ -1051,6 +1115,17 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
               ),
             )}
             {inParte && a < righe.length && <RigaVuota altezza={(righe.length - a) * altezzaDellaRiga.current} colonne={colonne} />}
+            {prossima !== undefined && (!inParte || a === righe.length) && (
+              // La prossima azione, da fare: gialla come il blocco corrente, senza valori. Non è un'azione (CSV, stampa e
+              // numerazione non la hanno), e agli ausili la pausa la dice la striscia sul flowchart.
+              <tr data-prossima="" aria-hidden="true" className={stili.prossima}>
+                <td className={stili.numero}>▶</td>
+                <td className={stili.regola} style={stileDellaRegola} title={prossima}>
+                  {prossima}
+                </td>
+                <td colSpan={colonne - 2} />
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

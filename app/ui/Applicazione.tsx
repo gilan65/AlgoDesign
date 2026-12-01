@@ -118,6 +118,9 @@ import { DoveSei } from "./esecuzione/DoveSei";
 import { paroleDelMotivo, paroleDelRifiuto } from "./esecuzione/riesecuzione";
 import { colonneMostrate, disposizioneIniziale } from "./esecuzione/colonne";
 import { sfondoDelLivello, TabellaDiTraccia, testiDellaTraccia, type GestoDellaCella } from "./esecuzione/TabellaDiTraccia";
+import { UltimoPasso, vociDellUltimoPasso } from "./esecuzione/UltimoPasso";
+import stiliDellUltimoPasso from "./esecuzione/UltimoPasso.module.css";
+import { icone } from "./icone";
 import { Watch } from "./esecuzione/Watch";
 import { conPunti, puntiDi, senzaPunti } from "./esecuzione/punti";
 import { azioneDelTasto, tastoDellEsecuzione, type Azione, type Situazione, type TastoDellEsecuzione } from "./esecuzione/tasti";
@@ -240,6 +243,8 @@ const IN_CORSO: Esecuzione<CasoDiUnaFunzione>["stato"] = { genere: "in corso" };
 const DURATA_DELLA_FETTA = 8;
 /** La riga della ripresa nella tabella di traccia dice anche il valore che la funzione chiamata ha restituito. */
 const RESTITUITO_NELLA_RIPRESA = true;
+/** Nessun blocco disegnato come scelto: la selezione di prima di «Esegui», durante l'esecuzione. */
+const NESSUN_BLOCCO: ReadonlySet<string> = new Set();
 
 /** Ciò che il watch mostra del nome puntato, dal nucleo: un dato della funzione mostrata, o i valori restituiti dalla
  * funzione chiamata in quel blocco. */
@@ -535,6 +540,15 @@ export function Applicazione({
   // del valore iniziale di quale dato, che si toglie come con la barra e non si taglia né si copia) e dove.
   const [menuDelBlocco, setMenuDelBlocco] = useState<{ chi: { readonly id: string } | { readonly valore: string }; x: number; y: number } | null>(null);
   const [avviso, setAvviso] = useState<string | null>(null);
+  /** Il testo dell'ultima pausa annunciata: finché l'avviso dice quello, agli occhi lo dice la striscia in cima al
+   * flowchart e l'avviso resta solo agli ausili. */
+  const [annuncioDellaPausa, setAnnuncioDellaPausa] = useState<string | null>(null);
+  /** La selezione fatta prima di «Esegui» non si disegna durante l'esecuzione, finché l'utente non sceglie un blocco. */
+  const [selezioneNascosta, setSelezioneNascosta] = useState(false);
+  /** Il blocco di «Esegui fino a qui», finché il comando non si ferma (a una pausa o alla fine). */
+  const [finoA, setFinoA] = useState<string | null>(null);
+  /** La vista dei dati aperta o chiusa all'ultimo «Esegui»: alla fine (e con «Ferma») torna com'era. */
+  const apertoPrimaDiEseguire = useRef(true);
   /** L'avviso detto dall'ultima conferma dei campi aperti, che il comando dopo (il salvataggio) non deve cancellare. */
   const avvisoDellaConferma = useRef<string | null>(null);
   // L'elemento a cui dare il fuoco dopo il prossimo disegno (un selettore dello strato delle modifiche), e quello che
@@ -706,7 +720,10 @@ export function Applicazione({
   // procedura o funzione eseguita da sola: il suo valore iniziale si disegna solo nel programma principale).
   const correnteValore =
     pausa?.dato !== undefined && valoriIniziali === "mostrati" && funzioneDellaPausa === mostrata.id && disegno.elementi.some((e) => e.dato === pausa.dato) ? pausa.dato : null;
-  const corrente = pausa === undefined ? null : pausa.dato === undefined ? pausa.blocco : correnteValore === null ? funzioneDellaPausa! : null;
+  // Mentre la console aspetta un valore, la Lettura che lo chiede è il blocco corrente (un parametro della funzione eseguita
+  // da sola non ha un blocco).
+  const letturaInAttesa = statoEs?.genere === "chiede" && statoEs.parametro === undefined && esecuzione !== null && riparte === null ? esecuzione.bloccoCorrente : null;
+  const corrente = pausa === undefined ? letturaInAttesa : pausa.dato === undefined ? pausa.blocco : correnteValore === null ? funzioneDellaPausa! : null;
   // In un ciclo, la parte del riquadro: il disegno evidenzia il suo blocco, se la forma del ciclo ce l'ha.
   const faseCorrente = pausa?.fase ?? null;
   const campoCorrente = pausa?.campo ?? null;
@@ -752,6 +769,35 @@ export function Applicazione({
         : null,
     [esecuzione, lingua, separatori.decimali, scelte.formaDeiVettori, scelte.formaDelleMatrici, scelte.formaDelleTabelle, valoreRipetuto, formeDeiCicli],
   );
+  // La regola della prossima azione, come la scriverà la sua riga: la riga «▶» della tabella e la striscia della pausa.
+  const regolaProssima = useMemo((): string | undefined => {
+    if (tabellaMostrata === null) return undefined;
+    if (pausa !== undefined)
+      return tabellaMostrata.regolaDellaProssima({ blocco: pausa.blocco, dato: pausa.dato, fase: pausa.fase, campo: pausa.campo, interno: pausa.interno, funzione: pausa.funzione, ripresa: pausa.ripresa });
+    return letturaInAttesa === null ? undefined : tabellaMostrata.regolaDellaProssima({ blocco: letturaInAttesa, dato: undefined, fase: undefined, campo: undefined, interno: undefined, funzione: undefined });
+  }, [tabellaMostrata, pausa, letturaInAttesa]);
+  // La striscia in cima al flowchart durante la pausa: la regola come la scrive la tabella; sulla ripresa dopo il ritorno
+  // da una funzione, il testo dell'avviso (la funzione tornata, il valore, «a metà di»).
+  const strisciaDellaPausa =
+    pausa === undefined || regolaProssima === undefined || esecuzione === null
+      ? null
+      : pausa.ripresa !== undefined && annuncioDellaPausa !== null
+        ? annuncioDellaPausa
+        : riempi(testi.strisciaDellaPausa, { blocco: regolaProssima, n: String(esecuzione.passi) });
+  // L'avviso dice la pausa che la striscia mostra: agli occhi resta nascosto (lo legge solo chi usa gli ausili).
+  const pausaNellaStriscia = strisciaDellaPausa !== null && avviso !== null && avviso === annuncioDellaPausa;
+  // Il passo passo: l'esecuzione ferma a una pausa o in attesa di un valore. Lì c'è il pulsante tondo del riquadro
+  // «Ultimo passo», e il riquadro (se acceso) sta accanto alla regola dell'ultima azione, coi valori della tabella.
+  const nelPassoPasso = esecuzione !== null && (situazione === "in pausa" || situazione === "chiede");
+  const ultimoPasso = useMemo(() => {
+    if (!scelte.riquadroUltimoPasso || situazione !== "in pausa" || tabellaMostrata === null || esecuzione === null) return null;
+    const nelNucleo = esecuzione.traccia.righe.at(-1);
+    const righe = tabellaMostrata.righe(esecuzione.traccia);
+    const ultima = righe.at(-1);
+    if (nelNucleo === undefined || nelNucleo.blocco === "" || ultima === undefined) return null;
+    return { blocco: nelNucleo.blocco, ...vociDellUltimoPasso(tabellaMostrata.colonne, ultima, righe.at(-2)) };
+    // La versione della tabella cambia a ogni azione (l'oggetto della traccia resta lo stesso).
+  }, [scelte.riquadroUltimoPasso, situazione, tabellaMostrata, esecuzione, versioneDellaTabella]);
   // Scrivere un valore a mano dalla tabella: in pausa e in attesa di una riga, mai col programma cambiato (andrebbe su un'esecuzione che non si può proseguire); in un caso d'uso
   // il gesto dice soltanto che lì non si può.
   const siScriveUnValore = esecuzione !== null && (statoEs?.genere === "pausa" || statoEs?.genere === "chiede") && !programmaCambiato && tutti === null;
@@ -1715,6 +1761,11 @@ export function Applicazione({
     // I punti li dà l'effetto qui sotto, prima della prima fetta: una via sola.
     es.comanda(comando);
     registrazione?.apri(es, erroriDellApp().voci);
+    // Ricominciando da una pausa la vista è già chiusa dall'esecuzione: vale quella di prima.
+    if (!inEsecuzione) apertoPrimaDiEseguire.current = aperto;
+    // La selezione della modifica non si disegna accanto al blocco corrente: il segno dell'esecuzione è quello. Resta
+    // scelta (F9 in pausa mette il punto lì); un blocco scelto durante l'esecuzione (per il punto, per il menu) si vede.
+    setSelezioneNascosta(true);
     setEsecuzione(es);
     setAperto(false);
     setElencoSu(null);
@@ -1788,7 +1839,8 @@ export function Applicazione({
     setRiparte(null);
     registrazione?.chiudi(erroriDellApp().voci);
     setEsecuzione(null);
-    setAperto(true);
+    setFinoA(null);
+    setAperto(apertoPrimaDiEseguire.current);
     setAvviso(inCorso ? testi.annuncioFermata : null);
   }
   /** Il valore scritto nella console per la lettura che l'esecuzione aspetta (per un parametro anche nessun valore, o lo
@@ -1800,13 +1852,31 @@ export function Applicazione({
     ridisegna();
     return true;
   }
+  /** Il blocco corrente nella fascia centrale della vista del flowchart: se il suo centro esce dal terzo di mezzo (in un
+   * verso o nell'altro) la vista scorre fino a metterlo al centro, morbida tranne con «riduci il movimento» (lo dice il
+   * CSS); dentro il terzo di mezzo la vista sta ferma, e il disegno non si muove a ogni passo. Senza misure (nessun
+   * motore che disegna) si porta al centro. */
+  function nellaFasciaCentrale(e: Element | null | undefined): void {
+    const v = tela.current;
+    if (!e || !v) return;
+    const q = v.getBoundingClientRect();
+    const r = e.getBoundingClientRect();
+    const dy = r.top + r.height / 2 - (q.top + v.clientHeight / 2);
+    const dx = r.left + r.width / 2 - (q.left + v.clientWidth / 2);
+    const fuori = v.clientHeight === 0 || Math.abs(dy) > v.clientHeight / 6 || Math.abs(dx) > v.clientWidth / 6;
+    if (fuori) e.scrollIntoView({ block: "center", inline: "center" });
+  }
   /** Ciò che l'avviso dice quando un comando si ferma: la pausa, la fine o l'errore; la lettura la dice la
-   * console, sopra la riga dove si scrive (l'avviso tace). A esecuzione finita la vista dei dati si riapre. */
+   * console, sopra la riga dove si scrive (l'avviso tace). A esecuzione finita la vista dei dati torna com'era prima
+   * di «Esegui». */
   function annuncia(es: Esecuzione<CasoDiUnaFunzione>): void {
     const s = es.stato;
     const nomeDi = nomeIn(es.progetto);
     // La scheda segue l'azione (un caso torna alla sua alla fine: la mostra `concludiIlCaso`).
     const cambiata = s.genere === "finita" && es.caso ? false : seguiLAzione(es);
+    // Il punto di «Esegui fino a qui» vale fino alla fermata del comando (non all'attesa di un valore, dopo la quale il
+    // comando prosegue).
+    if (s.genere === "pausa" || s.genere === "finita") setFinoA(null);
     if (s.genere === "pausa") {
       // Sul valore iniziale di un dato, il nome del suo blocco, col testo dalla stessa funzione del disegno: un dato della
       // funzione della pausa, o una costante comune (che prende il valore nella radice).
@@ -1820,14 +1890,25 @@ export function Applicazione({
           : b && della && s.campo !== undefined
             ? nomeDelCampoDellaCopia(b, s.campo, testi, testiDelDisegno(lingua), della, es.progetto.shared_constants ?? [], es.progetto.records ?? [])
             : undefined;
-      const nome = dato ? nomeDelValoreIniziale(dato, testi, testiDelDisegno(lingua), valoreRipetuto) : (fase ?? nomeDi(s.blocco));
+      // Una parte della copia col suo nome (di un vettore, di una matrice, di una tabella: un'assegnazione con la fase), la
+      // parte disegnata, come la scrive la tabella; non il blocco intero.
+      const parteDellaCopia =
+        fase === undefined && b?.kind === "assignment" && s.fase !== undefined && tabellaMostrata
+          ? riempi(testi.nomeDelBlocco, {
+              genere: testi.bloccoAssegnazione,
+              testo: tabellaMostrata.regolaDellaProssima({ blocco: s.blocco, dato: undefined, fase: s.fase, campo: s.campo, interno: s.interno, funzione: s.funzione }),
+            })
+          : undefined;
+      const nome = dato ? nomeDelValoreIniziale(dato, testi, testiDelDisegno(lingua), valoreRipetuto) : (fase ?? parteDellaCopia ?? nomeDi(s.blocco));
       // Sulla ripresa dopo un ritorno, la funzione tornata e il valore restituito, come li scrive la tabella.
       const r = s.ripresa;
-      setAvviso(
+      const detto =
         r === undefined
           ? riempi(testi.annuncioPausa, { blocco: nome, n: String(es.passi) })
-          : riempi(testi.annuncioRipresa, { funzione: es.progetto.functions.find((f) => f.id === r.funzione)?.name ?? "", valore: tabellaMostrata?.valoreRestituito(r) ?? "", blocco: nome, n: String(es.passi) }),
-      );
+          : riempi(testi.annuncioRipresa, { funzione: es.progetto.functions.find((f) => f.id === r.funzione)?.name ?? "", valore: tabellaMostrata?.valoreRestituito(r) ?? "", blocco: nome, n: String(es.passi) });
+      // Agli ausili lo dice l'avviso; agli occhi la striscia in cima al flowchart (l'avviso resta nascosto alla vista).
+      setAvviso(detto);
+      setAnnuncioDellaPausa(detto);
       // L'animata arrivata su un punto di interruzione si ferma lì, con la regola del passo (un valore iniziale non ne
       // ha, e in un ciclo il punto ferma solo il controllo); sulla ripresa no: il punto ha fermato l'azione, prima.
       if (animataOra.current && r === undefined && fermatoDaUnPunto(es.puntiDiInterruzione, { evento: s.blocco, dato: s.dato, fase: s.fase, campo: s.campo })) setAnimata(false);
@@ -1844,11 +1925,17 @@ export function Applicazione({
           ? `g[data-id="${id}"][data-fase="${s.fase}"]${s.interno ? "[data-interno]" : ":not([data-interno])"}${s.campo !== undefined ? `[data-campo-della-copia="${s.campo}"]` : ""}`
         : s.dato === undefined && s.campo !== undefined ? `g[data-id="${id}"][data-campo-della-copia="${s.campo}"]`
         : undefined;
-      const inVista = () => ((parte ? tela.current?.querySelector(parte) : null) ?? tela.current?.querySelector(selettore))?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      const inVista = () => nellaFasciaCentrale((parte ? tela.current?.querySelector(parte) : null) ?? tela.current?.querySelector(selettore));
       requestAnimationFrame(cambiata ? () => requestAnimationFrame(inVista) : inVista);
-    } else if (s.genere === "chiede") setAvviso(null);
-    else if (s.genere === "finita") {
-      setAperto(true);
+    } else if (s.genere === "chiede") {
+      setAvviso(null);
+      // La Lettura che aspetta il valore, nella fascia centrale come il blocco della pausa.
+      const id = s.parametro === undefined ? es.bloccoCorrente : undefined;
+      const inVista = () => nellaFasciaCentrale(id === undefined ? null : tela.current?.querySelector(`[data-blocco="${id}"]`));
+      requestAnimationFrame(cambiata ? () => requestAnimationFrame(inVista) : inVista);
+    } else if (s.genere === "finita") {
+      // La vista dei dati com'era prima di «Esegui»: è una scelta di chi usa l'app, non dell'esecuzione.
+      setAperto(apertoPrimaDiEseguire.current);
       setAvviso(s.errore ? riempi(testi.annuncioErrore, { blocco: nomeDi(s.errore.block), breve: codici[s.errore.code].breve }) : testi.annuncioFinita);
       if (es.caso) concludiIlCaso(es);
     }
@@ -1924,6 +2011,16 @@ export function Applicazione({
     setDocumento((d) => ({ ...d, interruzioni: c }));
     setAvviso(riempi(messo ? testi.annuncioPuntoMesso : testi.annuncioPuntoTolto, { blocco: nomeDi(scelto) }));
   }
+  /** «Esegui fino a qui» dal menu di un blocco: un punto che vale per questo comando soltanto (su una Lettura con la
+   * domanda, sulla sua Scrittura, come F9), poi «Esegui» o, dalla pausa, «Continua». Il comando si ferma prima del blocco,
+   * a un altro punto o alla fine, e il punto non c'è più. */
+  function eseguiFinoA(id: string): void {
+    setAnimata(false);
+    setFinoA(coppieDelProgetto.get(id)?.scrittura ?? id);
+    const s = esecuzione?.stato.genere;
+    if (s === "pausa" || s === "pronta") prosegui("continua");
+    else avvia("continua");
+  }
   /** Il punto di un blocco si può mettere o togliere: su un commento solo togliere. */
   const puntoPossibile = (id: string) => trova(progetto, id)?.kind !== "comment" || interruzioni.has(id);
   function togliIPunti(): void {
@@ -1945,6 +2042,12 @@ export function Applicazione({
     setAnimata(true);
   }
   /** La velocità scelta dal menu della barra: vale subito e si ricorda nelle preferenze. */
+  /** Il pulsante tondo: accende o spegne il riquadro «Ultimo passo»; il suo stato è la casella delle Impostazioni. */
+  function alternaLUltimoPasso(): void {
+    const nuove = { ...scelte, riquadroUltimoPasso: !scelte.riquadroUltimoPasso };
+    setScelte(nuove);
+    salvaPreferenze(lingua, nuove);
+  }
   function scegliLaVelocita(v: VelocitaAnimata): void {
     if (v === scelte.velocitaAnimata) return;
     const nuove = { ...scelte, velocitaAnimata: v };
@@ -2264,10 +2367,10 @@ export function Applicazione({
               ? testi.statoFermataDaUnErrore
               : testi.statoFinita;
 
-  // I punti valgono per l'esecuzione da subito.
+  // I punti valgono per l'esecuzione da subito; con «Esegui fino a qui», anche quello del comando.
   useEffect(() => {
-    if (esecuzione) esecuzione.puntiDiInterruzione = interruzioni;
-  }, [esecuzione, interruzioni]);
+    if (esecuzione) esecuzione.puntiDiInterruzione = finoA === null || interruzioni.has(finoA) ? interruzioni : new Set([...interruzioni, finoA]);
+  }, [esecuzione, interruzioni, finoA]);
 
   // Un comando in corso avanza a fette, una per fotogramma: fra due fette la finestra risponde (ai tasti, a
   // «Ferma», alla chiusura). Quando il comando si ferma, l'avviso lo dice.
@@ -2351,6 +2454,9 @@ export function Applicazione({
       return;
     }
     if (s !== "pausa" && s !== "pronta") return;
+    // Con una finestra aperta (la stampa, le Impostazioni, …) l'animata si sospende: dietro di lei i passi non si vedono,
+    // e la stampa fotograferebbe un passo che nel frattempo è cambiato. Chiusa la finestra, riprende.
+    if (finestra !== null) return;
     const t = setTimeout(
       () => {
         subito.current = false;
@@ -2359,7 +2465,7 @@ export function Applicazione({
       subito.current ? 0 : durataDelPasso[scelte.velocitaAnimata],
     );
     return () => clearTimeout(t);
-  }, [animata, esecuzione, giro, scelte.velocitaAnimata, programmaCambiato, campiAperti]);
+  }, [animata, esecuzione, giro, scelte.velocitaAnimata, programmaCambiato, campiAperti, finestra]);
 
   // I tasti della finestra. Con una finestra aperta (anche l'elenco dei blocchi, il menu di un dato, la
   // conferma prima di cancellare un dato) nessuno di questi tasti fa nulla. Altrimenti:
@@ -3554,7 +3660,8 @@ export function Applicazione({
         scegli: (v) => scegliLaVelocita(v as VelocitaAnimata),
       },
     },
-    ...(scelto !== null ? { punto: { premuto: interruzioni.has(scelto) || interruzioni.has(coppieDelProgetto.get(scelto)?.scrittura ?? scelto) } } : {}),
+    togliPunti: { suggerimento: testi.togliPuntiSuggerimento },
+    punto: { suggerimento: riempi(testi.puntoSuggerimento, { tasto: tastoMostrato(tastoSullaPiattaforma("F9"), testi) }), ...(scelto !== null ? { premuto: interruzioni.has(scelto) || interruzioni.has(coppieDelProgetto.get(scelto)?.scrittura ?? scelto) } : {}) },
     dati: { apre: { aperto, controlla: idPannello } },
     ...(esecuzione ? { tabella: { apre: { aperto: conTabella && !conCodice, controlla: idTabella } } } : {}),
     // Il riquadro del codice esiste solo quando si vede: chiuso, «Genera» non controlla un elemento assente.
@@ -3681,6 +3788,14 @@ export function Applicazione({
             }),
           },
           { chiave: "elimina", testo: voceElimina, azione: poiDelMenu(() => cancella(sulMenu.id)) },
+          // Fermarsi prima di questo blocco senza contare i passi: esegue, o continua dalla pausa; spenta, dice perché.
+          ((perche: string | undefined) => ({
+            chiave: "fino-a-qui",
+            testo: testi.eseguiFinoAQui,
+            suggerimento: testi.eseguiFinoAQuiSuggerimento,
+            ...(perche !== undefined ? { nota: `(${perche})` } : {}),
+            azione: perche === undefined ? poiDelMenu(() => eseguiFinoA(sulMenu.id)) : undefined,
+          }))(trova(progetto, sulMenu.id)?.kind === "comment" ? testi.eseguiFinoAQuiCommento : programmaCambiato ? testi.eseguiFinoAQuiCambiato : undefined),
         ]
       : [
           { chiave: "taglia", testo: voceTaglia, azione: undefined },
@@ -3919,6 +4034,27 @@ export function Applicazione({
           menu={(id, x, y) => setMenuDellaFunzione({ id, x, y })}
           conUnaFinestra={finestra !== null}
         />
+        {strisciaDellaPausa !== null && (
+          // La pausa detta in cima al flowchart, larga quanto lui: il disegno comincia sotto e non è mai coperto. Agli ausili
+          // la dice l'avviso (qui il testo si tronca coi puntini). A destra l'interruttore del riquadro «Ultimo passo», dove
+          // lo sguardo va a ogni passo (il pulsante tondo nell'angolo fa lo stesso).
+          <div className={stili.strisciaDellaPausa} data-striscia-della-pausa="">
+            <span className={stili.testoDellaStriscia} aria-hidden="true" title={strisciaDellaPausa}>
+              {strisciaDellaPausa}
+            </span>
+            <button
+              type="button"
+              className={stili.interruttoreDellaStriscia}
+              data-interruttore-ultimo-passo=""
+              aria-pressed={scelte.riquadroUltimoPasso}
+              title={testi.ultimoPassoSuggerimento}
+              onClick={alternaLUltimoPasso}
+            >
+              {icone.ultimoPasso}
+              {testi.ultimoPasso}
+            </button>
+          </div>
+        )}
         <VistaFlowchart
           disegno={disegno}
           nome={nomeDelFlowchart(nelProgramma ? nomeDelProgetto : (mostrata.name ?? ""))}
@@ -3931,10 +4067,14 @@ export function Applicazione({
           spesse={scelte.schermoProiettato}
           interazione={{
             struttura,
-            selezionati: blocchiScelti,
-            riquadroDellaScelta,
+            selezionati: selezioneNascosta && inEsecuzione ? NESSUN_BLOCCO : blocchiScelti,
+            riquadroDellaScelta: selezioneNascosta && inEsecuzione ? null : riquadroDellaScelta,
             // Maiusc+clic allarga la scelta; in sola lettura si sceglie un blocco solo (per il suo punto di interruzione).
-            scegli: (id, allarga) => (allarga && !soloLettura ? estendiA(id) : setSelezionato(id)),
+            scegli: (id, allarga) => {
+              setSelezioneNascosta(false);
+              if (allarga && !soloLettura) estendiA(id);
+              else setSelezionato(id);
+            },
             attiva: (posto, elemento) => (inMovimento ? spostaIn(inMovimento.id, posto, inMovimento.ancora ?? null) : setElencoSu({ posto, elemento })),
             perSpostare,
             sposta: spostaIn,
@@ -3968,11 +4108,34 @@ export function Applicazione({
             ...(nomiDeiValori ? { nomiDeiValori } : {}),
           }}
         />
+        {nelPassoPasso && (
+          <button
+            type="button"
+            className={stiliDellUltimoPasso.tondo}
+            data-tondo-ultimo-passo=""
+            aria-pressed={scelte.riquadroUltimoPasso}
+            aria-label={testi.ultimoPasso}
+            title={testi.ultimoPassoSuggerimento}
+            onClick={alternaLUltimoPasso}
+          >
+            {icone.ultimoPasso}
+          </button>
+        )}
         </div>
+        {ultimoPasso && (
+          <UltimoPasso
+            accanto={() => tela.current?.querySelector(`[data-blocco="${coppieDelleScritture.get(ultimoPasso.blocco)?.lettura ?? ultimoPasso.blocco}"]`) ?? null}
+            tela={tela}
+            voci={ultimoPasso.voci}
+            condizione={ultimoPasso.condizione}
+            testi={testi}
+          />
+        )}
         {fermo && datoNelFermo && fermo.elemento.isConnected && (
           <Watch key={fermo.dato} dato={datoNelFermo} sotto={fermo.elemento} testi={testi} fermo={conIlFermo} riferimento={riferimentoNelWatch(datoNelFermo)} {...(conLaTastiera ? { tastiera: conLaTastiera } : {})} />
         )}
-        {puntato && datoNelWatch && puntato.elemento.isConnected && puntato.elemento !== fermo?.elemento && <Watch dato={datoNelWatch} sotto={puntato.elemento} testi={testi} riferimento={riferimentoNelWatch(datoNelWatch)} />}
+        {/* Col menu di un blocco aperto il riquadro del passaggio del mouse non resta sopra le sue voci. */}
+        {puntato && datoNelWatch && menuDelBlocco === null && puntato.elemento.isConnected && puntato.elemento !== fermo?.elemento && <Watch dato={datoNelWatch} sotto={puntato.elemento} testi={testi} riferimento={riferimentoNelWatch(datoNelWatch)} />}
         {inModifica && inScrittura && modo === "pannello" && editor(inScrittura)}
         {modo === "pannello" && campiDelValore}
         {modo === "pannello" && campiDellaFine}
@@ -4028,7 +4191,7 @@ export function Applicazione({
                   className={stili.tracciaNellaColonna}
                   style={altezzaTabella === null ? undefined : { height: altezzaTabella }}
                 >
-                  {tabellaMostrata && <TabellaDiTraccia tabella={tabellaMostrata} traccia={esecuzione.traccia} versione={versioneDellaTabella} visibile={conTabella && !conCodice} spiegazione={spiegazione} valoriDiPrima={programmaCambiato ? testi.valoriDiPrima : undefined} testi={testi} lingua={lingua} ferme={scelte.colonneFerme} disposizione={disposizione} disponi={setDisposizione} gesto={gestoDellaCella} />}
+                  {tabellaMostrata && <TabellaDiTraccia tabella={tabellaMostrata} traccia={esecuzione.traccia} versione={versioneDellaTabella} visibile={conTabella && !conCodice} spiegazione={spiegazione} valoriDiPrima={programmaCambiato ? testi.valoriDiPrima : undefined} testi={testi} lingua={lingua} ferme={scelte.colonneFerme} disposizione={disposizione} disponi={setDisposizione} gesto={gestoDellaCella} prossima={regolaProssima} />}
                 </div>
               )}
               {esecuzione && conTabella && !conCodice && <Divisore pannello={pannelloTabella} larghezza={altezzaTabella} cambia={setAltezzaTabella} nome={testi.altezzaTabella} controlla={idTabella} orizzontale />}
@@ -4426,18 +4589,19 @@ export function Applicazione({
         ref={riquadroDellAvviso}
         className={stili.avviso}
         data-vuoto={avviso === null ? "" : undefined}
+        data-solo-ausili={pausaNellaStriscia ? "" : undefined}
         style={{
           ...(areaDelFlowchart === null ? {} : { left: areaDelFlowchart.centro, maxWidth: `min(40rem, ${Math.max(0, areaDelFlowchart.larghezza - 24)}px)` }),
           ...(spostaLAvviso.posizione === null ? {} : { left: spostaLAvviso.posizione.x, top: spostaLAvviso.posizione.y, bottom: "auto", translate: "none" }),
         }}
       >
-        {avviso !== null && (
+        {avviso !== null && !pausaNellaStriscia && (
           <span className={stili.manigliaAvviso} title={testi.avvisoManiglia} aria-hidden="true" onPointerDown={spostaLAvviso.trascina}>
             ⋮⋮
           </span>
         )}
         <output role="status">{avviso}</output>
-        {avviso !== null && (
+        {avviso !== null && !pausaNellaStriscia && (
           <button type="button" className={stili.chiudiAvviso} aria-label={testi.chiudiAvviso} title={testi.chiudiAvviso} onClick={() => setAvviso(null)}>
             ×
           </button>

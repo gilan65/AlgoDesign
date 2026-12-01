@@ -224,6 +224,7 @@ export class Esecuzione<C extends CasoDiUnaFunzione = CasoDUso> {
   /** Il blocco dell'ultimo evento: quello su cui cade un errore del motore («Inizio», la funzione, durante i valori
    * iniziali). */
   #bloccoCorrente: string;
+  #righeTenute: readonly RigaData[] = [];
   /** La pila delle chiamate all'ultimo evento, dalla radice; la radice, prima del primo. */
   readonly #pila: LivelloDellaPila[];
   /** L'`id` del programma principale: la funzione di un evento che non la dice. */
@@ -271,6 +272,11 @@ export class Esecuzione<C extends CasoDiUnaFunzione = CasoDUso> {
 
   get stato(): Stato {
     return this.#stato;
+  }
+
+  /** Il blocco dell'ultima azione cominciata: mentre la console aspetta un valore, la Lettura che lo chiede. */
+  get bloccoCorrente(): string {
+    return this.#bloccoCorrente;
   }
 
   /** Nel modo caso, a esecuzione finita o se il progetto non parte, l'esito del caso; altrimenti nessuno. */
@@ -354,6 +360,20 @@ export class Esecuzione<C extends CasoDiUnaFunzione = CasoDUso> {
     if (!rigaAmmessa(riga, s)) throw new Error(`riga non ammessa per ${s.dato}`);
     this.#riga = riga;
     this.#stato = { genere: "in corso" };
+    // Una riga nuova va dove sarebbero andate quelle tenute: non valgono più.
+    this.#righeTenute = [];
+  }
+
+  /** Le righe date che una ripartenza non ha usato per arrivare alla pausa (una lettura tolta): restano accanto
+   * all'esecuzione, dopo `righeDate`, e la ripartenza dopo le ridà (la lettura rimessa con Annulla non le richiede). Una
+   * riga data a mano le toglie. */
+  get righeTenute(): readonly RigaData[] {
+    return this.#righeTenute;
+  }
+
+  /** Dalla ripartenza che ha costruito questa esecuzione. */
+  tieniLeRighe(righe: readonly RigaData[]): void {
+    this.#righeTenute = [...righe];
   }
 
   /** I valori scritti a mano, nell'ordine. */

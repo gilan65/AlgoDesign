@@ -6,7 +6,8 @@
 //   console e, dopo Invio, l'animata riprende. Con le funzioni entra nelle chiamate (la scheda segue l'azione) e si
 //   ferma anche sulla ripresa dopo un ritorno, che un punto di interruzione sul blocco non ferma.
 // - Un punto di interruzione la ferma in pausa lì; F5, F10, «Ferma» e un secondo clic su «Animata» la fermano; un
-//   altro progetto (Nuovo, Apri, un esempio), che chiude l'esecuzione, la rilascia.
+//   altro progetto (Nuovo, Apri, un esempio), che chiude l'esecuzione, la rilascia. Con una finestra aperta si sospende,
+//   e chiusa la finestra riprende.
 // - La velocità si sceglie dal menu (lenta, media, veloce) e si ricorda nelle preferenze.
 //
 // Che cosa NON guarda:
@@ -250,6 +251,26 @@ test("F10, F5, «Ferma» e un secondo clic su «Animata» fermano l'animata", as
   }
 }, 60_000);
 
+test("con una finestra aperta (le Impostazioni) l'animata si sospende, e alla chiusura riprende", async () => {
+  await apriLaFinestra(veloce);
+  await clic(animata(), "«Animata»");
+  await aspetta("la lettura", chiede);
+  await scrivi("0");
+  await aspetta("un passo dopo la lettura", () => corrente() !== null);
+  await clic(document.querySelector('header [data-comando="impostazioni"]'), "«Impostazioni»");
+  if (document.querySelector('[role="dialog"]') === null) throw new Error("le Impostazioni non si aprono");
+  // Sospesa: nessun passo in tre volte la durata di un passo, e «Animata» resta premuto.
+  const prima = statoMostrato();
+  await new Promise((r) => setTimeout(r, 700));
+  await giro();
+  expect(statoMostrato()).toBe(prima);
+  expect(animata()!.getAttribute("aria-pressed")).toBe("true");
+  await premi("Escape");
+  await aspetta("le Impostazioni chiuse", () => document.querySelector('[role="dialog"]') === null);
+  await aspetta("un passo dopo la chiusura", () => statoMostrato() !== prima);
+  await clic(document.querySelector('header [data-comando="ferma"]'), "«Ferma»");
+}, 30_000);
+
 test("un altro progetto (Nuovo, Apri, un esempio) chiude l'esecuzione e rilascia «Animata»", async () => {
   /** La finestra di dialogo col titolo dato. */
   const finestra = (titolo: string) => [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].find((d) => d.querySelector("h2")?.textContent === titolo) ?? null;
@@ -316,7 +337,7 @@ test("un altro progetto (Nuovo, Apri, un esempio) chiude l'esecuzione e rilascia
 test("la velocità si sceglie dal menu della barra e si ricorda nelle preferenze", async () => {
   await apriLaFinestra();
   const velocita = () => document.querySelector<HTMLButtonElement>('header [data-comando="velocita"]');
-  // La predefinita: media.
+  // La velocità di mezzo si chiama «Normale»: «Media» si confondeva con la media dei voti.
   expect(velocita()?.textContent).toContain(it.velocitaMedia);
   await clic(velocita(), "il menu della velocità");
   await aspetta("il menu aperto", () => document.querySelector('[role="menu"] [role="menuitemradio"]') !== null);

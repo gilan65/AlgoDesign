@@ -122,7 +122,18 @@ async function puntaIl(page: Page, blocco: string, dato: string) {
   await expect(n, `nel blocco ${blocco} il nome «${dato}» non si punta`).toHaveCount(1, { timeout: 5_000 });
   // `hover` porta il nome in vista (il blocco può essere fuori dalla parte visibile del disegno: col puntatore
   // portato alle coordinate il riquadro non compariva, misurato) e aspetta che stia fermo (la vista scorre morbida
-  // verso il blocco corrente), poi ci porta il puntatore.
+  // verso il blocco corrente), poi ci porta il puntatore. Prima si aspetta che la vista del flowchart sia ferma: il blocco
+  // corrente si porta al centro con uno scorrimento morbido, e il nome può uscire da sotto il puntatore appena arrivato.
+  const vista = page.getByRole("region", { name: it.vistaFlowchart, exact: true });
+  let prima = "";
+  await expect
+    .poll(async () => {
+      const ora = await vista.evaluate((v) => `${v.scrollLeft},${v.scrollTop}`);
+      const ferma = ora === prima;
+      prima = ora;
+      return ferma;
+    }, { intervals: [150] })
+    .toBe(true);
   await n.hover();
   await expect(watch(page), `il watch di «${dato}» in ${blocco}`).toBeVisible();
   const r = (await n.boundingBox())!;
@@ -485,6 +496,7 @@ for (const ridotto of [true, false])
 test("la velocità dell'animata si sceglie col clic dal suo menu: il pulsante la mostra e le preferenze la scrivono", async ({ page }) => {
   await apri(page, { lingua: "it" }, undefined, [{ nome: "senza letture", titolo: "senza letture", funzione: senzaLetture }]);
   const velocita = page.getByRole("banner").locator('[data-comando="velocita"]');
+  // La velocità di mezzo si chiama «Normale»: «Media» si confondeva con la media dei voti.
   await expect(velocita).toContainText(it.velocitaMedia);
   await velocita.click();
   // Il menu prende il nome dal suo pulsante: il nome del comando e la velocità scelta.

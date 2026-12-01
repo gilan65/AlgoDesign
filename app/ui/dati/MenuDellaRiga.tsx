@@ -62,6 +62,8 @@ export interface VoceNelPunto {
   readonly testo: string;
   /** Accanto al testo, in fondo alla voce: il valore di un elemento. */
   readonly nota?: string;
+  /** Al passaggio del puntatore del mouse: che cosa fa la voce. */
+  readonly suggerimento?: string;
   readonly azione: (() => void) | undefined;
 }
 
@@ -119,8 +121,8 @@ export function MenuNelPunto({
 
   return (
     <div ref={menu} role="menu" aria-label={nome} className={stili.elenco} style={posizione ?? { left: 0, top: 0, visibility: "hidden" }} onKeyDown={tasto}>
-      {voci.map(({ chiave, testo, nota, azione }) => (
-        <button key={chiave} type="button" role="menuitem" tabIndex={-1} className={stili.voce} aria-disabled={azione ? undefined : true} data-voce={chiave} onClick={azione}>
+      {voci.map(({ chiave, testo, nota, suggerimento, azione }) => (
+        <button key={chiave} type="button" role="menuitem" tabIndex={-1} className={stili.voce} aria-disabled={azione ? undefined : true} data-voce={chiave} title={suggerimento} onClick={azione}>
           {testo}
           {nota !== undefined && <span className={stili.nota}>{` ${nota}`}</span>}
         </button>
