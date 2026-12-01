@@ -1058,6 +1058,8 @@ async function giroPortabile(): Promise<Set<string>> {
   const coloriPrima = await coloriDi(secondo.pagina);
   if (coloriPrima !== "tenue") rosso("PREFERENZE", `al primo avvio i colori sono «${coloriPrima}» invece dei predefiniti`);
   await nelleImpostazioni(secondo.pagina, opposta, async (f) => {
+    // I colori e le condizioni sono in «Aspetto» (la prima scheda è «Generale»).
+    await f.getByRole("tab", { name: testi.impostazioniDisegno, exact: true }).click();
     await f.getByRole("radio", { name: testi.coloriContrasto, exact: true }).check();
     await f.getByRole("radio", { name: testi.condizioniUnaRiga, exact: true }).check();
     await f.getByRole("tab", { name: testi.impostazioniModifica, exact: true }).click();
@@ -1087,6 +1089,8 @@ async function giroPortabile(): Promise<Set<string>> {
   if (JSON.stringify(codiceDopo) !== JSON.stringify(attese)) rosso("PREFERENZE", `dopo il riavvio le linguette del codice sono ${JSON.stringify(codiceDopo)} invece di ${JSON.stringify(attese)}`);
   await comandoImpostazioni(terzo.pagina, opposta).click();
   const finestra = terzo.pagina.getByRole("dialog", { name: testi.impostazioniTitolo, exact: true });
+  // Le condizioni lunghe sono in «Aspetto» (la prima scheda è «Generale»).
+  await finestra.getByRole("tab", { name: testi.impostazioniDisegno, exact: true }).click();
   if (!(await finestra.getByRole("radio", { name: testi.condizioniUnaRiga, exact: true }).isChecked())) rosso("PREFERENZE", "dopo il riavvio la forma delle condizioni lunghe non è «su una riga»");
   await finestra.getByRole("tab", { name: testi.impostazioniModifica, exact: true }).click();
   if (!(await finestra.getByRole("radio", { name: testi.modoPannello, exact: true }).isChecked())) rosso("PREFERENZE", "dopo il riavvio il modo dei campi dei blocchi non è il pannello");
@@ -1467,7 +1471,10 @@ async function giroDellEsecuzione(lingua: Lingua): Promise<void> {
   const visto = await output();
   const secondi = ((Date.now() - inizio) / 1000).toFixed(1);
   if (finale !== testi.statoFinita) rosso("ESECUZIONE", `dopo i ${caso.inputs.length} valori lo stato è «${finale}» invece di «${testi.statoFinita}»`);
-  if (visto !== caso.expected.output) rosso("ESECUZIONE", `output della console diverso dall'atteso del caso: ${JSON.stringify(visto)} invece di ${JSON.stringify(caso.expected.output)}`);
+  // In italiano, col separatore «come la lingua», la console scrive i reali con la virgola (l'output del riferimento non
+  // ha altri punti fra due cifre); il caso nel file resta col punto.
+  const attesoMostrato = lingua === "it" ? caso.expected.output.replace(/(\d)\.(\d)/g, "$1,$2") : caso.expected.output;
+  if (visto !== attesoMostrato) rosso("ESECUZIONE", `output della console diverso dall'atteso del caso: ${JSON.stringify(visto)} invece di ${JSON.stringify(attesoMostrato)}`);
 
   // «Esporta la tabella…» dal menu «Progetto»: la finestra del sistema si compila coi messaggi di Windows.
   await a.pagina.getByRole("banner").getByRole("button", { name: testi.menuProgetto, exact: true }).click();

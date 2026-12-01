@@ -38,7 +38,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { tetti } from "../core/controllo/controllo";
 import { en } from "../i18n/en";
-import { it } from "../i18n/it";
+import { it, type Dizionario } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
 import { fileDa, scelteIniziali, type Scelte } from "../ui/preferenze";
 import { apriVuota, costruisciFinzione, esempiDelCorpus, voceDellAiuto, type StatoDelGuscio } from "./pagina";
@@ -86,6 +86,12 @@ async function apriLe(page: Page, testi = it): Promise<Locator> {
   return finestra;
 }
 const scheda = (f: Locator, nome: string) => f.getByRole("tab", { name: nome, exact: true }).click();
+/** Le Impostazioni aperte sulla scheda «Aspetto» (la prima è «Generale»). */
+async function apriLAspetto(page: Page, testi: Dizionario = it): Promise<Locator> {
+  const f = await apriLe(page, testi);
+  await scheda(f, testi.impostazioniDisegno);
+  return f;
+}
 async function conferma(f: Locator, testi = it): Promise<void> {
   await f.getByRole("button", { name: testi.progettoConferma, exact: true }).click();
   await expect(f).toBeHidden();
@@ -220,7 +226,7 @@ test("ogni numero ha il cursore accanto, che lo segue nei due versi; i caratteri
 
 test("«Annulla» non applica e non scrive nulla; riaperta, la finestra riparte dalle scelte in uso", async ({ page }) => {
   await apriVuota(page, { lingua: "it" }, conIlVettore);
-  let f = await apriLe(page);
+  let f = await apriLAspetto(page);
   await f.getByRole("radio", { name: it.coloriBiancoNero, exact: true }).check();
   await scheda(f, it.impostazioniLimiti);
   await campo(f, it.limiteVettore).fill("500");
@@ -229,7 +235,7 @@ test("«Annulla» non applica e non scrive nulla; riaperta, la finestra riparte 
   expect(await coloriApplicati(page)).toBe("tenue");
   await expect(statoDi(page)).toContainText(it.statoNessuno);
   expect(await scritte(page)).toEqual([]);
-  f = await apriLe(page);
+  f = await apriLAspetto(page);
   await expect(f.getByRole("radio", { name: it.coloriTenue, exact: true })).toBeChecked();
   await scheda(f, it.impostazioniLimiti);
   await expect(campo(f, it.limiteVettore)).toHaveValue("1000");
@@ -239,9 +245,12 @@ test("ogni scelta confermata vale subito e si scrive nel file intero delle prefe
   await apriVuota(page, { lingua: "it" });
   const f = await apriLe(page);
   // Il fuoco parte dalla prima scheda.
-  await expect(f.getByRole("tab", { name: it.impostazioniDisegno, exact: true })).toBeFocused();
-  await f.getByRole("radio", { name: it.coloriContrasto, exact: true }).check();
+  await expect(f.getByRole("tab", { name: it.impostazioniGenerale, exact: true })).toBeFocused();
   await f.getByRole("radio", { name: it.barraSoloIcone, exact: true }).check();
+  // Il separatore dei decimali, in «Generale» (vale per i valori mostrati, non solo per il CSV).
+  await f.getByRole("group", { name: it.decimaliCsv, exact: true }).getByRole("radio", { name: it.decimaliSemprePunto, exact: true }).check();
+  await scheda(f, it.impostazioniDisegno);
+  await f.getByRole("radio", { name: it.coloriContrasto, exact: true }).check();
   await f.getByRole("radio", { name: it.valoriNascosti, exact: true }).check();
   await f.getByRole("radio", { name: it.ripetutoUnValore, exact: true }).check();
   // I cicli: le due scelte hanno la voce «Chiusi» con lo stesso testo, ciascuna nel suo gruppo.
@@ -256,7 +265,6 @@ test("ogni scelta confermata vale subito e si scrive nel file intero delle prefe
   await scheda(f, it.impostazioniTabella);
   await f.getByRole("radio", { name: it.fermeNumero, exact: true }).check();
   await f.getByRole("group", { name: it.separatoreCsv, exact: true }).getByRole("radio", { name: it.segnoVirgola, exact: true }).check();
-  await f.getByRole("group", { name: it.decimaliCsv, exact: true }).getByRole("radio", { name: it.segnoPunto, exact: true }).check();
   await f.getByRole("radio", { name: it.formaInFila, exact: true }).check();
   // La forma delle matrici, accanto a quella dei vettori: la predefinita è una colonna per riga.
   await expect(f.getByRole("group", { name: it.formaDelleMatrici, exact: true }).getByRole("radio", { name: it.formaMatricePerRiga, exact: true })).toBeChecked();
@@ -365,7 +373,7 @@ test("i valori iniziali nascosti spariscono dal flowchart; il valore iniziale di
   await expect(rigaDi("doppi").getByRole("cell").nth(2)).toHaveText("{0, 0, 0, 0, 0}");
 
   // Un solo valore per tutti: lo stesso dato si mostra col valore solo, e un vettore nuovo nasce col valore ripetuto.
-  let f = await apriLe(page);
+  let f = await apriLAspetto(page);
   await f.getByRole("radio", { name: it.ripetutoUnValore, exact: true }).check();
   await conferma(f);
   await expect.poll(blocchi).toEqual(["doppi ← 0 in ogni elemento"]);
@@ -382,12 +390,12 @@ test("i valori iniziali nascosti spariscono dal flowchart; il valore iniziale di
   await expect(page.getByRole("form")).toHaveCount(0);
 
   // Nascosti: i blocchi spariscono; mostrati, tornano. Le scelte scritte nelle preferenze.
-  f = await apriLe(page);
+  f = await apriLAspetto(page);
   await f.getByRole("radio", { name: it.valoriNascosti, exact: true }).check();
   await conferma(f);
   await expect(flowchart.locator("[data-valore-iniziale]")).toHaveCount(0);
   expect((await scritte(page)).at(-1)).toEqual({ preferenze: fileDa("it", { ...scelteIniziali, valoreRipetuto: "un-valore", valoriIniziali: "nascosti" }) });
-  f = await apriLe(page);
+  f = await apriLAspetto(page);
   await expect(f.getByRole("radio", { name: it.valoriNascosti, exact: true })).toBeChecked();
   await f.getByRole("radio", { name: it.valoriMostrati, exact: true }).check();
   await conferma(f);
@@ -396,9 +404,13 @@ test("i valori iniziali nascosti spariscono dal flowchart; il valore iniziale di
 
 /** I gruppi di opzioni delle Impostazioni, scheda per scheda, con la loro domanda. */
 const GRUPPI_DELLE_IMPOSTAZIONI: readonly string[] = [
+  "Generale · Lingua",
+  "Generale · Separatore dei decimali",
+  "Generale · LIM o proiettore",
+  "Generale · Comandi della barra",
+  "Generale · I «+» per aggiungere i blocchi",
   "Aspetto · Colori del flowchart",
   "Aspetto · Colori dei blocchi",
-  "Aspetto · LIM o proiettore",
   "Aspetto · Condizioni lunghe",
   "Aspetto · Valori iniziali nel flowchart",
   "Aspetto · Valore iniziale di un vettore",
@@ -408,8 +420,6 @@ const GRUPPI_DELLE_IMPOSTAZIONI: readonly string[] = [
   "Aspetto · Riquadro dei cicli",
   "Aspetto · Blocchi selezionati",
   "Aspetto · Blocco di Lettura",
-  "Aspetto · Comandi della barra",
-  "Aspetto · Lingua",
   "Modifica · Campi di un blocco",
   "Modifica · Modifica dei dati",
   "Modifica · Record",
@@ -424,7 +434,6 @@ const GRUPPI_DELLE_IMPOSTAZIONI: readonly string[] = [
   "Tabella di traccia · Scorrendo la tabella di lato, restano ferme",
   "Tabella di traccia · Il CSV esportato",
   "Tabella di traccia · Separatore fra le celle",
-  "Tabella di traccia · Separatore dei decimali",
   "Console · Una riga più lunga dei caratteri scelti qui sotto",
   "Console · Linguaggi del codice generato",
 ];
@@ -434,7 +443,7 @@ test("ogni gruppo di opzioni sta in un riquadro, con la sua domanda dentro", asy
   const f = await apriLe(page);
   const esiti: string[] = [];
   const gruppi: string[] = [];
-  for (const nome of [it.impostazioniDisegno, it.impostazioniModifica, it.impostazioniLimiti, it.impostazioniPercorsi, it.impostazioniTabella, it.impostazioniConsole]) {
+  for (const nome of [it.impostazioniGenerale, it.impostazioniDisegno, it.impostazioniModifica, it.impostazioniLimiti, it.impostazioniTabella, it.impostazioniConsole]) {
     await scheda(f, nome);
     const visti = await f.getByRole("tabpanel", { name: nome, exact: true }).evaluate((p) =>
       [...new Set([...p.querySelectorAll('input[type="radio"], input[type="checkbox"]')].map((r) => r.closest("fieldset")))].map((g) => {
@@ -532,7 +541,7 @@ test.describe("col sistema in italiano", () => {
   test("un campo rotto nel file delle preferenze scarta lui solo: gli altri restano", async ({ page }) => {
     await apriVuota(page, { lingua: "en", colori: 5, condizioni: "su-una-riga", valoriIniziali: "nascosto", valoreRipetuto: "un-valore", limiti: { elementiDiUnVettore: "tanti", lunghezzaDiUnaStringa: 7 } });
     // La lingua è rimasta (i testi sono inglesi), i colori no (il valore non è del tipo giusto).
-    const f = await apriLe(page, en);
+    const f = await apriLAspetto(page, en);
     await expect(f.getByRole("radio", { name: en.coloriTenue, exact: true })).toBeChecked();
     await expect(f.getByRole("radio", { name: en.condizioniUnaRiga, exact: true })).toBeChecked();
     // I valori iniziali: il valore che l'app non conosce vale come assente (mostrati); l'altro resta.
@@ -549,8 +558,8 @@ test("la cartella degli esempi scelta vale (vuota, resta vuota); se non c'è pi�
   const scelta = "D:\\Scuola\\esempi della classe";
   await apriVuota(page, { lingua: "it" }, { cartelle: { [scelta]: {} }, daScegliere: scelta });
   let f = await apriLe(page);
-  await scheda(f, it.impostazioniPercorsi);
-  // Nella scheda «Percorsi» il riquadro degli esempi, sotto quello delle librerie.
+  await scheda(f, it.impostazioniGenerale);
+  // Nella scheda «Generale» il riquadro degli esempi, sotto quello delle librerie.
   const riquadro = (f2: typeof f) => f2.getByRole("group", { name: it.percorsiEsempi, exact: true });
   await riquadro(f).getByRole("button", { name: it.cartellaScegli, exact: true }).click();
   await expect(riquadro(f).getByText(`Cartella: ${scelta}`, { exact: true })).toBeVisible();
@@ -572,7 +581,7 @@ test("la cartella degli esempi scelta vale (vuota, resta vuota); se non c'è pi�
   await altra.keyboard.press("Escape");
   await expect(elenco).toBeHidden();
   f = await apriLe(altra);
-  await scheda(f, it.impostazioniPercorsi);
+  await scheda(f, it.impostazioniGenerale);
   await expect(riquadro(f).getByText(/^La cartella scelta, «E:\\Chiavetta tolta\\esempi», non c'è/)).toBeVisible();
   // «Usa la cartella predefinita» toglie la scelta dal file.
   await riquadro(f).getByRole("button", { name: it.cartellaPredefinita, exact: true }).click();

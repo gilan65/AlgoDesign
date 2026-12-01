@@ -9,7 +9,8 @@
 // riga 0 è «Inizio», con ogni dato non inizializzato. Le prime cinque azioni sono i valori iniziali, uno
 // per dato nell'ordine della vista dei dati (`contati`, `insufficienti`, `somma`, `i`, `j`, tutti 0), con
 // la regola scritta come il loro blocco sotto «Inizio». Il reale `media` vale 20 / 3 e si stampa coi 2
-// decimali del progetto.
+// decimali del progetto, col separatore della lingua anche in ciò che il programma scrive (in italiano
+// «Media: 6,67»: l'esecuzione italiana ha `decimali: ","`).
 // Ogni riga del CSV è scritta per intero, separatori e virgolette compresi; il file le unisce con CR LF
 // e comincia col BOM (lo dice la prova, non questo file). I commenti fra le righe aiutano a leggere le azioni.
 
@@ -80,7 +81,7 @@ export const csvItalianoAtteso = [
   "41;i < n;4;8;non inizializzata;3;1;20;4;0;Falso;",
   "42;contati > 0;4;8;non inizializzata;3;1;20;4;0;Vero;",
   "43;media ← converti_a_reale somma / converti_a_reale contati;4;8;6,67;3;1;20;4;0;;",
-  '44;"scrivi ""Media: "", media, "" su "", contati, "" voti, insufficienti: "", insufficienti ↵";4;8;6,67;3;1;20;4;0;;Media: 6.67 su 3 voti, insufficienti: 1 ↵',
+  '44;"scrivi ""Media: "", media, "" su "", contati, "" voti, insufficienti: "", insufficienti ↵";4;8;6,67;3;1;20;4;0;;Media: 6,67 su 3 voti, insufficienti: 1 ↵',
   "45;j < somma / contati;4;8;6,67;3;1;20;4;0;Vero;",
   '46;"scrivi ""*""";4;8;6,67;3;1;20;4;0;;*',
   "47;j ← j + 1;4;8;6,67;3;1;20;4;1;;",

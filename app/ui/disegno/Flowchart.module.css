@@ -405,6 +405,52 @@
   stroke-width: 2.5;
 }
 
+/* Il testo dentro le forme in grassetto: dal fondo dell'aula il tratto normale sparisce (fotografie ridotte al 31,3%).
+   Il disegno dello schermo è impaginato con la misura del grassetto (`misura.ts`), e le forme lo contengono. */
+.flowchart[data-spesse] .testo,
+.flowchart[data-spesse] .testo tspan {
+  font-weight: 700;
+}
+
+/* A scelta, il testo nero e il fondo delle forme schiarito a metà verso il bianco (anche i colori scelti per un genere
+   di blocco); il blocco corrente resta giallo. */
+.flowchart[data-testo-nero] :not(.corrente) > .inizioEFine {
+  fill: color-mix(in srgb, var(--blocco-inizio-e-fine) 50%, #ffffff);
+}
+
+.flowchart[data-testo-nero] :not(.corrente) > .assegnazione {
+  fill: color-mix(in srgb, var(--blocco-assegnazione) 50%, #ffffff);
+}
+
+.flowchart[data-testo-nero] :not(.corrente) > .procedura {
+  fill: color-mix(in srgb, var(--blocco-procedura) 50%, #ffffff);
+}
+
+.flowchart[data-testo-nero] :not(.corrente) > .lettura {
+  fill: color-mix(in srgb, var(--blocco-lettura) 50%, #ffffff);
+}
+
+.flowchart[data-testo-nero] :not(.corrente) > .scrittura {
+  fill: color-mix(in srgb, var(--blocco-scrittura) 50%, #ffffff);
+}
+
+.flowchart[data-testo-nero] :not(.corrente) > .se {
+  fill: color-mix(in srgb, var(--blocco-se) 50%, #ffffff);
+}
+
+.flowchart[data-testo-nero] :not(.corrente) > .cicli {
+  fill: color-mix(in srgb, var(--blocco-cicli) 50%, #ffffff);
+}
+
+.flowchart[data-testo-nero] :not(.corrente) > .commento {
+  fill: color-mix(in srgb, var(--blocco-commento) 50%, #ffffff);
+}
+
+.flowchart[data-testo-nero] .testo,
+.flowchart[data-testo-nero] .testo tspan {
+  fill: #000000;
+}
+
 .flowchart[data-spesse] .unione {
   stroke-width: 3.2;
 }

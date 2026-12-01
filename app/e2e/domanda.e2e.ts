@@ -44,10 +44,12 @@ test("l'opzione nella scheda «Aspetto»: spenta di partenza, dopo «Riquadro de
   await expect(blocco(page, "b3")).toHaveCount(1);
   await page.getByRole("banner").getByRole("button", { name: it.impostazioni, exact: true }).click();
   const f = page.getByRole("dialog", { name: it.impostazioniTitolo, exact: true });
+  await f.getByRole("tab", { name: it.impostazioniDisegno, exact: true }).click();
   const legende = await f.getByRole("tabpanel", { name: it.impostazioniDisegno, exact: true }).locator("fieldset > legend").allTextContents();
   const i = legende.indexOf(it.bloccoDiLettura);
-  // Fra i cicli e la Lettura, il gruppo dei blocchi selezionati (subito dopo «Riquadro dei cicli»).
-  expect(legende.slice(i - 2, i + 2)).toEqual([it.riquadroDeiCicli, it.sceltaDiPiuBlocchi, it.bloccoDiLettura, it.comandiDellaBarra]);
+  // Fra i cicli e la Lettura, il gruppo dei blocchi selezionati (subito dopo «Riquadro dei cicli»); la Lettura è l'ultimo
+  // gruppo di «Aspetto», che ha solo colori e disegno.
+  expect(legende.slice(i - 2)).toEqual([it.riquadroDeiCicli, it.sceltaDiPiuBlocchi, it.bloccoDiLettura]);
   const casella = f.getByRole("checkbox", { name: it.domandaNellaLettura, exact: true });
   await expect(casella).not.toBeChecked();
   await expect(casella).toHaveAccessibleDescription(it.domandaNellaLetturaSpiegazione);
@@ -65,6 +67,7 @@ test("l'opzione nella scheda «Aspetto»: spenta di partenza, dopo «Riquadro de
   await salvaEAspetta(page, TESTO);
   // Spenta di nuovo: come all'inizio.
   await page.getByRole("banner").getByRole("button", { name: it.impostazioni, exact: true }).click();
+  await f.getByRole("tab", { name: it.impostazioniDisegno, exact: true }).click();
   await f.getByRole("checkbox", { name: it.domandaNellaLettura, exact: true }).uncheck();
   await f.getByRole("button", { name: it.progettoConferma, exact: true }).click();
   await expect(blocco(page, "b3")).toHaveCount(1);

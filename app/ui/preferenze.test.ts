@@ -55,6 +55,9 @@ const tutte = {
   // Lo schermo proiettato acceso e il testo a ×1,5 (i predefiniti sono spento e ×1,25).
   schermoProiettato: true,
   testoProiettato: "150",
+  // Il testo nero su fondo più chiaro acceso e i «+» piccoli (i predefiniti sono spento e grandi).
+  testoNeroProiettato: true,
+  puntiDiInserimento: "piccoli",
   // Il riquadro «Ultimo passo» acceso (il predefinito è spento).
   riquadroUltimoPasso: true,
 };
@@ -131,8 +134,26 @@ const rotti: Record<string, readonly unknown[]> = {
   schermoProiettato: ["sì", 1, null],
   // Il testo con lo schermo proiettato: le due voci scritte come stringhe; un numero non è una voce.
   testoProiettato: ["175", 1.5, 150, null],
+  testoNeroProiettato: ["sì", 1, null],
+  // I «+»: tre voci scritte come stringhe; una misura in pixel non è una voce.
+  puntiDiInserimento: ["medi", "grande", 20, null],
   riquadroUltimoPasso: ["sì", 1, null],
 };
+
+test("le Impostazioni a sei linguette: un file della 1.0.1, senza le due scelte nuove, si legge con gli stessi valori; il separatore dei decimali resta nella sua chiave, anche la virgola", () => {
+  expect([scelteIniziali.testoNeroProiettato, scelteIniziali.puntiDiInserimento]).toEqual([false, "grandi"]);
+  const { testoNeroProiettato: _a, puntiDiInserimento: _b, ...diPrima } = tutte;
+  for (const decimali of ["lingua", ",", "."] as const) {
+    const file = { ...diPrima, decimaliCsv: decimali };
+    const letto = preferenzeDa(file).scelte;
+    expect(letto).toEqual({ ...preferenzeDa({ ...tutte, decimaliCsv: decimali }).scelte, testoNeroProiettato: false, puntiDiInserimento: "grandi" });
+    // Ogni chiave del file di prima torna uguale nel file riscritto (nessuna si perde).
+    const riscritto = fileDa("en", letto);
+    for (const k of Object.keys(file)) expect([k, riscritto[k]]).toEqual([k, file[k as keyof typeof file]]);
+  }
+  // Il controllo positivo: il file di prima ha davvero due campi in meno.
+  expect(Object.keys(tutte).length - Object.keys(diPrima).length).toBe(2);
+});
 
 test("il riquadro «Ultimo passo»: spento di partenza; un file di prima, senza il campo, si legge con gli altri valori uguali", () => {
   expect(scelteIniziali.riquadroUltimoPasso).toBe(false);

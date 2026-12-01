@@ -46,6 +46,7 @@ export function VistaFlowchart({
   morbida = false,
   fondoDeiCicli = false,
   spesse = false,
+  testoNero = false,
 }: {
   disegno: Disegno;
   /** Il nome accessibile del disegno. */
@@ -61,12 +62,14 @@ export function VistaFlowchart({
   morbida?: boolean;
   /** Il riquadro dei cicli col fondo colorato (un'opzione dell'app). */
   fondoDeiCicli?: boolean;
-  /** Lo schermo proiettato (la LIM): le linee del disegno più spesse. */
+  /** Lo schermo proiettato (la LIM): le linee del disegno più spesse e il testo delle forme in grassetto. */
   spesse?: boolean;
+  /** Con lo schermo proiettato: il testo nero e il fondo delle forme schiarito. */
+  testoNero?: boolean;
 }): ReactElement {
   return (
     <section ref={tela} aria-label={etichetta} className={morbida ? `${stili.tela} ${stili.morbida}` : stili.tela} onKeyDown={tasto}>
-      <Flowchart disegno={disegno} nome={nome} scala={scala} fondoDeiCicli={fondoDeiCicli} spesse={spesse} {...(interazione ? { interazione } : {})} />
+      <Flowchart disegno={disegno} nome={nome} scala={scala} fondoDeiCicli={fondoDeiCicli} spesse={spesse} testoNero={testoNero} {...(interazione ? { interazione } : {})} />
     </section>
   );
 }

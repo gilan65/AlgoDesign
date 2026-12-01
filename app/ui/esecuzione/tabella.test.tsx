@@ -356,8 +356,9 @@ test("i separatori scelti nelle Impostazioni valgono per l'esportazione", async 
   await apriLaFinestra("riferimento-media-voti.algo", riferimento, "it", { ...scelteIniziali, separatoreCsv: ",", decimaliCsv: "." });
   await riferimentoFinoAllaFine(() => {});
   const scritto = await esporta(it);
-  // L'atteso inglese coi testi italiani: separatori e decimali sono quelli dell'inglese.
-  const atteso = csvItalianoAtteso.map((r) => celleDelCsv(r, ";").map((c) => (/^\d+,\d+$/.test(c) ? c.replace(",", ".") : c)).map((c) => (/[,"]/.test(c) ? `"${c.replaceAll('"', '""')}"` : c)).join(","));
+  // L'atteso inglese coi testi italiani: separatori e decimali sono quelli dell'inglese, anche nei reali che il
+  // programma scrive («Media: 6.67»).
+  const atteso = csvItalianoAtteso.map((r) => celleDelCsv(r, ";").map((c) => (/^\d+,\d+$/.test(c) ? c.replace(",", ".") : c.replace(/Media: (\d+),(\d+)/, "Media: $1.$2"))).map((c) => (/[,"]/.test(c) ? `"${c.replaceAll('"', '""')}"` : c)).join(","));
   expect(differenze(scritto.testo.slice(1).split("\r\n"), [...atteso, ""])).toEqual([]);
 }, 60_000);
 

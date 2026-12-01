@@ -101,6 +101,8 @@ export function fotografa(es: Esecuzione<CasoDiUnaFunzione>): Fotografia {
       ...(es.funzione !== undefined ? { function: es.funzione } : {}),
       ...(es.caso !== undefined ? { test_case: es.caso } : { reads: righeLette(es) }),
       ...(es.modifiche.length > 0 ? { changes: es.modifiche.map(modificaDelFile) } : {}),
+      // La console coi reali scritti con la virgola: la riproduzione la riscrive uguale.
+      ...(es.decimali === "," ? { decimal_separator: "," as const } : {}),
       ...esitoRegistrato(es),
     },
   };

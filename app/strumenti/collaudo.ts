@@ -1282,6 +1282,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "pagina-affiancata.e2e.ts": 4,
   "pagina-di-prova.e2e.ts": 10,
   "parametri.e2e.ts": 3,
+  "percorso-impostazioni.e2e.ts": 8,
   "pila-lunga.e2e.ts": 2,
   "programmi-pesanti.e2e.ts": 20,
   "scelta.e2e.ts": 3,

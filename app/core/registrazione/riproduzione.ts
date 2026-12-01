@@ -88,6 +88,7 @@ function riproduciUna(r: Registrazione, x: EsecuzioneRegistrata, indice: number)
       {
         tabella: false,
         righeLunghe: { caratteri: righeLunghe.characters, modo: righeLunghe.mode === "wrap" ? "a-capo" : "la-fine" },
+        ...(x.decimal_separator !== undefined ? { decimali: x.decimal_separator } : {}),
         ...(x.function !== undefined ? { funzione: x.function } : {}),
         ...(x.test_case !== undefined ? { caso: x.test_case } : {}),
       },

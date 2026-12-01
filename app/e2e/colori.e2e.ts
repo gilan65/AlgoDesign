@@ -206,6 +206,8 @@ test("nelle Impostazioni: la scelta nel blocco d'esempio, «Annulla» che non ap
     await page.getByRole("banner").getByRole("button", { name: it.impostazioni, exact: true }).click();
     const f = page.getByRole("dialog", { name: it.impostazioniTitolo, exact: true });
     await expect(f).toBeVisible();
+    // I colori sono nella scheda «Aspetto» (la prima è «Generale»).
+    await f.getByRole("tab", { name: it.impostazioniDisegno, exact: true }).click();
     return f;
   };
   let f = await apriLe();
