@@ -168,6 +168,17 @@ export interface OpzioniDellEsecuzione<C extends CasoDiUnaFunzione = CasoDUso> {
   readonly caso?: C;
   readonly tabella?: boolean;
   readonly controllo?: EsitoDelControllo;
+  /** Il separatore dei decimali dei reali scritti dal programma, nella console e nella colonna di ciò che scrive della
+   * tabella (il punto di partenza). L'output di un caso d'uso resta col punto: il confronto accetta l'atteso scritto col
+   * punto o con la virgola. */
+  readonly decimali?: string;
+}
+
+/** Il testo scritto col reale al posto dato mostrato con un altro separatore dei decimali. */
+export function conIlSeparatore(testo: string, reale: readonly [number, number] | undefined, separatore: string): string {
+  if (reale === undefined || separatore === ".") return testo;
+  const [da, a] = reale;
+  return testo.slice(0, da) + testo.slice(da, a).replace(".", separatore) + testo.slice(a);
 }
 
 /** Un caso del programma (`CasoDUso`), o di una funzione eseguita da sola (`CasoDiUnaFunzione`, con `funzione`). */
@@ -198,6 +209,9 @@ export class Esecuzione<C extends CasoDiUnaFunzione = CasoDUso> {
    * fuori qualcosa. Senza caso il tetto non c'è: l'output non si tiene (la regola sta qui sola). */
   #voci = 0;
   #output = "";
+  /** Lo stesso output coi reali scritti con la virgola: un atteso scritto così è raggiunto anche lui. */
+  #outputConLaVirgola = "";
+  readonly #decimali: string;
   readonly #tettoDellOutput: number | undefined;
   #outputTagliato = false;
   #esito: EsitoDelCaso | undefined;
@@ -243,7 +257,8 @@ export class Esecuzione<C extends CasoDiUnaFunzione = CasoDUso> {
   readonly controllo: EsitoDelControllo;
 
   constructor(p: Progetto, limiti: Tetti, opzioni: OpzioniDellEsecuzione<C> = {}) {
-    const { funzione, righe = righeTenute, righeLunghe = righeLunghePredefinite, caso, tabella = true, controllo } = opzioni;
+    const { funzione, righe = righeTenute, righeLunghe = righeLunghePredefinite, caso, tabella = true, controllo, decimali = "." } = opzioni;
+    this.#decimali = decimali;
     // Andare a capo ogni zero caratteri non finirebbe: le Impostazioni danno da 50 a 1000, qui si rifiuta il resto.
     if (!Number.isInteger(righeLunghe.caratteri) || righeLunghe.caratteri < 1) throw new Error(`caratteri di una riga non validi: ${righeLunghe.caratteri}`);
     this.progetto = p;
@@ -288,7 +303,13 @@ export class Esecuzione<C extends CasoDiUnaFunzione = CasoDUso> {
       const c = this.controllo;
       if (c.fuoriTappa) this.#esito = { fuoriTappa: true };
       else if (s.genere === "non parte") this.#esito = esitoDelCaso(caso.expected, { output: "", static_error: c.errori[0]!, warnings: c.avvisi }, false);
-      else this.#esito = esitoDelCaso(caso.expected, { output: this.#output, ...(s.errore ? { error: s.errore } : {}), warnings: c.avvisi }, this.#outputTagliato);
+      else {
+        // L'atteso col punto (come lo salva un'esecuzione) o coi reali scritti con la virgola; diverso da tutti e due,
+        // l'ottenuto si mostra col separatore della console.
+        const virgola = caso.expected.output === this.#outputConLaVirgola || (this.#decimali === "," && caso.expected.output !== this.#output);
+        const output = virgola ? this.#outputConLaVirgola : this.#output;
+        this.#esito = esitoDelCaso(caso.expected, { output, ...(s.errore ? { error: s.errore } : {}), warnings: c.avvisi }, this.#outputTagliato);
+      }
     }
     return this.#esito;
   }
@@ -331,6 +352,11 @@ export class Esecuzione<C extends CasoDiUnaFunzione = CasoDUso> {
   /** Come la console tiene una riga più lunga dei suoi caratteri. */
   get righeLunghe(): RigheLunghe {
     return this.#righeLunghe;
+  }
+
+  /** Il separatore dei decimali dei reali scritti, nella console e nella tabella. */
+  get decimali(): string {
+    return this.#decimali;
   }
 
   /** La pila delle chiamate attive all'ultima azione cominciata, dalla radice (prima della prima, la radice sola). */
@@ -522,16 +548,19 @@ export class Esecuzione<C extends CasoDiUnaFunzione = CasoDUso> {
 
   /** Nel modo caso: l'output scritto, fino al tetto; un carattere fuori dal piano di base non si spezza. Senza caso,
    * nulla. */
-  #tieni(testo: string): void {
+  #tieni(testo: string, conLaVirgola: string): void {
     const tetto = this.#tettoDellOutput;
     if (tetto === undefined || this.#outputTagliato) return;
     const resto = tetto - this.#output.length;
     if (testo.length <= resto) {
       this.#output += testo;
+      this.#outputConLaVirgola += conLaVirgola;
       return;
     }
     const ultimo = testo.charCodeAt(resto - 1);
-    this.#output += testo.slice(0, ultimo >= 0xd800 && ultimo <= 0xdbff ? resto - 1 : resto);
+    const fine = ultimo >= 0xd800 && ultimo <= 0xdbff ? resto - 1 : resto;
+    this.#output += testo.slice(0, fine);
+    this.#outputConLaVirgola += conLaVirgola.slice(0, fine);
     this.#outputTagliato = true;
   }
 
@@ -595,9 +624,10 @@ export class Esecuzione<C extends CasoDiUnaFunzione = CasoDUso> {
         };
       }
     } else if ("scrive" in x) {
-      this.#tieni(x.scrive);
-      this.#traccia?.scrive(x.scrive);
-      this.#scrivi(x.scrive);
+      this.#tieni(x.scrive, conIlSeparatore(x.scrive, x.reale, ","));
+      const mostrato = conIlSeparatore(x.scrive, x.reale, this.#decimali);
+      this.#traccia?.scrive(mostrato);
+      this.#scrivi(mostrato);
     } else if ("nonValido" in x) {
       if (this.caso !== undefined) this.#fermaIlCaso({ code: "invalid_input", block: x.nonValido });
       else this.#nonValido = true;

@@ -1,4 +1,4 @@
-// Lo schermo proiettato (la LIM, un monitor grande o un proiettore): la casella delle Impostazioni («Aspetto»), nel motore
+// Lo schermo proiettato (la LIM, un monitor grande o un proiettore): la casella delle Impostazioni («Generale»), nel motore
 // col guscio simulato, su una finestra Full HD (1920 × 1080).
 // - La casella si scrive nelle preferenze; la voce del testo di tabella e console compare solo con la casella accesa, e
 //   parte da ×1,25.
@@ -6,8 +6,10 @@
 //   100%, e le linee del disegno hanno il doppio dello spessore (i livelli e gli spessori si stampano).
 // - Il testo di tabella di traccia e console: ×1 senza la casella, ×1,25 di partenza, ×1,5 scelto (il corpo in pixel si
 //   stampa); la regola più larga che il suo tetto di prima, perché non si tagli prima.
-// - Con la casella accesa e spenta sono uguali, byte per byte: il PNG e l'SVG esportati, la pagina preparata per la
-//   stampa (i fogli del flowchart) e il file salvato; il controllo positivo: la vista sullo schermo è diversa.
+// - Con la casella accesa e spenta, e con la seconda («Testo nero su fondo più chiaro») accesa, sono uguali, byte per
+//   byte: il PNG e l'SVG esportati, la pagina preparata per la stampa (i fogli del flowchart) e il file salvato; il
+//   controllo positivo: la vista sullo schermo è diversa (le linee, il testo in grassetto e il disegno più largo, il
+//   testo nero e il fondo schiarito).
 //
 // CHE COSA NON GUARDA: la LIM vera (la lettura dal fondo dell'aula, la scala di Windows, la luce: le prove in aula di
 // `PROVE-LIM.md`, prima della release); il contrasto del bordo del blocco corrente (`ui/tema.test.ts`, se c'è, e la misura
@@ -162,17 +164,29 @@ test("[Esegui] il testo di tabella di traccia e console: ×1 senza la casella, �
 test("[Esporta il flowchart] [Stampa] [Salva] con la casella accesa e spenta il PNG, l'SVG, i fogli della stampa e il file sono uguali byte per byte; la vista no", async ({ browser }) => {
   test.setTimeout(120_000);
   /** Le uscite di una pagina aperta con la casella data. */
-  const uscite = async (accesa: boolean) => {
+  const uscite = async (accesa: boolean, testoNero = false) => {
     const page = await browser.newPage({ locale: "it-IT", viewport: { width: 1920, height: 1080 } });
     await page.addInitScript(() => {
       window.print = () => undefined;
     });
-    await apriIlRiferimento(page, { lingua: "it", schermoProiettato: accesa });
+    await apriIlRiferimento(page, { lingua: "it", schermoProiettato: accesa, testoNeroProiettato: testoNero });
+    // La vista: gli spessori delle linee, il peso e il colore del testo, la larghezza del disegno (il grassetto la
+    // allarga) e il riempimento della prima forma.
     const vista = await page
       .getByRole("region", { name: it.vistaFlowchart, exact: true })
       .locator("svg")
       .first()
-      .evaluate((s) => [...s.querySelectorAll('polyline[data-connettore="flusso"]')].map((l) => getComputedStyle(l).strokeWidth).join());
+      .evaluate((s) => {
+        const testo = s.querySelector('text[class*="testo"]')!;
+        const forma = s.querySelector("g > rect[class]")!;
+        return [
+          [...s.querySelectorAll('polyline[data-connettore="flusso"]')].map((l) => getComputedStyle(l).strokeWidth).join(),
+          getComputedStyle(testo).fontWeight,
+          getComputedStyle(testo).fill,
+          (s as SVGSVGElement).viewBox.baseVal.width,
+          getComputedStyle(forma).fill,
+        ].join(" | ");
+      });
     const fuori: Record<string, string> = {};
     for (const [formato, nome] of [
       [it.esportaFormatoPng, "png"],
@@ -208,13 +222,27 @@ test("[Esporta il flowchart] [Stampa] [Salva] con la casella accesa e spenta il 
   };
   const spenta = await uscite(false);
   const accesa = await uscite(true);
+  // Anche con la seconda casella, il testo nero su fondo più chiaro.
+  const nero = await uscite(true, true);
   const lunghezze = Object.fromEntries(Object.entries(spenta.fuori).map(([k, v]) => [k, v.length]));
-  console.log(`[LIM] uscite (caratteri): ${JSON.stringify(lunghezze)}; vista spenta ${spenta.vista.slice(0, 40)}…, accesa ${accesa.vista.slice(0, 40)}…`);
-  expect({
-    png: accesa.fuori.png === spenta.fuori.png,
-    svg: accesa.fuori.svg === spenta.fuori.svg,
-    stampa: accesa.fuori.stampa === spenta.fuori.stampa,
-    piene: Object.values(spenta.fuori).every((v) => v.length > 500),
-    vista: accesa.vista === spenta.vista,
-  }).toEqual({ png: true, svg: true, stampa: true, piene: true, vista: false });
+  const coda = (v: string) => v.split(" | ").slice(1).join(" | ");
+  console.log(`[LIM] uscite (caratteri): ${JSON.stringify(lunghezze)}; vista spenta …${coda(spenta.vista)}, accesa …${coda(accesa.vista)}, col testo nero …${coda(nero.vista)}`);
+  const uguali = (x: typeof spenta) => ({
+    png: x.fuori.png === spenta.fuori.png,
+    svg: x.fuori.svg === spenta.fuori.svg,
+    stampa: x.fuori.stampa === spenta.fuori.stampa,
+    file: x.fuori.file === spenta.fuori.file,
+    vista: x.vista === spenta.vista,
+  });
+  const attese = { png: true, svg: true, stampa: true, file: true, vista: false };
+  expect({ accesa: uguali(accesa), nero: uguali(nero), piene: Object.values(spenta.fuori).every((v) => v.length > 500), neroDiversaDaAccesa: nero.vista !== accesa.vista }).toEqual({
+    accesa: attese,
+    nero: attese,
+    piene: true,
+    neroDiversaDaAccesa: true,
+  });
+  // Il controllo positivo del grassetto sullo schermo: il peso del testo e il disegno più largo.
+  const [, pesoSpenta, , larghezzaSpenta] = spenta.vista.split(" | ");
+  const [, pesoAccesa, , larghezzaAccesa] = accesa.vista.split(" | ");
+  expect([pesoSpenta, pesoAccesa, Number(larghezzaAccesa) > Number(larghezzaSpenta)]).toEqual(["400", "700", true]);
 });

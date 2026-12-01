@@ -205,7 +205,9 @@ for (const { nome, url } of corpus) {
     const p = progettoDi(testo);
     expect(p.test_cases?.length).toBeGreaterThanOrEqual(1);
     const caso = p.test_cases![0]!;
-    await apriLaFinestra(nome, testo);
+    // Col punto anche in italiano: la console mostra l'output del caso così com'è scritto nel file (la virgola nella
+    // console la provano `core/esecuzione/decimali.test.ts` e `e2e/percorso-impostazioni.e2e.ts`).
+    await apriLaFinestra(nome, testo, { ...scelteIniziali, decimaliCsv: "." });
     const lungo = nome === "troppi-passi.algo";
     const atteso = lungo ? [] : delNucleo(p, caso);
     const input = [...caso.inputs];

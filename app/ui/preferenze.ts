@@ -50,6 +50,9 @@ export const durataDelPasso: Readonly<Record<VelocitaAnimata, number>> = { lenta
  * colonne di valori restano in vista) o ×1,5 (più leggibile dal fondo, una colonna). Scelto sulle fotografie viste dal
  * fondo dell'aula. I fattori stanno in `tema.css` (`[data-testo-proiettato]`). */
 export type TestoProiettato = "125" | "150";
+/** Come si vedono i «+» che aggiungono un blocco: grandi (un cerchio di 20 pixel, pensato per il tablet), piccoli (12
+ * pixel), o solo col puntatore del mouse sopra il flowchart. */
+export type PuntiDiInserimento = "grandi" | "piccoli" | "al-passaggio";
 
 /** Le preferenze, tutte con un valore (quelle assenti dal file prendono il predefinito). La lingua
  * no: senza preferenza la decide il sistema, all'avvio. */
@@ -73,6 +76,9 @@ export interface Scelte {
   /** La cartella delle librerie scelta; `null`, la predefinita. */
   readonly cartellaLibrerie: string | null;
   readonly separatoreCsv: SeparatoreCsv;
+  /** Il separatore dei decimali dei reali che il programma mostra: console, tabella di traccia, il suo CSV, i valori sul
+   * flowchart durante l'esecuzione. Il nome nel file è quello di quando valeva solo per il CSV: un file di prima si legge
+   * uguale. */
   readonly decimaliCsv: DecimaliCsv;
   readonly colonneFerme: ColonneFerme;
   readonly velocitaAnimata: VelocitaAnimata;
@@ -121,6 +127,9 @@ export interface Scelte {
   readonly schermoProiettato: boolean;
   /** Con lo schermo proiettato, l'ingrandimento del testo di tabella di traccia e console. */
   readonly testoProiettato: TestoProiettato;
+  /** Con lo schermo proiettato, nel flowchart il testo nero e il fondo delle forme schiarito. */
+  readonly testoNeroProiettato: boolean;
+  readonly puntiDiInserimento: PuntiDiInserimento;
   /** Nel passo passo, il riquadro «Ultimo passo» accanto alla regola appena eseguita (anche dal pulsante tondo sul
    * flowchart). */
   readonly riquadroUltimoPasso: boolean;
@@ -164,6 +173,8 @@ export const scelteIniziali: Scelte = {
   pulsanteDeiRecord: false,
   schermoProiettato: false,
   testoProiettato: "125",
+  testoNeroProiettato: false,
+  puntiDiInserimento: "grandi",
   riquadroUltimoPasso: false,
 };
 
@@ -189,6 +200,7 @@ export const voci = {
   cicliPerOgni: ["posizione", "parole", "chiuso"],
   copiaDeiVettori: ["compatta", "espansa"],
   testoProiettato: ["125", "150"],
+  puntiDiInserimento: ["grandi", "piccoli", "al-passaggio"],
 } as const satisfies {
   [K in
     | "colori"
@@ -211,7 +223,8 @@ export const voci = {
     | "cicliPer"
     | "cicliPerOgni"
     | "copiaDeiVettori"
-    | "testoProiettato"]: readonly Scelte[K][];
+    | "testoProiettato"
+    | "puntiDiInserimento"]: readonly Scelte[K][];
 };
 
 /** I separatori del CSV in uso: quelli scelti, o quelli della lingua. */
@@ -329,6 +342,8 @@ export function preferenzeDa(file: unknown): { lingua: Lingua | undefined; scelt
       pulsanteDeiRecord: typeof f.pulsanteDeiRecord === "boolean" ? f.pulsanteDeiRecord : scelteIniziali.pulsanteDeiRecord,
       schermoProiettato: typeof f.schermoProiettato === "boolean" ? f.schermoProiettato : scelteIniziali.schermoProiettato,
       testoProiettato: uno(voci.testoProiettato, f.testoProiettato) ?? scelteIniziali.testoProiettato,
+      testoNeroProiettato: typeof f.testoNeroProiettato === "boolean" ? f.testoNeroProiettato : scelteIniziali.testoNeroProiettato,
+      puntiDiInserimento: uno(voci.puntiDiInserimento, f.puntiDiInserimento) ?? scelteIniziali.puntiDiInserimento,
       riquadroUltimoPasso: typeof f.riquadroUltimoPasso === "boolean" ? f.riquadroUltimoPasso : scelteIniziali.riquadroUltimoPasso,
     },
   };
@@ -375,6 +390,8 @@ export function fileDa(lingua: Lingua, s: Scelte): Record<string, unknown> {
     pulsanteDeiRecord: s.pulsanteDeiRecord,
     schermoProiettato: s.schermoProiettato,
     testoProiettato: s.testoProiettato,
+    testoNeroProiettato: s.testoNeroProiettato,
+    puntiDiInserimento: s.puntiDiInserimento,
     riquadroUltimoPasso: s.riquadroUltimoPasso,
   };
 }

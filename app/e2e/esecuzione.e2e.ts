@@ -159,7 +159,9 @@ async function scrivi(page: Page, dato: string, testo: string): Promise<void> {
 
 test("F10 ripetuto sul riferimento si ferma azione per azione sui blocchi attesi, con un solo blocco corrente e l'avviso; la console ha l'output del caso", async ({ page }, info) => {
   test.setTimeout(150_000);
-  await apri(page, { lingua: "it" });
+  // Col punto anche in italiano: la console mostra l'output del caso così com'è nel file (la virgola la prova
+  // `percorso-impostazioni.e2e.ts`).
+  await apri(page, { lingua: "it", decimaliCsv: "." });
   const caso = casoDel(RIFERIMENTO);
   const input = [...caso.inputs];
   const visti: string[] = [];

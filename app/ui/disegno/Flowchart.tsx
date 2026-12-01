@@ -486,6 +486,7 @@ export function Flowchart({
   interazione,
   fondoDeiCicli = false,
   spesse = false,
+  testoNero = false,
 }: {
   disegno: Disegno;
   /** Il nome accessibile: il flowchart si trova per ruolo e nome. */
@@ -496,9 +497,12 @@ export function Flowchart({
   interazione?: Interazione;
   /** Il riquadro dei cicli col fondo colorato (un'opzione dell'app). */
   fondoDeiCicli?: boolean;
-  /** Lo schermo proiettato (la LIM): le linee al doppio dello spessore, solo qui sullo schermo (stampa e immagini
-   * nascono dall'SVG del nucleo, `core/disegno/svg.ts`). */
+  /** Lo schermo proiettato (la LIM): le linee al doppio dello spessore e il testo delle forme in grassetto, solo qui
+   * sullo schermo (stampa e immagini nascono dall'SVG del nucleo, `core/disegno/svg.ts`). Il disegno dev'essere
+   * impaginato con la misura del grassetto (`misuraDelCanvas(…, true)`), o il testo esce dalle forme. */
   spesse?: boolean;
+  /** Con lo schermo proiettato: il testo nero e il fondo delle forme schiarito. */
+  testoNero?: boolean;
 }): ReactElement {
   // Un id per disegno: sulla stessa pagina possono esserci più flowchart.
   const punta = `punta-${useId().replace(/\W/g, "")}`;
@@ -669,6 +673,7 @@ export function Flowchart({
     height: altezza * scala,
     fontSize: tema.carattere,
     ...(spesse ? { "data-spesse": "" } : {}),
+    ...(spesse && testoNero ? { "data-testo-nero": "" } : {}),
   };
   if (!interazione)
     return (

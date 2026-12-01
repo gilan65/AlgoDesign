@@ -207,10 +207,13 @@ describe("il programma di riferimento contro l'atteso scritto a mano", () => {
   });
 
   test("la tabella in CSV, in italiano e in inglese, uguale all'atteso riga per riga e byte per byte", () => {
-    const e = new Esecuzione(riferimento, tetti);
+    // Ciò che il programma scrive ha il separatore dell'esecuzione: una per lingua.
+    const e = new Esecuzione(riferimento, tetti, { decimali: separatoriPredefiniti.it.decimali });
     finoAllaFine(e, "continua", inputDelRiferimento);
+    const inglese = new Esecuzione(riferimento, tetti, { decimali: separatoriPredefiniti.en.decimali });
+    finoAllaFine(inglese, "continua", inputDelRiferimento);
     const it = csv(e.traccia, riferimento, testiIt, separatoriPredefiniti.it);
-    const en = csv(e.traccia, riferimento, testiEn, separatoriPredefiniti.en);
+    const en = csv(inglese.traccia, riferimento, testiEn, separatoriPredefiniti.en);
     expect(differenze(righeDelCsv(it), csvItalianoAtteso)).toEqual([]);
     expect(differenze(righeDelCsv(en), csvIngleseAtteso)).toEqual([]);
     // Il file: UTF-8 col BOM, righe chiuse da CR LF, l'ultima compresa.
@@ -221,7 +224,7 @@ describe("il programma di riferimento contro l'atteso scritto a mano", () => {
   });
 
   test("controllo positivo: una cella dell'atteso cambiata fa rosso il confronto", () => {
-    const e = new Esecuzione(riferimento, tetti);
+    const e = new Esecuzione(riferimento, tetti, { decimali: separatoriPredefiniti.it.decimali });
     finoAllaFine(e, "continua", inputDelRiferimento);
     const alterato = [...csvItalianoAtteso];
     alterato[44] = alterato[44]!.replace("6,67", "6,66");
@@ -229,7 +232,7 @@ describe("il programma di riferimento contro l'atteso scritto a mano", () => {
   });
 
   test("a ogni pausa la riga corrente ha i valori di adesso: quella dell'azione appena fatta", () => {
-    const e = new Esecuzione(riferimento, tetti);
+    const e = new Esecuzione(riferimento, tetti, { decimali: separatoriPredefiniti.it.decimali });
     const sbagliate: string[] = [];
     let k = 0;
     finoAllaFine(e, "sopra", inputDelRiferimento, (x) => {

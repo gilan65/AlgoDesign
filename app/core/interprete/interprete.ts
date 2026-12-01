@@ -204,7 +204,9 @@ export type Passo =
    * un record. */
   | { readonly chiedi: string; readonly parametro?: "valore" | "riferimento"; readonly elemento?: number; readonly campo?: string }
   | { readonly nonValido: string }
-  | { readonly scrive: string };
+  /** Ciò che il programma scrive; `reale`, dove sta nel testo un reale scritto col punto (da, a): chi lo mostra può
+   * usare un altro separatore dei decimali. Il testo resta quello del C, che i casi d'uso confrontano. */
+  | { readonly scrive: string; readonly reale?: readonly [number, number] };
 
 /** Il valore che una funzione chiamata dentro un'espressione ha restituito (l'`id` della funzione): un valore, o gli
  * elementi di un vettore o i campi di un record (`undefined` per uno senza valore). Letto dall'interprete, mai
@@ -408,8 +410,10 @@ function convertiRiga(riga: string, d: Dato): Valore | undefined {
       return n >= intMin && n <= intMax ? { tipo: "integer", v: n + 0 } : undefined;
     }
     case "real": {
-      if (!/^ *[+-]?\d+(\.\d+([eE][+-]?\d+)?)? *$/.test(riga)) return undefined;
-      const x = Number(riga);
+      // Il separatore dei decimali è il punto o la virgola, qualunque sia quello che l'app mostra: lo studente scrive
+      // come legge, e un caso d'uso scritto con la virgola vale anche dove si mostra il punto.
+      if (!/^ *[+-]?\d+([.,]\d+([eE][+-]?\d+)?)? *$/.test(riga)) return undefined;
+      const x = Number(riga.replace(",", "."));
       return Number.isFinite(x) ? { tipo: "real", v: x } : undefined;
     }
     case "character": {
@@ -931,6 +935,11 @@ export function* eseguiDopoIlControllo(p: Progetto, controllo: EsitoDelControllo
   }
 
   const stampa = (v: Valore): string => testoDelValore(v, decimali);
+  /** Il valore scritto fra `prima` e `dopo`, col posto del valore se è un reale. */
+  const scrittura = (v: Valore, prima = "", dopo = ""): { scrive: string; reale?: readonly [number, number] } => {
+    const t = stampa(v);
+    return v.tipo === "real" ? { scrive: prima + t + dopo, reale: [prima.length, prima.length + t.length] } : { scrive: prima + t + dopo };
+  };
 
   /** Il nome del contatore, dell'elemento o della sorgente di un ciclo: il controllo ha garantito che è un nome. */
   const nomeDi = (testo: string): string => (albero(testo) as { nome: string }).nome;
@@ -1034,7 +1043,7 @@ export function* eseguiDopoIlControllo(p: Progetto, controllo: EsitoDelControllo
       }
       case "write":
         yield evento(b.id);
-        for (const t of b.values) yield { scrive: stampa(yield* calcolaTesto(t)) };
+        for (const t of b.values) yield scrittura(yield* calcolaTesto(t));
         if (b.newline) yield { scrive: "\n" };
         return;
       case "if":
@@ -1444,11 +1453,11 @@ export function* eseguiDopoIlControllo(p: Progetto, controllo: EsitoDelControllo
         ...(principale.return_size !== undefined ? { size: principale.return_size } : {}),
         ...(principale.return_columns !== undefined ? { columns: principale.return_columns } : {}),
       };
-      for (const [i, v] of restituito.elementi.entries()) yield { scrive: `→ ${nomeDelPezzo(risultato, i)} = ${stampa(v ?? ferma("uninitialized"))}\n` };
-    } else if (restituito !== undefined) yield { scrive: `→ ${stampa(restituito)}\n` };
+      for (const [i, v] of restituito.elementi.entries()) yield scrittura(v ?? ferma("uninitialized"), `→ ${nomeDelPezzo(risultato, i)} = `, "\n");
+    } else if (restituito !== undefined) yield scrittura(restituito, "→ ", "\n");
     const riferimenti = principale.data.flatMap((d, k) => (d.parameter === "reference" || d.parameter === "out" ? [{ d, c: qui.inOrdine[k]! }] : []));
     if (riferimenti.length > 0) yield { scrive: "\n" };
-    for (const { d, c } of riferimenti) for (const [i] of c.valori.entries()) yield { scrive: `${nomeDelPezzo(d, i)} = ${stampa(leggiDa(c, i))}\n` };
+    for (const { d, c } of riferimenti) for (const [i] of c.valori.entries()) yield scrittura(leggiDa(c, i), `${nomeDelPezzo(d, i)} = `, "\n");
   }
 
   try {

@@ -174,6 +174,13 @@ textarea.campo {
   display: none;
 }
 
+/* Un titolo dentro una scheda, sopra i suoi gruppi (in «Aspetto»: i colori, il disegno delle regole). */
+.titoloDellaScheda {
+  margin: 0.25rem 0px 0px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
 .numero {
   inline-size: 9rem;
 }
@@ -204,7 +211,7 @@ textarea.campo {
   padding: 0px 0.3rem;
 }
 
-/* Il riquadro di una cartella nella scheda «Percorsi»: la spiegazione, la cartella e i comandi più distanziati. */
+/* Il riquadro di una cartella nella scheda «Generale»: la spiegazione, la cartella e i comandi più distanziati. */
 .cartella {
   row-gap: 0.5rem;
 }

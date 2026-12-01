@@ -291,18 +291,21 @@ async function impostazioni(page: Page, testi: typeof it) {
 test("la forma delle condizioni salvata vale all'avvio, e cambiarla la scrive con le altre preferenze", async ({ page }) => {
   await apri(page, { lingua: "it", condizioni: "su-una-riga" });
   let finestra = await impostazioni(page, it);
+  await finestra.getByRole("tab", { name: it.impostazioniDisegno, exact: true }).click();
   await expect(finestra.getByRole("radio", { name: it.condizioniUnaRiga, exact: true })).toBeChecked();
   await finestra.getByRole("radio", { name: it.condizioniDueRighe, exact: true }).check();
   await finestra.getByRole("button", { name: it.progettoConferma, exact: true }).click();
   await expect(finestra).toBeHidden();
   await expect.poll(() => page.evaluate(() => window.__finzione__.scritte)).toEqual([{ preferenze: fileDa("it", { ...scelteIniziali, condizioni: "su-due-righe" }) }]);
   finestra = await impostazioni(page, it);
+  await finestra.getByRole("tab", { name: it.impostazioniDisegno, exact: true }).click();
   await expect(finestra.getByRole("radio", { name: it.condizioniDueRighe, exact: true })).toBeChecked();
 });
 
 test("una forma delle condizioni che l'app non conosce vale come assente", async ({ page }) => {
   await apri(page, { lingua: "en", condizioni: "su-tre-righe" });
   const finestra = await impostazioni(page, en);
+  await finestra.getByRole("tab", { name: en.impostazioniDisegno, exact: true }).click();
   await expect(finestra.getByRole("radio", { name: en.condizioniDueRighe, exact: true })).toBeChecked();
 });
 

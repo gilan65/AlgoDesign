@@ -240,6 +240,7 @@ export class RicercaDelPunto<C extends CasoDiUnaFunzione> {
       tabella: false,
       righeLunghe: da.righeLunghe,
       controllo: da.controllo,
+      decimali: da.decimali,
       ...(da.funzione !== undefined ? { funzione: da.funzione } : {}),
       ...(da.caso !== undefined ? { caso: da.caso } : {}),
     });

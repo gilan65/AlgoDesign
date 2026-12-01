@@ -413,6 +413,12 @@ export function Applicazione({
   const testi = dizionari[lingua];
   // La misura del canvas, se chi monta l'app non ne dà un'altra (le prove sotto happy-dom, che il canvas non ce l'ha).
   const misuraDelTesto = useMemo(() => misura ?? misuraDelCanvas(), [misura]);
+  // Lo schermo proiettato (la LIM) scrive il testo delle forme in grassetto: il disegno dello schermo si impagina con
+  // la sua misura, stampa e immagini sempre con `misuraDelTesto` (uguali con la casella accesa e spenta).
+  const misuraDelloSchermo = useMemo(
+    () => (scelte.schermoProiettato && !misura ? misuraDelCanvas(geometriaPredefinita.carattere, true) : misuraDelTesto),
+    [scelte.schermoProiettato, misura, misuraDelTesto],
+  );
   const { valoriIniziali, valoreRipetuto, cicliPer, cicliPerOgni, copiaDeiVettori, domandaNellaLettura } = scelte;
   // La Lettura con la domanda: una vista, che il disegno e le modifiche leggono uguale.
   const domanda: DomandaDellaLettura = domandaNellaLettura ? "nella-lettura" : "nella-scrittura";
@@ -428,8 +434,8 @@ export function Applicazione({
   const disegna = useMemo(
     () =>
       (funzione: Funzione, comuni: readonly Dato[] = [], funzioni: readonly Funzione[] = [], records: readonly DefinizioneDelRecord[] = []) =>
-        impaginaNellaLingua(funzione, misuraDelTesto, lingua, opzioniDelDisegno, comuni, funzioni, records),
-    [misuraDelTesto, lingua, opzioniDelDisegno],
+        impaginaNellaLingua(funzione, misuraDelloSchermo, lingua, opzioniDelDisegno, comuni, funzioni, records),
+    [misuraDelloSchermo, lingua, opzioniDelDisegno],
   );
   // Come la vista dei dati mostra i valori iniziali: lo stesso testo del blocco, dal nucleo.
   const valoriMostrati = useMemo(() => ({ testi: testiDelDisegno(lingua), ripetuto: valoreRipetuto }), [lingua, valoreRipetuto]);
@@ -486,8 +492,8 @@ export function Applicazione({
   const comuniModificabili = true;
   const comuniNelDisegno = nelProgramma ? costantiComuni : undefined;
   const disegno = useMemo(
-    () => disegnoDellaFunzione({ shared_constants: costantiComuni, functions: progetto.functions, records: progetto.records }, mostrata, misuraDelTesto, lingua, opzioniDelDisegno),
-    [mostrata, costantiComuni, progetto.functions, progetto.records, misuraDelTesto, lingua, opzioniDelDisegno],
+    () => disegnoDellaFunzione({ shared_constants: costantiComuni, functions: progetto.functions, records: progetto.records }, mostrata, misuraDelloSchermo, lingua, opzioniDelDisegno),
+    [mostrata, costantiComuni, progetto.functions, progetto.records, misuraDelloSchermo, lingua, opzioniDelDisegno],
   );
   // Le Letture che mostrano la domanda in tutto il progetto, per `id` della Lettura e della Scrittura: ciò che il disegno
   // unisce, le modifiche e i punti di interruzione lo trattano insieme.
@@ -937,16 +943,16 @@ export function Applicazione({
   const nomiNelDisegno = useMemo(
     () =>
       datiEseguiti && progettoEseguito
-        ? nomiDelDisegno(disegno, mostrata, geometriaPredefinita, misuraDelTesto, testiDelDisegno(lingua), formeDeiCicli, datiEseguiti, comuniNelDisegno ?? [], funzioniEseguite ?? undefined, progetto.records ?? [])
+        ? nomiDelDisegno(disegno, mostrata, geometriaPredefinita, misuraDelloSchermo, testiDelDisegno(lingua), formeDeiCicli, datiEseguiti, comuniNelDisegno ?? [], funzioniEseguite ?? undefined, progetto.records ?? [])
         : undefined,
-    [disegno, mostrata, misuraDelTesto, lingua, formeDeiCicli, datiEseguiti, progettoEseguito, comuniNelDisegno, funzioniEseguite, progetto.records],
+    [disegno, mostrata, misuraDelloSchermo, lingua, formeDeiCicli, datiEseguiti, progettoEseguito, comuniNelDisegno, funzioniEseguite, progetto.records],
   );
   const nomiDeiValori = useMemo(
     () =>
       datiEseguiti && progettoEseguito
-        ? nomiDeiValoriIniziali(disegno, [...(comuniNelDisegno ?? []), ...mostrata.data], geometriaPredefinita, misuraDelTesto, testiDelDisegno(lingua), valoreRipetuto, datiEseguiti)
+        ? nomiDeiValoriIniziali(disegno, [...(comuniNelDisegno ?? []), ...mostrata.data], geometriaPredefinita, misuraDelloSchermo, testiDelDisegno(lingua), valoreRipetuto, datiEseguiti)
         : undefined,
-    [disegno, comuniNelDisegno, mostrata, misuraDelTesto, lingua, valoreRipetuto, datiEseguiti, progettoEseguito],
+    [disegno, comuniNelDisegno, mostrata, misuraDelloSchermo, lingua, valoreRipetuto, datiEseguiti, progettoEseguito],
   );
   // Il watch fermato dal clic su un nome: resta finché non si chiude (×, Esc, un altro clic sullo stesso nome); il clic
   // su un altro nome ferma quello.
@@ -1750,7 +1756,7 @@ export function Applicazione({
     const funzione = radice !== undefined && c.presente.functions.some((f) => f.id === radice) ? radice : undefined;
     const caso = indiceDelCaso === undefined ? undefined : casiDella(c.presente, funzione)[indiceDelCaso];
     if (indiceDelCaso !== undefined && caso === undefined) return false;
-    const es = new Esecuzione<CasoDiUnaFunzione>(c.presente, limiti, { righeLunghe: righeLungheDi(scelte), controllo: controlla(c.presente, limiti), ...(funzione !== undefined ? { funzione } : {}), ...(caso ? { caso } : {}) });
+    const es = new Esecuzione<CasoDiUnaFunzione>(c.presente, limiti, { righeLunghe: righeLungheDi(scelte), decimali: separatori.decimali, controllo: controlla(c.presente, limiti), ...(funzione !== undefined ? { funzione } : {}), ...(caso ? { caso } : {}) });
     if (es.stato.genere === "non parte") {
       registrazione?.tieni(es, erroriDellApp().voci);
       if (caso) concludiIlCaso(es);
@@ -1815,7 +1821,7 @@ export function Applicazione({
     setElencoSu(null);
     setSpostando(null);
     setAvviso(null);
-    setRiparte(new Riesecuzione<CasoDiUnaFunzione>(es, p, limiti, { righeLunghe: righeLungheDi(scelte), controllo: controlla(p, limiti), ...(funzione !== undefined ? { funzione } : {}), ...(caso ? { caso } : {}) }, valori));
+    setRiparte(new Riesecuzione<CasoDiUnaFunzione>(es, p, limiti, { righeLunghe: righeLungheDi(scelte), decimali: separatori.decimali, controllo: controlla(p, limiti), ...(funzione !== undefined ? { funzione } : {}), ...(caso ? { caso } : {}) }, valori));
   }
   /** L'esito di una riesecuzione. Il blocco cancellato e il progetto con errori non portano a nulla da mostrare: la pausa di prima, o l'esecuzione fermata dall'errore, resta, e si può correggere e riprovare. */
   function concludiLaRiesecuzione(r: Riesecuzione<CasoDiUnaFunzione>, esito: EsitoDellaRipartenza): void {
@@ -2211,7 +2217,9 @@ export function Applicazione({
     setScelteDellEsportazione(s);
     // Il disegno di adesso, prima delle finestre: ciò che si esporta è ciò che si vedeva quando si è scelto «Esporta…».
     const segni = inEsecuzione ? { corrente, faseCorrente, campoCorrente, internoCorrente, ripresa: pausa?.ripresa !== undefined, correnteValore, interruzioni } : undefined;
-    const svg = svgDelDisegno(disegno, {
+    // Con lo schermo proiettato lo schermo è impaginato col grassetto: l'immagine no, è uguale con la casella spenta.
+    const daEsportare = misuraDelloSchermo === misuraDelTesto ? disegno : disegnoPerLaStampa(mostrata);
+    const svg = svgDelDisegno(daEsportare, {
       geometria: geometriaPredefinita,
       tavolozza: tavolozzaDellaPagina(),
       modo: s.colori,
@@ -2220,7 +2228,7 @@ export function Applicazione({
       trasparente: s.trasparente,
       ...(segni ? { segni } : {}),
     });
-    const { larghezza, altezza } = disegno;
+    const { larghezza, altezza } = daEsportare;
     const funzione = nelProgramma ? null : (mostrata.name ?? "");
     const estensione = estensioneDel(s.formato);
     const base = await nomeDaUsare(progetto.metadata.name, estensione);
@@ -2542,7 +2550,7 @@ export function Applicazione({
       cartella: partenza,
       modificato,
       // Solo se serve: le esecuzioni registrate, se ce ne sono; se no l'esecuzione aperta o, senza, una mai partita del progetto.
-      segnalazione: () => perSegnalare(lingua, esecuzione ?? new Esecuzione<CasoDiUnaFunzione>(progetto, limiti, { tabella: false, righeLunghe: righeLungheDi(scelte) }), registrazione),
+      segnalazione: () => perSegnalare(lingua, esecuzione ?? new Esecuzione<CasoDiUnaFunzione>(progetto, limiti, { tabella: false, righeLunghe: righeLungheDi(scelte), decimali: separatori.decimali }), registrazione),
     });
   });
   useEffect(() => {
@@ -4065,6 +4073,7 @@ export function Applicazione({
           morbida={inEsecuzione}
           fondoDeiCicli={scelte.fondoDeiCicli}
           spesse={scelte.schermoProiettato}
+          testoNero={scelte.testoNeroProiettato}
           interazione={{
             struttura,
             selezionati: selezioneNascosta && inEsecuzione ? NESSUN_BLOCCO : blocchiScelti,

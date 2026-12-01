@@ -298,7 +298,8 @@ test("caso 14, un valore non valido per ogni tipo: rifiutato col motivo, nulla �
   const es = fermaSu(p, "b2");
   rifiutata(es, { dato: "i", elemento: 0 }, "abc", "non_valido");
   rifiutata(es, { dato: "i", elemento: 0 }, "99999999999", "non_valido");
-  rifiutata(es, { dato: "r", elemento: 0 }, "1,5", "non_valido");
+  // Un reale si scrive col punto o con la virgola («1,5» è valido): non col punto e virgola.
+  rifiutata(es, { dato: "r", elemento: 0 }, "1;5", "non_valido");
   rifiutata(es, { dato: "c", elemento: 0 }, "ab", "non_valido");
   rifiutata(es, { dato: "b", elemento: 0 }, "vero", "non_valido");
   finoAllaFine(es);

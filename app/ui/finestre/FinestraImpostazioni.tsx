@@ -1,7 +1,9 @@
 // La finestra delle Impostazioni: le preferenze che valgono per l'app (non per il progetto), su sei schede
-// (Aspetto, Modifica, Limiti, Percorsi, Tabella di traccia, Console). In «Percorsi» due riquadri, la cartella delle
-// librerie e quella degli esempi. In «Aspetto» anche i colori dei singoli generi di blocco (`ColoriDeiBlocchi.tsx`),
-// come si disegnano i cicli `per` e `per ogni` e il fondo del loro riquadro. Le scelte si fanno su una copia: valgono, e
+// (Generale, Aspetto, Modifica, Limiti, Tabella di traccia, Console), su una riga anche nella finestra larga 640 pixel.
+// «Generale», la prima, è la casa della configurazione: la lingua in cima, il separatore dei decimali (per tutti i valori
+// che il programma mostra), la LIM, i comandi della barra, i «+» e le due cartelle, delle librerie e degli esempi.
+// «Aspetto» dice solo come si vede il flowchart, sotto due titoli: i colori (anche quelli dei singoli generi di blocco,
+// `ColoriDeiBlocchi.tsx`) e il disegno delle regole (i cicli `per` e `per ogni`, il fondo del loro riquadro…). Le scelte si fanno su una copia: valgono, e
 // si scrivono nelle preferenze, con «Conferma»; «Annulla» ed Esc le lasciano com'erano. Le scelte fra poche voci sono
 // pulsanti di opzione nativi (il Tab li raggiunge nei due motori), un interruttore è una casella nativa (la barretta
 // dell'esecuzione); un numero fra un minimo e un massimo (i limiti, i caratteri di una riga della console) è un campo
@@ -35,7 +37,7 @@ export interface CartellaInUso {
 
 type ChiaveDelLimite = keyof Tetti;
 const chiavi = Object.keys(tetti) as ChiaveDelLimite[];
-const schede = ["aspetto", "modifica", "limiti", "percorsi", "tabella", "console"] as const;
+const schede = ["generale", "aspetto", "modifica", "limiti", "tabella", "console"] as const;
 type Scheda = (typeof schede)[number];
 
 /** Il limite scritto nel campo; `null` se non è un intero dell'intervallo. I caratteri di un vettore di stringhe si
@@ -129,16 +131,16 @@ function Contenuto({
     pila: String(iniziale.scelte.pilaDeiProgettiNuovi),
     righe: righeDelMenu(iniziale.scelte.linguaggiDelCodice),
   }));
-  const [scheda, setScheda] = useState<Scheda>("aspetto");
+  const [scheda, setScheda] = useState<Scheda>("generale");
   const [tentato, setTentato] = useState(false);
   const modulo = useRef<HTMLFormElement>(null);
   const s = bozza.scelte;
   const cambia = (c: Partial<Scelte>) => setBozza((b) => ({ ...b, scelte: { ...b.scelte, ...c } }));
   const nomeScheda: Record<Scheda, string> = {
+    generale: testi.impostazioniGenerale,
     aspetto: testi.impostazioniDisegno,
     modifica: testi.impostazioniModifica,
     limiti: testi.impostazioniLimiti,
-    percorsi: testi.impostazioniPercorsi,
     tabella: testi.impostazioniTabella,
     console: testi.impostazioniConsole,
   };
@@ -312,21 +314,31 @@ function Contenuto({
       <Tabs.Root value={scheda} onValueChange={(d) => setScheda(d.value as Scheda)} className={stili.schede}>
         <Tabs.List className={stili.linguette} aria-label={testi.impostazioniTitolo}>
           {schede.map((k) => (
-            <Tabs.Trigger key={k} value={k} className={stili.linguetta} ref={k === "aspetto" ? primo : undefined}>
+            <Tabs.Trigger key={k} value={k} className={stili.linguetta} ref={k === "generale" ? primo : undefined}>
               {nomeScheda[k]}
             </Tabs.Trigger>
           ))}
         </Tabs.List>
-        <Tabs.Content value="aspetto" className={stili.scheda}>
+        <Tabs.Content value="generale" className={stili.scheda}>
           <Opzioni
-            legenda={testi.coloriDelDisegno}
-            nome="colori"
-            valore={s.colori}
-            ammessi={voci.colori}
-            testo={(v) => ({ tenue: testi.coloriTenue, contrasto: testi.coloriContrasto, "bianco-e-nero": testi.coloriBiancoNero })[v]}
-            cambia={(colori) => cambia({ colori })}
+            legenda={testi.etichettaLingua}
+            nome="lingua"
+            valore={bozza.lingua}
+            ammessi={lingue}
+            testo={(l) => nomiLingue[l]}
+            lang={(l) => l}
+            cambia={(lingua) => setBozza((b) => ({ ...b, lingua }))}
           />
-          <ColoriDeiBlocchi testi={testi} insieme={s.colori} colori={s.coloriDeiBlocchi} cambia={(coloriDeiBlocchi) => cambia({ coloriDeiBlocchi })} />
+          <Opzioni
+            legenda={testi.decimaliCsv}
+            nome="decimaliCsv"
+            valore={s.decimaliCsv}
+            ammessi={["lingua", ".", ","] as const}
+            testo={(v) => (v === "lingua" ? testi.decimaliComeLaLingua : v === "." ? testi.decimaliSemprePunto : testi.decimaliSempreVirgola)}
+            cambia={(decimaliCsv) => cambia({ decimaliCsv })}
+          >
+            <p className={stili.spiegazione}>{testi.decimaliSpiegazione}</p>
+          </Opzioni>
           <fieldset className={stili.scelta}>
             <legend>{testi.limTitolo}</legend>
             <label className={stili.opzione}>
@@ -341,18 +353,68 @@ function Contenuto({
             <p id={`${id}-lim`} className={stili.spiegazione}>
               {testi.schermoProiettatoSpiegazione}
             </p>
-            {/* La sotto-voce compare solo con la casella accesa. */}
+            {/* Le sotto-voci compaiono solo con la casella accesa. */}
             {s.schermoProiettato && (
-              <Opzioni
-                legenda={testi.testoProiettato}
-                nome="testoProiettato"
-                valore={s.testoProiettato}
-                ammessi={voci.testoProiettato}
-                testo={(v) => (v === "125" ? testi.testoProiettato125 : testi.testoProiettato150)}
-                cambia={(testoProiettato) => cambia({ testoProiettato })}
-              />
+              <>
+                <label className={stili.opzione}>
+                  <input
+                    type="checkbox"
+                    checked={s.testoNeroProiettato}
+                    aria-describedby={`${id}-nero`}
+                    onChange={(e) => cambia({ testoNeroProiettato: e.target.checked })}
+                  />
+                  {testi.testoNeroProiettato}
+                </label>
+                <p id={`${id}-nero`} className={stili.spiegazione}>
+                  {testi.testoNeroProiettatoSpiegazione}
+                </p>
+                <Opzioni
+                  legenda={testi.testoProiettato}
+                  nome="testoProiettato"
+                  valore={s.testoProiettato}
+                  ammessi={voci.testoProiettato}
+                  testo={(v) => (v === "125" ? testi.testoProiettato125 : testi.testoProiettato150)}
+                  cambia={(testoProiettato) => cambia({ testoProiettato })}
+                />
+              </>
             )}
           </fieldset>
+          <Opzioni
+            legenda={testi.comandiDellaBarra}
+            nome="barra"
+            valore={s.barra}
+            ammessi={voci.barra}
+            testo={(v) => ({ "icone-e-testo": testi.barraIconeTesto, icone: testi.barraSoloIcone, "testo-sotto": testi.barraTestoSotto })[v]}
+            cambia={(barra) => cambia({ barra })}
+          >
+            <label className={stili.opzione}>
+              <input type="checkbox" checked={s.esecuzioneFlottante} onChange={(e) => cambia({ esecuzioneFlottante: e.target.checked })} />
+              {testi.barrettaScelta}
+            </label>
+          </Opzioni>
+          <Opzioni
+            legenda={testi.puntiDiInserimento}
+            nome="puntiDiInserimento"
+            valore={s.puntiDiInserimento}
+            ammessi={voci.puntiDiInserimento}
+            testo={(v) => ({ grandi: testi.puntiGrandi, piccoli: testi.puntiPiccoli, "al-passaggio": testi.puntiAlPassaggio })[v]}
+            cambia={(puntiDiInserimento) => cambia({ puntiDiInserimento })}
+          />
+          {riquadroDellaCartella("cartellaLibrerie", librerie, testi.percorsiLibrerie, testi.librerieSpiegazione)}
+          {riquadroDellaCartella("cartellaEsempi", esempi, testi.percorsiEsempi, testi.cartellaSpiegazione)}
+        </Tabs.Content>
+        <Tabs.Content value="aspetto" className={stili.scheda}>
+          <h3 className={stili.titoloDellaScheda}>{testi.titoloColori}</h3>
+          <Opzioni
+            legenda={testi.coloriDelDisegno}
+            nome="colori"
+            valore={s.colori}
+            ammessi={voci.colori}
+            testo={(v) => ({ tenue: testi.coloriTenue, contrasto: testi.coloriContrasto, "bianco-e-nero": testi.coloriBiancoNero })[v]}
+            cambia={(colori) => cambia({ colori })}
+          />
+          <ColoriDeiBlocchi testi={testi} insieme={s.colori} colori={s.coloriDeiBlocchi} cambia={(coloriDeiBlocchi) => cambia({ coloriDeiBlocchi })} />
+          <h3 className={stili.titoloDellaScheda}>{testi.titoloDisegnoDelleRegole}</h3>
           <Opzioni
             legenda={testi.condizioniLunghe}
             nome="condizioni"
@@ -430,28 +492,6 @@ function Contenuto({
               {testi.domandaNellaLetturaSpiegazione}
             </p>
           </fieldset>
-          <Opzioni
-            legenda={testi.comandiDellaBarra}
-            nome="barra"
-            valore={s.barra}
-            ammessi={voci.barra}
-            testo={(v) => ({ "icone-e-testo": testi.barraIconeTesto, icone: testi.barraSoloIcone, "testo-sotto": testi.barraTestoSotto })[v]}
-            cambia={(barra) => cambia({ barra })}
-          >
-            <label className={stili.opzione}>
-              <input type="checkbox" checked={s.esecuzioneFlottante} onChange={(e) => cambia({ esecuzioneFlottante: e.target.checked })} />
-              {testi.barrettaScelta}
-            </label>
-          </Opzioni>
-          <Opzioni
-            legenda={testi.etichettaLingua}
-            nome="lingua"
-            valore={bozza.lingua}
-            ammessi={lingue}
-            testo={(l) => nomiLingue[l]}
-            lang={(l) => l}
-            cambia={(lingua) => setBozza((b) => ({ ...b, lingua }))}
-          />
         </Tabs.Content>
         <Tabs.Content value="modifica" className={stili.scheda}>
           <Opzioni
@@ -537,10 +577,6 @@ function Contenuto({
             dati: { "data-pila": "" },
           })}
         </Tabs.Content>
-        <Tabs.Content value="percorsi" className={stili.scheda}>
-          {riquadroDellaCartella("cartellaLibrerie", librerie, testi.percorsiLibrerie, testi.librerieSpiegazione)}
-          {riquadroDellaCartella("cartellaEsempi", esempi, testi.percorsiEsempi, testi.cartellaSpiegazione)}
-        </Tabs.Content>
         <Tabs.Content value="tabella" className={stili.scheda}>
           <fieldset className={stili.scelta}>
             <legend>{testi.passoPassoTitolo}</legend>
@@ -605,14 +641,6 @@ function Contenuto({
             ammessi={voci.separatoreCsv}
             testo={(v) => (v === "lingua" ? riempi(testi.comeLaLingua, { segno: segno(dellaLingua.campo) }) : segno(v))}
             cambia={(separatoreCsv) => cambia({ separatoreCsv })}
-          />
-          <Opzioni
-            legenda={testi.decimaliCsv}
-            nome="decimaliCsv"
-            valore={s.decimaliCsv}
-            ammessi={voci.decimaliCsv}
-            testo={(v) => (v === "lingua" ? riempi(testi.comeLaLingua, { segno: segno(dellaLingua.decimali) }) : segno(v))}
-            cambia={(decimaliCsv) => cambia({ decimaliCsv })}
           />
         </Tabs.Content>
         <Tabs.Content value="console" className={stili.scheda}>

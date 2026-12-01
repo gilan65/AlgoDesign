@@ -179,7 +179,9 @@ test("«Passo passo» su un caso: le pause del nucleo con le voci del caso, mai 
 
   // Le voci come righe lette, l'output del caso, l'esito in fondo alla console, nell'avviso e nel titolo della console.
   expect(righeLette()).toEqual(caso.inputs.map((v) => v.text));
-  expect(outputMostrato()).toBe(caso.expected.output);
+  // In italiano, col separatore «come la lingua», la console scrive i reali con la virgola (l'output del caso, col punto,
+  // non ha altri punti fra due cifre).
+  expect(outputMostrato()).toBe(caso.expected.output.replace(/(\d)\.(\d)/g, "$1,$2"));
   const raggiunto = riempi(testi.esitoDelCasoRaggiunto, { nome });
   expect({ console: esitoNellaConsole(), avviso: avviso(), ultimo: document.querySelector('[role="log"]')?.lastElementChild?.hasAttribute("data-esito-del-caso") }).toEqual({ console: raggiunto, avviso: raggiunto, ultimo: true });
   expect([...document.querySelectorAll("h2")].some((h) => h.textContent === riempi(testi.consoleDelCaso, { nome }))).toBe(true);
@@ -367,9 +369,10 @@ test("i limiti delle Impostazioni arrivano al caso eseguito nella colonna: al li
 });
 
 /** Le Impostazioni dalla barra: `fa` nella finestra aperta, poi «Conferma». */
-async function nelleImpostazioni(fa: (finestra: HTMLElement) => void): Promise<void> {
+async function nelleImpostazioni(fa: (finestra: HTMLElement) => void, scheda?: string): Promise<void> {
   await clic(screen.getByRole("button", { name: testi.impostazioni }));
   const finestra = screen.getByRole("dialog", { name: testi.impostazioniTitolo });
+  if (scheda !== undefined) await clic(within(finestra).getByRole("tab", { name: scheda }));
   await act(async () => fa(finestra));
   await clic(within(finestra).getByRole("button", { name: testi.progettoConferma }));
   await aspetta("le Impostazioni chiuse", () => document.querySelector('[role="dialog"][data-state="open"]') === null);
@@ -385,7 +388,8 @@ test("«Esegui tutti» coi limiti delle Impostazioni; un'altra scelta confermata
   await aspetta("l'esito di «Esegui tutti»", () => pallino(0) !== "mai" && document.querySelector("[data-avanzamento]") === null);
   const dopoTutti = pallino(0);
   // I colori del disegno: i limiti restano quelli, l'esito resta attuale.
-  await nelleImpostazioni((f) => fireEvent.click(within(f).getByRole("radio", { name: testi.coloriContrasto })));
+  // I colori sono in «Aspetto» (la prima scheda è «Generale»).
+  await nelleImpostazioni((f) => fireEvent.click(within(f).getByRole("radio", { name: testi.coloriContrasto })), testi.impostazioniDisegno);
   await vaiAiCasi();
   const dopoIColori = pallino(0);
   // Controllo positivo: un limite cambiato rende vecchio l'esito.

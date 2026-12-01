@@ -134,6 +134,8 @@ export type EsecuzioneRegistrata = EsitoRegistrato & {
   /** I limiti e le righe lunghe di questa esecuzione, se non sono quelli scritti in cima al file. */
   readonly limits?: LimitiDelFile;
   readonly long_lines?: RigheLungheDelFile;
+  /** La console di questa esecuzione scriveva i reali con la virgola (le Impostazioni); assente, col punto. */
+  readonly decimal_separator?: ",";
   /** Le posizioni in `app_errors` delle voci arrivate mentre questa esecuzione era aperta; assente se nessuna. */
   readonly app_errors_during?: readonly number[];
 } & ({ readonly reads: readonly RigaLetta[]; readonly test_case?: undefined } | { readonly test_case: CasoDiUnaFunzione; readonly reads?: undefined });
@@ -234,6 +236,7 @@ const campiDellEsecuzione: Campi = {
   function: facoltativo(stringa),
   limits: facoltativo(limitiDelFile),
   long_lines: facoltativo(righeLungheDelFile),
+  decimal_separator: facoltativo(uno([","])),
   app_errors_during: facoltativo(elenco(almeno(0))),
   test_case: facoltativo(casoDiUnaFunzione),
   reads: facoltativo(elenco(rigaLetta)),

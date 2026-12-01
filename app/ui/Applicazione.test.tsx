@@ -80,6 +80,11 @@ async function scegli(voce: string, testi = it): Promise<void> {
     fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: testi.impostazioni }));
   });
   const finestra = finestraAperta(testi.impostazioniTitolo);
+  // La voce nella scheda aperta («Generale», la prima), o in «Aspetto».
+  if (within(finestra).queryByRole("radio", { name: voce }) === null)
+    await act(async () => {
+      fireEvent.click(within(finestra).getByRole("tab", { name: testi.impostazioniDisegno }));
+    });
   await act(async () => {
     fireEvent.click(within(finestra).getByRole("radio", { name: voce }));
   });
@@ -286,6 +291,9 @@ test("la forma delle condizioni data all'avvio vale da subito, e le Impostazioni
   });
   await act(async () => {
     fireEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: en.impostazioni }));
+  });
+  await act(async () => {
+    fireEvent.click(within(finestraAperta(en.impostazioniTitolo)).getByRole("tab", { name: en.impostazioniDisegno }));
   });
   expect(within(finestraAperta(en.impostazioniTitolo)).getByRole<HTMLInputElement>("radio", { name: en.condizioniUnaRiga }).checked).toBe(true);
 });

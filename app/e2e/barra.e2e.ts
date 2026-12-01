@@ -494,6 +494,7 @@ test("un errore nello scrivere le preferenze arriva all'utente, e la scelta vale
   await apriVuota(page, { lingua: "it" }, { preferenzeRifiutate: "disco pieno" });
   await page.getByRole("banner").getByRole("button", { name: it.impostazioni, exact: true }).click();
   const f = page.getByRole("dialog", { name: it.impostazioniTitolo, exact: true });
+  await f.getByRole("tab", { name: it.impostazioniDisegno, exact: true }).click();
   await f.getByRole("radio", { name: it.coloriContrasto, exact: true }).check();
   await f.getByRole("button", { name: it.progettoConferma, exact: true }).click();
   const errore = page.getByRole("alertdialog", { name: it.preferenzeErroreTitolo, exact: true });
