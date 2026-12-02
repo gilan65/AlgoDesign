@@ -54,19 +54,22 @@
 // `aria-current` resta sulla voce del ciclo. La copia di un vettore col suo nome ha lo stesso riquadro: compatta, la sua
 // scritta sul bordo (`data-didascalia`) non è un blocco e si disegna e basta, il blocco è l'assegnazione dentro; espansa,
 // è come un ciclo aperto.
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type MutableRefObject, type PointerEvent, type ReactElement } from "react";
+import { useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type MutableRefObject, type PointerEvent, type ReactElement } from "react";
 import type { Disegno, Elemento, Forma, PuntoDiInserimento, Rettangolo } from "../../core/disegno/impaginazione";
 import type { FaseDelCiclo } from "../../core/interprete/interprete";
 import type { NomeNelDisegno } from "../../core/disegno/nomi";
 import { geometriaPredefinita, type GeometriaDelTema } from "../../core/disegno/tema";
 import type { Posto } from "../../core/modifica/operazioni";
+import type { PuntiDiInserimento } from "../preferenze";
 import { chiaveDelPosto, type Voce } from "./accessibile";
 import { bersaglio, latoDellArea, nelDisegno, type Bersaglio, type Coordinate, type Copia } from "./bersaglio";
 import stili from "./Flowchart.module.css";
-import { bollino, pallino, punta as puntaCorrente, RAGGIO_DEL_BOLLINO, RAGGIO_DEL_PALLINO, ripresa as segnoDellaRipresa, segniDelDisegno } from "../../core/disegno/segni";
+import { bollino, DISCESA_DEL_PUNTO, pallino, punta as puntaCorrente, RAGGIO_DEL_BOLLINO, RAGGIO_DEL_PALLINO, ripresa as segnoDellaRipresa, segniDelDisegno, VERTICI_DEL_TRIANGOLO } from "../../core/disegno/segni";
+import { ApriIlSegnoDelBlocco } from "../RiquadroDelSegno";
 
-/** Il «+»: raggio del cerchio disegnato, nel sistema del disegno (12 px di diametro al 100%). */
-export const RAGGIO_DEL_PUNTO = 6;
+/** Il «+»: il raggio del cerchio disegnato, nel sistema del disegno, per la scelta delle Impostazioni (20 px di diametro
+ * al 100% i «Grandi», 12 gli altri); l'area che risponde al puntatore è più grande (`latoDellArea`). */
+export const RAGGI_DEL_PUNTO: Readonly<Record<PuntiDiInserimento, number>> = { grandi: 10, piccoli: 6, "al-passaggio": 6 };
 /** Di quanti pixel dello schermo si muove il puntatore premuto su un blocco prima che sia un trascinamento
  * (sotto, è un clic che sceglie il blocco). */
 export const SOGLIA_DEL_TRASCINAMENTO = 5;
@@ -231,6 +234,37 @@ function comeUnClic(azione: () => void) {
 /** Le classi di un elemento: quelle date, senza le assenti. */
 const classi = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
+/** Il bollino del segno su un blocco: l'avviso un triangolo (⚠) col punto esclamativo, l'errore un tondo col punto
+ * esclamativo. Al clic (o al tocco) apre il riquadro dei messaggi del blocco (`ApriIlSegnoDelBlocco`), senza scegliere il
+ * blocco né cominciare un trascinamento; l'area che risponde è un tondo di 24 pixel al 100%. Per gli ausili il blocco
+ * dice già i suoi messaggi (`desc`), e dalla tastiera ci sono i campi del blocco: il bollino è solo per il puntatore. */
+function BollinoDelSegno({ id, segno, x, y }: { id: string; segno: "errore" | "avviso"; x: number; y: number }): ReactElement {
+  const apri = useContext(ApriIlSegnoDelBlocco);
+  return (
+    <g
+      className={classi(stili.segno, apri && stili.segnoCliccabile)}
+      data-segno={segno}
+      data-forma-del-segno={segno === "avviso" ? "triangolo" : "tondo"}
+      transform={`translate(${x} ${y})`}
+      aria-hidden="true"
+      onPointerDown={apri ? (ev) => ev.stopPropagation() : undefined}
+      onClick={
+        apri
+          ? (ev) => {
+              ev.stopPropagation();
+              apri(id, ev.currentTarget);
+            }
+          : undefined
+      }
+      onDoubleClick={apri ? (ev) => ev.stopPropagation() : undefined}
+    >
+      {apri && <circle className={stili.areaDelSegno} r={12} />}
+      {segno === "errore" ? <circle r={RAGGIO_DEL_BOLLINO} /> : <polygon points={punti(VERTICI_DEL_TRIANGOLO)} />}
+      <text y={segno === "errore" ? 0 : DISCESA_DEL_PUNTO}>!</text>
+    </g>
+  );
+}
+
 /** I nomi dei dati nel testo di una voce, sopra le loro lettere: col puntatore sopra, chi monta il flowchart mostra il
  * watch. */
 function Nomi({ nomi, interazione, blocco }: { nomi: readonly NomeNelDisegno[] | undefined; interazione: Interazione; blocco?: string }): ReactElement {
@@ -282,7 +316,7 @@ function formeDeiValori(struttura: Voce, disegno: Disegno): ReadonlyMap<string, 
   return fuori;
 }
 
-function Strato({ voce, interazione, elementi, valori, puntiPerPosto, lato, premuto, presa, inMovimento, sulBersaglio }: {
+function Strato({ voce, interazione, elementi, valori, puntiPerPosto, lato, raggio, premuto, presa, inMovimento, sulBersaglio }: {
   voce: Voce;
   interazione: Interazione;
   elementi: ReadonlyMap<string, Elemento>;
@@ -290,6 +324,8 @@ function Strato({ voce, interazione, elementi, valori, puntiPerPosto, lato, prem
   valori: ReadonlyMap<string, Elemento>;
   puntiPerPosto: ReadonlyMap<string, PuntoDiInserimento>;
   lato: number;
+  /** Il raggio del cerchio dei «+». */
+  raggio: number;
   /** Il punto su cui è cominciato l'ultimo clic: un clic che finisce su un «+» senza esserci cominciato
    * (scelto un blocco nell'elenco, sotto il puntatore compare un «+» nuovo) non lo attiva. */
   premuto: MutableRefObject<string | null>;
@@ -319,7 +355,7 @@ function Strato({ voce, interazione, elementi, valori, puntiPerPosto, lato, prem
                         ? `r-${v.id}`
                       : `s-${voce.voci.slice(0, k).filter((x) => x.genere === "sequenza" && x.nome === v.nome).length}-${v.nome}`
               }
-              {...{ voce: v, interazione, elementi, valori, puntiPerPosto, lato, premuto, presa, inMovimento, sulBersaglio }}
+              {...{ voce: v, interazione, elementi, valori, puntiPerPosto, lato, raggio, premuto, presa, inMovimento, sulBersaglio }}
             />
           ))}
         </g>
@@ -368,12 +404,7 @@ function Strato({ voce, interazione, elementi, valori, puntiPerPosto, lato, prem
           {descrizione && <desc id={idDescrizione}>{descrizione}</desc>}
           <polygon className={stili.areaDelBlocco} points={punti(e.vertici)} />
           <Nomi nomi={interazione.nomi?.get(voce.id)} interazione={interazione} blocco={voce.id} />
-          {segno && (
-            <g className={stili.segno} data-segno={segno} transform={`translate(${b.x} ${b.y})`}>
-              <circle r={RAGGIO_DEL_BOLLINO} />
-              <text>{segno === "errore" ? "!" : "?"}</text>
-            </g>
-          )}
+          {segno && <BollinoDelSegno id={voce.id} segno={segno} x={b.x} y={b.y} />}
         </g>
       );
     }
@@ -431,12 +462,7 @@ function Strato({ voce, interazione, elementi, valori, puntiPerPosto, lato, prem
           {descrizione && <desc id={idDescrizione}>{descrizione}</desc>}
           <polygon className={stili.areaDelBlocco} points={punti(e.vertici)} />
           <Nomi nomi={interazione.nomi?.get(voce.id)} interazione={interazione} blocco={voce.id} />
-          {segno && (
-            <g className={stili.segno} data-segno={segno} transform={`translate(${b.x} ${b.y})`}>
-              <circle r={RAGGIO_DEL_BOLLINO} />
-              <text>{segno === "errore" ? "!" : "?"}</text>
-            </g>
-          )}
+          {segno && <BollinoDelSegno id={voce.id} segno={segno} x={b.x} y={b.y} />}
         </g>
       );
     }
@@ -446,7 +472,7 @@ function Strato({ voce, interazione, elementi, valori, puntiPerPosto, lato, prem
       const p = puntiPerPosto.get(chiave);
       if (!p) return null;
       const attiva = (g: SVGGElement) => interazione.attiva(voce.posto, g);
-      const r = RAGGIO_DEL_PUNTO;
+      const r = raggio;
       return (
         <g
           role="button"
@@ -487,6 +513,7 @@ export function Flowchart({
   fondoDeiCicli = false,
   spesse = false,
   testoNero = false,
+  punti: sceltaDeiPunti = "grandi",
 }: {
   disegno: Disegno;
   /** Il nome accessibile: il flowchart si trova per ruolo e nome. */
@@ -503,6 +530,10 @@ export function Flowchart({
   spesse?: boolean;
   /** Con lo schermo proiettato: il testo nero e il fondo delle forme schiarito. */
   testoNero?: boolean;
+  /** I «+» del flowchart che si modifica (la scelta delle Impostazioni): grandi o piccoli, sempre visibili e tenui; o
+   * solo col puntatore del mouse sopra il flowchart. Mai nell'immagine senza interazione: stampa ed esportazioni
+   * nascono dall'SVG del nucleo, senza «+». */
+  punti?: PuntiDiInserimento;
 }): ReactElement {
   // Un id per disegno: sulla stessa pagina possono esserci più flowchart.
   const punta = `punta-${useId().replace(/\W/g, "")}`;
@@ -731,6 +762,7 @@ export function Flowchart({
       tabIndex={-1}
       {...dimensioni}
       className={classi(stili.flowchart, stili.modificabile, inMovimento && stili.inMovimento)}
+      data-punti={sceltaDeiPunti}
       onPointerMove={muovi}
       onPointerUp={rilascia}
       onPointerCancel={rilascia}
@@ -761,7 +793,7 @@ export function Flowchart({
           {parti(copia.disegno)}
         </g>
       )}
-      <Strato voce={interazione.struttura} {...{ interazione, elementi, valori, puntiPerPosto, lato, premuto, presa, inMovimento, sulBersaglio }} />
+      <Strato voce={interazione.struttura} {...{ interazione, elementi, valori, puntiPerPosto, lato, raggio: RAGGI_DEL_PUNTO[sceltaDeiPunti], premuto, presa, inMovimento, sulBersaglio }} />
       {/* La fine non è una voce dello strato: con una pausa sulla fine, gli ausili la trovano qui. Non prende il puntatore:
           sotto, sulla fine di una funzione, ci sono i nomi del watch di ciò che restituisce. */}
       {fineCorrente && (

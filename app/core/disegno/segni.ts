@@ -115,6 +115,16 @@ export function ripresa(e: Elemento): { readonly base: { readonly x: number; rea
 /** Il bollino di un blocco con un errore o un avviso. */
 export const RAGGIO_DEL_BOLLINO = 10;
 
+/** Il bollino di un avviso è un triangolo (⚠) col punto esclamativo, quello di un errore un tondo col punto esclamativo:
+ * le forme li distinguono anche senza i colori, e nessuno dei due è il «?» dell'aiuto. I vertici del triangolo, attorno
+ * al centro del bollino; il punto esclamativo scende un poco, verso la base larga. */
+export const VERTICI_DEL_TRIANGOLO: readonly { readonly x: number; readonly y: number }[] = [
+  { x: 0, y: -1.2 * RAGGIO_DEL_BOLLINO },
+  { x: 1.15 * RAGGIO_DEL_BOLLINO, y: 0.85 * RAGGIO_DEL_BOLLINO },
+  { x: -1.15 * RAGGIO_DEL_BOLLINO, y: 0.85 * RAGGIO_DEL_BOLLINO },
+];
+export const DISCESA_DEL_PUNTO = 0.2 * RAGGIO_DEL_BOLLINO;
+
 /** Il centro del bollino: nell'angolo in alto a destra della forma. Per l'intestazione del riquadro di un ciclo in quello
  * in basso a sinistra (a destra c'è la linea che entra, a sinistra in alto il pallino); per il rombo 3 px più in alto
  * (l'etichetta «Vero» comincia accanto al vertice di destra). */

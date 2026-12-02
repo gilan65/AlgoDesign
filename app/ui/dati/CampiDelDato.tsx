@@ -18,7 +18,8 @@ import type { SegnalazioneMostrata } from "../disegno/EditorDelBlocco";
 import stiliDeiCampi from "../disegno/EditorDelBlocco.module.css";
 import { segnoDellElenco, segnoDellEspressione } from "../chiusura";
 import { useConfermaFuori } from "../fuori";
-import { Spiegazione } from "../Spiegazione";
+import { NellaGuida, Spiegazione } from "../Spiegazione";
+import { AltreOpzioni } from "../finestre/AltreOpzioni";
 import { conNatura, conRipetuto, naturaDi, type BozzaDelDato, type Natura } from "./bozza";
 import stili from "./VistaDati.module.css";
 
@@ -166,13 +167,16 @@ export function campiDelDato(b: BozzaDelDato, cambia: (b: BozzaDelDato) => void,
 /** Gli errori e gli avvisi di un dato, sotto i suoi campi. */
 export function Segnalazioni({ segnalazioni, testi }: { segnalazioni: readonly SegnalazioneMostrata[]; testi: Dizionario }): ReactElement {
   return (
-    <ul className={stili.segnalazioni} aria-label={testi.segnalazioniDelDato} aria-live="polite">
-      {segnalazioni.map((s, i) => (
-        <li key={`${s.codice}-${i}`} className={s.genere === "errore" ? stili.errore : stili.avviso}>
-          <Spiegazione s={s} testi={testi} />
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className={stili.segnalazioni} aria-label={testi.segnalazioniDelDato} aria-live="polite">
+        {segnalazioni.map((s, i) => (
+          <li key={`${s.codice}-${i}`} className={s.genere === "errore" ? stili.errore : stili.avviso}>
+            <Spiegazione s={s} testi={testi} />
+          </li>
+        ))}
+      </ul>
+      <NellaGuida segnalazioni={segnalazioni} testi={testi} />
+    </>
   );
 }
 
@@ -221,9 +225,11 @@ export function SchedaDelDato({
   const modulo = useRef<HTMLFormElement>(null);
   useConfermaFuori(modulo, conferma);
   const [conGuida, setConGuida] = useState(false);
-  // Le opzioni avanzate si aprono da sé se il dato ne ha una, poi le apre e le chiude solo l'utente: svuotare un campo
-  // mentre si scrive non le richiude.
-  const [avanzate, setAvanzate] = useState(bozza.lunghezza !== "");
+  // «Altre opzioni»: la Forma, la Natura (dove si sceglie solo fra variabile e costante; dove c'è anche come si passa un
+  // parametro, resta in vista) e la lunghezza di una stringa. Si aprono da sé se il dato ne usa una, poi le apre e le
+  // chiude solo l'utente: svuotare un campo mentre si scrive non le richiude.
+  const naturaInVista = nature.some((n) => n !== "variabile" && n !== "costante");
+  const [altre, setAltre] = useState(bozza.lunghezza !== "" || bozza.vettore || (!naturaInVista && naturaDi(bozza) !== "variabile"));
   useEffect(() => {
     modulo.current?.querySelector<HTMLElement>(primo ? `[data-campo="${primo}"]` : "input")?.focus();
   }, []);
@@ -252,20 +258,32 @@ export function SchedaDelDato({
       <div className={stili.campi}>
         {etichettato(testi.datiNome, c.nome)}
         {etichettato(testi.datiTipo, c.tipo)}
-        {etichettato(testi.campoForma, c.forma)}
-        {c.elementi && etichettato(bozza.matrice ? testi.campoRighe : testi.campoElementi, c.elementi)}
-        {c.colonne && etichettato(testi.campoColonne, c.colonne)}
-        {etichettato(testi.datiNatura, c.natura)}
-        {c.globale}
+        {naturaInVista && etichettato(testi.datiNatura, c.natura)}
+        {naturaInVista && c.globale}
         {c.iniziale && etichettato(testi.datiIniziale, c.iniziale)}
-        {c.inizialeVettore && etichettato(bozza.matrice ? testi.campoInizialeMatrice : testi.campoInizialeVettore, c.inizialeVettore)}
-        {c.ruolo && etichettato(testi.datiRuolo, c.ruolo)}
+        {c.ruolo && (
+          <div className={stili.voce}>
+            <label className={stili.voce}>
+              <span className={stili.etichetta}>{testi.datiRuolo}</span>
+              {c.ruolo}
+            </label>
+            <span className={stili.fraseDelRuolo}>{testi.ruoloSpiegato}</span>
+          </div>
+        )}
       </div>
-      {c.lunghezza && (
-        <details className={stili.avanzate} open={avanzate} onToggle={(e) => setAvanzate(e.currentTarget.open)}>
-          <summary>{testi.opzioniAvanzate}</summary>
-          {etichettato(testi.campoLunghezza, c.lunghezza)}
-        </details>
+      <div className={stili.altre}>
+        <AltreOpzioni aperte={altre} cambia={setAltre} testi={testi} />
+      </div>
+      {altre && (
+        <div className={stili.campi} data-altre-opzioni-aperte="">
+          {etichettato(testi.campoForma, c.forma)}
+          {c.elementi && etichettato(bozza.matrice ? testi.campoRighe : testi.campoElementi, c.elementi)}
+          {c.colonne && etichettato(testi.campoColonne, c.colonne)}
+          {!naturaInVista && etichettato(testi.datiNatura, c.natura)}
+          {!naturaInVista && c.globale}
+          {c.inizialeVettore && etichettato(bozza.matrice ? testi.campoInizialeMatrice : testi.campoInizialeVettore, c.inizialeVettore)}
+          {c.lunghezza && etichettato(testi.campoLunghezza, c.lunghezza)}
+        </div>
       )}
       {conGuida && (
         <p className={stiliDeiCampi.guida} data-guida>

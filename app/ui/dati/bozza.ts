@@ -142,8 +142,10 @@ export function conRipetuto(b: BozzaDelDato, ripetuto: boolean): BozzaDelDato {
   const c = b.matrice ? misura(b.colonne) : 1;
   const riempie = b.ripetuto && !ripetuto && valore !== "" && n >= 1 && c >= 1 && n * c <= intervalli.elementiDiUnVettore.massimo;
   if (!riempie) return { ...b, ripetuto };
-  const riga = fraGraffe(Array<string>(c).fill(valore));
-  return { ...b, ripetuto, iniziale: fraGraffe(b.matrice ? Array<string>(n).fill(riga) : Array<string>(n).fill(valore)) };
+  // Il record ripetuto si scrive anche senza graffe: nell'elenco ogni record le vuole, o i campi diventano elementi.
+  const elemento = b.tipo === "record" && !/^\{[\s\S]*\}$/.test(valore) ? fraGraffe([valore]) : valore;
+  const riga = fraGraffe(Array<string>(c).fill(elemento));
+  return { ...b, ripetuto, iniziale: fraGraffe(b.matrice ? Array<string>(n).fill(riga) : Array<string>(n).fill(elemento)) };
 }
 
 /** Il valore iniziale scritto nel campo, come il dato lo tiene: vuoto, nessuno; un vettore, l'elenco o il valore

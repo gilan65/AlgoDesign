@@ -176,15 +176,27 @@
   pointer-events: none;
 }
 
-/* I «+»: visibili quando il puntatore è sul flowchart o il fuoco è dentro (nell'albero dell'accessibilità
-   ci sono sempre). L'area che risponde al puntatore è più grande del cerchio, e trasparente. */
+/* I «+» (la scelta delle Impostazioni, `data-punti`): «Grandi» e «Piccoli» sempre visibili e tenui, anche senza il
+   passaggio del mouse (il tablet); «Solo col puntatore del mouse sopra» invisibili finché il puntatore non è sul
+   flowchart o il fuoco non è dentro (nell'albero dell'accessibilità ci sono sempre). Col puntatore sul flowchart pieni
+   d'opacità, col puntatore sul «+» riempiti. L'area che risponde al puntatore è più grande del cerchio, e trasparente.
+   Il cerchio «Grande» ha il segno più spesso. */
 .punto {
   opacity: 0;
+}
+
+.modificabile[data-punti="grandi"] .punto,
+.modificabile[data-punti="piccoli"] .punto {
+  opacity: 0.45;
 }
 
 .modificabile:hover .punto,
 .modificabile:focus-within .punto {
   opacity: 1;
+}
+
+.modificabile[data-punti="grandi"] .segnoDelPunto {
+  stroke-width: 2;
 }
 
 .areaDelPunto {
@@ -216,11 +228,11 @@
 /* Lo spostamento di un blocco (col mouse o dalla tastiera): tutti i «+» visibili, spenti quelli su cui il
    blocco non va, pieno quello sotto il puntatore; il blocco col suo contenuto velato dal colore dello
    sfondo; una copia della sua forma, trasparente, che segue il puntatore. Nessuna transizione. */
-.inMovimento .punto {
+.modificabile.inMovimento .punto {
   opacity: 1;
 }
 
-.inMovimento .punto.spento {
+.modificabile.inMovimento .punto.spento {
   opacity: 0.25;
   cursor: not-allowed;
 }
@@ -263,12 +275,22 @@
   stroke: var(--colore-accento);
 }
 
-.segno circle {
+.segno circle,
+.segno polygon {
   fill: var(--colore-errore);
 }
 
-.segno[data-segno="avviso"] circle {
+.segno[data-segno="avviso"] polygon {
   fill: var(--colore-avviso);
+}
+
+/* Il bollino che si tocca: l'area di 24 pixel trasparente, il puntatore della mano. */
+.segno .areaDelSegno {
+  fill: transparent;
+}
+
+.segnoCliccabile {
+  cursor: pointer;
 }
 
 .segno text {

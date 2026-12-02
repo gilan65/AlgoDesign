@@ -145,13 +145,13 @@ test("i campi della Lettura: la domanda sopra la destinazione; cambiata riscrive
   await apriLaFinestra();
   await apriICampi("b4");
   const etichette = [...document.querySelectorAll("form label span, form button")].map((e) => e.textContent);
-  expect(etichette.slice(0, 5)).toEqual([testi.campoDomandaN.replace("{n}", "1"), "×", testi.aggiungiDomanda, testi.campoDestinazione, "?"]);
+  expect(etichette.slice(0, 5)).toEqual([testi.campoDomandaN.replace("{n}", "1"), "×", testi.aggiungiDomanda, testi.campoDatoDaLeggere, "?"]);
   expect(document.querySelector("[data-domanda-a-capo]")!.closest("label")!.textContent).toBe(testi.campoACapo);
   // Il «?» dice che cosa scrivere anche nella domanda.
   await clic(document.querySelector(`form button[aria-label="${testi.suggerimenti}"]`)!);
   expect(document.querySelector("form [data-guida]")?.textContent).toBe(testi.guidaLetturaConDomanda);
   expect(campoDi("Domanda 1")!.value).toBe('"Come ti chiami?"');
-  expect(campoDi(testi.campoDestinazione)!.value).toBe("nome");
+  expect(campoDi(testi.campoDatoDaLeggere)!.value).toBe("nome");
   expect(document.querySelector<HTMLInputElement>("[data-domanda-a-capo]")!.checked).toBe(false);
   await scrivi(campoDi("Domanda 1")!, '"Nome?"');
   await conferma();
@@ -215,7 +215,7 @@ test("una Lettura inserita dopo una Scrittura che diventa la sua domanda la most
   await clic(screen.getByRole("menuitem", { name: testi.bloccoLettura }));
   await giro();
   const domanda = [campoDi("Domanda 1")?.value ?? null, campoDi("Domanda 2")?.value ?? null];
-  await scrivi(campoDi(testi.campoDestinazione)!, "anno");
+  await scrivi(campoDi(testi.campoDatoDaLeggere)!, "anno");
   await conferma();
   const s = corpo(await salvato());
   expect({ domanda, generi: s.slice(7).map((b) => b.kind), scrittura: s[7] }).toEqual({
@@ -235,7 +235,7 @@ test("una Scrittura inserita prima di una Lettura che la mostra come domanda apr
   await clic(screen.getByRole("menuitem", { name: testi.bloccoScrittura }));
   await giro();
   // I campi prima del salvataggio, che li conferma e li chiude.
-  const campi = { destinazione: campoDi(testi.campoDestinazione)?.value ?? null, domanda: campoDi("Domanda 1") !== null };
+  const campi = { destinazione: campoDi(testi.campoDatoDaLeggere)?.value ?? null, domanda: campoDi("Domanda 1") !== null };
   const scelta = blocco("b2")!.getAttribute("aria-pressed");
   await tasto(document.querySelector("form input")!, "Escape");
   await giro();

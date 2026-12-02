@@ -34,13 +34,80 @@ export interface GuidaInHtml {
   readonly capitoli: readonly Capitolo[];
   /** Le àncore, nell'ordine del testo: il nome scritto nel Markdown (senza `#` e senza `guida-`). */
   readonly ancore: readonly string[];
+  /** Il titolo di ogni àncora, senza il numero del capitolo («Record, matrici e tabelle»): «Nella guida: «…»». */
+  readonly titoli: Readonly<Record<string, string>>;
 }
 
 /** Le àncore che l'app apre da fuori, per nome: ognuna c'è nelle due guide (`guida.test.ts`). */
 export const ANCORE_DELL_APP = {
   /** La voce «Per cominciare» del menu Aiuto: il primo progetto passo per passo. */
   perCominciare: "per-cominciare",
+  /** Il riquadro di un errore o di un avviso («Nella guida»): il capitolo del suo genere (`capitoloDelMessaggio`). */
+  dati: "dati",
+  regole: "regole",
+  espressioni: "espressioni",
+  cicliPer: "cicli-per",
+  record: "record-matrici-tabelle",
+  funzioni: "procedure-e-funzioni",
 } as const;
+
+/** I codici dei messaggi per capitolo della guida; ogni altro codice va a «Le regole». */
+export const codiciPerCapitolo: Readonly<Record<string, readonly string[]>> = {
+  [ANCORE_DELL_APP.espressioni]: [
+    "integer_division_to_real",
+    "real_equality",
+    "useless_conversion",
+    "implicit_conversion",
+    "type_mismatch",
+    "condition_not_boolean",
+    "chained_comparison",
+    "chained_power",
+    "division_by_literal_zero",
+    "literal_out_of_range",
+    "literal_leading_zero",
+    "string_literal_too_long",
+    "multi_code_character",
+    "syntax_error",
+  ],
+  [ANCORE_DELL_APP.dati]: [
+    "input_never_read",
+    "output_never_written",
+    "missing_role",
+    "maybe_uninitialized",
+    "unused_data",
+    "unused_value",
+    "uninitialized",
+    "unknown_name",
+    "invalid_name",
+    "invalid_data_item",
+    "assign_to_constant",
+    "assign_to_read_only",
+    "array_assignment",
+    "limit_exceeded",
+  ],
+  [ANCORE_DELL_APP.record]: ["unknown_record", "unknown_record_field", "record_name_in_use", "invalid_record"],
+  [ANCORE_DELL_APP.funzioni]: [
+    "same_reference",
+    "unknown_callee",
+    "argument_mismatch",
+    "reference_not_assignable",
+    "function_as_statement",
+    "procedure_in_expression",
+    "function_with_effect",
+    "invalid_default_value",
+    "function_name_in_use",
+    "reference_without_value",
+    "recursion_too_deep",
+    "recursion_data_too_large",
+  ],
+  [ANCORE_DELL_APP.cicliPer]: ["invalid_step"],
+};
+
+/** Il capitolo della guida (la sua àncora) che spiega il genere del messaggio dal codice dato. */
+export function capitoloDelMessaggio(codice: string): string {
+  for (const [ancora, codici] of Object.entries(codiciPerCapitolo)) if (codici.includes(codice)) return ancora;
+  return ANCORE_DELL_APP.regole;
+}
 
 /** L'`id` nella pagina del titolo con l'àncora data. */
 export const idDellAncora = (ancora: string): string => `guida-${ancora}`;
@@ -81,6 +148,7 @@ export function convertiLaGuida(nome: string, markdown: string, inHtml: (markdow
   if (!titolo) throw new Error(`${nome}: la guida non comincia col suo titolo («# …»)`);
   const capitoli: Capitolo[] = [];
   const ancore: string[] = [];
+  const titoli: Record<string, string> = {};
   const conAncora = (dentro: string): { id: string | null; dentro: string } => {
     const a = ANCORA_IN_FONDO.exec(dentro);
     if (!a) return { id: null, dentro };
@@ -88,6 +156,7 @@ export function convertiLaGuida(nome: string, markdown: string, inHtml: (markdow
     if (!NOME_DELL_ANCORA.test(ancora)) throw new Error(`${nome}: l'àncora «<!-- #${ancora} -->» del titolo «${testoDi(dentro)}» non è un nome di lettere minuscole, cifre e trattini`);
     if (ancore.includes(ancora)) throw new Error(`${nome}: l'àncora «<!-- #${ancora} -->» compare due volte`);
     ancore.push(ancora);
+    titoli[ancora] = testoDi(dentro.slice(0, a.index)).replace(/^\d+\.\s+/, "").trim();
     return { id: idDellAncora(ancora), dentro: dentro.slice(0, a.index) };
   };
   const corpo = html.slice(titolo[0].length).replace(/<h([23])>(.*?)<\/h\1>/g, (_, livello: string, prima: string) => {
@@ -101,5 +170,5 @@ export function convertiLaGuida(nome: string, markdown: string, inHtml: (markdow
   // è un'àncora) entrerebbe nella pagina: non si vede, ma nessuno lo saprebbe usare.
   const rimasto = /<!--[\s\S]*?(-->|$)/.exec(`${titolo[1]!}\n${corpo}`);
   if (rimasto) throw new Error(`${nome}: «${rimasto[0]}» fuori dalla fine di un titolo di capitolo («## …») o di sezione («### …»): nella guida i commenti sono solo le àncore, in fondo a quei titoli`);
-  return { titolo: testoDi(titolo[1]!), html: corpo, capitoli, ancore };
+  return { titolo: testoDi(titolo[1]!), html: corpo, capitoli, ancore, titoli };
 }

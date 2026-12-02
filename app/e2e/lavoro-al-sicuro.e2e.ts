@@ -771,7 +771,7 @@ const aperti: readonly Aperti[] = [
     salvate: { lingua: "it", modoDeiDati: "celle" },
     apri: (page) => scriviInFondo(nomeNelleCelle(page)),
     primo: nomeNelleCelle,
-    ultimo: (p) => p.locator('tr[data-dato="dati-0"]').getByRole("button"),
+    ultimo: (p) => p.locator('tr[data-dato="dati-0"]').getByRole("button").last(), // il «⋯», l'ultimo controllo della riga
     siChiudono: false,
   },
 ];
@@ -1011,7 +1011,9 @@ const clicSullAngolo = (page: Page, n: number, parte = 0) => partiDellaRiga(page
 
 /** Del testo scritto nei campi di un dato: quale, in quale riga (contata da 1), e se una regola usa il dato. */
 type Scritto = { testo: string; riga: number; usato: boolean };
-type DatoDaScrivere = { nome: string; scrivi: (page: Page) => Promise<Scritto> };
+/** `senzaRiga`: il dato nuovo nella scheda non ha una riga finché non si conferma (la riga compare alla conferma): non
+ * c'è una riga a cui arrivare con Maiusc+Tab, ed eliminarlo non toglie righe. */
+type DatoDaScrivere = { nome: string; senzaRiga?: true; scrivi: (page: Page) => Promise<Scritto> };
 type GestoCheElimina = { nome: string; fai: (page: Page, s: Scritto) => Promise<void> };
 /** «contati» (la quarta riga) è usato dalle regole del riferimento; il dato aggiunto in fondo (la nona) no. */
 const nellaScheda: readonly DatoDaScrivere[] = [
@@ -1035,6 +1037,7 @@ const nellaScheda: readonly DatoDaScrivere[] = [
   },
   {
     nome: "un dato nuovo, non usato, nome scritto",
+    senzaRiga: true,
     scrivi: async (page) => {
       await page.locator("[data-aggiungi]").click();
       await scriviInFondo(nomeNellaScheda(page));
@@ -1088,7 +1091,7 @@ const eliminazioni: readonly { disposizione: string; salvate: Record<string, str
     salvate: { lingua: "it", modoDeiDati: "celle" },
     dati: nelleCelle,
     gesti: [
-      { nome: "il «×» della riga", fai: (p, s) => rigaACelle(p, s.riga).getByRole("button").last().click() },
+      { nome: "il «×» della riga", fai: (p, s) => rigaACelle(p, s.riga).getByRole("button").filter({ hasText: "×" }).click() },
       {
         nome: "un clic sull'angolo della riga, Canc",
         fai: async (p, s) => {
@@ -1129,6 +1132,7 @@ test("eliminare il dato che si sta scrivendo prima conferma il testo: rinunciand
   for (const e of eliminazioni)
     for (const d of e.dati)
       for (const g of e.gesti) {
+        if (d.senzaRiga && g.nome.includes("sulla riga")) continue;
         const dove = `${e.disposizione} · ${d.nome} · ${g.nome}`;
         const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
         try {
@@ -1146,7 +1150,7 @@ test("eliminare il dato che si sta scrivendo prima conferma il testo: rinunciand
           const dentro = (await progettoMostrato(page)).includes(s.testo);
           const cambiato = await modificato(page);
           // Un dato usato resta (si è rinunciato); uno non usato è eliminato, poi Ctrl+Z lo riporta.
-          const righeAttese = s.usato ? prima : prima - 1;
+          const righeAttese = s.usato || d.senzaRiga ? prima : prima - 1;
           if (domanda !== s.usato || righe !== righeAttese || !dentro || !cambiato)
             sbagliati.push(
               `${dove}: domanda ${domanda} (attesa ${s.usato}), righe ${prima} → ${righe} (attese ${righeAttese}), il testo scritto nel progetto ${s.usato ? "dopo la rinuncia" : "dopo Ctrl+Z"} ${dentro}, il progetto modificato ${cambiato}`,
@@ -1189,7 +1193,9 @@ test("eliminare il dato che si sta scrivendo prima conferma il testo: rinunciand
     `[${info.project.name}] eliminare il dato in scrittura: casi ${casi}, sbagliati ${sbagliati.length}; dato aggiunto vuoto ${JSON.stringify(esitoVuoto)} (righe prima ${prima}); controllo positivo: perso con Esc ${persoConEsc}, nel progetto con Invio ${dentroConInvio}`,
   );
   expect(sbagliati, "eliminare il dato in scrittura ha perso il testo scritto, o ha chiesto quando non doveva").toEqual([]);
-  expect(casi).toBe(12);
+  // I casi attesi dagli elenchi stessi: ogni dato con ogni gesto, tranne Maiusc+Tab sulla riga per il dato che non ne ha.
+  const attesi = eliminazioni.flatMap((e) => e.dati.flatMap((d) => e.gesti.filter((g) => !(d.senzaRiga && g.nome.includes("sulla riga"))))).length;
+  expect({ casi, positivo: attesi > 0 }).toEqual({ casi: attesi, positivo: true });
   expect(esitoVuoto, "il dato aggiunto e lasciato vuoto").toEqual({ righe: prima, domanda: false, annullaSpento: true });
   expect([persoConEsc, dentroConInvio], "controllo positivo spento: il rilevatore non distingue il testo rinunciato da quello confermato").toEqual([true, true]);
 });
@@ -1242,7 +1248,7 @@ test("nei dati a celle un clic su una parte della riga che non è un campo confe
 const disposizioniDelTesto: readonly { aperti: Aperti; fuoco: (page: Page) => Locator; esempi: boolean }[] = [
   { aperti: aperti[0]!, fuoco: (p) => casella(p), esempi: true },
   { aperti: aperti[2]!, fuoco: (p) => p.locator("form").getByRole("button", { name: it.eliminaDato, exact: true }), esempi: false },
-  { aperti: aperti[3]!, fuoco: (p) => p.locator('tr[data-dato="dati-0"]').getByRole("button"), esempi: false },
+  { aperti: aperti[3]!, fuoco: (p) => p.locator('tr[data-dato="dati-0"]').getByRole("button").filter({ hasText: "×" }), esempi: false },
 ];
 
 test("con del testo scritto nei campi e il fuoco fuori dal campo di testo, Nuovo, Apri, Esempi e la chiusura chiedono, Salva salva il testo, e il guscio sa delle modifiche", async ({ browser }, info) => {

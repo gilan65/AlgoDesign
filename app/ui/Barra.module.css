@@ -142,9 +142,11 @@
 }
 
 [data-presentazione="testo-sotto"] .pulsante > .testo {
-  /* L'interlinea in pixel (11 × 1,1). */
-  font-size: 11px;
-  line-height: 12px;
+  /* 12 pixel, non 11: si legge dal fondo dell'aula. A 1093 × 614 la barra col testo sotto va su due righe anche a 11
+     pixel; a 1280 × 800 in italiano passa da una riga a due (misure in `e2e/barra.e2e.ts`), e ogni pixel in più alza la
+     riga di 2. L'interlinea in pixel (12 × 1,1). */
+  font-size: 12px;
+  line-height: 13px;
 }
 
 /* ------------------------------------------------------------------------------------------- il menu */

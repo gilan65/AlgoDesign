@@ -1288,9 +1288,12 @@ describe("mutazioni: un'impaginazione sbagliata fa difettosi", () => {
 // dell'interfaccia: qui il suo raggio è dichiarato); la luce verso un'altra linea che passa accanto (si
 // guardano forme, etichette e punti di unione).
 
-/** Il raggio del «+» che disegnerà il punto, e la luce minima fra il «+» e ogni altra cosa del disegno. */
-const RAGGIO_DEL_PUNTO = 6;
-const LUCE = 6;
+/** Il raggio del «+» più grande che disegnerà il punto (i «+» «Grandi» delle Impostazioni, `RAGGI_DEL_PUNTO` in
+ * `ui/disegno/Flowchart.tsx`), e la luce minima fra il «+» e ogni altra cosa del disegno: lo spazio libero intorno al
+ * punto resta 12, come col «+» piccolo (raggio 6, luce 6). Misurato col raggio 10: con la luce 2 nessun
+ * difetto, con la luce 3 sì (309 alberi). */
+const RAGGIO_DEL_PUNTO = 10;
+const LUCE = 2;
 const LIBERO = RAGGIO_DEL_PUNTO + LUCE;
 
 /** La parte libera della linea verticale su cui sta il punto, letta dalle linee del disegno: dal capo di sopra

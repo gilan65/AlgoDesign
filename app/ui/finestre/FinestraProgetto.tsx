@@ -5,10 +5,13 @@
 // stanno sotto il campo mentre si scrive (su un campo cambiato, o dopo il primo tentativo di conferma); la
 // conferma con un errore mette il fuoco sul primo campo sbagliato.
 // Invio in un campo di una riga conferma; nelle aree di testo va a capo.
+// Da «Nuovo» a vista solo Nome e Autore: il resto dietro «Altre opzioni ▸», nello stesso ordine (chi comincia non ne ha
+// bisogno, e «Crea» resta subito sotto); le Proprietà mostrano tutto.
 import { useId, useRef, useState, type FormEvent, type ReactElement, type RefObject } from "react";
 import type { Metadati, Opzioni } from "../../core/progetto/modello";
 import { limitiDellaPila, opzioniPredefinite } from "../../core/progetto/modello";
 import type { Dizionario } from "../../i18n/it";
+import { AltreOpzioni } from "./AltreOpzioni";
 import { Finestra, Rinuncia, stili } from "./Finestra";
 
 export interface DatiDelProgetto {
@@ -71,6 +74,8 @@ function Campi({
   // Un errore si mostra dopo il primo tentativo di conferma, o su un campo che l'utente ha cambiato: una
   // finestra appena aperta non comincia con un rimprovero.
   const [tentato, setTentato] = useState(false);
+  // «Nuovo progetto» mostra Nome e Autore; il resto dietro «Altre opzioni» (le Proprietà mostrano tutto).
+  const [altre, setAltre] = useState(!nuovo);
   const iniziale = bozzaDa(iniziali);
   const campo = (chiave: keyof Bozza, etichetta: string, opzioni: { area?: boolean; aiuto?: string; numero?: { minimo: number; massimo: number }; cursore?: boolean } = {}) => {
     const errore = tentato || bozza[chiave] !== iniziale[chiave] ? errori[chiave as keyof typeof errori] : undefined;
@@ -140,31 +145,45 @@ function Campi({
     e.preventDefault();
     setTentato(true);
     const sbagliato = Object.keys(errori)[0];
-    if (sbagliato) modulo.current?.querySelector<HTMLElement>(`[data-campo="${sbagliato}"]`)?.focus();
-    else conferma(datiDa(bozza, libreria));
+    if (!sbagliato) {
+      conferma(datiDa(bozza, libreria));
+      return;
+    }
+    // Un campo sbagliato dietro «Altre opzioni»: le voci si aprono, poi il fuoco va al campo.
+    const fuoco = () => modulo.current?.querySelector<HTMLElement>(`[data-campo="${sbagliato}"]`)?.focus();
+    if (altre) fuoco();
+    else {
+      setAltre(true);
+      setTimeout(fuoco, 0);
+    }
   }
   return (
     <form ref={modulo} className={stili.campi} onSubmit={invia} noValidate>
       {campo("nome", testi.progettoNome)}
       {campo("autore", testi.progettoAutore)}
-      {campo("descrizione", testi.progettoDescrizione, { area: true })}
-      {campo("note", testi.progettoNote, { area: true })}
-      <div className={stili.voce}>
-        <label className={stili.opzione}>
-          <input type="checkbox" checked={libreria} aria-describedby={`${id}-libreria-aiuto`} onChange={(e) => setLibreria(e.target.checked)} /> {testi.progettoLibreria}
-        </label>
-        <span id={`${id}-libreria-aiuto`} className={stili.aiuto}>
-          {testi.progettoLibreriaAiuto}
-        </span>
-      </div>
-      <fieldset className={stili.gruppo}>
-        <legend>{testi.progettoOpzioni}</legend>
-        {campo("decimali", testi.progettoDecimali, { numero: { minimo: 0, massimo: 15 }, aiuto: testi.progettoDecimaliAiuto })}
-        {campo("riempimento", testi.progettoRiempimento, { aiuto: testi.progettoRiempimentoAiuto })}
-        {campo("pila", testi.progettoPila, { numero: limitiDellaPila, cursore: true, aiuto: testi.progettoPilaAiuto })}
-      </fieldset>
+      {nuovo && <AltreOpzioni aperte={altre} cambia={setAltre} testi={testi} />}
+      {altre && campo("descrizione", testi.progettoDescrizione, { area: true })}
+      {altre && campo("note", testi.progettoNote, { area: true })}
+      {altre && (
+        <div className={stili.voce}>
+          <label className={stili.opzione}>
+            <input type="checkbox" checked={libreria} aria-describedby={`${id}-libreria-aiuto`} onChange={(e) => setLibreria(e.target.checked)} /> {testi.progettoLibreria}
+          </label>
+          <span id={`${id}-libreria-aiuto`} className={stili.aiuto}>
+            {testi.progettoLibreriaAiuto}
+          </span>
+        </div>
+      )}
+      {altre && (
+        <fieldset className={stili.gruppo}>
+          <legend>{testi.progettoOpzioni}</legend>
+          {campo("decimali", testi.progettoDecimali, { numero: { minimo: 0, massimo: 15 }, aiuto: testi.progettoDecimaliAiuto })}
+          {campo("riempimento", testi.progettoRiempimento, { aiuto: testi.progettoRiempimentoAiuto })}
+          {campo("pila", testi.progettoPila, { numero: limitiDellaPila, cursore: true, aiuto: testi.progettoPilaAiuto })}
+        </fieldset>
+      )}
       <div className={stili.comandi}>
-        <button type="submit" className={stili.comando}>
+        <button type="submit" className={`${stili.comando} ${stili.principale}`} title={nuovo ? testi.creaSuggerimento : testi.confermaSuggerimento}>
           {nuovo ? testi.progettoCrea : testi.progettoConferma}
         </button>
         <Rinuncia type="button" className={stili.comando}>

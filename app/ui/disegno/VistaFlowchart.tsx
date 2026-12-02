@@ -2,9 +2,10 @@
 // scorre quando è più grande. I comandi dello zoom stanno nella barra; qui la scala si applica, e si misura
 // l'area per «Adatta alla finestra». Durante l'esecuzione lo scorrimento verso il blocco corrente è morbido, tranne
 // con «riduci il movimento» del sistema (lo dice il CSS).
-import type { KeyboardEvent, ReactElement, Ref } from "react";
+import type { KeyboardEvent, ReactElement, ReactNode, Ref } from "react";
 import type { Disegno } from "../../core/disegno/impaginazione";
 import { geometriaPredefinita } from "../../core/disegno/tema";
+import type { PuntiDiInserimento } from "../preferenze";
 import { Flowchart, type Interazione } from "./Flowchart";
 import stili from "./VistaFlowchart.module.css";
 
@@ -47,6 +48,8 @@ export function VistaFlowchart({
   fondoDeiCicli = false,
   spesse = false,
   testoNero = false,
+  sotto,
+  punti = "grandi",
 }: {
   disegno: Disegno;
   /** Il nome accessibile del disegno. */
@@ -66,10 +69,15 @@ export function VistaFlowchart({
   spesse?: boolean;
   /** Con lo schermo proiettato: il testo nero e il fondo delle forme schiarito. */
   testoNero?: boolean;
+  /** I «+» (la scelta delle Impostazioni). */
+  punti?: PuntiDiInserimento;
+  /** Sotto il disegno, nella stessa vista: le frasi del flowchart vuoto. */
+  sotto?: ReactNode;
 }): ReactElement {
   return (
     <section ref={tela} aria-label={etichetta} className={morbida ? `${stili.tela} ${stili.morbida}` : stili.tela} onKeyDown={tasto}>
-      <Flowchart disegno={disegno} nome={nome} scala={scala} fondoDeiCicli={fondoDeiCicli} spesse={spesse} testoNero={testoNero} {...(interazione ? { interazione } : {})} />
+      <Flowchart disegno={disegno} nome={nome} scala={scala} fondoDeiCicli={fondoDeiCicli} spesse={spesse} testoNero={testoNero} punti={punti} {...(interazione ? { interazione } : {})} />
+      {sotto}
     </section>
   );
 }

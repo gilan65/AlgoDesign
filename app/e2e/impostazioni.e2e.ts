@@ -18,7 +18,7 @@
 // - Se il guscio non dà le preferenze, l'app parte lo stesso nella lingua del sistema coi colori predefiniti, e
 //   l'errore va nella console.
 // - Un campo rotto nel file delle preferenze scarta lui solo: gli altri restano (la lingua compresa).
-// - Il menu dei linguaggi nella scheda «Console»: ▲ ▼ col fuoco sul pulsante della riga spostata (anche in cima, dove il
+// - Il menu dei linguaggi in fondo alla scheda «Generale»: ▲ ▼ col fuoco sul pulsante della riga spostata (anche in cima, dove il
 //   pulsante non fa nulla), l'ultimo acceso che non si spegne, le linguette nell'ordine dopo «Conferma», le preferenze
 //   scritte, e le stesse linguette (mostrata la prima) dopo un riavvio con quel file.
 // - I valori iniziali nel flowchart: nascosti, i blocchi sotto «Inizio» spariscono, e tornano mostrati. Il valore
@@ -355,6 +355,7 @@ test("i valori iniziali nascosti spariscono dal flowchart; il valore iniziale di
     await vista.getByRole("button", { name: it.aggiungiDato, exact: true }).click();
     const f = scheda(it.datoSenzaNome);
     await f.getByRole("textbox", { name: it.datiNome, exact: true }).fill(nome);
+    await f.getByRole("button", { name: new RegExp(`^${it.altreOpzioni}`) }).click();
     await f.getByRole("combobox", { name: it.campoForma, exact: true }).selectOption({ label: it.formaVettore });
     await f.getByRole("spinbutton", { name: it.campoElementi, exact: true }).fill("5");
     const nato = await tipoDelValore(f).evaluate((s: HTMLSelectElement) => s.selectedOptions[0]?.text ?? "");
@@ -409,6 +410,7 @@ const GRUPPI_DELLE_IMPOSTAZIONI: readonly string[] = [
   "Generale · LIM o proiettore",
   "Generale · Comandi della barra",
   "Generale · I «+» per aggiungere i blocchi",
+  "Generale · Linguaggi del codice generato",
   "Aspetto · Colori del flowchart",
   "Aspetto · Colori dei blocchi",
   "Aspetto · Condizioni lunghe",
@@ -435,7 +437,6 @@ const GRUPPI_DELLE_IMPOSTAZIONI: readonly string[] = [
   "Tabella di traccia · Il CSV esportato",
   "Tabella di traccia · Separatore fra le celle",
   "Console · Una riga più lunga dei caratteri scelti qui sotto",
-  "Console · Linguaggi del codice generato",
 ];
 
 test("ogni gruppo di opzioni sta in un riquadro, con la sua domanda dentro", async ({ page }) => {
@@ -476,7 +477,7 @@ test("il menu dei linguaggi: ▲ ▼ spostano una riga col fuoco sul pulsante, l
   await page.getByRole("region", { name: it.codiceGenerato, exact: true }).getByRole("tab", { name: it.linguaggioPython, exact: true }).click();
 
   let f = await apriLe(page);
-  await scheda(f, it.impostazioniConsole);
+  await scheda(f, it.impostazioniGenerale);
   const menu = () => f.getByRole("group", { name: it.linguaggiDelCodice, exact: true });
   const righe = () => menu().getByRole("listitem").evaluateAll((r) => r.map((x) => `${(x as HTMLElement).dataset.linguaggio}${x.querySelector("input")!.checked ? "" : " (spento)"}`));
   const pulsante = (nome: string, su: boolean) => menu().getByRole("button", { name: riempi(su ? it.linguaggioSu : it.linguaggioGiu, { linguaggio: nome }), exact: true });
@@ -512,7 +513,7 @@ test("il menu dei linguaggi: ▲ ▼ spostano una riga col fuoco sul pulsante, l
   await expect(linguette()).toHaveText([it.linguaggioC, it.linguaggioPython]);
   await expect(page.getByRole("region", { name: it.codiceGenerato, exact: true }).getByRole("tab", { selected: true })).toHaveText(it.linguaggioC);
   f = await apriLe(page);
-  await scheda(f, it.impostazioniConsole);
+  await scheda(f, it.impostazioniGenerale);
   expect(await righe()).toEqual(["c", "python", "pseudocodice (spento)", "accademico (spento)", "typescript (spento)"]);
 });
 

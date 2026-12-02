@@ -24,7 +24,7 @@
 // - misurare il testo: lo ha già misurato l'impaginazione, col carattere che chi chiama ripete qui.
 import type { Disegno, Elemento, Forma, Punto, Rettangolo } from "./impaginazione";
 import { tratteggio, type Foglio } from "./fogli";
-import { bollino, CORPO_DELLA_RIPRESA, pallino, punta, RAGGIO_DEL_BOLLINO, RAGGIO_DEL_PALLINO, ripresa, segniDelDisegno, type SegniDellEsecuzione } from "./segni";
+import { bollino, CORPO_DELLA_RIPRESA, DISCESA_DEL_PUNTO, pallino, punta, RAGGIO_DEL_BOLLINO, RAGGIO_DEL_PALLINO, ripresa, segniDelDisegno, VERTICI_DEL_TRIANGOLO, type SegniDellEsecuzione } from "./segni";
 import { tavolozzaNelModo, type GenereDelColore, type ModoDiColore, type Tavolozza } from "./tavolozza";
 import type { GeometriaDelTema } from "./tema";
 
@@ -207,8 +207,10 @@ function segniDelControllo(d: Disegno, segnalati: ReadonlyMap<string, SegnoDelCo
     out.push(
       `<g data-bollino="" data-id="${testo(e.id)}" data-segno="${segno}" data-codici="${testo(codici)}">`,
       `<polygon points="${punti(e.vertici)}" fill="none" stroke="${colore}" stroke-width="2.5"/>`,
-      `<circle cx="${n(b.x)}" cy="${n(b.y)}" r="${n(RAGGIO_DEL_BOLLINO)}" fill="${colore}"/>`,
-      `<text x="${n(b.x)}" y="${n(b.y)}" fill="${t.sfondo}" font-size="${n(g.carattere)}" font-weight="700" ${CENTRATO}>${segno === "errore" ? "!" : "?"}</text>`,
+      segno === "errore"
+        ? `<circle cx="${n(b.x)}" cy="${n(b.y)}" r="${n(RAGGIO_DEL_BOLLINO)}" fill="${colore}"/>`
+        : `<polygon points="${VERTICI_DEL_TRIANGOLO.map((v) => `${n(b.x + v.x)},${n(b.y + v.y)}`).join(" ")}" fill="${colore}"/>`,
+      `<text x="${n(b.x)}" y="${n(b.y + (segno === "errore" ? 0 : DISCESA_DEL_PUNTO))}" fill="${t.sfondo}" font-size="${n(g.carattere)}" font-weight="700" ${CENTRATO}>!</text>`,
       `</g>`,
     );
   }

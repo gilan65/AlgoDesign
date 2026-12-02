@@ -57,8 +57,8 @@ const seimila = JSON.stringify({
 });
 
 /** La finestra col progetto aperto dagli esempi e la scheda dei casi d'uso. */
-async function apriICasi(page: Page, testo: string): Promise<void> {
-  await apriVuota(page, { lingua: "it" }, { esempi: { "1 casi.algo": testo } });
+async function apriICasi(page: Page, testo: string, scelte: Record<string, string> = {}): Promise<void> {
+  await apriVuota(page, { lingua: "it", ...scelte }, { esempi: { "1 casi.algo": testo } });
   await apriEsempio(page, 0);
   await page.getByRole("tab", { name: /^Casi d'uso \(\d+\)$/ }).click();
 }
@@ -111,9 +111,10 @@ for (const p of [
     for (const m of misure) expect(m.ms, m.cosa).toBeLessThanOrEqual(SOGLIA_MS);
   });
 
-test("il menu del caso: il tasto destro, Maiusc+F10 sulla riga scelta, Esc che torna alla riga, Elimina che chiede", async ({ page }) => {
+test("il menu del caso: il tasto destro, Maiusc+F10 sulla riga scelta, Esc che torna alla riga, Elimina che chiede (con la conferma chiesta sempre)", async ({ page }) => {
   const testo = readFileSync(fileURLToPath(new URL("../casi/tappa-1/lettura-intero.algo", import.meta.url)), "utf8");
-  await apriICasi(page, testo);
+  // Di partenza il caso si elimina senza domanda («Annulla» lo riporta): la domanda c'è con la conferma chiesta sempre.
+  await apriICasi(page, testo, { conferma: "sempre" });
   const righe = page.locator("tr[data-caso]");
   await expect(righe).toHaveCount(2);
   // Coi campi del primo caso aperti, «Esegui» sulla riga del secondo (che sta sotto i campi) lo esegue al primo clic: i
@@ -193,7 +194,7 @@ test("un caso che finisce dopo una pausa in cui è stato eliminato il caso sopra
   await page.getByRole("tab", { name: /^Casi d'uso \(\d+\)$/ }).click();
   await righe.nth(0).locator("[data-nome-caso]").click({ button: "right" });
   await page.getByRole("menu", { name: riempi(it.menuDelCaso, { nome: "uno" }), exact: true }).getByRole("menuitem", { name: it.menuElimina, exact: true }).click();
-  await page.getByRole("alertdialog", { name: riempi(it.eliminaCasoTitolo, { nome: "uno" }), exact: true }).getByRole("button", { name: it.eliminaConferma, exact: true }).click();
+  // Senza domanda: «Annulla» lo riporterebbe.
   await expect(righe).toHaveCount(3);
   await page.keyboard.press("F5");
   await expect(page.locator("[data-stato-esecuzione]")).toHaveText(new RegExp(`^${it.statoFinita}`));

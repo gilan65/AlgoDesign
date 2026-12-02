@@ -72,7 +72,7 @@ async function apriCon(page: Page, opzioni: { celle?: boolean; sempre?: boolean;
 
 /** Il testo di ogni riga dei dati, cella per cella; un attributo assente è la stringa vuota. */
 const leggiRighe = (tabella: Locator) =>
-  righe(tabella).evaluateAll((rs) => rs.map((r) => [...r.children].map((c) => (c.hasAttribute("data-nessuno") ? "" : (c.textContent ?? "")))));
+  righe(tabella).evaluateAll((rs) => rs.map((r) => [...r.children].filter((c) => !c.hasAttribute("data-comandi")).map((c) => (c.hasAttribute("data-nessuno") ? "" : (c.textContent ?? "")))));
 const attese = (d: Dato) => {
   const r = rigaDelDato(d, it, "elenco", testiDelDisegno("it"));
   return [r.nome, r.tipo, r.natura, r.iniziale ?? "", r.ruolo ?? ""];
@@ -168,7 +168,9 @@ async function scriviNelModo(page: Page, celle: boolean, dati: readonly Dato[]):
     } else {
       const scheda = page.getByRole("form", { name: riempi(it.modificaDelDato, { nome: it.datoSenzaNome }), exact: true });
       await expect(scheda.getByRole("textbox", { name: it.datiNome, exact: true })).toBeFocused();
-      await compila(scheda, (c) => c, d, () => scheda.getByText(it.opzioniAvanzate, { exact: true }).click());
+      // Forma, Natura e lunghezza stanno dietro «Altre opzioni»: aperte subito, come chi le cerca.
+      await scheda.getByRole("button", { name: new RegExp(`^${it.altreOpzioni}`) }).click();
+      await compila(scheda, (c) => c, d, async () => {});
       await scheda.getByRole("textbox", { name: it.datiNome, exact: true }).press("Enter");
       await expect(page.getByRole("form")).toHaveCount(0);
     }
@@ -297,6 +299,8 @@ test("il blocco del valore iniziale dice il valore del dato dopo ogni modifica d
   await cambia(
     "contati",
     async (s) => {
+      // Una variabile semplice ha la Forma dietro «Altre opzioni».
+      await s.getByRole("button", { name: new RegExp(`^${it.altreOpzioni}`) }).click();
       await s.getByRole("combobox", { name: it.campoForma, exact: true }).selectOption({ label: it.formaVettore });
       await s.getByRole("spinbutton", { name: it.campoElementi, exact: true }).fill("12");
       await valore(s, `${primiDieci}, 11, 12`);
@@ -373,7 +377,8 @@ test("un dato appena aggiunto sparisce, senza lasciare passi, se si rinuncia ai 
   ]) {
     await aggiungi.click();
     await expect(scheda.getByRole("textbox", { name: it.datiNome, exact: true })).toBeFocused();
-    expect(await righe(tabella).count()).toBe(prima.length + 1);
+    // Il dato nuovo, senza nome, ha solo la sua scheda: nessuna riga in più finché non si conferma.
+    expect(await righe(tabella).count()).toBe(prima.length);
     await lascia();
     await expect(page.getByRole("form")).toHaveCount(0);
     expect(await leggiRighe(tabella)).toEqual(prima);
@@ -412,7 +417,13 @@ test("il clic col mouse su «Aggiungi un dato» coi campi aperti conferma il tes
     await page.mouse.down();
     const b = (await aggiungi.boundingBox())!;
     await page.mouse.up();
-    const aggiunto = await expect(righe(tabella)).toHaveCount(prima + 1, { timeout: 2_000 }).then(() => true, () => false);
+    // Nelle celle il dato nuovo è una riga in più; nella scheda, senza nome, ha solo la sua scheda aperta.
+    const aggiunto =
+      caso === "celle col nome svuotato"
+        ? await expect(righe(tabella)).toHaveCount(prima + 1, { timeout: 2_000 }).then(() => true, () => false)
+        : await expect(page.getByRole("form", { name: riempi(it.modificaDelDato, { nome: it.datoSenzaNome }), exact: true }))
+            .toBeVisible({ timeout: 2_000 })
+            .then(() => true, () => false);
     const testo =
       caso === "scheda col valore iniziale scritto"
         ? (await page.locator('tr[data-dato="dati-3"]').innerText()).includes("707")

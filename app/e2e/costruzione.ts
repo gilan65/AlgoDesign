@@ -197,6 +197,8 @@ export async function costruisci(
     const finestra = page.getByRole("dialog", { name: t.progettoNuovoTitolo, exact: true });
     await aspetta(finestra, `la finestra «${t.progettoNuovoTitolo}»`);
     await finestra.getByLabel(t.progettoNome, { exact: true }).fill(p.metadata.name);
+    // La descrizione sta dietro «Altre opzioni ▸».
+    await finestra.getByRole("button", { name: new RegExp(`^${t.altreOpzioni}`) }).click();
     await finestra.getByLabel(t.progettoDescrizione, { exact: true }).fill(p.metadata.description ?? "");
     await finestra.getByRole("button", { name: t.progettoCrea, exact: true }).click();
     await aspetta(finestra, `la finestra «${t.progettoNuovoTitolo}»`, "hidden");
@@ -243,6 +245,11 @@ export async function costruisci(
       await aspetta(campoNome, `il campo «${nome(t.datiNome)}» del dato «${d.name}» (${modi.dati})`);
       await campoNome.fill(d.name);
       await dove.getByRole("combobox", { name: nome(t.datiTipo), exact: true }).selectOption({ label: d.type === "record" ? d.record! : t[nomiDeiTipi[d.type]] });
+      // Nella scheda Forma e Natura stanno dietro «Altre opzioni» (chiuse per un dato nuovo).
+      if (modi.dati !== "celle") {
+        const altre = dove.getByRole("button", { name: new RegExp(`^${t.altreOpzioni}`) });
+        if ((await altre.getAttribute("aria-expanded")) === "false") await altre.click();
+      }
       // La forma: un vettore con gli elementi, una matrice con le righe e le colonne.
       await dove.getByRole("combobox", { name: nome(t.campoForma), exact: true }).selectOption({ label: d.columns !== undefined ? t.formaMatrice : d.size !== undefined ? t.formaVettore : t.formaSemplice });
       if (d.size !== undefined) await dove.getByRole("spinbutton", { name: nome(d.columns !== undefined ? t.campoRighe : t.campoElementi), exact: true }).fill(String(d.size));
@@ -394,7 +401,7 @@ export async function costruisci(
           [t.campoValore, espressione(b.value)],
         ];
       case "read":
-        return [[t.campoDestinazione, espressione(b.target)]];
+        return [[t.campoDatoDaLeggere, espressione(b.target)]];
       case "write":
         return b.values.map((v, i) => [riempi(t.campoValoreN, { n: String(i + 1) }), espressione(v)]);
       case "if":
@@ -440,7 +447,8 @@ export async function costruisci(
    * è nata lì. */
   const scriviCampi = async (chi: Funzione, b: Blocco): Promise<void> => {
     const modulo = await moduloDi(riempi(t.nomeDelBlocco, { genere: genereNelNome(b), testo: t.bloccoSenzaTesto }), nomeBlocco(b));
-    const campo = (dove: Locator, nome: string) => dove.getByRole("textbox", { name: nome, exact: true });
+    // Il campo di una Lettura ha l'elenco dei dati: è una casella combinata, gli altri sono caselle di testo.
+    const campo = (dove: Locator, nome: string) => dove.getByRole(nome === t.campoDatoDaLeggere ? "combobox" : "textbox", { name: nome, exact: true });
     const campi = campiDi(b);
     let dove = modulo;
     if (b.kind === "call") {

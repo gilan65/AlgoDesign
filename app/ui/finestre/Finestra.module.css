@@ -55,6 +55,23 @@
   gap: 0.5rem;
 }
 
+/* Il piede fisso: i comandi di una finestra restano in fondo, in vista, anche quando il contenuto scorre (su uno schermo
+   basso, la LIM a 1093×614). Il fondo copre ciò che scorre sotto, da bordo a bordo (i margini negativi annullano il
+   bordo interno della finestra); a fine corsa il piede chiude la finestra come prima. Solo il piede: i comandi figli della
+   finestra o del suo modulo, non quelli dentro una scheda (le righe di comandi delle Impostazioni). */
+.finestra > .comandi,
+.finestra > form > .comandi {
+  position: sticky;
+  /* Il riempimento in basso della finestra (1rem): `sticky` si ferma al bordo interno del riempimento, e senza questo
+     sotto il piede si vedeva scorrere il contenuto. */
+  bottom: -1rem;
+  z-index: 1;
+  margin: 0px -1.1rem -1rem;
+  padding: 0.6rem 1.1rem 0.9rem;
+  background: var(--colore-sfondo);
+  border-top: 1px solid var(--colore-riga);
+}
+
 .aSinistra {
   margin-right: auto;
 }
@@ -69,6 +86,24 @@
   cursor: pointer;
 }
 
+/* Il comando principale di una finestra («Crea», «Conferma»): il fondo del colore d'accento, così non ha il peso di
+   «Annulla». Il testo è il colore dello sfondo (chiaro nel tema chiaro, scuro nello scuro). */
+.principale {
+  color: var(--colore-sfondo);
+  background: var(--colore-accento);
+  border-color: var(--colore-accento);
+}
+
+.principale:focus-visible {
+  outline-offset: 2px;
+}
+
+/* Spento (nulla da stampare): si vede che non risponde. */
+.principale:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .comando:focus-visible,
 .campo:focus-visible {
   outline: 2px solid var(--colore-accento);
@@ -77,6 +112,24 @@
 .comando[aria-disabled="true"] {
   opacity: 0.5;
   cursor: default;
+}
+
+/* «Altre opzioni ▸»: un pulsante con l'aspetto di un collegamento, a sinistra, alto almeno 24 pixel (si tocca). */
+.altreOpzioni {
+  justify-self: start;
+  min-block-size: 24px;
+  font: inherit;
+  color: var(--colore-accento);
+  background: transparent;
+  border: none;
+  padding: 0px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.altreOpzioni:focus-visible {
+  outline: 2px solid var(--colore-accento);
+  outline-offset: 2px;
 }
 
 /* I campi della finestra Progetto: etichetta sopra, aiuto ed errore sotto. */
@@ -172,6 +225,16 @@ textarea.campo {
 
 .scheda[hidden] {
   display: none;
+}
+
+/* Le schede delle Impostazioni: della stessa altezza per ogni linguetta (la finestra non cambia misura passando da una
+   all'altra), e chi ha più voci le fa scorrere dentro di sé; il piede con «Conferma» resta in vista anche a 614 pixel
+   d'altezza. */
+.schedaFissa {
+  block-size: min(28rem, calc(100vh - 14rem));
+  min-block-size: 12rem;
+  overflow: auto;
+  padding-right: 0.3rem;
 }
 
 /* Un titolo dentro una scheda, sopra i suoi gruppi (in «Aspetto»: i colori, il disegno delle regole). */

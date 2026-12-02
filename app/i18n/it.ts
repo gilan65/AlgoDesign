@@ -250,7 +250,15 @@ export const it = {
   progettoPilaFuori: "Serve un numero intero da 5 a 500.",
   progettoRiempimentoUno: "Serve un carattere solo, diverso da quello di codice 0.",
   progettoCrea: "Crea",
+  // «Altre opzioni ▸»: le voci che di solito non servono, nella finestra «Nuovo progetto» e nella scheda di un dato.
+  altreOpzioni: "Altre opzioni",
+  altreOpzioniMostra: "Mostra le voci che di solito non servono",
+  altreOpzioniNascondi: "Nasconde di nuovo queste voci",
   progettoConferma: "Conferma",
+  // I suggerimenti dei comandi principali delle finestre: che cosa succede dopo il clic.
+  creaSuggerimento: "Crea il progetto e chiude la finestra",
+  confermaSuggerimento: "Tiene le scelte e chiude la finestra",
+  stampaSuggerimento: "Apre la finestra di stampa del sistema, coi fogli come usciranno",
   annullaEsc: "Annulla (Esc)",
   chiudiEsc: "Chiudi (Esc)",
   /** La × che chiude l'avviso sopra il flowchart. */
@@ -439,7 +447,13 @@ export const it = {
   // una modifica che non si applica.
   modifica: "Modifica",
   annulla: "Annulla",
-  ripeti: "Ripeti",
+  ripeti: "Rifai",
+  // Dopo un'eliminazione senza domanda (un dato che nessuna regola usa, un blocco, un caso d'uso): {tasto} è «Ctrl+Z»,
+  // sul Mac «⌘Z».
+  eliminatoIlDato: "Eliminato «{nome}». Annulla nella barra ({tasto}) lo riporta indietro.",
+  eliminatoIlBlocco: "Eliminato il blocco. Annulla nella barra ({tasto}) lo riporta indietro.",
+  eliminatiIBlocchi: "Eliminati {n} blocchi. Annulla nella barra ({tasto}) li riporta indietro.",
+  eliminatoIlCaso: "Eliminato il caso «{nome}». Annulla nella barra ({tasto}) lo riporta indietro.",
   taglia: "Taglia",
   copia: "Copia",
   incolla: "Incolla",
@@ -465,6 +479,8 @@ export const it = {
   // codice (codici.ts), e la spiegazione (accaduto e suggerimento) si apre col pulsante «Spiegazione».
   modificaDelBlocco: "Modifica di «{blocco}»",
   campoDestinazione: "Destinazione",
+  // Il campo di una Lettura, con l'elenco dei dati sotto.
+  campoDatoDaLeggere: "Dato da leggere",
   campoValore: "Valore",
   campoValoreN: "Valore {n}",
   campoCondizione: "Condizione",
@@ -512,6 +528,13 @@ export const it = {
   segnalazioneErrore: "Errore: {breve}",
   segnalazioneAvviso: "Avviso: {breve}",
   spiegazione: "Spiegazione",
+  // Il collegamento al capitolo della guida di un errore o di un avviso; {capitolo} è il titolo nella guida.
+  nellaGuida: "Nella guida",
+  nellaGuidaCapitolo: "Nella guida: «{capitolo}»",
+  nellaGuidaSuggerimento: "Apre la guida al capitolo «{capitolo}»",
+  // Il segno di un errore («!») o di un avviso (⚠) su una riga dei dati o su un blocco; {testo} è «Avviso: …».
+  segnoSuggerimento: "{testo} Clic: la spiegazione e il capitolo della guida.",
+  riquadroDelSegno: "Errori e avvisi",
   // La riga di stato in fondo alla finestra: errori e avvisi del progetto. {n} è un numero, {dove} il nome
   // di un blocco o la vista dei dati.
   rigaDiStato: "Riga di stato",
@@ -564,6 +587,8 @@ export const it = {
   datiNatura: "Natura",
   datiIniziale: "Valore iniziale",
   datiRuolo: "Ruolo",
+  // Sotto il Ruolo nella scheda del dato: che cosa vuol dire ogni ruolo.
+  ruoloSpiegato: "Input: il programma lo legge. Output: lo scrive. Di lavoro: serve ai calcoli.",
   /** Ciò che il lettore di schermo legge al posto del trattino di un attributo assente. */
   datiNessuno: "nessuno",
   tipoIntero: "intero",
@@ -605,6 +630,12 @@ export const it = {
   // La modifica dei dati: la scheda sotto la riga, o i campi nelle celle. {nome} è il nome di un dato,
   // {campo} il nome di una colonna, {n} un numero, {tabella} la didascalia di una tabella senza il progetto.
   aggiungiDato: "Aggiungi un dato",
+  // Il flowchart vuoto del programma: sotto «Fine», finché il programma non ha blocchi. {dato} è il collegamento
+  // `vuotoPrimoDato`, che apre la scheda di un dato nuovo.
+  vuotoFrase: "Parti aggiungendo {dato}.",
+  vuotoPrimoDato: "il primo dato",
+  vuotoPrimoDatoSuggerimento: "Apre la scheda di un dato nuovo nella vista dei dati.",
+  vuotoPiu: "Il «+» fra Inizio e Fine aggiunge il primo blocco.",
   modificaDelDato: "Modifica del dato «{nome}»",
   datoSenzaNome: "senza nome",
   voceDelDato: "{tabella}: {nome}",
@@ -1292,7 +1323,7 @@ export const it = {
   tabellaSpiegazione: "Il file della tabella si apre con un foglio di calcolo. Excel in italiano lo apre col doppio clic se le celle sono separate dal punto e virgola e i decimali dalla virgola (il separatore dei decimali è in «Generale»).",
   separatoreCsv: "Separatore fra le celle",
   decimaliCsv: "Separatore dei decimali",
-  decimaliComeLaLingua: "Come la lingua dell'interfaccia (in italiano la virgola: 7,50)",
+  decimaliComeLaLingua: "Come la lingua dell'interfaccia (in italiano 7,50, in inglese 7.50)",
   decimaliSemprePunto: "Sempre il punto (7.50)",
   decimaliSempreVirgola: "Sempre la virgola (7,50)",
   decimaliSpiegazione: "Per i valori nella console, nella tabella di traccia, nel suo file CSV e durante l'esecuzione sul flowchart. I numeri scritti nelle regole e il codice generato usano sempre il punto. Quando il programma chiede un reale si può scrivere 7,5 o 7.5.",

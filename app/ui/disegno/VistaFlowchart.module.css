@@ -13,6 +13,40 @@
   border: 1px solid var(--disegno-linea);
 }
 
+/* Il flowchart vuoto: le due frasi sotto «Fine», dopo il disegno, larghe al più quanto si legge in una riga a 1093
+   pixel. Il collegamento ha l'aspetto di un collegamento (è un pulsante) e un bersaglio alto quanto la riga. */
+.vuoto {
+  max-inline-size: 26rem;
+  padding: 0.5rem 0.75rem 0px;
+  color: var(--colore-testo);
+}
+
+.fraseDelVuoto {
+  margin: 0px;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.notaDelVuoto {
+  margin: 0.25rem 0px 0px;
+  font-size: 0.82rem;
+}
+
+.collegamento {
+  font: inherit;
+  color: var(--colore-accento);
+  background: transparent;
+  border: none;
+  padding: 0px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.collegamento:focus-visible {
+  outline: 2px solid var(--colore-accento);
+  outline-offset: 2px;
+}
+
 /* Durante l'esecuzione lo scorrimento verso il blocco corrente è morbido, tranne con «riduci il movimento» del
    sistema (`Flowchart.module.css`). Vale per gli scorrimenti chiesti dall'app, non per la rotellina. Solo in
    esecuzione: in modifica uno scorrimento morbido si sovrappone a quello che porta in vista un «+», e il «+» finiva

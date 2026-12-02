@@ -131,7 +131,8 @@ test("un dato appena aggiunto, nella scheda: nessun errore all'apertura né scri
   expect(document.querySelector("form")).not.toBeNull();
   expect(segnalazioniDelDato().length).toBeGreaterThan(0);
   expect(vociDelControllo().length).toBeGreaterThan(0);
-  expect(righeSegnate()).toBe(1);
+  // Il dato nuovo, ancora senza nome nel progetto, ha solo la sua scheda: nessuna riga sopra (l'errore è nei campi).
+  expect(righeSegnate()).toBe(0);
 
   await invio(document.querySelector("form input")!);
   expect(document.querySelector("form")?.outerHTML ?? null).toBeNull();

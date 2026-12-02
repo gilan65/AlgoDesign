@@ -134,7 +134,7 @@ test("la tabella «Parametri» sopra i dati, con la posizione, la natura e ciò 
   ]);
   await mostra("f4");
   expect(tabelle()).toEqual(["Costanti comuni: riferimento-media-voti-funzioni: VOTO_MASSIMO", "Parametri: stelle: quante, simbolo", "Dati: stelle: k"]);
-  expect([...riga("dati-1").querySelectorAll("td")].map((c) => c.textContent)).toEqual(["2", testi.tipoCarattere, testi.naturaParametroValore]);
+  expect([...riga("dati-1").querySelectorAll("td:not([data-comandi])")].map((c) => c.textContent)).toEqual(["2", testi.tipoCarattere, testi.naturaParametroValore]);
   await mostra("f3");
   expect(tabelle()).toEqual(["Costanti comuni: riferimento-media-voti-funzioni: VOTO_MASSIMO", `Parametri: valido: voto [${riempi(testi.restituisceUn, { tipo: testi.tipoBooleano })}]`, "Dati: valido: "]);
   // Senza parametri, la riga che lo dice.

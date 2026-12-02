@@ -209,12 +209,13 @@ function Scelte({ cosa, iniziali, testi, stampa }: { cosa: DaStampare; iniziali:
           <Casella testo={testi.stampaData} scelta={s.data} cambia={(si) => setS((x) => ({ ...x, data: si }))} />
         </div>
       </fieldset>
-      <Descrizione className={stili.consiglio}>{testi[consiglioDelSistema[sistemaDelMotore()]]}</Descrizione>
+      {/* Il consiglio sul PDF nel piede, accanto a «Stampa»: resta in vista con lui quando le scelte scorrono. */}
       <div className={finestra.comandi}>
+        <Descrizione className={stili.consiglio}>{testi[consiglioDelSistema[sistemaDelMotore()]]}</Descrizione>
         <Rinuncia type="button" className={finestra.comando}>
           {testi.annullaEsc}
         </Rinuncia>
-        <button type="button" className={finestra.comando} disabled={!qualcosa} onClick={() => stampa(s)}>
+        <button type="button" className={`${finestra.comando} ${finestra.principale}`} title={testi.stampaSuggerimento} disabled={!qualcosa} onClick={() => stampa(s)}>
           {testi.stampa}
         </button>
       </div>

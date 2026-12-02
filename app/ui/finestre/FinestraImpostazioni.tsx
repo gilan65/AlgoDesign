@@ -309,6 +309,49 @@ function Contenuto({
     conferma(bozza.lingua, { ...s, limiti, caratteriPerRiga: caratteri, pilaDeiProgettiNuovi: pila });
   }
 
+  // I linguaggi del codice generato: in fondo a «Generale» (in «Console» nessuno li cercava).
+  const menuDeiLinguaggi = (
+    <fieldset className={stili.scelta} data-menu-dei-linguaggi="">
+      <legend>{testi.linguaggiDelCodice}</legend>
+      <p className={stili.spiegazione}>{testi.linguaggiSpiegazione}</p>
+      <ul className={stili.menuDeiLinguaggi}>
+        {bozza.righe.map((l, i) => {
+          const nome = testi[paroleDeiLinguaggi[l].nome];
+          const acceso = accesi.includes(l);
+          const ultimo = acceso && accesi.length === 1;
+          const pulsante = (verso: -1 | 1, fermo: boolean) => (
+            <button
+              type="button"
+              className={stili.comando}
+              data-verso={verso}
+              aria-label={riempi(verso < 0 ? testi.linguaggioSu : testi.linguaggioGiu, { linguaggio: nome })}
+              title={riempi(verso < 0 ? testi.linguaggioSu : testi.linguaggioGiu, { linguaggio: nome })}
+              aria-disabled={fermo}
+              onClick={fermo ? undefined : () => sposta(l, verso)}
+            >
+              {verso < 0 ? "▲" : "▼"}
+            </button>
+          );
+          return (
+            <li key={l} className={stili.rigaDelMenu} data-linguaggio={l}>
+              <label className={stili.opzione}>
+                <input type="checkbox" checked={acceso} disabled={ultimo} aria-describedby={ultimo ? `${id}-ultimo` : undefined} onChange={(e) => accendi(l, e.target.checked)} />
+                {nome}
+              </label>
+              {pulsante(-1, i === 0)}
+              {pulsante(1, i === bozza.righe.length - 1)}
+            </li>
+          );
+        })}
+      </ul>
+      {accesi.length === 1 && (
+        <p id={`${id}-ultimo`} className={stili.spiegazione}>
+          {testi.almenoUnLinguaggio}
+        </p>
+      )}
+    </fieldset>
+  );
+
   return (
     <form ref={modulo} className={stili.campi} onSubmit={invia} noValidate>
       <Tabs.Root value={scheda} onValueChange={(d) => setScheda(d.value as Scheda)} className={stili.schede}>
@@ -319,7 +362,7 @@ function Contenuto({
             </Tabs.Trigger>
           ))}
         </Tabs.List>
-        <Tabs.Content value="generale" className={stili.scheda}>
+        <Tabs.Content value="generale" className={`${stili.scheda} ${stili.schedaFissa}`}>
           <Opzioni
             legenda={testi.etichettaLingua}
             nome="lingua"
@@ -402,8 +445,9 @@ function Contenuto({
           />
           {riquadroDellaCartella("cartellaLibrerie", librerie, testi.percorsiLibrerie, testi.librerieSpiegazione)}
           {riquadroDellaCartella("cartellaEsempi", esempi, testi.percorsiEsempi, testi.cartellaSpiegazione)}
+          {menuDeiLinguaggi}
         </Tabs.Content>
-        <Tabs.Content value="aspetto" className={stili.scheda}>
+        <Tabs.Content value="aspetto" className={`${stili.scheda} ${stili.schedaFissa}`}>
           <h3 className={stili.titoloDellaScheda}>{testi.titoloColori}</h3>
           <Opzioni
             legenda={testi.coloriDelDisegno}
@@ -493,7 +537,7 @@ function Contenuto({
             </p>
           </fieldset>
         </Tabs.Content>
-        <Tabs.Content value="modifica" className={stili.scheda}>
+        <Tabs.Content value="modifica" className={`${stili.scheda} ${stili.schedaFissa}`}>
           <Opzioni
             legenda={testi.modoDeiBlocchi}
             nome="blocchi"
@@ -547,7 +591,7 @@ function Contenuto({
             </label>
           </fieldset>
         </Tabs.Content>
-        <Tabs.Content value="limiti" className={stili.scheda}>
+        <Tabs.Content value="limiti" className={`${stili.scheda} ${stili.schedaFissa}`}>
           <p className={stili.spiegazione}>{testi.limitiSpiegazione}</p>
           {limite("elementiDiUnVettore", testi.limiteVettore)}
           {limite("lunghezzaDiUnaStringa", testi.limiteStringa)}
@@ -577,7 +621,7 @@ function Contenuto({
             dati: { "data-pila": "" },
           })}
         </Tabs.Content>
-        <Tabs.Content value="tabella" className={stili.scheda}>
+        <Tabs.Content value="tabella" className={`${stili.scheda} ${stili.schedaFissa}`}>
           <fieldset className={stili.scelta}>
             <legend>{testi.passoPassoTitolo}</legend>
             <label className={stili.opzione}>
@@ -643,7 +687,7 @@ function Contenuto({
             cambia={(separatoreCsv) => cambia({ separatoreCsv })}
           />
         </Tabs.Content>
-        <Tabs.Content value="console" className={stili.scheda}>
+        <Tabs.Content value="console" className={`${stili.scheda} ${stili.schedaFissa}`}>
           <p className={stili.spiegazione}>{testi.consoleSpiegazione}</p>
           <Opzioni
             legenda={testi.righeLunghe}
@@ -666,48 +710,10 @@ function Contenuto({
             cambia: (caratteri) => setBozza((b) => ({ ...b, caratteri })),
             dati: { "data-caratteri": "" },
           })}
-          <fieldset className={stili.scelta} data-menu-dei-linguaggi="">
-            <legend>{testi.linguaggiDelCodice}</legend>
-            <p className={stili.spiegazione}>{testi.linguaggiSpiegazione}</p>
-            <ul className={stili.menuDeiLinguaggi}>
-              {bozza.righe.map((l, i) => {
-                const nome = testi[paroleDeiLinguaggi[l].nome];
-                const acceso = accesi.includes(l);
-                const ultimo = acceso && accesi.length === 1;
-                const pulsante = (verso: -1 | 1, fermo: boolean) => (
-                  <button
-                    type="button"
-                    className={stili.comando}
-                    data-verso={verso}
-                    aria-label={riempi(verso < 0 ? testi.linguaggioSu : testi.linguaggioGiu, { linguaggio: nome })}
-                    aria-disabled={fermo}
-                    onClick={fermo ? undefined : () => sposta(l, verso)}
-                  >
-                    {verso < 0 ? "▲" : "▼"}
-                  </button>
-                );
-                return (
-                  <li key={l} className={stili.rigaDelMenu} data-linguaggio={l}>
-                    <label className={stili.opzione}>
-                      <input type="checkbox" checked={acceso} disabled={ultimo} aria-describedby={ultimo ? `${id}-ultimo` : undefined} onChange={(e) => accendi(l, e.target.checked)} />
-                      {nome}
-                    </label>
-                    {pulsante(-1, i === 0)}
-                    {pulsante(1, i === bozza.righe.length - 1)}
-                  </li>
-                );
-              })}
-            </ul>
-            {accesi.length === 1 && (
-              <p id={`${id}-ultimo`} className={stili.spiegazione}>
-                {testi.almenoUnLinguaggio}
-              </p>
-            )}
-          </fieldset>
         </Tabs.Content>
       </Tabs.Root>
       <div className={stili.comandi}>
-        <button type="submit" className={stili.comando}>
+        <button type="submit" className={`${stili.comando} ${stili.principale}`} title={testi.confermaSuggerimento}>
           {testi.progettoConferma}
         </button>
         <Rinuncia type="button" className={stili.comando}>

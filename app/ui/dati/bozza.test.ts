@@ -229,6 +229,17 @@ test("da un valore ripetuto all'elenco, una matrice si riempie riga per riga, en
   expect(conRipetuto({ ...b, dimensione: "40", colonne: "25" }, false).iniziale.split("{").length - 2).toBe(40);
 });
 
+test("una tabella col record ripetuto scritto senza graffe: all'elenco per record, ogni record fra graffe", () => {
+  // Il record ripetuto si scrive anche senza le graffe («"Anna", 7»): l'elenco per record le vuole intorno a ognuno, o
+  // i campi dei due record diventano un elenco piatto di quattro valori.
+  const b = { ...bozzaDi({ name: "t", type: "record", record: "alunno", size: 2, initial: { each: ['"Anna"', "7"] } }, "un-valore"), iniziale: '"Anna", 7' };
+  const passato = conRipetuto(b, false);
+  expect(passato.iniziale).toBe('{{"Anna", 7}, {"Anna", 7}}');
+  expect(datoDaBozza(passato).initial).toEqual([['"Anna"', "7"], ['"Anna"', "7"]]);
+  // Con le graffe, com'era: nessuna graffa in più.
+  expect(conRipetuto({ ...b, iniziale: '{"Anna", 7}' }, false).iniziale).toBe('{{"Anna", 7}, {"Anna", 7}}');
+});
+
 test("una matrice nuova scrive le righe e le colonne; un vettore che diventa matrice tiene gli elementi come righe", () => {
   const v = bozzaDi({ name: "v", type: "integer", size: 4 }, "elenco");
   expect(datoDaBozza({ ...v, matrice: true, colonne: "2" })).toEqual({ name: "v", type: "integer", size: 4, columns: 2 });

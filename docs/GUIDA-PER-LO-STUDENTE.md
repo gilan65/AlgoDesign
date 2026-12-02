@@ -13,7 +13,7 @@ Le parole che la guida usa sono queste: un **dato** è una costante o una variab
 
 ## 2. La finestra
 
-- **La barra**, in alto, con i comandi in gruppi, in ordine di lavoro: **Progetto** (un menu con Nuovo, Apri, Salva, Salva con nome, Salva come libreria…, Proprietà, Aggiungi un record (§5), Nuova procedura o funzione…, Procedure e funzioni…, Importa procedure e funzioni…, Esporta il flowchart…, Esporta la tabella…, Stampa… (§13), Chiudi, che chiude il progetto e riporta a uno nuovo senza nome, ed Esci, che chiude AlgoDesign; fuori dal menu ci sono anche i pulsanti Funzione e Salva), **Modifica** (Annulla, Ripeti e i comandi del blocco scelto), **Esecuzione** (Esegui, Passo, Animata con la sua velocità, Ferma, Pausa qui, Togli le pause, e in fondo Entra ed Esci quando il progetto ha procedure o funzioni), **Viste** (Dati, Tabella, Genera), e a destra **Impostazioni** e **Aiuto**. Col puntatore del mouse su un pulsante se ne leggono il nome e il tasto.
+- **La barra**, in alto, con i comandi in gruppi, in ordine di lavoro: **Progetto** (un menu con Nuovo, Apri, Salva, Salva con nome, Salva come libreria…, Proprietà, Aggiungi un record (§5), Nuova procedura o funzione…, Procedure e funzioni…, Importa procedure e funzioni…, Esporta il flowchart…, Esporta la tabella…, Stampa… (§13), Chiudi, che chiude il progetto e riporta a uno nuovo senza nome, ed Esci, che chiude AlgoDesign; fuori dal menu ci sono anche i pulsanti Funzione e Salva), **Modifica** (Annulla, Rifai, Taglia, Copia, Incolla ed Elimina), **Esecuzione** (Esegui, Passo, Animata con la sua velocità, Ferma, Pausa qui, Togli le pause, e in fondo Entra ed Esci quando il progetto ha procedure o funzioni), **Viste** (Dati, Tabella, Genera), e a destra **Impostazioni** e **Aiuto**. Col puntatore del mouse su un pulsante se ne leggono il nome e il tasto.
 - **La vista dei dati**, a sinistra, con due schede: «Dati» e «Casi d'uso». Il pulsante «Dati» la chiude e la riapre; il suo bordo destro si trascina per allargarla.
 - **Il flowchart**, a destra, con lo zoom nella riga in fondo (meno, la percentuale che con un clic torna al 100%, più, «Adatta alla finestra»). Quando il progetto ha procedure o funzioni, sopra il flowchart c'è una scheda per ciascuna (§9).
 - **La riga di stato**, in fondo: il nome del file, «modificato» se ci sono modifiche non salvate, gli errori e gli avvisi del progetto (un clic su «Mostra l'elenco» li elenca, e un clic su una voce porta al blocco o al dato), lo stato dell'esecuzione, «In registrazione» se la registrazione delle esecuzioni è attiva (§15) e, all'estrema destra, la lingua dell'interfaccia: «ITA» o «ENG», e un clic apre il menu con le due lingue (la stessa scelta delle Impostazioni).
@@ -27,26 +27,26 @@ Come esempio, un programma che legge un numero intero e scrive se è pari o disp
 
 ### Il progetto
 
-Dal menu **Progetto** scegli **Nuovo** (Ctrl+N). Scrivi il nome del progetto, che è obbligatorio, e, se vuoi, l'autore, una descrizione e delle note; conferma con **Crea**. Le stesse informazioni si cambiano dopo con **Proprietà**, che ha anche tre opzioni che cambiano il risultato: quante cifre decimali ha un numero reale scritto (2 se non si dice altro), il carattere che riempie un vettore di caratteri e i posti della pila delle chiamate (§10).
+Dal menu **Progetto** scegli **Nuovo** (Ctrl+N). Scrivi il nome del progetto, che è obbligatorio, e, se vuoi, l'autore; conferma con **Crea**. **Altre opzioni ▸** mostra anche la descrizione, le note, la casella della libreria e le opzioni, che di solito non servono. Le stesse informazioni si cambiano dopo con **Proprietà**, che ha anche tre opzioni che cambiano il risultato: quante cifre decimali ha un numero reale scritto (2 se non si dice altro), il carattere che riempie un vettore di caratteri e i posti della pila delle chiamate (§10).
 
 Salva il progetto con **Salva con nome** (Ctrl+Maiusc+S): il file ha l'estensione `.algo`. Da lì in poi **Salva** (Ctrl+S) scrive lo stesso file. Il file prende il nome del progetto; se quel nome ha caratteri che un file non può avere, o è un nome che Windows riserva (come `CON` o `NUL`), prima della finestra del sistema AlgoDesign lo dice e propone un altro nome, che si può cambiare: **Quali nomi si possono usare?** dice le regole.
 
 Un progetto salvato si riapre con **Apri** (Ctrl+O). AlgoDesign apre un progetto anche all'avvio, se riceve il file `.algo`: su Windows trascinando il file sopra `AlgoDesign.exe`, oppure col tasto destro sul file, «Apri con» e poi `AlgoDesign.exe`; dal terminale scrivendo il file dopo il nome di AlgoDesign, col suo percorso se sta in un'altra cartella e fra virgolette se ha degli spazi: `.\AlgoDesign.exe "media voti.algo"` in PowerShell su Windows, `./AlgoDesign.AppImage "media voti.algo"` su Linux; sul Mac il programma dentro l'app, `…/AlgoDesign.app/Contents/MacOS/algodesign "media voti.algo"` (il §16 dice come). Il doppio clic su un file `.algo` non basta: AlgoDesign non si installa, e il sistema non sa che quel file è suo.
 
-### I dati
+### I dati <!-- #dati -->
 
-Nella scheda «Dati» premi **Aggiungi un dato** e compila i campi:
+Un programma nuovo ha il flowchart vuoto, con la frase «Parti aggiungendo il primo dato.»: il collegamento apre la scheda di un dato nuovo (scritto il primo dato, resta solo la frase sul «+»). Nella scheda «Dati» premi **Aggiungi un dato** e compila i campi (Forma e Natura stanno dietro **Altre opzioni ▸**, perché di solito restano semplice e variabile):
 
 - **Nome**: lettere senza accento, cifre e trattino basso, cominciando con una lettera (`numero`, `eta`, non `età`), al massimo 63 caratteri; gli spazi prima e dopo il nome si tolgono da soli, uno spazio dentro il nome è un errore; non può essere una parola riservata di un linguaggio del codice generato (`if`, `while`, `int`, `return`, `new`…) né il nome di un operatore scritto a parole (`mod`, `lunghezza`…): così il nome passa identico nel codice generato;
 - **Tipo**: intero, reale, carattere, stringa o booleano, oppure un record del progetto (§5);
 - **Forma**: semplice, vettore con il numero degli elementi (al più 1000), oppure matrice con le righe e le colonne (§5);
 - **Natura**: variabile o costante (una costante ha sempre un valore);
 - **Valore iniziale**: facoltativo per una variabile; per un vettore, l'elenco dei valori fra graffe, `{7, 8, 6}` (scritto senza graffe va bene lo stesso);
-- **Ruolo**: input, output, input e output, oppure di lavoro, la scelta di partenza. Una costante non ha un ruolo.
+- **Ruolo**: input (il programma lo legge), output (lo scrive), input e output, oppure di lavoro (serve ai calcoli), la scelta di partenza. Una costante non ha un ruolo.
 
-Per l'esempio basta un dato: `numero`, intero, di input. Un dato si riapre con il doppio clic o con Invio sulla sua riga; il menu della riga lo duplica, lo sposta su o giù e lo elimina. Il **«?»** accanto a «Conferma» dice che cosa scrivere nei campi.
+Per l'esempio basta un dato: `numero`, intero, di input. Un dato si riapre con il doppio clic o con Invio sulla sua riga; il **⋯** in fondo alla riga (o il tasto destro) apre il menu della riga, che lo duplica, lo sposta su o giù e lo elimina. Un dato che nessuna regola usa si elimina senza domanda: il messaggio in basso lo dice, e **Annulla** nella barra (Ctrl+Z) lo riporta indietro. Il **«?»** accanto a «Conferma» dice che cosa scrivere nei campi.
 
-Un dato che nessun blocco usa, o che riceve un valore che nessun blocco legge, ha un avviso: di solito è un dato dimenticato, o un calcolo che non serve.
+Un dato che nessun blocco usa, o che riceve un valore che nessun blocco legge, ha un avviso: di solito è un dato dimenticato, o un calcolo che non serve. Sulla riga l'avviso è un triangolo ⚠ prima del nome, un errore un tondo col punto esclamativo; un clic sul segno mostra il messaggio, con **Spiegazione** e il capitolo della guida che ne parla.
 
 Che cosa vuol dire ciascun tipo:
 
@@ -58,9 +58,9 @@ Che cosa vuol dire ciascun tipo:
 | stringa | un testo, al più 255 caratteri se non si dice altro | `"ciao"`, `"perché"` |
 | booleano | vero o falso | `true`, `false` |
 
-### Le regole
+### Le regole <!-- #regole -->
 
-Nel flowchart, fra «Inizio» e «Fine», c'è un **«+»**: col puntatore del mouse sul flowchart compare in ogni punto dove si può inserire un blocco. Un clic sul «+» apre l'elenco dei blocchi:
+Nel flowchart, fra «Inizio» e «Fine», c'è un **«+»**, tenue, come in ogni punto dove si può inserire un blocco; col puntatore del mouse sopra diventa pieno (nelle Impostazioni, §14, si sceglie quanto è grande, o che compaia solo col puntatore sopra). Un clic sul «+» apre l'elenco dei blocchi:
 
 | Blocco | Che cosa fa | Nel campo si scrive |
 |---|---|---|
@@ -77,7 +77,7 @@ Nel flowchart, fra «Inizio» e «Fine», c'è un **«+»**: col puntatore del m
 
 Una Scrittura con più valori ha un campo per valore (**Aggiungi un valore** ne apre un altro): per scrivere `Risultato = 42`, con `num` che vale 42, il primo campo è `"Risultato = "` e il secondo `num`. I valori si scrivono uno dopo l'altro così come sono, senza spazi in più: lo spazio prima di 42 c'è perché sta dentro le virgolette. Nel flowchart il blocco si legge `scrivi "Risultato = ", num ↵`, dove `↵` vuol dire che dopo si va a capo.
 
-Spesso una Scrittura subito prima di una Lettura è la sua domanda: `scrivi "Voto: "`, poi `leggi voto`. Nelle Impostazioni, scheda «Aspetto», la casella **Mostra la domanda nel blocco di Lettura** (spenta di partenza) disegna le due come un blocco solo, su due righe: sopra la domanda (`"Voto:"`; più valori separati da una virgola, e `↵` se va a capo), sotto `leggi voto`. Succede solo quando la console resta la stessa, cioè quando la Scrittura va a capo oppure finisce con uno spazio (in fondo all'ultimo testo, `"Voto: "`, o come valore a sé, `" "`). Le altre Scritture restano blocchi a sé. Nei campi della Lettura, sopra la Destinazione, ci sono allora un campo per ogni valore della domanda (**Domanda 1**, **Domanda 2**…, ognuno con la sua ×), **Aggiungi una domanda** e **Va a capo**. Senza «Va a capo» il valore si scrive sulla stessa riga, dopo uno spazio che AlgoDesign mette da sé. Il blocco si sposta, si copia, si elimina e si annulla tutto insieme, e fra la domanda e la lettura non c'è un «+»: per inserire un blocco fra le due si spegne la casella. Passo passo l'esecuzione si ferma prima sulla domanda e poi sulla lettura, sullo stesso blocco, con la riga corrente cerchiata. Il file e il codice generato non cambiano: è solo un altro modo di disegnare gli stessi due blocchi.
+Spesso una Scrittura subito prima di una Lettura è la sua domanda: `scrivi "Voto: "`, poi `leggi voto`. Nelle Impostazioni, scheda «Aspetto», la casella **Mostra la domanda nel blocco di Lettura** (spenta di partenza) disegna le due come un blocco solo, su due righe: sopra la domanda (`"Voto:"`; più valori separati da una virgola, e `↵` se va a capo), sotto `leggi voto`. Succede solo quando la console resta la stessa, cioè quando la Scrittura va a capo oppure finisce con uno spazio (in fondo all'ultimo testo, `"Voto: "`, o come valore a sé, `" "`). Le altre Scritture restano blocchi a sé. Nei campi della Lettura, sopra «Dato da leggere», ci sono allora un campo per ogni valore della domanda (**Domanda 1**, **Domanda 2**…, ognuno con la sua ×), **Aggiungi una domanda** e **Va a capo**. Senza «Va a capo» il valore si scrive sulla stessa riga, dopo uno spazio che AlgoDesign mette da sé. Il blocco si sposta, si copia, si elimina e si annulla tutto insieme, e fra la domanda e la lettura non c'è un «+»: per inserire un blocco fra le due si spegne la casella. Passo passo l'esecuzione si ferma prima sulla domanda e poi sulla lettura, sullo stesso blocco, con la riga corrente cerchiata. Il file e il codice generato non cambiano: è solo un altro modo di disegnare gli stessi due blocchi.
 
 Nel blocco «se» il ramo **Vero** è a destra e il **Falso** a sinistra. Nei cicli, Vero vuol dire «un altro giro». I cicli «per» e «per ogni» hanno il loro capitolo, il §4; le procedure e le funzioni il §9.
 
@@ -87,11 +87,11 @@ Per l'esempio:
 2. sotto, un **Se** con la condizione `numero mod 2 == 0`;
 3. nel ramo Vero una **Scrittura** con il valore `"pari"` e «Va a capo»; nel ramo Falso una **Scrittura** con `"dispari"` e «Va a capo».
 
-Un blocco si apre con il doppio clic o con Invio; **Invio** conferma, **Esc** annulla. Il **«?»** accanto a «Conferma» dice che cosa scrivere nei campi di quel blocco. Se ciò che scrivi ha un errore, sotto i campi compare l'errore in una frase, mentre scrivi: la frase dice la causa precisa quando AlgoDesign la riconosce, come «Una parentesi tonda è aperta e non è chiusa.» o «Nel nome c'è uno spazio.», e vale per le espressioni, i nomi, i dati, gli argomenti e i cicli; la stessa frase è nella riga di stato. **Spiegazione** apre il suggerimento per quella causa e, quando la causa non si sa, le cause possibili. In un blocco appena inserito, invece, l'errore compare quando confermi: i campi restano aperti per correggerlo, e una seconda conferma tiene il blocco così com'è, segnato nel flowchart. Un blocco si sposta trascinandolo su un altro «+» (o da tastiera con Spazio), si copia, si taglia e si incolla su un «+», si cancella con Canc. Il tasto destro su un blocco (o, da tastiera, il tasto Menu o Maiusc+F10) apre il suo menu: Taglia, Copia, Elimina. **Annulla** (Ctrl+Z) e **Ripeti** (Ctrl+Y) tornano indietro e avanti di una modifica.
+Un blocco si apre con il doppio clic o con Invio; **Invio** conferma, **Esc** annulla. Il **«?»** accanto a «Conferma» dice che cosa scrivere nei campi di quel blocco. Se ciò che scrivi ha un errore, sotto i campi compare l'errore in una frase, mentre scrivi: la frase dice la causa precisa quando AlgoDesign la riconosce, come «Una parentesi tonda è aperta e non è chiusa.» o «Nel nome c'è uno spazio.», e vale per le espressioni, i nomi, i dati, gli argomenti e i cicli; la stessa frase è nella riga di stato. **Spiegazione** apre il suggerimento per quella causa e, quando la causa non si sa, le cause possibili; **Nella guida** apre il capitolo che ne parla. Nel flowchart il segno sul blocco (⚠ un avviso, il tondo col punto esclamativo un errore) mostra il messaggio al clic. Nei campi di una Lettura, **Dato da leggere** offre l'elenco dei dati. In un blocco appena inserito, invece, l'errore compare quando confermi: i campi restano aperti per correggerlo, e una seconda conferma tiene il blocco così com'è, segnato nel flowchart. Un blocco si sposta trascinandolo su un altro «+» (o da tastiera con Spazio), si copia, si taglia e si incolla su un «+» (o con **Incolla** nella barra, dopo il blocco scelto), si cancella con Canc, senza domanda: il messaggio in basso dice che **Annulla** lo riporta indietro. Il tasto destro su un blocco (o, da tastiera, il tasto Menu o Maiusc+F10) apre il suo menu: Taglia, Copia, Elimina. **Annulla** (Ctrl+Z) e **Rifai** (Ctrl+Y) tornano indietro e avanti di una modifica.
 
 **Più blocchi insieme.** Maiusc+clic su un altro blocco sceglie anche i blocchi che stanno fra i due; da tastiera, Maiusc+↑ e Maiusc+↓ allargano la scelta di un blocco alla volta. Si scelgono blocchi vicini, nella stessa sequenza: un blocco dentro un ciclo o un «se» porta la scelta al ciclo o al «se» che lo contiene, con tutto il suo contenuto. Ogni blocco scelto ha il bordo, e un comando vale per tutti in un passo solo: si trascinano su un «+» (da tastiera Spazio, poi Tab fino a un «+» e Invio), si tagliano, si copiano, si eliminano con Canc, e Annulla li riporta tutti. Il tasto destro apre il menu dei blocchi scelti. Nelle Impostazioni (§14) la casella «Con un riquadro intorno» li racchiude anche in un riquadro tratteggiato.
 
-### Come si scrivono le espressioni
+### Come si scrivono le espressioni <!-- #espressioni -->
 
 - I numeri si scrivono col punto: `3.5`; i caratteri fra apici, `'a'`; le stringhe fra virgolette, `"ciao"`.
 - Le operazioni: `+`, `-`, `*`, `/`, e `mod` per il resto della divisione fra interi. Fra due interi `/` è la divisione intera (`7 / 2` vale `3`), come in C; per avere `3.5` uno dei due deve essere reale (`converti_a_reale 7 / 2`).
@@ -102,7 +102,7 @@ Un blocco si apre con il doppio clic o con Invio; **Invio** conferma, **Esc** an
 - Un elemento di un vettore si scrive col suo indice fra parentesi quadre, a partire da 0: `voti[0]`, `voti[i]`.
 - Mentre scrivi, una parentesi tonda o quadra, una virgoletta o un apice si chiudono da sé, col cursore in mezzo: succede in fondo al testo, prima di uno spazio, di una chiusura o di una virgola, non davanti a una parola. Scrivendo la chiusura la si scavalca, ⌫ subito dopo l'apertura toglie tutte e due, e un testo selezionato viene racchiuso. Nell'elenco di un vettore si chiude da sé anche la graffa. Nelle Impostazioni, scheda «Modifica», la casella «Si chiudono da sé mentre scrivi» lo spegne.
 
-## 4. I cicli «per» e «per ogni»
+## 4. I cicli «per» e «per ogni» <!-- #cicli-per -->
 
 Molti cicli contano: «per i che va da 1 a n», «per ogni voto della classe». Con il «mentre» un ciclo così chiede tre blocchi intorno al corpo: il valore di partenza del contatore, la condizione, l'aumento alla fine del giro. I cicli **«per»** e **«per ogni»** lo scrivono in un blocco solo, e nel flowchart mostrano dentro di sé il «mentre» che fa la stessa cosa: non sono un modo nuovo di ripetere, ma un modo breve di scrivere un ciclo che si sa già fare.
 
@@ -178,7 +178,7 @@ Fra gli esempi forniti (§12), nel gruppo «Cicli per e per ogni», due usano qu
 - **Parola al contrario** legge una parola, la scrive al contrario con un «per» che conta all'indietro (`per i da lunghezza parola - 1 a 0 passo -1`) e ne conta le vocali con un «per ogni» sui caratteri: con `ciao` scrive `oaic` e `Vocali: 3`;
 - **Media dei voti coi cicli per** è l'esempio «Media dei voti» con i due cicli che contano scritti come «per»: aprendo tutti e due gli esempi si confronta lo stesso algoritmo scritto nei due modi.
 
-## 5. Record, matrici e tabelle
+## 5. Record, matrici e tabelle <!-- #record-matrici-tabelle -->
 
 Finora un dato era un valore solo, o un vettore di valori dello stesso tipo. Tre forme tengono insieme valori che vanno insieme: il **record** raccoglie sotto un nome valori di tipo diverso (un alunno ha un nome, una classe e un voto); la **matrice** dispone valori dello stesso tipo in righe e colonne (i voti di quattro alunni in tre materie); la **tabella** è un vettore di record (la classe intera, un alunno per elemento). Si usano come i vettori: un pezzo alla volta, col suo nome.
 
@@ -279,7 +279,7 @@ Sulla riga di un caso, **Esegui** lo esegue come F5, con la tabella e la console
 
 **Un caso d'uso da un'esecuzione.** Finita un'esecuzione con F5 o F10 senza un caso d'uso, in fondo alla console c'è **Salva l'esecuzione come caso d'uso**: un clic porta alla scheda «Casi d'uso» con un caso nuovo già pronto, coi valori scritti nella console, ognuno col suo dato, e come output atteso ciò che il programma ha scritto, con l'errore se l'esecuzione si è fermata su un errore, e con gli avvisi del progetto. I campi del caso sono aperti, col nome proposto («caso 3») già selezionato, da cambiare. Lo stesso fa **Nuovo caso dall'ultima esecuzione** nella scheda «Casi d'uso». Il caso va al programma, o alla procedura o alla funzione eseguita da sola. In pausa, dopo «Ferma», dopo un caso d'uso eseguito, quando la console ha perso una parte dell'output, o quando alcuni valori sono stati modificati a mano, il comando nella console non c'è e quello della scheda è spento, e il suggerimento dice perché; se il programma o i limiti cambiano dopo la fine, va eseguito di nuovo. Se c'è già un caso con gli stessi valori e lo stesso risultato, AlgoDesign sceglie quello e lo dice. Nelle Impostazioni, scheda «Modifica», la casella **Offri di salvare un'esecuzione come caso d'uso**, accesa di partenza, toglie i due comandi.
 
-Il menu della riga di un caso, come quello di un dato, lo duplica, lo sposta e lo elimina. Annulla riporta anche la spunta di un caso eliminato o rinominato, com'era prima della modifica; gli altri casi tengono la spunta che hanno.
+Il menu della riga di un caso, come quello di un dato, lo duplica, lo sposta e lo elimina, senza domanda: il messaggio in basso dice che Annulla lo riporta indietro (la domanda torna se nelle Impostazioni la conferma è chiesta sempre). Annulla riporta anche la spunta di un caso eliminato o rinominato, com'era prima della modifica; gli altri casi tengono la spunta che hanno.
 
 Anche una procedura o una funzione ha i suoi casi d'uso, che la provano da sola: il §9.
 
@@ -322,7 +322,7 @@ Per eseguire il JavaScript con Node, seleziona col mouse il riquadro del codice 
 
 Lo stesso comando, con `--linguaggi pseudocodice c`, affianca due linguaggi a scelta con le righe allineate blocco per blocco. Gli altri due comandi dello strumento portano in AlgoDesign i programmi scritti altrove: `accademico` un testo scritto in «Accademico», `flowgorithm` i file di Flowgorithm (`.fprg`), spiegato nella guida ai file di Flowgorithm, `GUIDA-AI-FILE-DI-FLOWGORITHM.md`.
 
-## 9. Procedure e funzioni
+## 9. Procedure e funzioni <!-- #procedure-e-funzioni -->
 
 Un algoritmo lungo si legge meglio diviso in pezzi, ognuno con un nome che dice che cosa fa: «leggi il numero dei voti», «il voto è valido?», «scrivi le stelle». In AlgoDesign i pezzi sono di due specie, e la differenza sta nel problema, non nel linguaggio di programmazione:
 
@@ -547,12 +547,14 @@ Di partenza sono scelti il flowchart e il codice affiancati, nel linguaggio dell
 
 Il pulsante **Impostazioni** apre una finestra a sei schede; le scelte valgono dopo **Conferma** e restano dopo il riavvio:
 
-- **Generale**, la prima: la lingua (italiano o inglese; si cambia anche dalla riga di stato, §2), il separatore dei decimali (più sotto), lo schermo proiettato, per la LIM (più sotto), l'aspetto dei pulsanti della barra e i comandi dell'esecuzione in una barretta sopra il flowchart, i «+» per aggiungere i blocchi (Grandi, di partenza, Piccoli, o Solo col puntatore del mouse sopra), la cartella delle librerie (§11) e quella degli esempi (§12);
+- **Generale**, la prima: la lingua (italiano o inglese; si cambia anche dalla riga di stato, §2), il separatore dei decimali (più sotto), lo schermo proiettato, per la LIM (più sotto), l'aspetto dei pulsanti della barra e i comandi dell'esecuzione in una barretta sopra il flowchart, i «+» per aggiungere i blocchi (Grandi, di partenza, Piccoli, o Solo col puntatore del mouse sopra), la cartella delle librerie (§11) e quella degli esempi (§12), e in fondo i **linguaggi del codice generato** (§8): una riga per linguaggio, con la casella che gli dà la linguetta e i pulsanti ▲ e ▼ che lo spostano su e giù nell'elenco, che è l'ordine delle linguette; almeno un linguaggio resta attivo;
 - **Aspetto**, come si vede il flowchart, in due parti: **Colori**, i colori del flowchart (Tenui, Contrasto forte, Bianco e nero) e i colori dei blocchi (più sotto); **Il disegno delle regole**, le condizioni lunghe su una o due righe, i valori iniziali mostrati nel flowchart sotto «Inizio» o nascosti, e il valore iniziale di un vettore in un elenco o con un valore solo, come si disegnano i cicli «per» e «per ogni» e il loro riquadro (§4), la copia di un vettore o di un record col suo nome, compatta o espansa (§4), il riquadro intorno ai blocchi selezionati (§3), la domanda nel blocco di Lettura (§3);
 - **Modifica**: dove si scrivono i campi di un blocco (in un riquadro accanto al blocco o in un pannello a destra) e quelli di un dato (in una scheda sotto la riga o in ogni cella), se «Aggiungi un record» sta nella vista dei dati anche senza record (§5), quando chiedere conferma prima di eliminare un dato, se parentesi e virgolette si chiudono da sé mentre scrivi (§3), se offrire di salvare un'esecuzione come caso d'uso (§7), se offrire di rieseguire dopo un errore senza riscrivere le letture (§6);
 - **Limiti**: gli elementi di un vettore, i caratteri di una stringa e i caratteri di un vettore di stringhe (elementi × lunghezza massima), che si possono solo abbassare; e i posti della pila delle chiamate con cui nasce un progetto nuovo, da 5 a 500, che ogni progetto cambia poi nelle sue Proprietà (§10);
 - **Tabella di traccia**: il riquadro «Ultimo passo» nel passo passo (§6), come si mostrano un vettore, una matrice e una tabella (§5), che cosa ha il file CSV, le colonne che restano ferme, il separatore fra le celle del CSV;
-- **Console**: che cosa fa una riga troppo lunga, e i **linguaggi del codice generato** (§8): una riga per linguaggio, con la casella che gli dà la linguetta e i pulsanti ▲ e ▼ che lo spostano su e giù nell'elenco, che è l'ordine delle linguette; almeno un linguaggio resta attivo.
+- **Console**: che cosa fa una riga troppo lunga.
+
+Ogni scheda ha la stessa altezza: quando le voci sono più di quelle che ci stanno, scorrono dentro la scheda, e **Conferma** e **Annulla** restano in vista in fondo, come in tutte le finestre.
 
 **I colori dei blocchi.** Nella scheda «Aspetto», sotto «Colori del flowchart», il riquadro **Colori dei blocchi** ha una riga per genere: Inizio e fine, Assegnazione, Procedura, Lettura, Scrittura, Se, Cicli (il rombo di ogni ciclo), Commento e Riquadro dei cicli. Ogni riga ha un blocco d'esempio, disegnato col colore che avrà, e le tinte da scegliere: la prima, **Come l'insieme**, lascia il colore dell'insieme scelto sopra; poi diciassette tinte per i blocchi (nove tenui e otto intense) e otto per la linea del riquadro dei cicli. Una tinta scelta vale con ogni insieme: cambiando insieme resta, e gli altri generi prendono i colori del nuovo. **Tutti come l'insieme** riporta ogni genere al colore dell'insieme. Di partenza, nei «Tenui», inizio e fine sono grigi, l'assegnazione malva, la procedura sabbia, la lettura verde, la scrittura azzurra, il «se» arancione, i cicli arancione intenso e il commento bianco; nel «Contrasto forte» gli stessi colori sono più carichi. Il giallo non c'è: è il colore del blocco corrente durante l'esecuzione.
 
@@ -582,7 +584,7 @@ Sul Mac AlgoDesign funziona allo stesso modo, con i tasti del Mac. Col puntatore
 | Ctrl+Maiusc+S | ⇧⌘S | Salva con nome |
 | Ctrl+P | ⌘P | Stampa |
 | Ctrl+Z | ⌘Z | Annulla |
-| Ctrl+Y | ⇧⌘Z (anche ⌘Y) | Ripeti |
+| Ctrl+Y | ⇧⌘Z (anche ⌘Y) | Rifai |
 | Ctrl+X, Ctrl+C, Ctrl+V | ⌘X, ⌘C, ⌘V | Taglia, Copia, Incolla |
 | Canc | ⌫ | Elimina il blocco, il dato o il caso scelto |
 | F5, F10, F9, Maiusc+F5 | fn+F5, fn+F10, fn+F9, fn+⇧F5 | Esegui, Passo, Pausa qui, Ferma |

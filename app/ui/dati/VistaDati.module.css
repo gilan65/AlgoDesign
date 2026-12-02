@@ -62,7 +62,7 @@
    suo testo alternativo è vuoto, e il lettore di schermo legge la descrizione della riga. Il testo alternativo dopo la
    barra il WebKit di Safari 16 (macOS 13) non lo conosce e scarta la dichiarazione: prima, la stessa senza la barra
    (`ripieghi-del-css.test.ts`). */
-[data-segno] > th:first-child::before {
+[data-segno]:not([data-segno-cliccabile]) > th:first-child::before {
   content: "!";
   content: "!" / "";
   display: inline-grid;
@@ -77,7 +77,8 @@
   background: var(--colore-errore);
 }
 
-[data-segno="avviso"] > th:first-child::before {
+/* Anche qui l'esclusione: senza, la regola dell'avviso crea da sola il bollino «?» accanto al segno che si tocca. */
+[data-segno="avviso"]:not([data-segno-cliccabile]) > th:first-child::before {
   content: "?";
   content: "?" / "";
   background: var(--colore-avviso);
@@ -143,14 +144,21 @@
   outline-offset: 0px;
 }
 
-.avanzate > summary {
-  cursor: pointer;
+/* «Altre opzioni ▸» sotto i campi della scheda, e le voci che apre sotto di lui. */
+.altre {
+  display: grid;
+  margin-top: 0.35rem;
   font-size: 0.9rem;
 }
 
-.avanzate > .voce {
-  margin-top: 0.4rem;
-  max-width: 16rem;
+/* La frase sotto il Ruolo, che dice che cosa vuol dire ogni ruolo. */
+.fraseDelRuolo {
+  display: block;
+  max-width: 18rem;
+  margin-top: 0.15rem;
+  font-size: 0.8rem;
+  white-space: normal;
+  opacity: 0.85;
 }
 
 .comandi {
@@ -176,6 +184,40 @@
 
 .togli {
   padding: 0.1rem 0.45rem;
+}
+
+/* Il «⋯» in fondo alla riga: i comandi del tasto destro anche per chi non lo conosce. Tenue a riposo, pieno con il
+   puntatore del mouse sulla riga o col fuoco; il bersaglio di almeno 24 pixel. */
+.comandiDellaRiga {
+  padding-right: 0px;
+}
+
+.puntini {
+  min-inline-size: 24px;
+  min-block-size: 24px;
+  margin-left: 0.25rem;
+  padding: 0px 0.3rem;
+  font: inherit;
+  font-weight: bold;
+  line-height: 1;
+  color: var(--colore-testo);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  opacity: 0.55;
+  cursor: pointer;
+}
+
+.riga:hover .puntini,
+.riga:focus-within .puntini,
+.puntini[aria-expanded="true"] {
+  opacity: 1;
+  border-color: var(--colore-riga);
+}
+
+.puntini:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--colore-accento);
 }
 
 .comando:focus-visible,

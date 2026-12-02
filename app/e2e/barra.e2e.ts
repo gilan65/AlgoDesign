@@ -65,11 +65,11 @@ type Righe = Record<"it" | "en", Record<(typeof PRESENTAZIONI)[number], readonly
  * WebKit su Windows, uguali nei due motori: la barra che cambia di una riga (un pulsante nuovo, un testo più lungo) è un
  * rosso. Le righe dipendono dal carattere del sistema (`system-ui`): su Linux valgono quelle di `RIGHE_ATTESE_SU_LINUX`. */
 const RIGHE_ATTESE: Righe = {
-  it: { "icone-e-testo": [2, 2, 3], icone: [1, 1, 1], "testo-sotto": [1, 1, 1] },
-  // Col pulsante «Function» (accanto a «Save») e le voci più corte «Clear pauses», lunga quanto «Clear points», e «Code» (erano «Remove breakpoints» e
-  // «Generate»), la barra inglese con icona e testo sta in una riga a 1920 e in due a 1366 e a 1280 (misurato sulle
-  // diciotto combinazioni).
-  en: { "icone-e-testo": [1, 2, 2], icone: [1, 1, 1], "testo-sotto": [1, 1, 1] },
+  // Con «Incolla» e le etichette sotto le icone a 12 pixel (misurato sulle diciotto combinazioni): a 1280 il
+  // testo sotto va in due righe nelle due lingue (in italiano mancano 84 pixel; senza «Incolla» e a 11 pixel ne avanzavano
+  // 3), e in inglese con icona e testo anche a 1920 (mancano 61 pixel), come già sul Mac.
+  it: { "icone-e-testo": [2, 2, 3], icone: [1, 1, 1], "testo-sotto": [1, 1, 2] },
+  en: { "icone-e-testo": [2, 2, 2], icone: [1, 1, 1], "testo-sotto": [1, 1, 2] },
 };
 /** Su Linux, col carattere DejaVu Sans (il `system-ui` della macchina della CI e di molte distribuzioni, più largo di
  * quello di Windows), misurate nel WebKit per Linux sulle diciotto combinazioni: quattro cambiano di una riga, e il gruppo
