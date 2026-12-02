@@ -131,6 +131,7 @@ import { testiDelDisegno } from "./disegno/testi";
 import { disegnoDellaFunzione, impaginaNellaLingua, opzioniDelDisegnoDa } from "./disegno/disegno-della-funzione";
 import { datiDi, fermataDel, funzioneCon, segniDelleVoci, vociDelControllo } from "./segnalazioni";
 import { areaDelDisegno, limitaLaScala, MASSIMA, PASSO, scalaAdatta, VistaFlowchart } from "./disegno/VistaFlowchart";
+import { FlowchartVuoto } from "./disegno/FlowchartVuoto";
 import { bozzaDi as bozzaDelDato, conIlValoreDi, datoDaBozza, intero, stessoDato, type BozzaDelDato, type Natura } from "./dati/bozza";
 import { tipoDelDato } from "./dati/righe";
 import { ConfermaEliminazione, testiDelDato, type DaEliminare } from "./dati/ConfermaEliminazione";
@@ -201,8 +202,11 @@ import {
 } from "./stampa/parti";
 import { estensioneDel, FATTORE_DEL_PNG, inBase64, nomeDellImmagine, pngDallSvg, sceltePredefinite as esportazionePredefinita, SFONDO_DELLA_CARTA, tavolozzaDellaPagina, type ScelteDellEsportazione } from "./disegno/esporta";
 import { FinestraImporta, nomiCheEntrano, type DaUnFile } from "./finestre/FinestraImporta";
-import { FinestraGuida, memoriaNuova, type VaiA } from "./finestre/FinestraGuida";
+import { FinestraGuida, GUIDE, memoriaNuova, type VaiA } from "./finestre/FinestraGuida";
 import { ANCORE_DELL_APP } from "./guida/guida";
+import { DallaGuida, type GuidaDaFuori } from "./guida/DallaGuida";
+import { ApriIlSegno, ApriIlSegnoDelBlocco, RiquadroDelSegno, type SegnoAperto } from "./RiquadroDelSegno";
+import type { TestiDellaSegnalazione } from "./Spiegazione";
 import { FinestraInformazioni } from "./finestre/FinestraInformazioni";
 import { FinestraSegnala } from "./finestre/FinestraSegnala";
 import { FinestraImpostazioni } from "./finestre/FinestraImpostazioni";
@@ -371,6 +375,13 @@ export function Applicazione({
       setGuidaAperta(true);
     }
   };
+  // La guida aperta da un errore o da un avviso («Nella guida»): l'àncora del capitolo e il suo titolo nella lingua.
+  const guidaDaFuori = useMemo((): GuidaDaFuori => ({ apri: (ancora) => apriLaGuidaOra.current(ancora), titolo: (ancora) => GUIDE[lingua].titoli[ancora] ?? "" }), [lingua]);
+  const apriLaGuidaOra = useRef(apriLaGuida);
+  apriLaGuidaOra.current = apriLaGuida;
+  // Il riquadro di un segno (⚠ o «!») toccato su una riga dei dati o su un blocco.
+  const [segnoAperto, setSegnoAperto] = useState<SegnoAperto | null>(null);
+  const apriIlSegno = useCallback((segnalazioni: readonly TestiDellaSegnalazione[], segno: Element) => setSegnoAperto((a) => (a?.segno === segno ? null : { segnalazioni, segno })), []);
   const { condizioni, modoDeiBlocchi: modo, modoDeiDati: modoDati, limiti } = scelte;
   const sempre = scelte.conferma === "sempre";
   const cartellaScelta = scelte.cartellaEsempi;
@@ -1115,6 +1126,17 @@ export function Applicazione({
       }
     return { dati, comuni };
   }, [controllo, lingua, datoInSilenzio, mostrata]);
+  // Il riquadro del segno di un blocco: i suoi messaggi del controllo, nella lingua.
+  const vociOra = useRef(voci);
+  vociOra.current = voci;
+  const apriIlSegnoDelBlocco = useCallback(
+    (id: string, segno: Element) =>
+      apriIlSegno(
+        vociOra.current.filter((v) => (v.blocco ?? v.fine) === id).map((v) => ({ genere: v.genere, codice: v.codice, breve: v.breve, accaduto: v.accaduto, suggerimento: v.suggerimento })),
+        segno,
+      ),
+    [apriIlSegno],
+  );
   // I segni sui blocchi: gli errori e gli avvisi del controllo, e l'errore che ha fermato l'esecuzione. Agli
   // ausili il blocco dice i loro testi, e il suo punto di interruzione.
   const segnati = useMemo(() => {
@@ -1402,7 +1424,11 @@ export function Applicazione({
   function cancella(id: string): void {
     const t = trattoDi(id);
     if (!t) return;
-    modifica(eliminaTratto(t), () => ({ seleziona: null, fuoco: `[data-punto="${chiaveDelPosto({ contenitore: t.contenitore, ramo: t.ramo, indice: t.da })}"]` }));
+    const quanti = blocchiDelTratto(progetto, t).length;
+    if (!modifica(eliminaTratto(t), () => ({ seleziona: null, fuoco: `[data-punto="${chiaveDelPosto({ contenitore: t.contenitore, ramo: t.ramo, indice: t.da })}"]` }))) return;
+    // Nessuna domanda: il messaggio dice che cosa è successo e come tornare indietro.
+    const tasto = tastoMostrato(tastoDelComando("annulla")!, testi);
+    setAvviso(quanti > 1 ? riempi(testi.eliminatiIBlocchi, { n: String(quanti), tasto }) : riempi(testi.eliminatoIlBlocco, { tasto }));
   }
   /** Apre i campi del blocco (che resta selezionato); `coppie`: quelle del progetto in cui il blocco sta. */
   function apriCampi(b: Blocco, coppie: ReadonlyMap<string, Coppia> = coppieDelProgetto): void {
@@ -2915,6 +2941,7 @@ export function Applicazione({
     const prima = dati.findLastIndex((x, i) => i < indice && stessa(x));
     const vicina = dopo >= 0 ? dopo - 1 : prima;
     setFuocoDato(vicina >= 0 ? rigaDelDato(vicina, comune) : e.chiamate ? "[data-aggiungi-parametro]" : "[data-aggiungi]");
+    setAvviso(riempi(testi.eliminatoIlDato, { nome: e.nome || testi.datoSenzaNome, tasto: tastoMostrato(tastoDelComando("annulla")!, testi) }));
   }
   /** Dal menu della riga: la copia del dato sotto di lui, o il dato scambiato col vicino; prima i campi aperti diventano
    * un passo. Il fuoco va alla riga della copia, o del dato spostato. */
@@ -3023,20 +3050,23 @@ export function Applicazione({
     setCasoInModifica({ indice: campi.indice, bozza: campi.bozza, seleziona: true });
     setCasoAggiunto({ indice: campi.indice, prima });
   }
-  /** Canc, «Elimina» nel menu o nei campi: prima i campi aperti diventano un passo, poi la conferma, sempre. */
+  /** Canc, «Elimina» nel menu o nei campi: prima i campi aperti diventano un passo, poi il caso sparisce col messaggio che
+   * dice come riportarlo (Annulla); la domanda solo se nelle Impostazioni la conferma è chiesta sempre. */
   function chiediDiEliminareIlCaso(indice: number): void {
     const c = confermaIApertiCampi();
     const caso = c ? casiDella(c.presente, funzioneDeiCasi)[indice] : undefined;
-    if (caso) setEliminandoCaso({ indice, nome: caso.name });
+    if (!c || !caso) return;
+    if (sempre) setEliminandoCaso({ indice, nome: caso.name });
+    else eliminaIlCaso({ indice, nome: caso.name }, c);
   }
-  /** La conferma: il caso sparisce (un passo); il fuoco va al caso che ne prende il posto, o ad «Aggiungi un caso». */
-  function eliminaIlCaso(): void {
-    const e = eliminandoCaso;
+  /** Il caso sparisce (un passo); il fuoco va al caso che ne prende il posto, o ad «Aggiungi un caso». */
+  function eliminaIlCaso(e: { indice: number; nome: string } | null = eliminandoCaso, da: Cronologia = cronologia): void {
     setEliminandoCaso(null);
-    if (!e || !modifica(eliminaCaso(e.indice, funzioneDeiCasi))) return;
-    const resto = casi.length - 1;
+    if (!e || !modifica(eliminaCaso(e.indice, funzioneDeiCasi), undefined, da)) return;
+    const resto = casiDella(da.presente, funzioneDeiCasi).length - 1;
     setCasoScelto(null);
     setFuocoDato(resto === 0 ? "[data-aggiungi-caso]" : rigaDelCaso(Math.min(e.indice, resto - 1)));
+    setAvviso(riempi(testi.eliminatoIlCaso, { nome: e.nome || testi.casoSenzaNome, tasto: tastoMostrato(tastoDelComando("annulla")!, testi) }));
   }
   /** Dal menu della riga: la copia del caso («… (copia)») sotto di lui, o il caso scambiato col vicino. */
   function suUnCaso(operazione: Operazione, fuocoSu: number): void {
@@ -3607,6 +3637,15 @@ export function Applicazione({
           elimina: () => cancella(scelto),
         }
       : {}),
+    // «Incolla» dopo il blocco scelto (e i blocchi scelti con lui), come Ctrl+V su un «+»; spento con gli appunti vuoti.
+    ...(appunti !== null && scelto !== null && !soloLettura && trattoDi(scelto)
+      ? {
+          incolla: () => {
+            const t = trattoDi(scelto);
+            if (t) inserisciNel({ contenitore: t.contenitore, ramo: t.ramo, indice: t.a + 1 }, "incolla");
+          },
+        }
+      : {}),
     // Il valore iniziale scelto si toglie (chiedendo), tranne quello di una costante; non si taglia né si copia.
     ...(sceltoValore !== null && !soloLettura && siToglie(rigaScelta) ? { elimina: () => chiediDiTogliere(sceltoValore) } : {}),
     // Durante «Esegui tutti» un'esecuzione non comincia, e «Ferma» ferma i casi.
@@ -3714,6 +3753,7 @@ export function Applicazione({
       bozza={inModifica!.bozza}
       cambia={(bozza) => setInModifica((m) => ({ id: b.id, bozza, ...(m?.id === b.id && m.coppia !== undefined ? { coppia: m.coppia } : {}) }))}
       procedure={b.kind === "call" ? procedureDelSalto : undefined}
+      daLeggere={b.kind === "read" ? mostrata.data.filter((d) => d.constant !== true && d.name !== "").map((d) => d.name) : undefined}
       conferma={confermaCampi}
       rinuncia={rinunciaCampi}
       segnalazioni={bloccoInSilenzio === b.id ? [] : segnalazioni}
@@ -3880,6 +3920,9 @@ export function Applicazione({
   return (
     // Con lo schermo proiettato, il testo di tabella di traccia e console più grande (`tema.css`, `--testo-proiettato`).
     <div className={stili.applicazione} data-testo-proiettato={scelte.schermoProiettato ? scelte.testoProiettato : undefined}>
+      <DallaGuida.Provider value={guidaDaFuori}>
+      <ApriIlSegno.Provider value={apriIlSegno}>
+      <ApriIlSegnoDelBlocco.Provider value={apriIlSegnoDelBlocco}>
       <Barra testi={testi} presentazione={scelte.barra} azioni={azioni} stati={stati} flottante={scelte.esecuzioneFlottante} velata={conBarretta} conChiamate={sottoprogrammi.length > 0} />
       {conBarretta && <Barretta testi={testi} presentazione={scelte.barra} azioni={azioni} stati={stati} stato={statoInParole} sopra={tela} conChiamate={sottoprogrammi.length > 0} guidaAperta={guidaAperta} />}
       <main className={stili.viste}>
@@ -4074,6 +4117,21 @@ export function Applicazione({
           fondoDeiCicli={scelte.fondoDeiCicli}
           spesse={scelte.schermoProiettato}
           testoNero={scelte.testoNeroProiettato}
+          punti={scelte.puntiDiInserimento}
+          // Il programma senza blocchi: da dove si comincia, finché non c'è il primo blocco.
+          sotto={
+            nelProgramma && mostrata.body.length === 0 && !inEsecuzione ? (
+              <FlowchartVuoto
+                testi={testi}
+                conDati={mostrata.data.length > 0}
+                primoDato={() => {
+                  setAperto(true);
+                  setScheda("dati");
+                  aggiungiUnDato();
+                }}
+              />
+            ) : undefined
+          }
           interazione={{
             struttura,
             selezionati: selezioneNascosta && inEsecuzione ? NESSUN_BLOCCO : blocchiScelti,
@@ -4340,7 +4398,7 @@ export function Applicazione({
       />
       <ConfermaEliminazione
         testo={eliminandoCaso ? { titolo: riempi(testi.eliminaCasoTitolo, { nome: eliminandoCaso.nome || testi.casoSenzaNome }), spiegazione: testi.eliminaCasoSpiegazione } : null}
-        elimina={eliminaIlCaso}
+        elimina={() => eliminaIlCaso()}
         rinuncia={() => setEliminandoCaso(null)}
         ritorno={() => (eliminandoCaso ? (pannello.current?.querySelector<HTMLElement>(rigaDelCaso(eliminandoCaso.indice)) ?? null) : null)}
         testi={testi}
@@ -4616,6 +4674,10 @@ export function Applicazione({
           </button>
         )}
       </div>
+      {segnoAperto && <RiquadroDelSegno aperto={segnoAperto} testi={testi} chiudi={() => setSegnoAperto(null)} />}
+      </ApriIlSegnoDelBlocco.Provider>
+      </ApriIlSegno.Provider>
+      </DallaGuida.Provider>
     </div>
   );
 }

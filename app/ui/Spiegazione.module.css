@@ -19,3 +19,76 @@
   display: block;
   margin-top: 0.25rem;
 }
+
+.nellaGuida {
+  margin: 0.2rem 0px 0px;
+  font-size: 0.9em;
+}
+
+/* L'icona del segno, alta come il testo: il fondo del colore del segno, il punto esclamativo del colore dello sfondo. */
+.icona {
+  inline-size: 1.1em;
+  block-size: 1.1em;
+  vertical-align: -0.18em;
+}
+
+.fondoAvviso {
+  fill: var(--colore-avviso);
+}
+
+.fondoErrore {
+  fill: var(--colore-errore);
+}
+
+.punto {
+  fill: var(--colore-sfondo);
+}
+
+/* Il pulsante del segno su una riga: il bersaglio di almeno 24 pixel intorno all'icona, senza bordo. */
+.segno {
+  display: inline-grid;
+  place-content: center;
+  min-inline-size: 24px;
+  min-block-size: 24px;
+  margin: -0.2rem 0.15rem -0.2rem -0.2rem;
+  padding: 0px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.segno:hover {
+  background: var(--colore-sopra);
+}
+
+.segno:focus-visible {
+  outline: 2px solid var(--colore-accento);
+}
+
+/* Il riquadro di un segno (⚠ o «!»): sotto il segno, sopra il disegno e la vista dei dati (come l'elenco dei blocchi),
+   largo al più quanto si legge in una riga e mezza. */
+.riquadro {
+  position: fixed;
+  z-index: 10;
+  box-sizing: border-box;
+  max-inline-size: min(26rem, calc(100vw - 12px));
+  padding: 0.5rem 0.7rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  white-space: normal;
+  color: var(--colore-testo);
+  background: var(--colore-sfondo);
+  border: 1px solid var(--disegno-bordo);
+  border-radius: 6px;
+  box-shadow: 0px 4px 14px rgb(0 0 0 / 0.2);
+}
+
+.elenco {
+  display: grid;
+  row-gap: 0.45rem;
+  margin: 0px;
+  padding: 0px;
+  list-style: none;
+}

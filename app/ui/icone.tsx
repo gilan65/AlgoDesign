@@ -184,6 +184,14 @@ export const icone = {
       <path d="M12 6V3a1 1 0 00-1-1H3a1 1 0 00-1 1v8a1 1 0 001 1h3" />
     </Icona>
   ),
+  /** Una cartellina con la molla e un foglio. */
+  incolla: (
+    <Icona>
+      <path d="M6 3H4a1 1 0 00-1 1v11a1 1 0 001 1h3M12 3h2a1 1 0 011 1v3" />
+      <rect x="6" y="1.5" width="6" height="3" rx="1" />
+      <rect x="9" y="9" width="7" height="7.5" rx="1" />
+    </Icona>
+  ),
   /** Un cestino. */
   elimina: (
     <Icona>

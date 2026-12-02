@@ -299,7 +299,7 @@ test("col Tab si passa da ogni «+» e da ogni blocco nell'ordine del flusso, co
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   const nuovo = flowchart.getByRole("button", { name: `${it.bloccoLettura}: ${it.bloccoSenzaTesto}`, exact: true });
-  await expect(page.getByRole("textbox", { name: it.campoDestinazione, exact: true })).toBeFocused();
+  await expect(page.getByRole("combobox", { name: it.campoDatoDaLeggere, exact: true })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(nuovo).toBeFocused();
   // Cancellare: Canc sul blocco; il fuoco va sul «+» del suo posto.

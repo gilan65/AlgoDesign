@@ -146,7 +146,8 @@
   box-sizing: border-box;
   padding: 0.4rem 2rem 0.4rem 1.5rem;
   background: var(--colore-sfondo);
-  border: 1px solid var(--disegno-falso);
+  /* Il bordo neutro: il messaggio dice che cosa è successo, non sempre un errore (gli errori hanno la loro finestra). */
+  border: 1px solid var(--disegno-bordo);
   border-radius: 6px;
 }
 

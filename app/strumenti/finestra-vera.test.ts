@@ -54,3 +54,27 @@ test("la finestra per salvare cercata nei soli discendenti: un processo senza fi
     figlio.kill();
   }
 }, 60_000);
+
+// Controllo positivo della prova di sopra: un figlio vero, nato dopo il padre, si trova (e la ricerca aspetta la sua
+// finestra). Senza, il filtro sulla nascita che toglie gli orfani coi PID riusati potrebbe togliere tutti.
+test("la finestra per salvare cercata nei discendenti: un figlio vero si trova", async () => {
+  const padre = Bun.spawn({ cmd: [process.execPath, "-e", `const c = Bun.spawn({ cmd: [process.execPath, "-e", "await Bun.sleep(30_000)"], stdout: "ignore", stderr: "ignore" }); console.log(c.pid); await Bun.sleep(30_000);`], stdout: "pipe", stderr: "ignore" });
+  const lettore = padre.stdout.getReader();
+  const { value } = await lettore.read();
+  const nipote = Number(new TextDecoder().decode(value).trim());
+  try {
+    const { esito } = await finestraVera(padre.pid, "salva-dai-figli", "C:\\prova\\stampa.pdf");
+    expect(riusciti).not.toContain(esito);
+    if (process.platform === "win32") {
+      expect(esito).toStartWith("NON inviato: nessuna finestra del sistema per il file");
+      expect(esito).toContain(String(nipote));
+    } else expect(esito).toStartWith("NON inviato: ");
+  } finally {
+    padre.kill();
+    try {
+      process.kill(nipote);
+    } catch {
+      // già finito
+    }
+  }
+}, 60_000);

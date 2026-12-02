@@ -7,7 +7,8 @@
 //   del corpus con l'atteso alterato (l'output di un carattere, il codice dell'errore, gli avvisi tolti, un errore
 //   statico atteso) e uno con un blocco alterato danno lo stesso esito diverso nei due, e la riga di comando lo vede.
 // - Il menu della riga (tasto destro) ha le stesse voci sul dato e sul caso, appaiate nei due versi.
-// - Un caso si elimina solo dopo la conferma (Canc, il menu, i campi); Annulla lo rimette.
+// - Un caso si elimina senza domanda (Canc, il menu, i campi), col messaggio che dice Annulla; con la conferma chiesta
+//   sempre, solo dopo la domanda; Annulla lo rimette.
 // - I campi del caso: doppio clic, conferma come un passo della cronologia, Annulla lo toglie; un caso scritto con i
 //   clic su un progetto senza regole si salva e si riapre identico; un nome già usato non si conferma e lo dice, e
 //   quei campi rifiutati, rimasti nell'altra scheda o nel pannello chiuso, tornano in vista con «Salva».
@@ -54,7 +55,8 @@ import { testiDeiCodici } from "../../i18n/codici";
 import { it as testi } from "../../i18n/it";
 import { riempi } from "../../i18n/lingue";
 import { Applicazione } from "../Applicazione";
-import { scelteIniziali } from "../preferenze";
+import { tastoDelComando, tastoMostrato } from "../comandi";
+import { scelteIniziali, type Scelte } from "../preferenze";
 
 const misura = (t: string) => [...t].length * 10;
 const CARTELLA = new URL("../../casi/tappa-1/", import.meta.url);
@@ -104,10 +106,10 @@ async function aspetta(cosa: string, fatto: () => boolean, giri = 20_000): Promi
 }
 
 /** La finestra col file aperto all'avvio. */
-async function apriLaFinestra(nome: string, testo: string): Promise<void> {
+async function apriLaFinestra(nome: string, testo: string, scelte: Scelte = scelteIniziali): Promise<void> {
   datoAllAvvio = { percorso: `C:\\corpus\\${nome}`, testo };
   await act(async () => {
-    render(<Applicazione linguaIniziale="it" misura={misura} scelteIniziali={scelteIniziali} />);
+    render(<Applicazione linguaIniziale="it" misura={misura} scelteIniziali={scelte} />);
   });
   await aspetta(`«${nome}» aperto`, () => avviso() === riempi(testi.apertoIl, { file: nome }));
 }
@@ -486,8 +488,38 @@ test("il menu della riga ha le stesse voci sul dato e sul caso, appaiate nei due
 /** La finestra di conferma aperta, col suo titolo. */
 const conferma = () => document.querySelector('[role="alertdialog"]');
 
-test("un caso si elimina solo dopo la conferma: Canc, il menu e i campi; Annulla lo rimette", async () => {
+test("un caso si elimina senza domanda (Canc, il menu e i campi), il messaggio dice che Annulla lo riporta, e Annulla lo rimette", async () => {
   await apriLaFinestra("due-casi.algo", conDueCasi());
+  await vaiAiCasi();
+  const messaggio = riempi(testi.eliminatoIlCaso, { nome: "tre", tasto: tastoMostrato(tastoDelComando("annulla")!, testi) });
+  const vie: [string, () => Promise<void>][] = [
+    ["Canc", async () => tasto(rigaDelCaso(0), "Delete")],
+    [
+      "il menu",
+      async () => {
+        await act(async () => void fireEvent.contextMenu(rigaDelCaso(0)));
+        await clic(pulsante(testi.menuElimina, document.querySelector('[role="menu"]')!)!);
+      },
+    ],
+    [
+      "i campi",
+      async () => {
+        await act(async () => void fireEvent.doubleClick(rigaDelCaso(0)));
+        await clic(pulsante(testi.eliminaCaso)!);
+      },
+    ],
+  ];
+  for (const [via, fai] of vie) {
+    await fai();
+    await giro();
+    expect({ via, domanda: conferma() !== null, nomi: nomiDeiCasi(), avviso: avviso() }).toEqual({ via, domanda: false, nomi: ["zero"], avviso: messaggio });
+    await tasto(document.body, "z", { ctrlKey: true });
+    expect({ via, nomi: nomiDeiCasi() }).toEqual({ via, nomi: ["tre", "zero"] });
+  }
+});
+
+test("con la conferma chiesta sempre, un caso si elimina solo dopo la domanda: Canc, il menu e i campi; Annulla lo rimette", async () => {
+  await apriLaFinestra("due-casi.algo", conDueCasi(), { ...scelteIniziali, conferma: "sempre" });
   await vaiAiCasi();
   const vie: [string, () => Promise<void>][] = [
     ["Canc", async () => tasto(rigaDelCaso(0), "Delete")],
@@ -535,8 +567,8 @@ test("la selezione è per nome: un caso eliminato ne esce, Annulla lo riporta in
   expect(selezionati(1)?.getAttribute("aria-disabled") ?? null).toBeNull();
   // Il caso intero com'è prima: il nome, i valori e l'output atteso nella sua riga.
   const tre = rigaDelCaso(0).textContent;
+  // Senza domanda: la conferma chiesta sempre è un'altra prova.
   await tasto(rigaDelCaso(0), "Delete");
-  await clic(pulsante(testi.eliminaConferma, conferma()!)!);
   await giro();
   expect(nomiDeiCasi()).toEqual(["zero"]);
   // Il nome tolto non resta nella selezione: «Esegui i selezionati (0)», spento.

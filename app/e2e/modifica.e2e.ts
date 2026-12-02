@@ -49,7 +49,8 @@ test.use({ viewport: { width: 1920, height: 1080 } });
 
 const flowchartDi = (page: Page, nome = RIFERIMENTO) => page.getByRole("group", { name: `${it.flowchart}: ${nome}`, exact: true });
 const blocco = bloccoDiNome;
-const campo = (page: Page, nome: string) => page.getByRole("textbox", { name: nome, exact: true });
+// Il campo di una Lettura ha l'elenco dei dati: è una casella combinata, gli altri sono caselle di testo.
+const campo = (page: Page, nome: string) => page.getByRole(nome === it.campoDatoDaLeggere ? "combobox" : "textbox", { name: nome, exact: true });
 const nella = (page: Page, nome: string) => page.getByRole("group", { name: it.modifica, exact: true }).getByRole("button", { name: nome, exact: true });
 
 /** Il blocco del riferimento con quell'`id`. */
@@ -84,7 +85,7 @@ async function scriviNel(page: Page, nome: string, testo: string): Promise<numbe
  * atteso dopo (nell'interfaccia italiana). */
 const modifiche = [
   { id: "b6", apri: "doppio clic", scrivi: { [it.campoDestinazione]: "j", [it.campoValore]: "converti_a_intero 2.5" }, nome: "Assegnazione: j ← converti_a_intero 2.5", inglese: "Assignment: j ← to_integer 2.5" },
-  { id: "b8", apri: "Invio", scrivi: { [it.campoDestinazione]: "media" }, nome: "Lettura: media", inglese: "Read: media" },
+  { id: "b8", apri: "Invio", scrivi: { [it.campoDatoDaLeggere]: "media" }, nome: "Lettura: media", inglese: "Read: media" },
   { id: "b5", apri: "doppio clic", scrivi: { "Valore 1": '"Fuori: "', nuovo: "n" }, nome: 'Scrittura: "Fuori: ", n', inglese: 'Write: "Fuori: ", n' },
   { id: "b12", apri: "Invio", scrivi: { [it.campoCondizione]: "voto <= 5" }, nome: "Se: voto <= 5", inglese: "If: voto <= 5" },
   { id: "b19", apri: "doppio clic", scrivi: { [it.campoCondizione]: "j < lunghezza \"ab\"" }, nome: 'Mentre: j < lunghezza "ab"', inglese: 'While: j < length "ab"' },
@@ -167,7 +168,8 @@ test("confermati i campi con Invio, il fuoco messo subito su un altro blocco res
   for (let i = 0; i < giri; i++) {
     await primo.focus();
     await page.keyboard.press("Enter");
-    const c = page.getByRole("form").getByRole("textbox").first();
+    // Il primo campo della Lettura: «Dato da leggere», con l'elenco dei dati.
+    const c = page.getByRole("form").getByRole("combobox").first();
     await c.waitFor();
     // Un passo vero (il testo cambia e torna): la conferma rimette il fuoco sul blocco al fotogramma dopo.
     await c.press("End");
@@ -199,7 +201,8 @@ test("Invio nei campi e il fuoco su un altro blocco prima che la finestra ridise
   expect(await page.evaluate(() => document.activeElement?.getAttribute("data-blocco"))).toBe("b12");
   await blocco(flowchart, nomeBlocco(delRiferimento("b8"))).focus();
   await page.keyboard.press("Enter");
-  const c = page.getByRole("form").getByRole("textbox").first();
+  // Il primo campo della Lettura: «Dato da leggere», con l'elenco dei dati.
+  const c = page.getByRole("form").getByRole("combobox").first();
   await c.waitFor();
   await c.press("End");
   await page.keyboard.type("x");

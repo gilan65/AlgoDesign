@@ -30,6 +30,7 @@ const APPLICAZIONE: readonly string[] = [
   "siAnnulla(cronologia) && !soloLettura",
   "siRipete(cronologia) && !soloLettura",
   "...(scelto !== null && !soloLettura",
+  "...(appunti !== null && scelto !== null && !soloLettura", // «Incolla» nella barra
   "sceltoValore !== null && !soloLettura &&",
   "funzioneDelMenu === undefined || soloLettura",
   "modificaRecord={soloLettura ? undefined",
@@ -59,6 +60,8 @@ const APPLICAZIONE: readonly string[] = [
   // La selezione di prima di «Esegui» non si disegna durante l'esecuzione, anche in pausa.
   "selezionati: selezioneNascosta && inEsecuzione ?",
   "riquadroDellaScelta: selezioneNascosta && inEsecuzione ?",
+  // Il flowchart vuoto non dice «Parti aggiungendo il primo dato» durante un'esecuzione, nemmeno in pausa.
+  "nelProgramma && mostrata.body.length === 0 && !inEsecuzione ? (",
   // La vista dei dati di prima di «Esegui»: solo se non si ricomincia da un'esecuzione aperta.
   "if (!inEsecuzione) apertoPrimaDiEseguire.current = aperto;",
   "(mostrata.name ?? \"\"), inEsecuzione }",

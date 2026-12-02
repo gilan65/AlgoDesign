@@ -7,8 +7,8 @@
 //    - LINGUA: l'app parte nella lingua del sistema, si passa all'altra (nelle Impostazioni, con
 //      «Conferma»), si chiude per PID (come dopo ogni clausola, tranne la CHIUSURA), si riapre e la ritrova; `data\preferenze.json` contiene la lingua;
 //    - PREFERENZE: alla seconda apertura si scelgono nelle Impostazioni i colori «Contrasto forte», le
-//      condizioni lunghe su una riga, i campi dei blocchi nel pannello a destra e, nel menu dei linguaggi della scheda
-//      «Console», lo pseudocodice spento e il C portato sopra il Python; chiusa per PID e riaperta, l'app li ritrova (i
+//      condizioni lunghe su una riga, i campi dei blocchi nel pannello a destra e, nel menu dei linguaggi in fondo alla scheda
+//      «Generale», lo pseudocodice spento e il C portato sopra il Python; chiusa per PID e riaperta, l'app li ritrova (i
 //      colori applicati al documento, il modo scelto nella finestra, le linguette del codice C e Python, col C mostrato)
 //      insieme alla lingua, e il file li contiene. Controllo positivo: tolto il file, si riapre nella lingua iniziale,
 //      coi colori predefiniti e le tre linguette (è il file a ripristinarli);
@@ -64,7 +64,7 @@
 //      una sentinella; quelli dell'utente si rimettono alla fine); «Salva…» apre prima l'avviso del nome col nome
 //      «con (2)», «Continua» apre la finestra vera del sistema, che propone «con (2).py» (letto dal campo prima di
 //      compilarlo), e il file scritto è il codice mostrato, byte per byte;
-//    - ACCADEMICO: «Accademico», spento di partenza, acceso nelle Impostazioni (scheda «Console»): con `tre-livelli` dato
+//    - ACCADEMICO: «Accademico», spento di partenza, acceso nelle Impostazioni (scheda «Generale»): con `tre-livelli` dato
 //      come argomento la sua linguetta mostra il testo del generatore del nucleo, riga per riga; riaperta l'app con
 //      `libreria-dei-voti`, che non ci sta, la linguetta c'è ancora, in fondo, e mostra l'elenco di ciò che manca, voce
 //      per voce (frase e posto) come lo costruisce la colonna del codice. Controllo positivo: prima la linguetta non c'è;
@@ -1065,7 +1065,7 @@ async function giroPortabile(): Promise<Set<string>> {
     await f.getByRole("tab", { name: testi.impostazioniModifica, exact: true }).click();
     await f.getByRole("radio", { name: testi.modoPannello, exact: true }).check();
     // Il menu dei linguaggi: lo pseudocodice spento e il C portato sopra il Python.
-    await f.getByRole("tab", { name: testi.impostazioniConsole, exact: true }).click();
+    await f.getByRole("tab", { name: testi.impostazioniGenerale, exact: true }).click();
     const menu = f.getByRole("group", { name: testi.linguaggiDelCodice, exact: true });
     await menu.getByRole("checkbox", { name: testi.linguaggioPseudocodice, exact: true }).uncheck();
     await menu.getByRole("button", { name: riempi(testi.linguaggioSu, { linguaggio: testi.linguaggioC }), exact: true }).click();
@@ -2096,7 +2096,7 @@ async function giroDelCodice(lingua: Lingua): Promise<void> {
 }
 
 /** La clausola ACCADEMICO: sulla WebView2 vera «Accademico», spento di partenza, si accende nelle Impostazioni (scheda
- * «Console»); con un programma che ci sta la sua linguetta mostra il testo del generatore del nucleo, riga per riga;
+ * «Generale»); con un programma che ci sta la sua linguetta mostra il testo del generatore del nucleo, riga per riga;
  * riaperta l'app con un programma che non ci sta, la linguetta c'è ancora (la preferenza) e mostra l'elenco di ciò che
  * manca, voce per voce (frase e posto) come lo costruisce la colonna del codice. Controllo positivo: prima di accenderlo
  * la linguetta non c'è. */
@@ -2139,7 +2139,7 @@ async function giroDiAccademico(lingua: Lingua): Promise<void> {
   try {
     prima = await linguetteDi(a);
     await nelleImpostazioni(a.pagina, lingua, async (f) => {
-      await f.getByRole("tab", { name: testi.impostazioniConsole, exact: true }).click();
+      await f.getByRole("tab", { name: testi.impostazioniGenerale, exact: true }).click();
       await f.getByRole("group", { name: testi.linguaggiDelCodice, exact: true }).getByRole("checkbox", { name: testi.linguaggioAccademico, exact: true }).check();
     });
     await riquadroDi(a).getByRole("tab", { name: testi.linguaggioAccademico, exact: true }).click();

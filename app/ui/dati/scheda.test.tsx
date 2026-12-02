@@ -1,5 +1,5 @@
-// La scheda del dato sotto happy-dom, da sola: le opzioni avanzate restano come le lascia l'utente mentre scrive (svuotare
-// la lunghezza massima non le richiude), la natura offre le scelte date (e quella del dato, se manca), la casella
+// La scheda del dato sotto happy-dom, da sola: «Altre opzioni» (Forma, Natura, lunghezza) restano come le lascia l'utente
+// mentre scrive (svuotare la lunghezza massima non le richiude), la natura offre le scelte date (e quella del dato, se manca), la casella
 // «globale» c'è solo per una costante, e un parametro non ha i campi del valore iniziale né del ruolo.
 //
 // Che cosa NON guarda: la scheda dentro la finestra vera, coi passi e le tabelle (`ui/dati/parametri.test.tsx` e
@@ -25,20 +25,27 @@ const campo = (nome: string) => document.querySelector<HTMLInputElement | HTMLSe
 const scrivi = (e: Element, valore: string) => act(async () => void fireEvent.change(e, { target: { value: valore } }));
 const voci = (nome: string) => [...(campo(nome) as HTMLSelectElement).options].map((o) => o.textContent);
 
-test("svuotare la lunghezza massima non richiude le opzioni avanzate", async () => {
+test("svuotare la lunghezza massima non richiude «Altre opzioni»", async () => {
   await act(async () => void render(<Scheda dato={{ name: "nome", type: "string", max_length: 20 }} nature={["variabile", "costante"]} />));
-  const avanzate = document.querySelector("details")!;
-  expect(avanzate.open).toBe(true);
+  const altre = document.querySelector<HTMLButtonElement>("[data-altre-opzioni]")!;
+  expect(altre.getAttribute("aria-expanded")).toBe("true");
   await scrivi(campo(testi.campoLunghezza)!, "");
-  expect(avanzate.open).toBe(true);
+  expect(altre.getAttribute("aria-expanded")).toBe("true");
   await scrivi(campo(testi.campoLunghezza)!, "3");
-  expect(avanzate.open).toBe(true);
-  // Controllo positivo: chiuse dall'utente, restano chiuse anche scrivendo.
-  await act(async () => {
-    avanzate.open = false;
-    avanzate.dispatchEvent(new Event("toggle"));
-  });
-  expect(avanzate.open).toBe(false);
+  expect(altre.getAttribute("aria-expanded")).toBe("true");
+  // Controllo positivo: chiuse dall'utente, restano chiuse, e la lunghezza non c'è più.
+  await act(async () => void fireEvent.click(altre));
+  expect([altre.getAttribute("aria-expanded"), campo(testi.campoLunghezza)]).toEqual(["false", null]);
+});
+
+test("un dato nuovo: Forma e Natura dietro «Altre opzioni», la frase sul Ruolo in vista", async () => {
+  await act(async () => void render(<Scheda dato={{ name: "", type: "integer" }} nature={["variabile", "costante"]} />));
+  expect([campo(testi.campoForma), campo(testi.datiNatura), document.querySelector("[data-altre-opzioni]")?.getAttribute("aria-expanded")]).toEqual([null, null, "false"]);
+  expect(document.body.textContent).toContain(testi.ruoloSpiegato);
+  // Un parametro: la Natura (come si passa) resta in vista.
+  cleanup();
+  await act(async () => void render(<Scheda dato={{ name: "p", type: "integer", parameter: "value" }} nature={["value", "reference", "out"]} />));
+  expect(campo(testi.datiNatura)).not.toBeNull();
 });
 
 test("la natura: le scelte date, quella del dato se manca; la casella «globale» per una costante", async () => {

@@ -636,7 +636,7 @@ const DELLE_FUNZIONI = "C:\\Documenti\\funzioni.algo";
 
 /** Ogni cosa aperta che la finestra guarda prima di un tasto (`conUnaFinestra` in `Applicazione.tsx`), una per caso:
  * come si apre, e dove si vede. */
-const coseAperte: { nome: string; funzioni?: true; apri: (page: Page) => Promise<Locator>; chiudi?: (page: Page) => Promise<void> }[] = [
+const coseAperte: { nome: string; funzioni?: true; sempre?: true; apri: (page: Page) => Promise<Locator>; chiudi?: (page: Page) => Promise<void> }[] = [
   {
     nome: "l'elenco dei blocchi su un «+»",
     apri: async (page) => {
@@ -669,6 +669,8 @@ const coseAperte: { nome: string; funzioni?: true; apri: (page: Page) => Promise
   },
   {
     nome: "la domanda prima di eliminare un caso d'uso",
+    // La domanda c'è solo con la conferma chiesta sempre (altrimenti il caso sparisce col messaggio e Annulla).
+    sempre: true,
     apri: async (page) => {
       await page.getByRole("tab", { name: /^Casi d'uso \(\d+\)$/ }).click();
       const riga = page.locator("tr[data-caso]").first();
@@ -800,7 +802,7 @@ test("con ogni cosa aperta che la finestra guarda, F5 non fa partire l'esecuzion
       if (c.funzioni) {
         await apriVuota(page, { lingua: "it" }, { argomento: DELLE_FUNZIONI, file: { [DELLE_FUNZIONI]: CON_LE_FUNZIONI } });
         await expect(page.getByRole("status")).toHaveText(riempi(it.apertoIl, { file: "funzioni.algo" }));
-      } else await apri(page, { lingua: "it" });
+      } else await apri(page, c.sempre ? { lingua: "it", conferma: "sempre" } : { lingua: "it" });
       await expect(statoDi(page)).toHaveText(it.statoPronto);
       const aperta = await c.apri(page);
       await expect(aperta, `${c.nome} non si apre`).toBeVisible();

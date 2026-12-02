@@ -137,7 +137,8 @@ test("i dati del riferimento sono una tabella trovata per ruolo e nome, nella li
   await mostra();
   const righe = (titolo: string) =>
     [...screen.getByRole("table", { name: `${titolo}: ${RIFERIMENTO}` }).querySelectorAll("tbody tr")].map((r) =>
-      [...r.children].map((c) => c.textContent),
+      // Senza la cella dei comandi della riga (il «⋯»).
+      [...r.children].filter((c) => !c.hasAttribute("data-comandi")).map((c) => c.textContent),
     );
   const italiane = righe(it.dati);
   expect(italiane).toHaveLength(8);

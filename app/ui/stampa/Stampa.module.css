@@ -72,8 +72,10 @@
 }
 
 /* Il consiglio per il PDF: la destinazione si sceglie nella finestra del motore, non qui. */
+/* Nel piede della finestra, sopra i due comandi, su tutta la larghezza. */
 .consiglio {
-  margin: 0.6rem 0px 0px;
+  flex-basis: 100%;
+  margin: 0px;
   font-size: 0.85em;
   color: var(--colore-testo);
 }

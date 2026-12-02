@@ -60,6 +60,8 @@ export const catalogo = {
   ripeti: { testo: "ripeti", icona: "ripeti", tasto: "Control+Y", gruppo: "modifica", posti: ["barra"] },
   taglia: { testo: "taglia", icona: "taglia", gruppo: "modifica", posti: ["barra"] },
   copia: { testo: "copia", icona: "copia", gruppo: "modifica", posti: ["barra"] },
+  // Incolla i blocchi tagliati o copiati dopo il blocco scelto, o nel «+» col fuoco; spento finché gli appunti sono vuoti.
+  incolla: { testo: "incolla", icona: "incolla", gruppo: "modifica", posti: ["barra"] },
   elimina: { testo: "elimina", icona: "elimina", gruppo: "modifica", posti: ["barra"] },
   esegui: { testo: "esegui", icona: "esegui", tasto: "F5", gruppo: "esecuzione", posti: ["barra"] },
   passo: { testo: "unPasso", icona: "passo", tasto: "F10", gruppo: "esecuzione", posti: ["barra"] },

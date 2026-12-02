@@ -104,7 +104,7 @@ test("SCENARIO i decimali: il separatore in «Generale» sotto la Lingua; la con
   const voci = pannello.getByRole("group", { name: "Separatore dei decimali", exact: true }).getByRole("radio");
   await passo("le tre voci con l'esempio", async () =>
     JSON.stringify(await voci.evaluateAll((v) => v.map((x) => x.closest("label")?.textContent?.trim()))) ===
-    JSON.stringify(["Come la lingua dell'interfaccia (in italiano la virgola: 7,50)", "Sempre il punto (7.50)", "Sempre la virgola (7,50)"]),
+    JSON.stringify(["Come la lingua dell'interfaccia (in italiano 7,50, in inglese 7.50)", "Sempre il punto (7.50)", "Sempre la virgola (7,50)"]),
   );
 });
 

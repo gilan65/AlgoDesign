@@ -22,7 +22,7 @@
 // segnano (`aria-invalid` per un errore), e il testo è la sua descrizione accessibile. Le righe sono in
 // ordine di posizione, la chiave è la posizione: due dati con lo stesso nome sono due righe, e il secondo
 // mostra l'errore.
-import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactElement } from "react";
+import { useContext, useId, useState, type KeyboardEvent, type MouseEvent, type ReactElement } from "react";
 import type { TestiDelDisegno, ValoreRipetuto } from "../../core/disegno/impaginazione";
 import type { Dato, DefinizioneDelRecord, GenereDiFunzione } from "../../core/progetto/modello";
 import type { Dizionario } from "../../i18n/it";
@@ -35,6 +35,9 @@ import { azioniDellaRiga, MenuDellaRiga } from "./MenuDellaRiga";
 import { chiaveDellaRiga, rigaDelDato } from "./righe";
 import { TabellaDeiRecord, type ModificaDeiRecord } from "./TabellaDeiRecord";
 import stili from "./VistaDati.module.css";
+import { IconaDelSegno } from "../IconaDelSegno";
+import { ApriIlSegno } from "../RiquadroDelSegno";
+import stiliDelSegno from "../Spiegazione.module.css";
 
 export type ModoDeiDati = "scheda" | "celle";
 
@@ -131,7 +134,58 @@ function Tabella({
 }): ReactElement {
   const prefisso = useId();
   const celle = modifica?.modo === "celle";
-  const colonne = parametri ? 4 : 5;
+  // L'ultima colonna, coi comandi della riga («⋯», e nelle celle «×»), c'è dove la tabella si modifica.
+  const colonne = (parametri ? 4 : 5) + (modifica ? 1 : 0);
+  const apriIlSegno = useContext(ApriIlSegno);
+  /** Il segno della riga (⚠ un avviso, «!» un errore): un pulsante che apre il riquadro dei suoi messaggi. Il doppio clic
+   * e il tasto destro sul segno non arrivano alla riga. */
+  const segnoDi = (suoi: readonly SegnalazioneMostrata[]) => {
+    if (suoi.length === 0 || !apriIlSegno) return null;
+    const genere = suoi.some((s) => s.genere === "errore") ? "errore" : "avviso";
+    const testo = suoi.map((s) => testoDelSegno(s, testi)).join(" ");
+    return (
+      <button
+        type="button"
+        className={stiliDelSegno.segno}
+        aria-label={testo}
+        title={riempi(testi.segnoSuggerimento, { testo })}
+        aria-haspopup="dialog"
+        data-segno-della-riga={genere}
+        onClick={(e) => {
+          e.stopPropagation();
+          apriIlSegno(suoi, e.currentTarget);
+        }}
+        onDoubleClick={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+      >
+        <IconaDelSegno genere={genere} />
+      </button>
+    );
+  };
+  /** Col pulsante del segno nella cella del nome, il nome della cella resta quello del dato (i messaggi li dice la
+   * descrizione della riga). */
+  const nomeDellaCella = (suoi: readonly SegnalazioneMostrata[], nome: string) => (suoi.length > 0 && apriIlSegno ? nome || testi.datoSenzaNome : undefined);
+  /** Il «⋯» in fondo alla riga: lo stesso menu del tasto destro, sotto il pulsante. */
+  const puntiniDi = (indice: number, nome: string) =>
+    modifica && (
+      <button
+        type="button"
+        className={stili.puntini}
+        aria-label={riempi(testi.menuDelDato, { nome: nome || testi.datoSenzaNome })}
+        title={riempi(testi.menuDelDato, { nome: nome || testi.datoSenzaNome })}
+        aria-haspopup="menu"
+        aria-expanded={menu?.indice === indice}
+        data-comandi-della-riga={indice}
+        onClick={(e) => {
+          e.stopPropagation();
+          const r = e.currentTarget.getBoundingClientRect();
+          setMenu({ indice, x: r.left, y: r.bottom });
+        }}
+        onDoubleClick={(e) => e.stopPropagation()}
+      >
+        ⋯
+      </button>
+    );
   const nature = parametri ? modifica?.nature.parametri : modifica?.nature.dati;
   const descrizioni: ReactElement[] = [];
   const [menu, setMenu] = useState<{ indice: number; x: number; y: number } | null>(null);
@@ -139,10 +193,12 @@ function Tabella({
   const posto = menu ? righe.findIndex((r) => r.indice === menu.indice) : -1;
 
   /** I tasti sulla riga stessa (non sui suoi campi): Invio apre la scheda, Canc (sul Mac anche ⌫) cancella, il tasto Menu o
-   * Maiusc+F10 aprono il menu sotto la riga. */
+   * Maiusc+F10 aprono il menu sotto la riga. Sul segno e sul «⋯», che stanno nel giro del Tab subito prima della scheda
+   * (Maiusc+Tab dai campi ci arriva), valgono Canc e il menu come sulla riga; Invio resta il loro clic. */
   function tasto(e: KeyboardEvent<HTMLTableRowElement>, indice: number): boolean {
-    if (!modifica || e.target !== e.currentTarget) return false;
-    if (e.key === "Enter" && !celle) modifica.apri(indice);
+    const suUnComando = e.target !== e.currentTarget && e.target instanceof Element && e.target.matches("[data-comandi-della-riga], [data-segno-della-riga]");
+    if (!modifica || (e.target !== e.currentTarget && !suUnComando)) return false;
+    if (e.key === "Enter" && !celle && !suUnComando) modifica.apri(indice);
     else if (tastoCheElimina(e)) modifica.elimina(indice);
     else if (apreIlMenu(e)) {
       const r = e.currentTarget.getBoundingClientRect();
@@ -171,7 +227,7 @@ function Tabella({
             <th scope="col">{testi.datiNatura}</th>
             {!parametri && <th scope="col">{testi.datiIniziale}</th>}
             {!parametri && <th scope="col">{testi.datiRuolo}</th>}
-            {celle && (
+            {modifica && (
               <th scope="col">
                 <span className={stili.nascosto}>{testi.comandiDellaRiga}</span>
               </th>
@@ -201,6 +257,8 @@ function Tabella({
               "aria-invalid": errore || undefined,
               "aria-describedby": suoi.length > 0 ? idDescrizione : undefined,
               title: suoi.length > 0 ? suoi.map((s) => testoDelSegno(s, testi)).join("\n") : undefined,
+              // Col pulsante del segno, il bollino disegnato dal foglio di stile non c'è.
+              "data-segno-cliccabile": suoi.length > 0 && apriIlSegno ? "" : undefined,
             };
             const inScrittura = modifica?.inModifica?.indice === indice ? modifica.inModifica : null;
 
@@ -233,7 +291,10 @@ function Tabella({
                   }}
                 >
                   {parametri && <td>{posizione + 1}</td>}
-                  <th scope="row">{c.nome}</th>
+                  <th scope="row" aria-label={nomeDellaCella(suoi, dato.name)}>
+                    {segnoDi(suoi)}
+                    {c.nome}
+                  </th>
                   <td>
                     <span className={stili.insieme}>
                       {c.tipo}
@@ -272,14 +333,17 @@ function Tabella({
                     >
                       ×
                     </button>
+                    {puntiniDi(indice, dato.name)}
                   </td>
                 </tr>
               );
             }
 
             const riga = rigaDelDato(dato, testi, valori.ripetuto, valori.testi);
+            // Un dato nuovo, ancora senza nome, ha solo la sua scheda: nessuna riga vuota sopra (il nome lo dà la conferma).
+            const nuovoInScrittura = inScrittura !== null && dato.name === "";
             return [
-              <tr
+              !nuovoInScrittura && <tr
                 key={indice}
                 {...segno}
                 tabIndex={0}
@@ -289,11 +353,19 @@ function Tabella({
                 onContextMenu={modifica ? menuSu(indice) : undefined}
               >
                 {parametri && <td>{posizione + 1}</td>}
-                <th scope="row">{riga.nome}</th>
+                <th scope="row" aria-label={nomeDellaCella(suoi, dato.name)}>
+                  {segnoDi(suoi)}
+                  {riga.nome}
+                </th>
                 <td>{riga.tipo}</td>
                 <td>{dato.parameter === undefined ? riga.natura : testi[nomiDelleNature[dato.parameter]]}</td>
                 {!parametri && <Attributo valore={riga.iniziale} testi={testi} codice />}
                 {!parametri && <Attributo valore={riga.ruolo} testi={testi} />}
+                {modifica && (
+                  <td className={stili.comandiDellaRiga} data-comandi="">
+                    {puntiniDi(indice, dato.name)}
+                  </td>
+                )}
               </tr>,
               inScrittura && modifica && nature && (
                 <tr key={`${indice}-scheda`} className={stili.rigaDellaScheda}>

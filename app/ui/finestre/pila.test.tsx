@@ -13,6 +13,8 @@ afterEach(cleanup);
 async function apri(iniziali: DatiDelProgetto, nuovo = false) {
   const confermati: DatiDelProgetto[] = [];
   await act(async () => void render(<FinestraProgetto aperta nuovo={nuovo} iniziali={iniziali} testi={testi} conferma={(d) => confermati.push(d)} rinuncia={() => {}} />));
+  // Da «Nuovo» la pila sta dietro «Altre opzioni».
+  if (nuovo) await act(async () => void fireEvent.click(document.querySelector("[data-altre-opzioni]")!));
   const campo = document.querySelector<HTMLInputElement>('input[data-campo="pila"]')!;
   const cursore = document.querySelector<HTMLInputElement>(`input[type="range"][aria-label="${testi.progettoPila}"]`)!;
   const conferma = () => act(async () => void fireEvent.submit(campo.form!));

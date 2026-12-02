@@ -25,13 +25,13 @@
 // La cornice (`CampiNelRiquadro`: dove sta, i tasti, gli errori, i comandi) è la stessa per i campi del blocco del
 // valore iniziale di un dato (`EditorDelValore.tsx`). Il «?» accanto ai comandi mostra, a richiesta, che cosa scrivere
 // nei campi di quel genere di blocco; gli errori di un blocco appena inserito li tace chi monta i campi.
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
 import type { Blocco, GenereDiBlocco } from "../../core/progetto/modello";
 import type { Dizionario } from "../../i18n/it";
 import { riempi } from "../../i18n/lingue";
 import { segnoDellEspressione } from "../chiusura";
 import { useConfermaFuori } from "../fuori";
-import { Spiegazione } from "../Spiegazione";
+import { NellaGuida, Spiegazione } from "../Spiegazione";
 import type { BozzaDelBlocco } from "./campi";
 import stili from "./EditorDelBlocco.module.css";
 
@@ -107,6 +107,7 @@ export function EditorDelBlocco({
   bozza,
   cambia,
   procedure,
+  daLeggere,
   ...cornice
 }: CorniceDeiCampi & {
   blocco: Blocco;
@@ -114,9 +115,13 @@ export function EditorDelBlocco({
   cambia: (b: BozzaDelBlocco) => void;
   /** Per un salto. */
   procedure?: ProcedureDelSalto | undefined;
+  /** Per una Lettura: i dati in cui si può leggere, offerti in un elenco sotto il campo (si può anche scrivere un
+   * elemento, `v[i]`). */
+  daLeggere?: readonly string[] | undefined;
 }): ReactElement {
   const { testi } = cornice;
-  const campo = (etichetta: string, valore: string, scrivi: (v: string) => void, chiave: string, segnaposto?: string) => (
+  const idDellElenco = useId();
+  const campo = (etichetta: string, valore: string, scrivi: (v: string) => void, chiave: string, segnaposto?: string, elenco?: readonly string[]) => (
     <label key={chiave} className={stili.campo}>
       <span className={stili.etichetta}>{etichetta}</span>
       {/* Il testo di un commento non è un'espressione: le sue parentesi non si chiudono da sé. */}
@@ -126,10 +131,18 @@ export function EditorDelBlocco({
         spellCheck={false}
         autoComplete="off"
         {...(chiave === "text" ? {} : segnoDellEspressione)}
+        {...(elenco ? { list: idDellElenco } : {})}
         value={valore}
         placeholder={segnaposto}
         onChange={(e) => scrivi(e.currentTarget.value)}
       />
+      {elenco && (
+        <datalist id={idDellElenco}>
+          {elenco.map((n) => (
+            <option key={n} value={n} />
+          ))}
+        </datalist>
+      )}
     </label>
   );
 
@@ -250,7 +263,10 @@ export function EditorDelBlocco({
     >
       {salto}
       {campiDellaDomanda}
-      {bozza.target !== undefined && campo(testi.campoDestinazione, bozza.target, (v) => cambia({ ...bozza, target: v }), "target")}
+      {bozza.target !== undefined &&
+        (blocco.kind === "read"
+          ? campo(testi.campoDatoDaLeggere, bozza.target, (v) => cambia({ ...bozza, target: v }), "target", undefined, daLeggere ?? [])
+          : campo(testi.campoDestinazione, bozza.target, (v) => cambia({ ...bozza, target: v }), "target"))}
       {bozza.value !== undefined && campo(testi.campoValore, bozza.value, (v) => cambia({ ...bozza, value: v }), "value")}
       {bozza.condition !== undefined && campo(testi.campoCondizione, bozza.condition, (v) => cambia({ ...bozza, condition: v }), "condition")}
       {bozza.text !== undefined && campo(testi.campoTesto, bozza.text, (v) => cambia({ ...bozza, text: v }), "text")}
@@ -392,6 +408,7 @@ export function CampiNelRiquadro({
           </li>
         ))}
       </ul>
+      <NellaGuida segnalazioni={segnalazioni} testi={testi} />
       <div className={stili.comandi}>
         {guida !== undefined && (
           <button

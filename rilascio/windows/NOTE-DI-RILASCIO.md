@@ -52,6 +52,5 @@ Ciò che è previsto per le prossime versioni e che oggi non c'è. Non sono dife
 I difetti già conosciuti e non ancora corretti in questa versione. Se ne trovi un altro, la guida per segnalare un malfunzionamento, `GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md`, dice come farlo sapere.
 
 - **Un campo rinominato negli attesi.** Se rinomini il campo di un record che una funzione restituisce, nei casi d'uso le righe attese «→ .campo = …» restano col nome vecchio, e il caso risulta «non raggiunto»: il nome va corretto a mano nel caso.
-- **Il valore iniziale di una tabella.** Se il record ripetuto è scritto senza graffe, per esempio `"-", "0X", 0`, e poi passi a «elenco per record», i valori diventano un elenco piatto, senza le graffe di ogni record: l'errore sul valore lo mostra, e basta scrivere ogni record fra graffe.
 - **Node.js all'uscita.** Raramente, dopo aver eseguito il TypeScript generato, Node.js scrive una riga d'errore in più dopo il risultato, che è giusto (visto due volte in alcune centinaia di esecuzioni).
 - **La selezione nella pagina di prova.** Nella pagina di prova dello strumento a riga di comando, una selezione col mouse che parte nel riquadro del codice e finisce fuori prende anche i titoli della colonna accanto; dentro il riquadro la selezione è giusta.

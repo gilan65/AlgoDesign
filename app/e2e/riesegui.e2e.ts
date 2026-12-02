@@ -216,7 +216,7 @@ test("il ciclo accorciato: il programma è finito prima, si dice, e l'esecuzione
 test("la lettura di un altro dato: si dice, e resta in attesa di quel dato", async ({ page }) => {
   await alTerzoPassaggio(page);
   await blocco(page, "b1").dblclick();
-  const campo = page.getByRole("form").getByRole("textbox", { name: it.campoDestinazione, exact: true });
+  const campo = page.getByRole("form").getByRole("combobox", { name: it.campoDatoDaLeggere, exact: true });
   await campo.fill("s");
   await campo.press("Enter");
   await rieseguiSenzaSalvare(page);

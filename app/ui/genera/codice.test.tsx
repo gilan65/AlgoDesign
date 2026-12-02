@@ -587,7 +587,7 @@ test("il menu dei linguaggi nelle Impostazioni: ▲ ▼ col fuoco sul pulsante, 
   const finestra = () => screen.queryByRole("dialog", { name: it.impostazioniTitolo });
   const apriIlMenu = async () => {
     await clic(within(screen.getByRole("banner")).getByRole("button", { name: it.impostazioni }), "«Impostazioni»");
-    await clic(within(finestra()!).getByRole("tab", { name: it.impostazioniConsole }), "la scheda «Console»");
+    await clic(within(finestra()!).getByRole("tab", { name: it.impostazioniGenerale }), "la scheda «Generale»");
   };
   const menu = () => finestra()?.querySelector<HTMLElement>("[data-menu-dei-linguaggi]") ?? null;
   const righeDelMenu = () => [...(menu()?.querySelectorAll<HTMLElement>("[data-linguaggio]") ?? [])].map((r) => `${r.dataset.linguaggio}${r.querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked ? "" : " (spento)"}`);

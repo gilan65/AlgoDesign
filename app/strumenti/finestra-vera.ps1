@@ -121,11 +121,21 @@ public static class FinestraVera {
 '@
 
 # I processi discendenti del PID (i processi del runtime WebView2 dell'app), letti una volta.
+# Windows riusa i PID e non toglie il ParentProcessId agli orfani: un processo il cui padre e' morto puo' portare il
+# numero di un processo nuovo, che non l'ha generato. Un figlio vale solo se e' nato dopo il padre (CreationDate).
 function Discendenti([uint32]$radice) {
-  $tutti = @(Get-CimInstance Win32_Process | ForEach-Object { , @([uint32]$_.ProcessId, [uint32]$_.ParentProcessId) })
+  $tutti = @(Get-CimInstance Win32_Process | ForEach-Object { , @([uint32]$_.ProcessId, [uint32]$_.ParentProcessId, $_.CreationDate) })
+  $nascita = @{}
+  foreach ($p in $tutti) { $nascita[$p[0]] = $p[2] }
   $trovati = New-Object System.Collections.Generic.List[uint32]
   $trovati.Add($radice)
-  for ($k = 0; $k -lt $trovati.Count; $k++) { foreach ($p in $tutti) { if ($p[1] -eq $trovati[$k] -and -not $trovati.Contains($p[0])) { $trovati.Add($p[0]) } } }
+  for ($k = 0; $k -lt $trovati.Count; $k++) {
+    $padre = $trovati[$k]
+    foreach ($p in $tutti) {
+      $nato = $nascita.ContainsKey($padre) -and $p[2] -ge $nascita[$padre]
+      if ($p[1] -eq $padre -and $nato -and -not $trovati.Contains($p[0])) { $trovati.Add($p[0]) }
+    }
+  }
   $trovati.RemoveAt(0)
   return , $trovati.ToArray()
 }
