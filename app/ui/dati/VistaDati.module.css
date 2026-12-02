@@ -108,10 +108,13 @@
   background: var(--colore-sfondo);
 }
 
+/* Ogni voce alta quanto il suo contenuto, in cima alla riga: stirata all'altezza della voce più alta (il Ruolo con la
+   sua frase), l'etichetta si staccava dal campo e il campo si allungava. */
 .campi {
   display: grid;
   gap: 0.45rem 0.75rem;
   grid-template: none / repeat(auto-fill, minmax(9rem, 1fr));
+  align-items: start;
 }
 
 .voce {
