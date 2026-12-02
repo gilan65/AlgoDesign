@@ -12,10 +12,11 @@ import { erroriDellApp } from "./errori-dell-app";
 import { sistemaDelMotore } from "./piattaforma";
 import { versione } from "./prodotto";
 
-/** Il testo del file; `registrate`, se viene da una registrazione attiva: quante esecuzioni ha e quante non ha più. */
+/** Il testo del file; `registrate`, se viene da una registrazione attiva: quante esecuzioni ha, quante non ha più e se la prima è
+ * quella già fatta all'attivazione (`daPrima`). */
 export interface PerSegnalare {
   readonly testo: string;
-  readonly registrate: { readonly numero: number; readonly perse: number } | null;
+  readonly registrate: { readonly numero: number; readonly perse: number; readonly daPrima: boolean } | null;
 }
 
 const testoDi = (lingua: Lingua, fotografie: readonly Fotografia[], perse: number): string => {
@@ -27,7 +28,7 @@ const testoDi = (lingua: Lingua, fotografie: readonly Fotografia[], perse: numbe
 export function perSegnalare(lingua: Lingua, es: Esecuzione<CasoDiUnaFunzione> | null, registrazione: InRegistrazione | null): PerSegnalare {
   if (registrazione !== null && registrazione.numero > 0) {
     const { fotografie, perse } = registrazione.composizione(erroriDellApp().voci);
-    return { testo: testoDi(lingua, fotografie, perse), registrate: { numero: fotografie.length, perse } };
+    return { testo: testoDi(lingua, fotografie, perse), registrate: { numero: fotografie.length, perse, daPrima: registrazione.conQuellaDiPrima } };
   }
   if (es === null) throw new Error("nessuna esecuzione da segnalare");
   return { testo: testoDi(lingua, [fotografa(es)], 0), registrate: null };

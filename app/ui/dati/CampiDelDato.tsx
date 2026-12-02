@@ -218,7 +218,8 @@ export function SchedaDelDato({
   /** `torna` dice se il fuoco torna sulla riga (no dopo un clic altrove). */
   conferma: (torna: boolean) => void;
   rinuncia: () => void;
-  elimina: () => void;
+  /** Senza, nessun «Elimina il dato»: un dato nuovo non esiste ancora, e «Annulla» lo scarta. */
+  elimina?: () => void;
   segnalazioni: readonly SegnalazioneMostrata[];
   testi: Dizionario;
 }): ReactElement {
@@ -292,9 +293,11 @@ export function SchedaDelDato({
       )}
       <Segnalazioni segnalazioni={segnalazioni} testi={testi} />
       <div className={stili.comandi}>
-        <button type="button" className={stili.comando} onClick={elimina}>
-          {testi.eliminaDato}
-        </button>
+        {elimina && (
+          <button type="button" className={stili.comando} onClick={elimina}>
+            {testi.eliminaDato}
+          </button>
+        )}
         <button
           type="button"
           className={stiliDeiCampi.aiuto}

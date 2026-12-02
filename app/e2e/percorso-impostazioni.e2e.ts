@@ -95,12 +95,12 @@ test("SCENARIO la lingua: «Generale» per prima, la Lingua in cima senza scorre
   await passo("le sei linguette su una riga", async () => new Set((await linguette.evaluateAll((ls) => ls.map((l) => Math.round(l.getBoundingClientRect().top))))).size === 1);
 });
 
-test("SCENARIO i decimali: il separatore in «Generale» sotto la Lingua; la console come la tabella", async ({ page }) => {
+test("SCENARIO i decimali: il separatore in «Generale» sotto la Lingua e i linguaggi; la console come la tabella", async ({ page }) => {
   await apriVuota(page, { lingua: "it" });
   const f = await apriLeImpostazioni(page);
   await passo("la linguetta «Generale»", async () => (await f.getByRole("tab", { name: "Generale", exact: true }).count()) === 1);
   const pannello = f.getByRole("tabpanel", { name: "Generale", exact: true });
-  await passo("«Separatore dei decimali» subito sotto la Lingua", async () => (await gruppiDel(pannello))[1] === "Separatore dei decimali");
+  await passo("«Separatore dei decimali» subito sotto la Lingua e i linguaggi", async () => (await gruppiDel(pannello))[2] === "Separatore dei decimali");
   const voci = pannello.getByRole("group", { name: "Separatore dei decimali", exact: true }).getByRole("radio");
   await passo("le tre voci con l'esempio", async () =>
     JSON.stringify(await voci.evaluateAll((v) => v.map((x) => x.closest("label")?.textContent?.trim()))) ===

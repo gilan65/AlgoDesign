@@ -47,6 +47,9 @@ export interface VoceDelControllo {
   /** I parametri per riferimento che ricevono un dato senza valore e che la procedura non legge prima di dar loro un
    * valore: un comando ciascuno, che li fa passare per uscita (`funzione` è la procedura, `indice` la posizione nei suoi dati). */
   readonly versoOut?: readonly { readonly nome: string; readonly funzione: string; readonly indice: number }[];
+  /** Il «Restituisce» ancora vuoto di una funzione: un errore (il programma non parte), ma si mostra «da completare»,
+   * col segno grigio «…» e senza il contorno dell'errore. Una funzione appena creata lo ha. */
+  readonly daCompletare?: true;
 }
 
 /** Ciò che la finestra tace mentre si scrive: un blocco, un dato della funzione mostrata, un record. */
@@ -124,7 +127,7 @@ export function vociDelControllo(progetto: Progetto, controllo: EsitoDelControll
           : [];
       const testo = b
         ? nomeDelBlocco(b, testi, espressione, progetto.functions)
-        : (s.block === f.id ? partiDellIntestazione(f, disegnoDiOra) : partiDellaFine(f, disegnoDiOra)).map((p) => p.testo).join("");
+        : (s.block === f.id ? partiDellIntestazione(f, disegnoDiOra) : partiDellaFine(f, disegnoDiOra)).map((p) => p.testo).join("").trim();
       // Sulla funzione stessa (le misure del risultato) o sulla sua fine, l'errore è sul risultato: il suo testo.
       const sulRisultato = !b && f.kind === "function";
       return [
@@ -139,6 +142,10 @@ export function vociDelControllo(progetto: Progetto, controllo: EsitoDelControll
           ...testoDellaSegnalazione(lingua, s.code as Codice, sulRisultato, fermataDel(controllo.fermate, s)),
           ...(senzaValore ? { senzaValore } : {}),
           ...(versoOut.length > 0 ? { versoOut } : {}),
+          // Il «Restituisce» vuoto: da completare, col suo testo.
+          ...(genere === "errore" && sulRisultato && s.block === f.end.id && fermataDel(controllo.fermate, s)?.causa === "vuoto"
+            ? { daCompletare: true as const, breve: testi.daCompletareRestituisce }
+            : {}),
         },
       ];
     };
@@ -191,6 +198,14 @@ export function segnalatiDelleVoci(voci: readonly VoceDelControllo[]): Map<strin
   return m;
 }
 
-/** Il segno di ogni blocco (e della fine di una funzione) che ha una voce: «errore» vince su «avviso». */
-export const segniDelleVoci = (voci: readonly VoceDelControllo[]): Map<string, "errore" | "avviso"> =>
-  new Map([...segnalatiDelleVoci(voci)].map(([id, s]) => [id, s.segno]));
+/** Il segno di ogni blocco (e della fine di una funzione) che ha una voce: «errore» vince su «avviso»; un blocco che ha
+ * solo voci da completare ha il segno «da_completare». L'esportazione (`segnalatiDelleVoci`) le conta fra gli errori. */
+export type SegnoDellaVoce = "errore" | "avviso" | "da_completare";
+export function segniDelleVoci(voci: readonly VoceDelControllo[]): Map<string, SegnoDellaVoce> {
+  const m = new Map<string, SegnoDellaVoce>([...segnalatiDelleVoci(voci)].map(([id, s]) => [id, s.segno]));
+  for (const id of m.keys()) {
+    const sue = voci.filter((v) => (v.blocco ?? v.fine) === id);
+    if (sue.every((v) => v.daCompletare)) m.set(id, "da_completare");
+  }
+  return m;
+}

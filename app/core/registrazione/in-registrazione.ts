@@ -32,10 +32,13 @@ export class InRegistrazione {
   private tenute: Fotografia[] = [];
   private tolte = 0;
   private aperta: { readonly es: Esecuzione<CasoDiUnaFunzione>; readonly errori: Errori } | null;
+  /** Se la prima esecuzione è quella già fatta (o aperta) all'attivazione: «l'ultima, fatta prima». */
+  private readonly daPrima: boolean;
 
   /** `es`: l'esecuzione già aperta all'attivazione, che conta anche lei. */
   constructor(es: Esecuzione<CasoDiUnaFunzione> | null, errori: Errori) {
     this.aperta = es === null ? null : { es, errori };
+    this.daPrima = es !== null;
   }
 
   private aggiungi(f: Fotografia): void {
@@ -73,6 +76,11 @@ export class InRegistrazione {
   /** Quante esecuzioni avrebbe il file, adesso. */
   get numero(): number {
     return Math.min(this.tenute.length + (this.aperta === null ? 0 : 1), tettoDelleEsecuzioni);
+  }
+
+  /** Se il file avrebbe ancora, come prima, l'esecuzione già fatta (o aperta) all'attivazione: finché il tetto non la toglie. */
+  get conQuellaDiPrima(): boolean {
+    return this.daPrima && this.tolte === 0 && this.tenute.length + (this.aperta === null ? 0 : 1) <= tettoDelleEsecuzioni;
   }
 
   /** Ciò che serve a comporre il file adesso: l'aperta compresa, com'è. */

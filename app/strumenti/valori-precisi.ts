@@ -420,7 +420,6 @@ export const valoriPrecisi: readonly ValoriPrecisi[] = [
     file: "ui/esempi.test.ts",
     perche: esempi,
     righe: [
-      ["30 8", "expect([casi, casiDiFunzioni]).toEqual([30, 8]);"],
       ["10", "expect([forniti(it).at(-1)!.gruppo, senzaUscita.progetto.options, senzaUscita.progetto.metadata.description]).toEqual(["],
       ["6", "expect(nomi(mancanti(c, it))).toEqual(["],
       ["6", "expect(nomi(mancanti(daForniti(forniti(it).slice(0, 6)), it))).toEqual(dodiciNomi(it).slice(6));"],

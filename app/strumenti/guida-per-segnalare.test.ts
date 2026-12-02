@@ -39,9 +39,9 @@ for (const { guida, studente, readme, testi } of guide) {
     expect(leggi(studente)).toContain(testi.registraAttiva);
   });
 
-  test(`${guida}: lo stesso indirizzo nella guida, nella guida per lo studente, nel README e nella finestra`, () => {
+  test(`${guida}: lo stesso indirizzo nella guida, nella guida per lo studente e nel README; la finestra dice a chi dare il file, senza indirizzo`, () => {
     for (const documento of [guida, studente, readme]) expect(leggi(documento)).toContain(`https://${indirizzo}`);
-    expect(testi.segnalaFrase).toContain(indirizzo);
+    expect(testi.segnalaFrase).not.toContain("github");
   });
 }
 

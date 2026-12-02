@@ -286,6 +286,12 @@
   border-inline-end: 1px solid var(--colore-riga);
 }
 
+/* Il «⋯» in fondo alla riga, dopo il pallino dell'esito. */
+.tabella .cellaDeiPuntini {
+  white-space: nowrap;
+  padding-inline: 0px;
+}
+
 .comandiDelCaso {
   display: inline-flex;
   border: 1px solid var(--disegno-linea);

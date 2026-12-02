@@ -68,11 +68,15 @@ test("i dodici esempi forniti: un file per lingua nel suo gruppo, col nome e la 
     expect(esempi.sciolti).toEqual([]);
     expect(esempi.gruppi.flatMap((g) => g.esempi.map((e) => [`${g.nome}/${e.nome}`, e.problema?.genere ?? null]))).toEqual(f.map((x) => [`${x.gruppo}/${x.nome}`, null]));
   }
-  // Un caso del programma per esempio, due per il fattoriale ricorsivo (dieci e uno) e tre per la sequenza di Fibonacci
-  // (dieci, uno, ventisei: quest'ultimo atteso fermo al tetto dei passi), uno per la ricorsione senza uscita (atteso fermo
-  // alla pila del progetto); i casi delle procedure e funzioni del riferimento (tre) e della procedura che riceve le copie
-  // (uno), in due lingue.
-  expect([casi, casiDiFunzioni]).toEqual([30, 8]);
+  // I casi eseguiti sono tutti quelli dei file: contati dal testo, senza il lettore, come secondo rilevatore. Il numero
+  // non si scrive a mano: un esempio con un caso in più (Pari o dispari, che legge) lo sposterebbe a torto.
+  const dalTesto = [it, en].flatMap(forniti).map((x) => JSON.parse(x.testo) as { test_cases?: unknown[]; functions: { kind: string; test_cases?: unknown[] }[] });
+  const delProgramma = dalTesto.reduce((n, p) => n + (p.test_cases?.length ?? 0), 0);
+  const delleFunzioni = dalTesto.reduce((n, p) => n + p.functions.filter((fn) => fn.kind !== "main").reduce((m, fn) => m + (fn.test_cases?.length ?? 0), 0), 0);
+  expect([casi, casiDiFunzioni]).toEqual([delProgramma, delleFunzioni]);
+  // Controllo positivo: il rilevatore vede casi del programma e delle funzioni.
+  expect(delProgramma > 0 && delleFunzioni > 0).toBe(true);
+  console.log(`esempi forniti: casi del programma ${casi} su ${delProgramma} nei file, delle funzioni ${casiDiFunzioni} su ${delleFunzioni}`);
   // Il caso al tetto dei passi fa un milione di azioni per lingua: qualche secondo.
 }, 60_000);
 

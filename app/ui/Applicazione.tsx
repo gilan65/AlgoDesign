@@ -15,7 +15,9 @@ import {
   eliminaFunzione,
   eliminaParametro,
   idDellaFunzioneNuova,
+  chiUsaIlNome,
   motivoDelNome,
+  nomeDaProporre,
   nuovaFunzione,
   perUscita,
   predefinitoDi,
@@ -34,7 +36,7 @@ import { csv, TabellaMostrata, type ChiamataNelWatch, type DatoNelWatch, type Tr
 import { annulla, applica, inizia, nomiDiPrima, ripeti, siAnnulla, siRipete, type Cronologia } from "../core/modifica/cronologia";
 import { Tabs } from "@ark-ui/react/tabs";
 import type { EsitoDelCaso } from "../core/casi/esito";
-import { datiLettiAltrove } from "../core/casi/voci";
+import { datiLettiAltrove, datiLettiNellaRadice } from "../core/casi/voci";
 import { causaDelNome, controlla, giriDellaRicorsione, type Tetti } from "../core/controllo/controllo";
 import { tettoDelleChiamate } from "../core/controllo/spazio";
 import {
@@ -646,6 +648,8 @@ export function Applicazione({
   const chiaveDiUnCaso = (nome: string) => chiaveDelCaso(mostrata.id, nome);
   // Le voci dei casi possono andare anche ai dati di lavoro delle procedure chiamate che una lettura riceve.
   const dalleProcedureChiamate = useMemo(() => datiLettiAltrove(progetto, mostrata.id), [progetto, mostrata.id]);
+  // Se la funzione mostrata, o una procedura che chiama, legge: un caso senza valori lo dice in due modi diversi.
+  const legge = useMemo(() => datiLettiNellaRadice(progetto, mostrata.id).length > 0 || dalleProcedureChiamate.some((g) => g.dati.length > 0), [progetto, mostrata.id, dalleProcedureChiamate]);
   // Un nome che non è più di un caso (tolto, o rinominato da Annulla) esce dalla selezione: un caso nuovo che ne prende il
   // nome non nasce selezionato, e «Esegui i selezionati (n)» conta e esegue gli stessi casi.
   useEffect(() => {
@@ -1132,7 +1136,7 @@ export function Applicazione({
   const apriIlSegnoDelBlocco = useCallback(
     (id: string, segno: Element) =>
       apriIlSegno(
-        vociOra.current.filter((v) => (v.blocco ?? v.fine) === id).map((v) => ({ genere: v.genere, codice: v.codice, breve: v.breve, accaduto: v.accaduto, suggerimento: v.suggerimento })),
+        vociOra.current.filter((v) => (v.blocco ?? v.fine) === id).map((v) => ({ genere: v.genere, codice: v.codice, breve: v.breve, accaduto: v.accaduto, suggerimento: v.suggerimento, ...(v.daCompletare ? { daCompletare: v.daCompletare } : {}) })),
         segno,
       ),
     [apriIlSegno],
@@ -1150,7 +1154,7 @@ export function Applicazione({
     if (erroreFinale && testoDellErroreFinale) aggiungi(erroreFinale.block, riempi(testi.erroreInEsecuzione, testoDellErroreFinale));
     for (const v of voci) {
       const id = v.blocco ?? v.fine;
-      if (id !== undefined) aggiungi(id, riempi(v.genere === "errore" ? testi.segnalazioneErrore : testi.segnalazioneAvviso, { breve: v.breve }));
+      if (id !== undefined) aggiungi(id, riempi(v.daCompletare ? testi.segnalazioneDaCompletare : v.genere === "errore" ? testi.segnalazioneErrore : testi.segnalazioneAvviso, { breve: v.breve }));
     }
     for (const id of interruzioni) aggiungi(id, testi.descrizionePunto);
     return new Map([...m].map(([id, parti]) => [id, parti.join(" ")]));
@@ -1341,10 +1345,17 @@ export function Applicazione({
     const larghezza = Math.round(r.width);
     setAreaDelFlowchart((a) => (a?.centro === centro && a.larghezza === larghezza ? a : { centro, larghezza }));
   };
+  /** Il blocco dell'esecuzione ferma da rimettere nella fascia centrale quando la vista del flowchart cambia misura: la
+   * striscia della pausa compare sopra il disegno e accorcia la vista dopo che il passo ha già deciso se scorrere (sotto
+   * carico, un blocco restava 6 pixel fuori dal terzo di mezzo). Vuoto fuori da una pausa. */
+  const ilBloccoInVista = useRef<(() => void) | null>(null);
   useLayoutEffect(() => {
     const t = tela.current;
     if (!t) return;
-    const osservatore = new ResizeObserver(() => misuraLArea.current());
+    const osservatore = new ResizeObserver(() => {
+      misuraLArea.current();
+      ilBloccoInVista.current?.();
+    });
     osservatore.observe(t);
     return () => osservatore.disconnect();
   }, []);
@@ -1702,6 +1713,19 @@ export function Applicazione({
           colonne: b.vettore && b.matrice ? intero(b.colonne) : null,
           lunghezza: b.tipo === "string" && b.lunghezza.trim() !== "" ? intero(b.lunghezza) : null,
         };
+  /** Il nome già usato: da che cosa, e un nome da proporre (`chiUsaIlNome`, `nomeDaProporre`); senza chi, il testo del
+   * controllo statico. */
+  function nomeGiaUsato(nome: string, genere: "procedure" | "function", id: string | undefined): string {
+    const chi = chiUsaIlNome(progetto, nome, id);
+    if (chi === undefined) return codici.function_name_in_use.breve;
+    const di =
+      chi.genere === "dato_del_programma" ? testi.nomeUsatoDatoDelProgramma
+      : chi.genere === "costante_comune" ? testi.nomeUsatoCostanteComune
+      : chi.genere === "dato_di" ? riempi(testi.nomeUsatoDatoDi, { funzione: chi.funzione })
+      : chi.genere === "procedura" ? testi.nomeUsatoProcedura
+      : testi.nomeUsatoFunzione;
+    return riempi(testi.nomeGiaUsato, { nome, di, proposto: nomeDaProporre(progetto, nome, genere === "function" ? testi.nomePropostoFunzione : testi.nomePropostoProcedura, id) });
+  }
   /** Gli errori della finestra di una procedura o di una funzione, con le regole del controllo: il nome (vuoto, non valido,
    * già usato) e il valore predefinito, provato sul progetto candidato. */
   function erroriDellaFunzione(modo: ModoDellaFinestra, b: BozzaDellaFunzione): ErroriDellaFunzione {
@@ -1712,7 +1736,7 @@ export function Applicazione({
       if (b.nome === "") fuori.nome = testi.funzioneNomeVuoto;
       else if (motivo !== undefined && !(modo.modo === "rinomina" && b.nome === modo.funzione.name))
         fuori.nome =
-          motivo === "non_valido" ? testoDellaSegnalazione(lingua, "invalid_name", false, causaDelNome(b.nome, true)).breve : codici.function_name_in_use.breve;
+          motivo === "non_valido" ? testoDellaSegnalazione(lingua, "invalid_name", false, causaDelNome(b.nome, true)).breve : nomeGiaUsato(b.nome, b.genere, id);
     }
     if (modo.modo !== "rinomina" && b.genere === "function" && !b.vettore) {
       const nuovoId = id ?? idDellaFunzioneNuova(progetto);
@@ -1866,6 +1890,7 @@ export function Applicazione({
   /** «Ferma»: la colonna si chiude, la vista dei dati si riapre, il progetto si modifica di nuovo. */
   function ferma(): void {
     setAnimata(false);
+    ilBloccoInVista.current = null;
     if (esecuzione === null) return;
     const inCorso = inEsecuzione;
     setRiparte(null);
@@ -1958,14 +1983,17 @@ export function Applicazione({
         : s.dato === undefined && s.campo !== undefined ? `g[data-id="${id}"][data-campo-della-copia="${s.campo}"]`
         : undefined;
       const inVista = () => nellaFasciaCentrale((parte ? tela.current?.querySelector(parte) : null) ?? tela.current?.querySelector(selettore));
+      ilBloccoInVista.current = inVista;
       requestAnimationFrame(cambiata ? () => requestAnimationFrame(inVista) : inVista);
     } else if (s.genere === "chiede") {
       setAvviso(null);
       // La Lettura che aspetta il valore, nella fascia centrale come il blocco della pausa.
       const id = s.parametro === undefined ? es.bloccoCorrente : undefined;
       const inVista = () => nellaFasciaCentrale(id === undefined ? null : tela.current?.querySelector(`[data-blocco="${id}"]`));
+      ilBloccoInVista.current = inVista;
       requestAnimationFrame(cambiata ? () => requestAnimationFrame(inVista) : inVista);
     } else if (s.genere === "finita") {
+      ilBloccoInVista.current = null;
       // La vista dei dati com'era prima di «Esegui»: è una scelta di chi usa l'app, non dell'esecuzione.
       setAperto(apertoPrimaDiEseguire.current);
       setAvviso(s.errore ? riempi(testi.annuncioErrore, { blocco: nomeDi(s.errore.block), breve: codici[s.errore.code].breve }) : testi.annuncioFinita);
@@ -3708,6 +3736,8 @@ export function Applicazione({
       },
     },
     togliPunti: { suggerimento: testi.togliPuntiSuggerimento },
+    // La barra lavora sul flowchart: anche spento, il suggerimento dice dove si elimina un dato o un caso d'uso.
+    elimina: { suggerimento: riempi(testi.eliminaSuggerimento, { tasto: tastoMostrato(tastoSullaPiattaforma(tastoDiEliminazione()), testi) }) },
     punto: { suggerimento: riempi(testi.puntoSuggerimento, { tasto: tastoMostrato(tastoSullaPiattaforma("F9"), testi) }), ...(scelto !== null ? { premuto: interruzioni.has(scelto) || interruzioni.has(coppieDelProgetto.get(scelto)?.scrittura ?? scelto) } : {}) },
     dati: { apre: { aperto, controlla: idPannello } },
     ...(esecuzione ? { tabella: { apre: { aperto: conTabella && !conCodice, controlla: idTabella } } } : {}),
@@ -4014,6 +4044,7 @@ export function Applicazione({
                 casi={casi}
                 scelte={datiDelleVoci(mostrata.data)}
                 dalleProcedureChiamate={dalleProcedureChiamate}
+                legge={legge}
                 esistenti={new Set([...mostrata.data.map((d) => d.name), ...dalleProcedureChiamate.flatMap((g) => g.dati)])}
                 parametri={nelProgramma ? undefined : parametriDi(mostrata)}
                 segni={segniDeiCasi}
@@ -4329,7 +4360,13 @@ export function Applicazione({
         testi={testi}
         esecuzione={statoInParole}
         inRegistrazione={
-          registrazione === null ? undefined : registrazione.numero === 0 ? testi.statoInRegistrazione : registrazione.numero === 1 ? testi.statoInRegistrazioneUna : riempi(testi.statoInRegistrazioneMolte, { n: String(registrazione.numero) })
+          registrazione === null
+            ? undefined
+            : registrazione.numero === 0
+              ? testi.statoInRegistrazione
+              : registrazione.numero === 1
+                ? registrazione.conQuellaDiPrima ? testi.statoInRegistrazioneUnaDiPrima : testi.statoInRegistrazioneUna
+                : riempi(registrazione.conQuellaDiPrima ? testi.statoInRegistrazioneMolteDiPrima : testi.statoInRegistrazioneMolte, { n: String(registrazione.numero) })
         }
         zoom={{ scala, azioni, stati }}
         lingua={{ attuale: lingua, scegli: scegliLingua }}

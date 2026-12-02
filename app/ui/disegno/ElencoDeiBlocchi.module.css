@@ -42,6 +42,15 @@
   color: var(--colore-sfondo);
 }
 
+/* La forma piccola del blocco accanto al nome (`IconaDelBlocco.tsx`): del colore del testo, che col fuoco cambia con lui. */
+.icona {
+  display: inline-block;
+  width: 26px;
+  height: 16px;
+  margin-right: 0.5rem;
+  vertical-align: -3px;
+}
+
 /* Una voce non disponibile (nel menu di una riga: spostare su la prima): spenta, e il puntatore non la illumina. */
 .voce[aria-disabled="true"] {
   cursor: default;
@@ -53,8 +62,9 @@
   color: var(--colore-testo);
 }
 
-/* «Incolla» separato dai generi da una riga sottile. */
-.incolla {
+/* «Incolla» separato dai generi da una riga sottile; «Elimina» in fondo al menu di una riga, allo stesso modo. */
+.incolla,
+.separata {
   margin-top: 0.25rem;
   border-top: 1px solid var(--colore-riga);
   border-radius: 0px 0px 4px 4px;

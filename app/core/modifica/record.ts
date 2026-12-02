@@ -10,8 +10,12 @@
 // seguono l'ordine dei campi (il valore iniziale di un record o di una tabella, le voci dei casi di un parametro) seguono
 // i campi spostati, aggiunti (senza valore) e tolti.
 //
-// Che cosa NON guarda: i nomi dei campi nell'output atteso di un caso (`→ .voto = 7`), che mostrano l'esito diverso; le
-// regole di validità dei record (nome, campi doppi, lunghezze), che sono del controllo statico.
+// Il campo rinominato cambia anche nell'output atteso dei casi di una funzione che restituisce il record: le righe del
+// risultato, `→ .voto = 7` e `→ [0].voto = 7` per una tabella.
+//
+// Che cosa NON guarda: le righe che il programma scrive da sé e che sembrano quelle del risultato (`→ .voto = …` scritto
+// con una Scrittura), che cambiano con loro; le regole di validità dei record (nome, campi doppi, lunghezze), che sono
+// del controllo statico.
 
 import { paroleTolleranti, type Parola } from "../espressioni/analizzatore";
 import type { Dato, DefinizioneDelRecord, Funzione, Progetto } from "../progetto/modello";
@@ -167,12 +171,21 @@ export const cambiaRecord =
     // Le funzioni che restituiscono il record (o una sua tabella): il campo del loro risultato, `f(a).voto`.
     const restituiscono = p.functions.filter((f) => f.return_type === "record" && f.return_record === prima.name && f.name !== undefined).map((f) => `${f.name}()`);
     const comuni = (p.shared_constants ?? []).map(tipo).map(conIValori);
+    /** L'output atteso dei casi di una funzione che restituisce il record (o una sua tabella): le righe del risultato,
+     * `→ .voto = 7` e `→ [0].voto = 7`, col nome nuovo del campo; il resto dell'output resta. */
+    const conGliAttesi = (f: Funzione): Funzione => {
+      if (nomi.size === 0 || f.return_type !== "record" || f.return_record !== daNome || f.test_cases === undefined) return f;
+      const riga = (o: string) => o.replace(/^(→ (?:\[\d+\])*\.)([^ =\n]+)( = )/gm, (tutto, prima_: string, campo: string, dopo: string) => (nomi.has(campo) ? `${prima_}${nomi.get(campo)}${dopo}` : tutto));
+      return { ...f, test_cases: f.test_cases.map((c) => (c.expected.output === undefined ? c : { ...c, expected: { ...c.expected, output: riga(c.expected.output) } })) };
+    };
     const functions = p.functions.map((f) => {
-      const g: Funzione = conLeVoci({
-        ...f,
-        data: f.data.map(tipo).map(conIValori),
-        ...(rinominato && f.return_type === "record" && f.return_record === prima.name ? { return_record: r.name } : {}),
-      });
+      const g: Funzione = conGliAttesi(
+        conLeVoci({
+          ...f,
+          data: f.data.map(tipo).map(conIValori),
+          ...(rinominato && f.return_type === "record" && f.return_record === prima.name ? { return_record: r.name } : {}),
+        }),
+      );
       if (nomi.size === 0) return g;
       const basi = new Set([...datiDelRecordIn(g, comuni, daNome), ...restituiscono]);
       if (basi.size === 0) return g;

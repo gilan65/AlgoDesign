@@ -132,7 +132,7 @@ async function eseguiIlCaso(indice: number, passoPasso: boolean): Promise<void> 
   const nome = riga.querySelector("[data-nome-caso]")?.textContent ?? "";
   expect(comando?.getAttribute("aria-label"), "il comando non è sulla riga del caso").toBe(riempi(passoPasso ? testi.casoPassoPassoIl : testi.casoEseguiIl, { nome }));
   // Il gruppo dei due comandi viene prima del pallino.
-  expect([...riga.children].map((c) => (c.querySelector("[data-esegui-caso]") ? "comandi" : c.hasAttribute("data-esito") ? "pallino" : "altro"))).toEqual(["altro", "altro", "comandi", "pallino"]);
+  expect([...riga.children].map((c) => (c.querySelector("[data-esegui-caso]") ? "comandi" : c.hasAttribute("data-esito") ? "pallino" : c.querySelector("[aria-haspopup=menu]") ? "puntini" : "altro"))).toEqual(["altro", "altro", "comandi", "pallino", "puntini"]);
   const prima = istante();
   await clic(comando!);
   await aspetta("l'effetto del comando", () => (istante() !== prima || avviso() !== "") && !statoMostrato().startsWith(testi.statoInCorso));

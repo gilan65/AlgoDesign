@@ -190,6 +190,35 @@ export function motivoDelNome(p: Progetto, nome: string, id?: string): "non_vali
   return usati.includes(nome) ? "in_uso" : undefined;
 }
 
+/** Chi porta già il nome, per dirlo nel messaggio: un dato del programma principale, una costante comune, un dato di una
+ * procedura o funzione (col suo nome), un'altra procedura o funzione. Nell'ordine, il primo; `undefined` se nessuno. */
+export type ChiUsaIlNome =
+  | { readonly genere: "dato_del_programma" }
+  | { readonly genere: "costante_comune" }
+  | { readonly genere: "dato_di"; readonly funzione: string }
+  | { readonly genere: "procedura" | "funzione" };
+
+export function chiUsaIlNome(p: Progetto, nome: string, id?: string): ChiUsaIlNome | undefined {
+  const principale = p.functions.find((f) => f.kind === "main");
+  if (principale?.data.some((d) => d.name === nome)) return { genere: "dato_del_programma" };
+  if ((p.shared_constants ?? []).some((d) => d.name === nome)) return { genere: "costante_comune" };
+  const conIlDato = p.functions.find((f) => f.kind !== "main" && f.data.some((d) => d.name === nome));
+  if (conIlDato !== undefined) return { genere: "dato_di", funzione: conIlDato.name ?? "" };
+  const omonima = p.functions.find((f) => f.id !== id && f.kind !== "main" && f.name === nome);
+  if (omonima !== undefined) return { genere: omonima.kind === "procedure" ? "procedura" : "funzione" };
+  return undefined;
+}
+
+/** Un nome da proporre al posto di uno già usato, col prefisso dato (nella lingua: `calcola_media` per una funzione,
+ * `aggiorna_media` per una procedura);
+ * se anche quello è usato, `calcola_media_2` e così via. */
+export function nomeDaProporre(p: Progetto, nome: string, prefisso: string, id?: string): string {
+  const base = `${prefisso}_${nome}`;
+  let proposto = base;
+  for (let n = 2; motivoDelNome(p, proposto, id) !== undefined; n++) proposto = `${base}_${n}`;
+  return proposto;
+}
+
 /** L'`id` della prossima funzione: `f<N>`, col primo N oltre quelli usati (anche negli attesi dei casi). */
 export function idDellaFunzioneNuova(p: Progetto): string {
   const usati = new Set(idUsati(p));

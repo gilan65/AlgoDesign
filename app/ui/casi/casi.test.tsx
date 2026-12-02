@@ -481,8 +481,8 @@ test("il menu della riga ha le stesse voci sul dato e sul caso, appaiate nei due
   expect({ dato: delDato.nome, caso: delCaso.nome }).toEqual({ dato: riempi(testi.menuDelDato, { nome: "n" }), caso: riempi(testi.menuDelCaso, { nome: "tre" }) });
   expect(delDato.voci.filter((v) => !delCaso.voci.includes(v))).toEqual([]);
   expect(delCaso.voci.filter((v) => !delDato.voci.includes(v))).toEqual([]);
-  // Controllo positivo: le quattro voci ci sono.
-  expect(delCaso.voci).toEqual([testi.menuElimina, testi.menuDuplica, testi.menuSu, testi.menuGiu]);
+  // Controllo positivo: le quattro voci ci sono, con «Elimina» in fondo.
+  expect(delCaso.voci).toEqual([testi.menuDuplica, testi.menuSu, testi.menuGiu, testi.menuElimina]);
 });
 
 /** La finestra di conferma aperta, col suo titolo. */
@@ -930,8 +930,8 @@ test("la casella di ogni caso, quella che li seleziona tutti, «Esegui i selezio
     caselle: [false, false],
     comando: "true",
   });
-  // L'ordine di una riga: la casella, il nome, «Esegui» e «Passo passo», il pallino in fondo.
-  expect([...rigaDelCaso(0).children].map((c) => (c.querySelector('input[type="checkbox"]') ? "casella" : c.hasAttribute("data-esito") ? "pallino" : c.querySelector("[data-nome-caso]") ? "nome" : c.querySelector("[data-esegui-caso]") ? "comandi" : "?"))).toEqual(["casella", "nome", "comandi", "pallino"]);
+  // L'ordine di una riga: la casella, il nome, «Esegui» e «Passo passo», il pallino, il «⋯» in fondo.
+  expect([...rigaDelCaso(0).children].map((c) => (c.querySelector('input[type="checkbox"]') ? "casella" : c.hasAttribute("data-esito") ? "pallino" : c.querySelector("[data-nome-caso]") ? "nome" : c.querySelector("[data-esegui-caso]") ? "comandi" : c.querySelector("[aria-haspopup=menu]") ? "puntini" : "?"))).toEqual(["casella", "nome", "comandi", "pallino", "puntini"]);
   await clic(caselle()[1]!);
   expect({ indeterminata: tutte.indeterminate, comando: selezionati(1)?.getAttribute("aria-disabled") ?? null }).toEqual({ indeterminata: true, comando: null });
   await clic(selezionati(1)!);

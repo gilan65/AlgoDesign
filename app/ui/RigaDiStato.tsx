@@ -1,4 +1,4 @@
-// La riga di stato in fondo alla finestra: a sinistra il nome del file del progetto (o «Nessun file») e,
+// La riga di stato in fondo alla finestra: a sinistra il nome del file del progetto (o «Non ancora salvato» col tasto che salva) e,
 // se il progetto ha modifiche non salvate, «modificato»; poi quanti errori e avvisi ha, secondo il controllo
 // statico del nucleo (`controlla`), e su richiesta l'elenco, dove ogni voce porta al suo blocco. È una
 // regione col suo nome, diversa dall'avviso della finestra (un `<output>` col ruolo di stato, che dice
@@ -32,6 +32,7 @@ import { useId, useState, type ReactElement } from "react";
 import type { Dizionario } from "../i18n/it";
 import { nomiLingue, riempi, sigleLingue, type Lingua } from "../i18n/lingue";
 import { attributi, fuocoAChiLAveva, PulsanteDelComando, type Azioni, type Stati } from "./Barra";
+import { tastoDelComando, tastoMostrato } from "./comandi";
 import stiliDellaBarra from "./Barra.module.css";
 import stili from "./RigaDiStato.module.css";
 import type { VoceDelControllo } from "./segnalazioni";
@@ -117,23 +118,25 @@ export function RigaDiStato({
   // Rimasta una ricorsione sola (o nessuna), l'elenco aperto si chiude: tornate più ricorsioni, non si riapre da sé.
   if (altre <= 0 && ricorsioniAperte) setRicorsioniAperte(false);
   const ricorsioniMostrate = ricorsioniAperte && altre > 0;
-  const errori = voci.filter((v) => v.genere === "errore").length;
-  const avvisi = voci.length - errori;
+  // Il «Restituisce» vuoto si conta a parte, «da completare»: è un errore, ma non si mostra rosso.
+  const daCompletare = voci.filter((v) => v.daCompletare).length;
+  const errori = voci.filter((v) => v.genere === "errore").length - daCompletare;
+  const avvisi = voci.length - errori - daCompletare;
   const conteggio = (n: number, uno: string, molti: string) => (n === 1 ? uno : riempi(molti, { n: String(n) }));
   const sintesi = fuoriTappa
     ? testi.statoFuoriTappa
     : voci.length === 0
       ? testi.statoNessuno
-      : [errori > 0 && conteggio(errori, testi.statoErrore, testi.statoErrori), avvisi > 0 && conteggio(avvisi, testi.statoAvviso, testi.statoAvvisi)].filter(Boolean).join(" · ");
+      : [errori > 0 && conteggio(errori, testi.statoErrore, testi.statoErrori), avvisi > 0 && conteggio(avvisi, testi.statoAvviso, testi.statoAvvisi), daCompletare > 0 && riempi(testi.statoDaCompletare, { n: String(daCompletare) })].filter(Boolean).join(" · ");
   const mostrato = aperto && voci.length > 0;
 
   return (
     <section aria-label={testi.rigaDiStato} className={stili.riga} data-riga-di-stato="">
       <span className={stili.file} data-file>
-        {file ?? testi.statoNessunFile}
+        {file ?? `${testi.statoNessunFile} (${tastoMostrato(tastoDelComando("salva") ?? "Control+S", testi)})`}
         {modificato && <span className={stili.modificato}> · {testi.statoModificato}</span>}
       </span>
-      <span className={errori > 0 ? `${stili.sintesi} ${stili.conErrori}` : avvisi > 0 ? `${stili.sintesi} ${stili.conAvvisi}` : stili.sintesi}>{sintesi}</span>
+      <span className={errori > 0 ? `${stili.sintesi} ${stili.conErrori}` : avvisi > 0 ? `${stili.sintesi} ${stili.conAvvisi}` : daCompletare > 0 ? `${stili.sintesi} ${stili.conDaCompletare}` : stili.sintesi}>{sintesi}</span>
       {ricorsioni !== undefined && ricorsioni.length > 0 && (
         <span className={`${stili.sintesi} ${stili.ricorsioni}`} data-ricorsione="" title={ricorsioni[0]}>
           <span className={stili.frase}>{ricorsioni[0]}</span>
@@ -178,8 +181,8 @@ export function RigaDiStato({
       )}
       <ul id={idElenco} aria-label={testi.elencoDelControllo} className={stili.elenco} hidden={!mostrato}>
         {voci.map((v, i) => {
-          const testo = riempi(v.genere === "errore" ? testi.voceErrore : testi.voceAvviso, { dove: v.dove, breve: v.breve });
-          const classe = v.genere === "errore" ? stili.errore : stili.avviso;
+          const testo = riempi(v.daCompletare ? testi.voceDaCompletare : v.genere === "errore" ? testi.voceErrore : testi.voceAvviso, { dove: v.dove, breve: v.breve });
+          const classe = v.daCompletare ? stili.daCompletare : v.genere === "errore" ? stili.errore : stili.avviso;
           return (
             <li key={`${v.codice}-${v.blocco ?? v.dato}-${i}`} className={classe}>
               {v.blocco === null && v.dato === null && v.funzione === undefined ? (

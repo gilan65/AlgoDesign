@@ -1,6 +1,7 @@
 // Il menu di una riga, lo stesso per un dato della vista dei dati e per un caso d'uso: aperto col tasto destro sulla
 // riga (o, dalla tastiera, col tasto Menu o Maiusc+F10 sulla riga col fuoco). Le voci sono sempre le quattro di
-// `vociDelMenu`, nello stesso ordine; una voce senza azione (spostare su la prima riga, giù l'ultima) c'è, non
+// `vociDelMenu`, nello stesso ordine, con «Elimina» in fondo e staccata (come nel menu di una funzione: all'apertura il
+// fuoco va sulla prima voce, e un Invio di troppo non elimina); una voce senza azione (spostare su la prima riga, giù l'ultima) c'è, non
 // disponibile. Scritto come l'elenco dei blocchi (ruolo `menu`, il fuoco sulla prima voce, frecce, Esc che chiude e
 // torna alla riga, un clic fuori che chiude), e con il suo aspetto. La cornice (`MenuNelPunto`) serve anche al menu di una
 // colonna della tabella di traccia.
@@ -8,7 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import type { Dizionario } from "../../i18n/it";
 import stili from "../disegno/ElencoDeiBlocchi.module.css";
 
-export const vociDelMenu = ["elimina", "duplica", "su", "giu"] as const;
+export const vociDelMenu = ["duplica", "su", "giu", "elimina"] as const;
 export type VoceDelMenu = (typeof vociDelMenu)[number];
 
 const testoDella: Record<VoceDelMenu, keyof Dizionario> = { elimina: "menuElimina", duplica: "menuDuplica", su: "menuSu", giu: "menuGiu" };
@@ -52,7 +53,7 @@ export function MenuDellaRiga({
   /** Chiuso senza una scelta; `torna` dice se il fuoco deve tornare sulla riga. */
   chiudi: (torna: boolean) => void;
 }): ReactElement | null {
-  const voci = vociDelMenu.map((v) => ({ chiave: v, testo: testi[testoDella[v]], azione: azioni[v] }));
+  const voci = vociDelMenu.map((v) => ({ chiave: v, testo: testi[testoDella[v]], azione: azioni[v], separata: v === "elimina" }));
   return <MenuNelPunto dove={dove} nome={nome} voci={voci} chiudi={chiudi} />;
 }
 
@@ -64,6 +65,8 @@ export interface VoceNelPunto {
   readonly nota?: string;
   /** Al passaggio del puntatore del mouse: che cosa fa la voce. */
   readonly suggerimento?: string;
+  /** Staccata dalle voci di sopra da una riga sottile (l'«Elimina» di una riga). */
+  readonly separata?: boolean;
   readonly azione: (() => void) | undefined;
 }
 
@@ -121,8 +124,8 @@ export function MenuNelPunto({
 
   return (
     <div ref={menu} role="menu" aria-label={nome} className={stili.elenco} style={posizione ?? { left: 0, top: 0, visibility: "hidden" }} onKeyDown={tasto}>
-      {voci.map(({ chiave, testo, nota, suggerimento, azione }) => (
-        <button key={chiave} type="button" role="menuitem" tabIndex={-1} className={stili.voce} aria-disabled={azione ? undefined : true} data-voce={chiave} title={suggerimento} onClick={azione}>
+      {voci.map(({ chiave, testo, nota, suggerimento, azione, separata }) => (
+        <button key={chiave} type="button" role="menuitem" tabIndex={-1} className={separata ? `${stili.voce} ${stili.separata}` : stili.voce} aria-disabled={azione ? undefined : true} data-voce={chiave} title={suggerimento} onClick={azione}>
           {testo}
           {nota !== undefined && <span className={stili.nota}>{` ${nota}`}</span>}
         </button>

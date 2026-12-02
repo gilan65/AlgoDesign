@@ -471,7 +471,7 @@ test("il tasto destro su un dato, o Maiusc+F10 sulla riga, apre il menu che lo c
   await page.keyboard.press("Escape");
   await page.keyboard.press("Shift+F10");
   const menuDiN = page.getByRole("menu", { name: riempi(it.menuDelDato, { nome: "n" }), exact: true });
-  await expect(menuDiN.getByRole("menuitem", { name: it.menuElimina, exact: true })).toBeFocused();
+  await expect(menuDiN.getByRole("menuitem", { name: it.menuDuplica, exact: true }), "il fuoco va sulla prima voce, «Duplica»: «Elimina» è l'ultima").toBeFocused();
   await page.keyboard.press("Escape");
   await expect(menuDiN).toHaveCount(0);
   await expect(righe(tabella).first()).toBeFocused();

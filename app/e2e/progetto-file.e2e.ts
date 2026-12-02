@@ -311,7 +311,7 @@ test("salva → apri: «Salva» va al file del primo «Salva con nome»; la riga
   await expect(riga).toContainText(it.statoNessunFile);
   await apriEsempio(page, 0);
   await cambiaAutore(page, "Prima");
-  await expect(riga).toContainText(`${it.statoNessunFile} · ${it.statoModificato}`);
+  await expect(riga).toContainText(`${it.statoNessunFile} (Ctrl+S) · ${it.statoModificato}`);
   expect(await annullaSpento(page)).toBe("false");
 
   // Il primo «Salva» chiede dove (l'esempio non è legato a un file), col nome del progetto proposto.
@@ -681,7 +681,7 @@ test("la cartella delle versioni di prima, coi forniti fuori dai gruppi: si spos
   };
   const prima = Object.fromEntries([
     copia("tappa-1", "riferimento-media-voti", it, "esempioMediaVoti", "esempioMediaVotiDescrizione"),
-    copia("tappa-1", "condizione-intero", it, "esempioPariDispari", "esempioPariDispariDescrizione"),
+    copia("tappa-1", "pari-o-dispari", it, "esempioPariDispari", "esempioPariDispariDescrizione"),
     copia("tappa-1", "condizione-booleano", it, "esempioPrimoQuadrato", "esempioPrimoQuadratoDescrizione"),
     copia("tappa-1", "overflow-fattoriale", en, "esempioFattoriale", "esempioFattorialeDescrizione"),
     copia("tappa-2", "riferimento-media-voti-per", it, "esempioMediaVotiPer", "esempioMediaVotiPerDescrizione"),

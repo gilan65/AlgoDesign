@@ -484,6 +484,12 @@ textarea.campo {
   font-size: 0.9rem;
 }
 
+/* L'elenco dentro una nota (che cosa contiene il file per segnalare): rientrato poco, senza spazio sopra e sotto. */
+.elencoDellaNota {
+  margin: 0.15rem 0 0;
+  padding-inline-start: 1.25rem;
+}
+
 /* Il testo esatto di un file prima di salvarlo: scorre nel suo riquadro, senza andare a capo, e prende il fuoco col Tab. */
 .testoEsatto {
   margin: 0px;

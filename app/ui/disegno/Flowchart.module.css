@@ -284,6 +284,15 @@
   fill: var(--colore-avviso);
 }
 
+/* Il «Restituisce» ancora vuoto di una funzione: da completare, un bollino grigio con la matita, senza il contorno. */
+.segno[data-segno="da_completare"] circle {
+  fill: color-mix(in srgb, var(--colore-testo) 65%, var(--colore-sfondo));
+}
+
+.matita path {
+  fill: var(--colore-sfondo);
+}
+
 /* Il bollino che si tocca: l'area di 24 pixel trasparente, il puntatore della mano. */
 .segno .areaDelSegno {
   fill: transparent;

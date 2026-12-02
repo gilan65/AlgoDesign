@@ -1,8 +1,8 @@
 // La finestra di una procedura o di una funzione, in tre modi:
 // - NUOVA, dal menu Progetto, dall'elenco e dal «+» delle schede: che cosa fa («compie un lavoro sui dati che riceve
 //   (procedura)» o «calcola un risultato dai dati che riceve (funzione)»), il nome e, per una funzione, che cosa
-//   restituisce e il valore predefinito; dal pulsante «Funzione» solo una funzione, da «Nuova procedura…» nei campi di un
-//   salto solo una procedura (la scelta non c'è);
+//   restituisce; la forma, la lunghezza e il valore predefinito dietro «Altre opzioni ▸», chiuse; dal pulsante
+//   «Funzione» solo una funzione, da «Nuova procedura…» nei campi di un salto solo una procedura (la scelta non c'è);
 // - PROPRIETÀ: che cosa fa (cambiare il genere si può: ciò che non va più bene lo segnala il controllo), che cosa
 //   restituisce, il valore predefinito;
 // - RINOMINA: il nome nuovo (le chiamate lo prendono).
@@ -22,6 +22,7 @@ import type { GenereDiSottoprogramma } from "../../core/modifica/funzioni";
 import type { Dizionario } from "../../i18n/it";
 import { riempi } from "../../i18n/lingue";
 import { segnoDellEspressione } from "../chiusura";
+import { AltreOpzioni } from "../finestre/AltreOpzioni";
 import { Finestra, Rinuncia, stili } from "../finestre/Finestra";
 import propri from "./Funzioni.module.css";
 
@@ -103,12 +104,21 @@ function Campi({
   const nomiDeiRecord = bozza.tipo === "record" && !records.includes(bozza.record) ? [...records, bozza.record] : records;
   // Le opzioni avanzate si aprono da sé se la lunghezza è scritta, poi le apre e le chiude solo l'utente.
   const [avanzate, setAvanzate] = useState(iniziale.lunghezza !== "");
+  // Una funzione nuova: Nome e tipo restituito a vista, la forma, la lunghezza e il valore predefinito dietro «Altre
+  // opzioni» (chiuse); nelle Proprietà tutto a vista, come oggi.
+  const conAltre = modo.modo === "nuova" && conTipo;
+  const [altre, setAltre] = useState(false);
+  const aVista = !conAltre || altre;
 
   function invia(ev: FormEvent): void {
     ev.preventDefault();
     setTentato(true);
     const sbagliato = (["nome", "predefinito"] as const).find((c) => e[c] !== undefined && (c === "nome" ? conNome : conPredefinito));
-    if (sbagliato) modulo.current?.querySelector<HTMLElement>(`[data-campo="${sbagliato}"]`)?.focus();
+    // Un valore predefinito sbagliato dietro le «Altre opzioni» chiuse: si riaprono, e il fuoco ci va dopo il disegno.
+    if (sbagliato === "predefinito" && !aVista) {
+      setAltre(true);
+      requestAnimationFrame(() => modulo.current?.querySelector<HTMLElement>('[data-campo="predefinito"]')?.focus());
+    } else if (sbagliato) modulo.current?.querySelector<HTMLElement>(`[data-campo="${sbagliato}"]`)?.focus();
     else conferma(daConfermare);
   }
   /** Il campo di un numero: gli elementi di un vettore (le righe di una matrice), le colonne, la lunghezza massima di una
@@ -212,7 +222,8 @@ function Campi({
           </select>
         </div>
       )}
-      {conTipo && (
+      {conAltre && <AltreOpzioni aperte={altre} cambia={setAltre} testi={testi} />}
+      {conTipo && aVista && (
         <div className={stili.voce}>
           <label htmlFor={`${id}-forma`}>{testi.campoForma}</label>
           <select
@@ -228,15 +239,15 @@ function Campi({
           </select>
         </div>
       )}
-      {conTipo && bozza.vettore && campoDelNumero("dimensione", bozza.matrice ? testi.campoRighe : testi.campoElementi)}
-      {conTipo && bozza.vettore && bozza.matrice && campoDelNumero("colonne", testi.campoColonne)}
-      {conTipo && bozza.tipo === "string" && (
+      {conTipo && aVista && bozza.vettore && campoDelNumero("dimensione", bozza.matrice ? testi.campoRighe : testi.campoElementi)}
+      {conTipo && aVista && bozza.vettore && bozza.matrice && campoDelNumero("colonne", testi.campoColonne)}
+      {conTipo && aVista && bozza.tipo === "string" && (
         <details className={propri.avanzate} open={avanzate} onToggle={(ev) => setAvanzate(ev.currentTarget.open)}>
           <summary>{testi.opzioniAvanzate}</summary>
           {campoDelNumero("lunghezza", testi.campoLunghezza)}
         </details>
       )}
-      {conPredefinito && campoDiTesto("predefinito", testi.funzionePredefinito, testi.funzionePredefinitoAiuto)}
+      {conPredefinito && aVista && campoDiTesto("predefinito", testi.funzionePredefinito, testi.funzionePredefinitoAiuto)}
       <div className={stili.comandi}>
         <button type="submit" className={stili.comando}>
           {modo.modo === "nuova" ? testi.funzioneCrea : modo.modo === "rinomina" ? testi.funzioneRinomina : testi.funzioneConferma}

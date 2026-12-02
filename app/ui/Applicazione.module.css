@@ -24,8 +24,11 @@
 
 /* Larga quanto la sua tabella, ma mai oltre la metà della finestra (il massimo del bordo, `Divisore.tsx`):
    una scheda aperta o i campi nelle celle allargano la tabella, e il resto si scorre. */
+/* Larga fissa di partenza (la frase della premessa più il riempimento: 396 pixel a 16), mai adattata a ciò che contiene:
+ * un dato dal nome lungo va a capo invece di allargarla, e il flowchart accanto non salta. Col divisore la si sceglie. */
 .pannello {
   flex: none;
+  width: 24.75rem;
   max-width: max(160px, 50vw);
   overflow: auto;
   box-sizing: border-box;

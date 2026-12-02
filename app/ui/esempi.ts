@@ -17,7 +17,7 @@
 // ancora) resta nell'elenco col motivo, e non si apre. La cartella delle librerie si legge con le stesse regole, senza
 // file forniti.
 import testoFattoriale from "../casi/tappa-1/overflow-fattoriale.algo" with { type: "text" };
-import testoPariDispari from "../casi/tappa-1/condizione-intero.algo" with { type: "text" };
+import testoPariDispari from "../casi/tappa-1/pari-o-dispari.algo" with { type: "text" };
 import testoPrimoQuadrato from "../casi/tappa-1/condizione-booleano.algo" with { type: "text" };
 import testoRiferimento from "../casi/tappa-1/riferimento-media-voti.algo" with { type: "text" };
 import testoParolaAlContrario from "../casi/tappa-2/parola-al-contrario.algo" with { type: "text" };

@@ -116,14 +116,14 @@ test("la voce sta prima di «Salva per segnalare…» e c'è sempre; la attiva e
 
   // Riattivata non ha le esecuzioni di prima: tranne quella aperta, che conta.
   await attiva(page);
-  await expect(segno(page)).toHaveText(it.statoInRegistrazioneUna);
+  await expect(segno(page)).toHaveText(it.statoInRegistrazioneUnaDiPrima);
 });
 
 test("con un'esecuzione già aperta all'attivazione conta anche lei", async ({ page }) => {
   await apriIlProgetto(page, CHE_SCRIVE);
   await unPasso(page);
   await attiva(page);
-  await expect(segno(page)).toHaveText(it.statoInRegistrazioneUna);
+  await expect(segno(page)).toHaveText(it.statoInRegistrazioneUnaDiPrima);
   const r = await ilFile(page);
   expect(r.executions.map((x) => x.outcome.kind)).toEqual(["paused"]);
   expect(r.executions_lost).toBe(0);
@@ -193,7 +193,7 @@ test("nella finestra, a registrazione spenta, il consiglio e il pulsante che la 
   await expect(f).toContainText(it.segnalaContiene);
   await f.getByRole("button", { name: it.segnalaAttiva, exact: true }).click();
   await expect(f).toBeHidden();
-  await expect(segno(page)).toHaveText(it.statoInRegistrazioneUna);
+  await expect(segno(page)).toHaveText(it.statoInRegistrazioneUnaDiPrima);
   await expect(avviso(page)).toHaveText(it.registrazioneAttivata);
   expect((await finzione(page)).file[FILE]).toBeUndefined();
   // Chiusa da un pulsante della finestra, il fuoco torna al pulsante del menu.
@@ -203,7 +203,7 @@ test("nella finestra, a registrazione spenta, il consiglio e il pulsante che la 
   f = await apriLaFinestra(page);
   await expect(f).not.toContainText(it.segnalaConsiglio);
   await expect(f.getByRole("button", { name: it.segnalaAttiva, exact: true })).toHaveCount(0);
-  await expect(f).toContainText(riempi(it.segnalaContieneRegistrate, { n: "2" }));
+  await expect(f).toContainText(riempi(it.segnalaContieneRegistrateDiPrima, { n: "2" }));
   await expect(f).not.toContainText(it.segnalaContiene);
 
   // Il testo mostrato è quello scritto, e salvare non spegne.
@@ -211,7 +211,7 @@ test("nella finestra, a registrazione spenta, il consiglio e il pulsante che la 
   await f.getByRole("button", { name: it.segnalaSalva, exact: true }).click();
   await expect(f).toBeHidden();
   await expect.poll(async () => (await finzione(page)).file[FILE]).toBe(mostrato);
-  await expect(segno(page)).toHaveText(molte(2));
+  await expect(segno(page)).toHaveText(riempi(it.statoInRegistrazioneMolteDiPrima, { n: "2" }));
 });
 
 test("ogni esecuzione col progetto di allora, anche dopo «Ferma»; il comando si accende senza un'esecuzione aperta; il file si riproduce", async ({ page }) => {

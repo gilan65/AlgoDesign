@@ -117,7 +117,7 @@ export interface Interazione {
   readonly apriRestituisce?: (() => void) | undefined;
   /** I blocchi con un errore o un avviso (del controllo statico, o l'errore che ha fermato l'esecuzione),
    * segnati nel disegno. */
-  readonly segnati: ReadonlyMap<string, "errore" | "avviso">;
+  readonly segnati: ReadonlyMap<string, "errore" | "avviso" | "da_completare">;
   /** Ciò che gli ausili leggono di un blocco oltre al nome: i suoi errori e avvisi, il punto di interruzione. */
   readonly descrizioni?: ReadonlyMap<string, string>;
   /** Durante l'esecuzione: niente «+», niente trascinamento né campi; i blocchi si scelgono ancora. */
@@ -235,10 +235,10 @@ function comeUnClic(azione: () => void) {
 const classi = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
 /** Il bollino del segno su un blocco: l'avviso un triangolo (⚠) col punto esclamativo, l'errore un tondo col punto
- * esclamativo. Al clic (o al tocco) apre il riquadro dei messaggi del blocco (`ApriIlSegnoDelBlocco`), senza scegliere il
+ * esclamativo, il «da completare» (il «Restituisce» vuoto) un tondo grigio con la matita disegnata. Al clic (o al tocco) apre il riquadro dei messaggi del blocco (`ApriIlSegnoDelBlocco`), senza scegliere il
  * blocco né cominciare un trascinamento; l'area che risponde è un tondo di 24 pixel al 100%. Per gli ausili il blocco
  * dice già i suoi messaggi (`desc`), e dalla tastiera ci sono i campi del blocco: il bollino è solo per il puntatore. */
-function BollinoDelSegno({ id, segno, x, y }: { id: string; segno: "errore" | "avviso"; x: number; y: number }): ReactElement {
+function BollinoDelSegno({ id, segno, x, y }: { id: string; segno: "errore" | "avviso" | "da_completare"; x: number; y: number }): ReactElement {
   const apri = useContext(ApriIlSegnoDelBlocco);
   return (
     <g
@@ -259,8 +259,16 @@ function BollinoDelSegno({ id, segno, x, y }: { id: string; segno: "errore" | "a
       onDoubleClick={apri ? (ev) => ev.stopPropagation() : undefined}
     >
       {apri && <circle className={stili.areaDelSegno} r={12} />}
-      {segno === "errore" ? <circle r={RAGGIO_DEL_BOLLINO} /> : <polygon points={punti(VERTICI_DEL_TRIANGOLO)} />}
-      <text y={segno === "errore" ? 0 : DISCESA_DEL_PUNTO}>!</text>
+      {segno === "avviso" ? <polygon points={punti(VERTICI_DEL_TRIANGOLO)} /> : <circle r={RAGGIO_DEL_BOLLINO} />}
+      {segno === "da_completare" ? (
+        // La matita, disegnata (un carattere potrebbe uscire come emoji): la gomma e il corpo con la punta, in diagonale.
+        <g data-matita="" className={stili.matita} transform="rotate(45)">
+          <path d="M-1.8 -6.5 H1.8 V-4.6 H-1.8 Z" />
+          <path d="M-1.8 -3.7 H1.8 V2.5 L0 6.5 L-1.8 2.5 Z" />
+        </g>
+      ) : (
+        <text y={segno === "avviso" ? DISCESA_DEL_PUNTO : 0}>!</text>
+      )}
     </g>
   );
 }

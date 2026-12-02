@@ -189,7 +189,7 @@ test("il menu su un parametro: Duplica spento; spostare scambia gli argomenti de
   await apriLaFinestra();
   await mostra("f4");
   let menu = await menuDi("dati-0");
-  expect(voci(menu)).toEqual(["elimina", "duplica spenta", "su spenta", "giu"]);
+  expect(voci(menu)).toEqual(["duplica spenta", "su spenta", "giu", "elimina"]);
   await clic(menu.querySelector('[data-voce="giu"]')!);
   await giro();
   expect(tabelle()[1]).toBe("Parametri: stelle: simbolo, quante");
@@ -201,7 +201,7 @@ test("il menu su un parametro: Duplica spento; spostare scambia gli argomenti de
   expect(argomenti(q)).toEqual(["somma / contati", "'*'"]);
   // Un dato di lavoro: l'unico della sua tabella non si sposta, anche se sopra ha dei parametri.
   menu = await menuDi("dati-2");
-  expect(voci(menu)).toEqual(["elimina", "duplica", "su spenta", "giu spenta"]);
+  expect(voci(menu)).toEqual(["duplica", "su spenta", "giu spenta", "elimina"]);
   await tasto(menu, "Escape");
 });
 

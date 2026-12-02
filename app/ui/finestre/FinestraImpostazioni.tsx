@@ -309,7 +309,7 @@ function Contenuto({
     conferma(bozza.lingua, { ...s, limiti, caratteriPerRiga: caratteri, pilaDeiProgettiNuovi: pila });
   }
 
-  // I linguaggi del codice generato: in fondo a «Generale» (in «Console» nessuno li cercava).
+  // I linguaggi del codice generato: in «Generale», subito sotto la lingua (in «Console» nessuno li cercava, in fondo si scorreva).
   const menuDeiLinguaggi = (
     <fieldset className={stili.scelta} data-menu-dei-linguaggi="">
       <legend>{testi.linguaggiDelCodice}</legend>
@@ -372,6 +372,8 @@ function Contenuto({
             lang={(l) => l}
             cambia={(lingua) => setBozza((b) => ({ ...b, lingua }))}
           />
+          {/* Subito sotto la lingua, in vista senza scorrere: chi cerca quali linguaggi vede nel codice li trova qui. */}
+          {menuDeiLinguaggi}
           <Opzioni
             legenda={testi.decimaliCsv}
             nome="decimaliCsv"
@@ -445,7 +447,6 @@ function Contenuto({
           />
           {riquadroDellaCartella("cartellaLibrerie", librerie, testi.percorsiLibrerie, testi.librerieSpiegazione)}
           {riquadroDellaCartella("cartellaEsempi", esempi, testi.percorsiEsempi, testi.cartellaSpiegazione)}
-          {menuDeiLinguaggi}
         </Tabs.Content>
         <Tabs.Content value="aspetto" className={`${stili.scheda} ${stili.schedaFissa}`}>
           <h3 className={stili.titoloDellaScheda}>{testi.titoloColori}</h3>
