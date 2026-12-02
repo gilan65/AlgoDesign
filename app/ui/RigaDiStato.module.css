@@ -69,6 +69,10 @@
   border-left-color: var(--colore-avviso);
 }
 
+.conDaCompletare {
+  border-left-color: color-mix(in srgb, var(--colore-testo) 45%, transparent);
+}
+
 .comando {
   font: inherit;
   color: var(--colore-accento);
@@ -197,6 +201,12 @@
 
 .avviso {
   border-left-color: var(--colore-avviso);
+}
+
+/* Il «Restituisce» ancora vuoto di una funzione: da completare, in grigio (il colore del testo, attenuato). */
+.daCompletare {
+  border-left: 4px solid color-mix(in srgb, var(--colore-testo) 45%, transparent);
+  margin-bottom: 0.2rem;
 }
 
 .voce {

@@ -379,7 +379,7 @@ function Tabella({
                       cambia={(b) => modifica.cambia(indice, b)}
                       conferma={modifica.conferma}
                       rinuncia={modifica.rinuncia}
-                      elimina={() => modifica.elimina(indice)}
+                      {...(nuovoInScrittura ? {} : { elimina: () => modifica.elimina(indice) })}
                       segnalazioni={modifica.candidato}
                       testi={testi}
                     />

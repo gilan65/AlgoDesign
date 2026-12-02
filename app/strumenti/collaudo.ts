@@ -1250,6 +1250,7 @@ async function portaPlaywright(): Promise<void> {
 // in meno fa rosso.
 const proveAttesePerSpec: Record<string, number> = {
   "barra.e2e.ts": 15,
+  "casi-funzioni-segnalare.e2e.ts": 9,
   "casi.e2e.ts": 8,
   "chiamate.e2e.ts": 7,
   "codice.e2e.ts": 11,

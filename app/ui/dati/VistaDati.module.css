@@ -36,6 +36,14 @@
   padding: 0.2rem 0.75rem 0.2rem 0px;
 }
 
+/* Il nome di un dato e il valore iniziale vanno a capo dentro la colonna, larga fissa (`.pannello` in
+ * `Applicazione.module.css`): un identificatore non ha spazi, e si spezza dove serve. */
+.tabella tbody th[scope="row"],
+.tabella tbody td.codice {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .tabella thead th {
   font-size: 0.85rem;
   font-weight: 600;

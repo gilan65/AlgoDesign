@@ -132,7 +132,7 @@ test("il menu del caso: il tasto destro, Maiusc+F10 sulla riga scelta, Esc che t
   await expect(menu).toHaveCount(0);
   await righe.nth(1).focus();
   await page.keyboard.press("Shift+F10");
-  await expect(menu.getByRole("menuitem", { name: it.menuElimina, exact: true })).toBeFocused();
+  await expect(menu.getByRole("menuitem", { name: it.menuDuplica, exact: true }), "il fuoco va sulla prima voce, «Duplica»: «Elimina» è l'ultima").toBeFocused();
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
   await expect(righe.nth(1)).toBeFocused();

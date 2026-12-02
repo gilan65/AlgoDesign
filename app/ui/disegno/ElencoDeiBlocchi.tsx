@@ -1,6 +1,6 @@
-// L'elenco che si apre su un punto di inserimento: i nove generi di blocco (tappe 1 e 2) e, se c'è un
-// blocco copiato o tagliato, «Incolla». Non è un menu della barra: lo apre il «+», accanto al quale
-// compare, e alla chiusura senza una scelta il fuoco torna sul «+».
+// L'elenco che si apre su un punto di inserimento: i dieci generi di blocco, ognuno con la sua forma piccola e un
+// suggerimento che dice che cosa fa, e, se c'è un blocco copiato o tagliato, «Incolla». Non è un menu della barra: lo
+// apre il «+», accanto al quale compare, e alla chiusura senza una scelta il fuoco torna sul «+».
 //
 // Scritto qui e non col menu di Ark UI: senza un pulsante proprio, quello si apriva la prima volta
 // nell'angolo della finestra e si richiudeva da solo al clic che l'aveva aperto (misurato in Chromium).
@@ -12,8 +12,23 @@ import { generiDellaTappa, type GenereDellaTappa } from "../../core/modifica/ope
 import type { Dizionario } from "../../i18n/it";
 import { nomiDeiGeneri } from "./accessibile";
 import stili from "./ElencoDeiBlocchi.module.css";
+import { IconaDelBlocco } from "./IconaDelBlocco";
 
 export type Scelta = GenereDellaTappa | "incolla";
+
+/** Che cosa fa ogni genere: il suggerimento della sua voce. */
+const suggerimentiDeiGeneri: Readonly<Record<GenereDellaTappa, keyof Dizionario>> = {
+  assignment: "bloccoAssegnazioneSuggerimento",
+  read: "bloccoLetturaSuggerimento",
+  write: "bloccoScritturaSuggerimento",
+  if: "bloccoSeSuggerimento",
+  while: "bloccoMentreSuggerimento",
+  repeat: "bloccoRipetiSuggerimento",
+  for: "bloccoPerSuggerimento",
+  for_each: "bloccoPerOgniSuggerimento",
+  call: "bloccoProceduraSuggerimento",
+  comment: "bloccoCommentoSuggerimento",
+};
 
 /** Lo spazio fra il «+» e l'elenco. */
 const DISTANZA = 6;
@@ -88,7 +103,16 @@ export function ElencoDeiBlocchi({
       onKeyDown={tasto}
     >
       {voci.map((v) => (
-        <button key={v} type="button" role="menuitem" tabIndex={-1} className={v === "incolla" ? `${stili.voce} ${stili.incolla}` : stili.voce} onClick={() => scegli(v)}>
+        <button
+          key={v}
+          type="button"
+          role="menuitem"
+          tabIndex={-1}
+          className={v === "incolla" ? `${stili.voce} ${stili.incolla}` : stili.voce}
+          title={v === "incolla" ? undefined : testi[suggerimentiDeiGeneri[v]]}
+          onClick={() => scegli(v)}
+        >
+          <IconaDelBlocco genere={v === "incolla" ? undefined : v} />
           {v === "incolla" ? testi.incolla : testi[nomiDeiGeneri[v]]}
         </button>
       ))}

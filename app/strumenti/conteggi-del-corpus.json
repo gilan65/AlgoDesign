@@ -1,13 +1,13 @@
 {
   "fatti": {
-    "impronta": "b3ce9b8036702354f453efb279fff745d9fda5ed720b8e23a16487b20e795d8a",
+    "impronta": "61a3e7b7b5eaa5cfa6613491e7fd414fd9ca9ac870aadceada689c3a079287a1",
     "file": {
-      "tappa-1": 60,
+      "tappa-1": 61,
       "tappa-2": 16,
       "tappa-3": 54,
       "tappa-4": 23,
       "tipi": 39,
-      "totale": 192,
+      "totale": 193,
       "casi-flowgorithm": 61
     },
     "tipi": {
@@ -77,12 +77,12 @@
   },
   "denominatori": {
     "accademico - esiti sul corpus": [
-      192,
+      193,
       36,
       19,
-      137
+      138
     ],
-    "accademico - file con le mancanze": 148,
+    "accademico - file con le mancanze": 149,
     "accademico - matrici, giuste e tutte": [
       14,
       18
@@ -96,34 +96,34 @@
       9
     ],
     "accessibile - file coi cicli": 16,
-    "accessibile - file della tappa 1": 60,
+    "accessibile - file della tappa 1": 61,
     "accessibile - file e voci coi valori iniziali": [
       34,
       60
     ],
     "bersaglio - alberi, con le funzioni, coi salti, con la intestazione": {
-      "alberi": 771,
+      "alberi": 772,
       "conLeFunzioni": 177,
       "coiSalti": 66,
       "conIntestazione": 108
     },
-    "bozza - dati del corpus": 114,
-    "campi - file del corpus": 153,
+    "bozza - dati del corpus": 115,
+    "campi - file del corpus": 154,
     "casi - file delle tappe 2 e 3": 70,
-    "casi dalla esecuzione - riga del totale": "totale 194: uguali 181, esclusi errore statico 10, riga non valida 2, voci finite 1",
-    "controllo - file controllati del corpus": 192,
-    "controllo dato per dato - file della tappa 1": 60,
-    "disegna - funzioni del corpus": 335,
+    "casi dalla esecuzione - riga del totale": "totale 196: uguali 183, esclusi errore statico 10, riga non valida 2, voci finite 1",
+    "controllo - file controllati del corpus": 193,
+    "controllo dato per dato - file della tappa 1": 61,
+    "disegna - funzioni del corpus": 336,
     "disegno e2e - copie col nome nella tappa 3": 2,
     "disegno e2e - funzioni delle tappe 3 e 4, dei progetti coi salti": [
       189,
       45
     ],
     "disegno e2e - letture con la domanda nel corpus": 11,
-    "esecuzione - casi del corpus a un esecutore": 63,
+    "esecuzione - casi del corpus a un esecutore": 65,
     "esecuzione - file e casi della tappa 1": {
-      "file": 60,
-      "casi": 63
+      "file": 61,
+      "casi": 65
     },
     "esecuzione - progetti della tappa 3, con una stringa o un vettore restituiti": [
       54,
@@ -143,7 +143,7 @@
       16
     ],
     "finestra - file delle tappe 1 e 2, quelli che non partono": {
-      "file": 76,
+      "file": 77,
       "nonPartono": 3
     },
     "flowgorithm - esiti sul corpus": {
@@ -154,13 +154,13 @@
       "conLaRinomina": 4,
       "convertonoConLaRinomina": 3
     },
-    "genera c - file della tappa 1": 60,
+    "genera c - file della tappa 1": 61,
     "genera c - file della tappa 4": 23,
     "genera c - programmi della tappa 4 col giro, nelle due lingue": 46,
     "genera c - programmi di prova dei casi delle funzioni": 26,
     "genera c - tappa 1 (blocchi, dati)": [
-      164,
-      114
+      168,
+      115
     ],
     "genera c - tappa 2 (generati, blocchi, cicli)": [
       13,
@@ -172,11 +172,11 @@
       47,
       336
     ],
-    "genera pseudocodice - file della tappa 1": 60,
+    "genera pseudocodice - file della tappa 1": 61,
     "genera pseudocodice - file della tappa 4": 23,
     "genera pseudocodice - tappa 1 (blocchi, dati)": [
-      164,
-      114
+      168,
+      115
     ],
     "genera pseudocodice - tappa 2 (generati, blocchi, cicli)": [
       13,
@@ -188,13 +188,13 @@
       47,
       336
     ],
-    "genera python - file della tappa 1": 60,
+    "genera python - file della tappa 1": 61,
     "genera python - file della tappa 4": 23,
     "genera python - programmi della tappa 4 col giro, nelle due lingue": 46,
     "genera python - programmi di prova dei casi delle funzioni": 26,
     "genera python - tappa 1 (blocchi, dati)": [
-      164,
-      114
+      168,
+      115
     ],
     "genera python - tappa 2 (generati, blocchi, cicli)": [
       13,
@@ -243,7 +243,7 @@
       87,
       26
     ],
-    "impaginazione - file delle tappe 1 e 2": 76,
+    "impaginazione - file delle tappe 1 e 2": 77,
     "impaginazione - progetti delle tappe 3 e 4, funzioni, coi salti": [
       54,
       23,
@@ -261,25 +261,25 @@
     "nucleo per node - esiti per motivo": {
       "aggiungi: riuscita": 72,
       "controlla: con errori": 19,
-      "controlla: senza errori": 173,
-      "disegna: svg": 384,
+      "controlla: senza errori": 174,
+      "disegna: svg": 386,
       "genera: errori-statici": 190,
-      "genera: non-ci-sta": 274,
-      "genera: testo": 1456,
+      "genera: non-ci-sta": 276,
+      "genera: testo": 1464,
       "leggi: riuscita": 72,
       "segnalazioni: con voci": 74,
-      "segnalazioni: nessuna": 310
+      "segnalazioni: nessuna": 312
     },
     "nucleo per node - file, combinazioni ed esiti": {
-      "file": 192,
-      "combinazioni": 1920,
-      "esiti": 3039
+      "file": 193,
+      "combinazioni": 1930,
+      "esiti": 3054
     },
     "pagina di prova - casi con un arresto": 108,
-    "pagina di prova - casi del programma che leggono": 110,
-    "pagina di prova - casi eseguiti nelle due lingue": 416,
-    "pagina di prova - progetti con la pagina": 173,
-    "pagina di prova - programmi del corpus nelle due lingue": 346,
+    "pagina di prova - casi del programma che leggono": 114,
+    "pagina di prova - casi eseguiti nelle due lingue": 420,
+    "pagina di prova - progetti con la pagina": 174,
+    "pagina di prova - programmi del corpus nelle due lingue": 348,
     "pagina di prova - programmi di prova delle funzioni": 76,
     "progetto corpus - errori statici attesi": 19,
     "record - casi delle funzioni della cartella": 3,
@@ -287,66 +287,66 @@
       7,
       4
     ],
-    "registrazione - esecuzioni con le righe lunghe del file": 251,
+    "registrazione - esecuzioni con le righe lunghe del file": 253,
     "registrazione - esecuzioni del corpus riprodotte": {
       "cartelle": 5,
-      "voci": 251,
-      "esecuzioni": 954,
+      "voci": 253,
+      "esecuzioni": 962,
       "perModo": {
-        "libera": 251,
-        "caso": 251,
-        "pausa": 226,
-        "in corso": 226
+        "libera": 253,
+        "caso": 253,
+        "pausa": 228,
+        "in corso": 228
       },
       "perEsito": {
-        "finished": 461,
-        "paused": 357,
-        "running": 83,
+        "finished": 465,
+        "paused": 359,
+        "running": 85,
         "asking": 15,
         "not_started": 38
       }
     },
-    "registrazione - file guardati dal rilevatore dei percorsi": 954,
-    "registrazione - file validi per il lettore e per lo schema": 954,
+    "registrazione - file guardati dal rilevatore dei percorsi": 962,
+    "registrazione - file validi per il lettore e per lo schema": 962,
     "registrazione - sonde alterate del corpus": {
-      "conLetture": 86,
-      "lettureRilevate": 86,
-      "finite": 152,
-      "esitiRilevati": 152
+      "conLetture": 88,
+      "lettureRilevate": 88,
+      "finite": 154,
+      "esitiRilevati": 154
     },
     "ripartenza - modifiche sul corpus": {
       "cartelle": 5,
-      "pauseProvate": 225,
+      "pauseProvate": 227,
       "scrittura": {
-        "ritrovato": 164,
+        "ritrovato": 166,
         "non_parte": 61
       },
       "assegnazione": {
-        "ritrovato": 225
+        "ritrovato": 227
       },
       "nonPartePerEffetto": 61,
       "stessoNumeroDiAzione": 12
     },
     "ripartenza - pause del corpus riprese": {
       "cartelle": 5,
-      "voci": 251,
-      "conPause": 231,
-      "ripartenze": 2153,
+      "voci": 253,
+      "conPause": 233,
+      "ripartenze": 2161,
       "voltePiuDiUna": 819
     },
     "segnalazioni - bollini del corpus nelle due lingue": 56,
     "segnalazioni - voci del corpus nelle due lingue": 74,
-    "stampa - progetti col typescript e il javascript": 173,
+    "stampa - progetti col typescript e il javascript": 174,
     "stampa - progetti per coppia di linguaggi": {
-      "pseudocodice e python": 173,
-      "pseudocodice e c": 173,
+      "pseudocodice e python": 174,
+      "pseudocodice e c": 174,
       "pseudocodice e accademico": 36,
-      "pseudocodice e typescript": 173,
-      "python e c": 173,
+      "pseudocodice e typescript": 174,
+      "python e c": 174,
       "python e accademico": 36,
-      "python e typescript": 173,
+      "python e typescript": 174,
       "c e accademico": 36,
-      "c e typescript": 173,
+      "c e typescript": 174,
       "accademico e typescript": 36
     },
     "tabelle - casi delle funzioni della cartella": 3,
@@ -355,7 +355,7 @@
       1
     ],
     "voci - radici, letture altrove coi parametri": [
-      265,
+      266,
       4
     ]
   }

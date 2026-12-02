@@ -24,7 +24,9 @@ import {
   eliminaParametro,
   perUscita,
   idDellaFunzioneNuova,
+  chiUsaIlNome,
   motivoDelNome,
+  nomeDaProporre,
   nuovaFunzione,
   proprietaDellaFunzione,
   restituisce,
@@ -806,5 +808,37 @@ describe("le costanti comuni", () => {
     // Un dato della funzione stessa non è la costante comune: la funzione non la usa.
     expect(funzioniCheUsano(conComuni(), "K")).toEqual([]);
     expect(funzioniCheUsano(dopo(rendiComune(1, "f1"), conComuni()), "K")).toEqual(["f1"]);
+  });
+});
+
+describe("il nome già usato: da che cosa, e un nome da proporre", () => {
+  const p: Progetto = {
+    format: "algodesign",
+    schema_version: 2,
+    metadata: { name: "nomi" },
+    shared_constants: [{ name: "K", type: "integer", initial: "1", constant: true }],
+    functions: [
+      { id: "f1", kind: "main", data: [{ name: "media", type: "real" }, { name: "calcola_media", type: "real" }], body: [], end: { id: "b1" } },
+      { id: "f2", kind: "procedure", name: "stelle", data: [{ name: "riga", type: "integer" }], body: [], end: { id: "b2" } },
+      { id: "f3", kind: "function", name: "somma", return_type: "integer", data: [], body: [], end: { id: "b3" } },
+    ],
+  } as unknown as Progetto;
+
+  test("un dato del programma, una costante comune, un dato di una procedura, una procedura, una funzione, nessuno", () => {
+    expect(["media", "K", "riga", "stelle", "somma", "libero"].map((n) => chiUsaIlNome(p, n))).toEqual([
+      { genere: "dato_del_programma" },
+      { genere: "costante_comune" },
+      { genere: "dato_di", funzione: "stelle" },
+      { genere: "procedura" },
+      { genere: "funzione" },
+      undefined,
+    ]);
+    // Rinominando una funzione, il suo nome non è «già usato» da lei stessa.
+    expect(chiUsaIlNome(p, "somma", "f3")).toBeUndefined();
+  });
+
+  test("il nome proposto col prefisso, e col numero se anche quello è usato", () => {
+    expect(nomeDaProporre(p, "media", "calcola")).toBe("calcola_media_2");
+    expect(nomeDaProporre(p, "media", "aggiorna")).toBe("aggiorna_media");
   });
 });

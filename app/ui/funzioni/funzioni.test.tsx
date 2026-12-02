@@ -207,11 +207,14 @@ test("creare dal pulsante «Funzione»: solo una funzione; i nomi vuoti o già u
   const f = finestra()!;
   expect(within(f).getByRole("heading").textContent).toBe(testi.funzioneNuovaSoloTitolo);
   expect(f.querySelector("[data-genere]")?.outerHTML ?? null).toBeNull();
+  // Il valore predefinito sta dietro «Altre opzioni», chiuse.
+  expect(f.querySelector('[data-campo="predefinito"]')?.outerHTML ?? null).toBeNull();
+  await clic(f.querySelector("[data-altre-opzioni]")!);
   expect((f.querySelector('[data-campo="predefinito"]') as HTMLInputElement).value).toBe("0");
   await clic(pulsante(testi.funzioneCrea, f)!);
   expect(f.textContent).toContain(testi.funzioneNomeVuoto);
   await scriviEConferma("nome", "stelle", testi.funzioneCrea);
-  expect(finestra()?.textContent).toContain("già usato");
+  expect(finestra()?.textContent).toMatch(/Il nome «stelle» è già il nome di [^:]+: scegline un altro, per esempio «calcola_stelle(_\d+)?»\./);
   await scriviEConferma("nome", "doppio", testi.funzioneCrea);
   expect(finestra()?.outerHTML ?? null).toBeNull();
   expect(schede().at(-1)).toBe(`[doppio ${testi.genereFunzione}]`);
@@ -242,6 +245,7 @@ test("il valore predefinito: segue il tipo finché non lo si scrive; uno che non
     await act(async () => void fireEvent.change(campo(c), { target: { value: valore } }));
     await giro();
   };
+  await clic(finestra()!.querySelector("[data-altre-opzioni]")!);
   await cambia("tipo", "real");
   expect(campo("predefinito").value).toBe("0.0");
   await cambia("nome", "mezzo");
@@ -640,9 +644,9 @@ test("la finestra della funzione: un nome non valido dice la sua causa", async (
     await scriviEConferma("nome", nome, testi.funzioneCrea);
     expect({ nome, dice: finestra()?.textContent?.includes(attesa) }).toEqual({ nome, dice: true });
   }
-  // Un nome già usato ha la sua frase, una sola causa.
+  // Un nome già usato ha la sua frase, una sola causa: da che cosa è usato, e un nome da proporre.
   await scriviEConferma("nome", "stelle", testi.funzioneCrea);
-  expect(finestra()?.textContent).toContain((await import("../../i18n/codici")).testiDeiCodici.it.function_name_in_use.breve);
+  expect(finestra()?.textContent).toMatch(/Il nome «stelle» è già il nome di [^:]+: scegline un altro, per esempio «calcola_stelle(_\d+)?»\./);
 });
 
 test("la finestra della funzione: il vettore con gli elementi e senza valore predefinito, la stringa con la lunghezza nelle opzioni avanzate", async () => {
@@ -692,6 +696,7 @@ test("una funzione nuova che restituisce una stringa: le opzioni avanzate chiuse
   await clic(document.querySelector('[data-comando="funzione"]')!);
   await giro();
   const f = finestra()!;
+  await clic(f.querySelector("[data-altre-opzioni]")!);
   await act(async () => void fireEvent.change(f.querySelector('[data-campo="tipo"]')!, { target: { value: "string" } }));
   expect([f.querySelector("details")?.open, f.querySelector("summary")?.textContent, f.querySelector<HTMLInputElement>('[data-campo="predefinito"]')?.value]).toEqual([false, testi.opzioniAvanzate, '""']);
 });

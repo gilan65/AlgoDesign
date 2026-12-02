@@ -1012,9 +1012,11 @@ const clicSullAngolo = (page: Page, n: number, parte = 0) => partiDellaRiga(page
 /** Del testo scritto nei campi di un dato: quale, in quale riga (contata da 1), e se una regola usa il dato. */
 type Scritto = { testo: string; riga: number; usato: boolean };
 /** `senzaRiga`: il dato nuovo nella scheda non ha una riga finché non si conferma (la riga compare alla conferma): non
- * c'è una riga a cui arrivare con Maiusc+Tab, ed eliminarlo non toglie righe. */
+ * c'è una riga a cui arrivare con Maiusc+Tab, né «Elimina il dato» («Annulla» lo scarta), ed eliminarlo non toglie righe. */
 type DatoDaScrivere = { nome: string; senzaRiga?: true; scrivi: (page: Page) => Promise<Scritto> };
 type GestoCheElimina = { nome: string; fai: (page: Page, s: Scritto) => Promise<void> };
+/** I gesti che vogliono un dato già scritto: la sua riga, o «Elimina il dato» della scheda. */
+const soloSulDatoScritto = (d: DatoDaScrivere, g: GestoCheElimina) => d.senzaRiga === true && (g.nome.includes("sulla riga") || g.nome === "«Elimina il dato»");
 /** «contati» (la quarta riga) è usato dalle regole del riferimento; il dato aggiunto in fondo (la nona) no. */
 const nellaScheda: readonly DatoDaScrivere[] = [
   {
@@ -1132,7 +1134,7 @@ test("eliminare il dato che si sta scrivendo prima conferma il testo: rinunciand
   for (const e of eliminazioni)
     for (const d of e.dati)
       for (const g of e.gesti) {
-        if (d.senzaRiga && g.nome.includes("sulla riga")) continue;
+        if (soloSulDatoScritto(d, g)) continue;
         const dove = `${e.disposizione} · ${d.nome} · ${g.nome}`;
         const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
         try {
@@ -1162,14 +1164,14 @@ test("eliminare il dato che si sta scrivendo prima conferma il testo: rinunciand
         }
       }
 
-  // Il dato appena aggiunto nella scheda e lasciato vuoto, poi «Elimina il dato»: sparisce senza domanda e senza
-  // lasciare passi, come confermandolo vuoto.
+  // Il dato appena aggiunto nella scheda e lasciato vuoto, poi «Annulla» (un dato nuovo non ha «Elimina il dato»):
+  // sparisce senza domanda e senza lasciare passi, come confermandolo vuoto.
   const vuoto = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   await apri(vuoto, { lingua: "it" });
   const righe = () => righeDeiDati(vuoto);
   const prima = await righe();
   await vuoto.locator("[data-aggiungi]").click();
-  await vuoto.locator("form").getByRole("button", { name: it.eliminaDato, exact: true }).click();
+  await vuoto.locator("form").getByRole("button", { name: it.annullaEsc, exact: true }).click();
   await giro(vuoto);
   const esitoVuoto = { righe: await righe(), domanda: await domandaDiEliminare(vuoto).isVisible(), annullaSpento: (await nella(vuoto, it.annulla).getAttribute("aria-disabled")) === "true" };
   await vuoto.close();
@@ -1193,8 +1195,9 @@ test("eliminare il dato che si sta scrivendo prima conferma il testo: rinunciand
     `[${info.project.name}] eliminare il dato in scrittura: casi ${casi}, sbagliati ${sbagliati.length}; dato aggiunto vuoto ${JSON.stringify(esitoVuoto)} (righe prima ${prima}); controllo positivo: perso con Esc ${persoConEsc}, nel progetto con Invio ${dentroConInvio}`,
   );
   expect(sbagliati, "eliminare il dato in scrittura ha perso il testo scritto, o ha chiesto quando non doveva").toEqual([]);
-  // I casi attesi dagli elenchi stessi: ogni dato con ogni gesto, tranne Maiusc+Tab sulla riga per il dato che non ne ha.
-  const attesi = eliminazioni.flatMap((e) => e.dati.flatMap((d) => e.gesti.filter((g) => !(d.senzaRiga && g.nome.includes("sulla riga"))))).length;
+  // I casi attesi dagli elenchi stessi: ogni dato con ogni gesto, tranne quelli che vogliono un dato già scritto per il
+  // dato nuovo.
+  const attesi = eliminazioni.flatMap((e) => e.dati.flatMap((d) => e.gesti.filter((g) => !soloSulDatoScritto(d, g)))).length;
   expect({ casi, positivo: attesi > 0 }).toEqual({ casi: attesi, positivo: true });
   expect(esitoVuoto, "il dato aggiunto e lasciato vuoto").toEqual({ righe: prima, domanda: false, annullaSpento: true });
   expect([persoConEsc, dentroConInvio], "controllo positivo spento: il rilevatore non distingue il testo rinunciato da quello confermato").toEqual([true, true]);

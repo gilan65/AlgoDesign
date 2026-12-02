@@ -4,7 +4,8 @@
 // cosa manca); ogni altro rosso è un errore della prova. Ogni passo che porta un difetto ha la sua prova, raggiunta per la
 // via che esiste già: uno scenario si ferma al primo passo che manca.
 //
-// - Il nuovo progetto: Nome e Autore a vista, il resto dietro «Altre opzioni»; «Crea» in vista senza scorrere.
+// - Il nuovo progetto: Nome e Autore a vista, il resto dietro «Altre opzioni»; «Crea» in vista senza scorrere; dopo «Crea»
+//   la riga di stato dice «Non ancora salvato (Ctrl+S)»; il testo di «È una libreria».
 // - Il flowchart vuoto: sotto «Fine» «Parti aggiungendo il primo dato.»; «il primo dato» apre la scheda di un dato nuovo.
 // - I «+»: visibili col puntatore del mouse fuori dal flowchart, tenui, col cerchio di 20 pixel.
 // - Le righe dei dati: un «⋯» su ogni riga apre il menu della riga.
@@ -13,8 +14,9 @@
 // - La scheda di un dato nuovo: Forma e Natura dietro «Altre opzioni», la frase sul Ruolo; nessuna riga senza nome.
 // - Eliminare: un dato che nessuna regola usa e un blocco si eliminano senza domande, col messaggio «Eliminato…» dal
 //   bordo neutro; un caso d'uso senza domande.
-// - La Lettura: «Dato da leggere» con l'elenco dei dati.
-// - La barra: «Incolla» spento senza appunti, «Rifai», le etichette più grandi di 11 pixel.
+// - La Lettura: «Dato da leggere» con l'elenco dei dati; nell'elenco dei blocchi la forma del blocco e il suo suggerimento.
+// - La colonna dei dati larga uguale con un nome lungo, senza scorrere di lato.
+// - La barra: «Incolla» spento senza appunti, «Rifai», le etichette più grandi di 11 pixel; il suggerimento di «Elimina».
 // - Le finestre: «Stampa» e «Conferma» in vista senza scorrere; le Impostazioni della stessa altezza per ogni linguetta;
 //   «Conferma» principale; la prima voce del separatore dei decimali con i due esempi.
 //
@@ -89,6 +91,22 @@ test("SCENARIO il nuovo progetto: Nome e Autore a vista, il resto dietro «Altre
       return d.scrollHeight > d.clientHeight && Math.abs(piede.bottom - bordo) <= 1;
     }),
   );
+  // Il testo di «È una libreria» parte da a che cosa serve, con un esempio, e dice come la si mette fra le librerie.
+  await passo("il testo di «È una libreria» che dice a che cosa serve, con un esempio", () =>
+    f
+      .getByText(
+        "Spunta se il progetto raccoglie procedure e funzioni da riusare in altri programmi (per esempio una «media» o un «massimo»). Poi, in «Importa procedure e funzioni…», «Aggiungi il progetto aperto» lo mette fra le librerie. Anche senza il segno se ne può importare una con «Da un altro file…».",
+        { exact: true },
+      )
+      .isVisible(),
+  );
+  // Dopo «Crea» il progetto non è in un file: la riga di stato lo dice, col tasto che lo salva.
+  await f.getByRole("textbox", { name: it.progettoNome, exact: true }).fill("Media dei voti");
+  await f.getByRole("button", { name: it.progettoCrea, exact: true }).click();
+  await expect(f).toBeHidden();
+  await passo("dopo «Crea» la riga di stato che dice «Non ancora salvato (Ctrl+S)»", async () =>
+    ((await page.getByRole("region", { name: it.rigaDiStato, exact: true }).locator("[data-file]").textContent()) ?? "").startsWith("Non ancora salvato (Ctrl+S)"),
+  );
 });
 
 test("SCENARIO il flowchart vuoto: la frase sotto «Fine» e «il primo dato» che apre la scheda", async ({ page }) => {
@@ -123,6 +141,16 @@ test("SCENARIO le righe dei dati: il «⋯» apre il menu della riga", async ({ 
   await passo("il «⋯» in fondo alla riga del dato", () => puntini.isVisible());
   await puntini.click();
   await passo("il menu della riga con «Elimina»", () => page.getByRole("menu").getByRole("menuitem", { name: it.menuElimina, exact: true }).isVisible());
+  // «Elimina» in fondo, staccata: il fuoco all'apertura va sulla prima voce, e un Invio di troppo non elimina.
+  await passo("«Elimina» ultima voce del menu della riga, staccata, e il fuoco non su di lei", async () => {
+    const voci = page.getByRole("menu").getByRole("menuitem");
+    const ultima = voci.last();
+    return (
+      (await ultima.textContent()) === it.menuElimina &&
+      (await ultima.evaluate((v) => getComputedStyle(v).borderTopStyle)) === "solid" &&
+      !(await ultima.evaluate((v) => v === document.activeElement))
+    );
+  });
 });
 
 test("SCENARIO il segno sulla riga: ⚠, il riquadro col testo, «Spiegazione» e «Nella guida»", async ({ page }) => {
@@ -167,6 +195,8 @@ test("SCENARIO la scheda di un dato nuovo: Forma e Natura dietro «Altre opzioni
   await passo("nessuna riga senza nome nella tabella mentre si scrive il dato", async () => (await page.locator("tr[data-dato]").count()) === 0);
   await passo("la Forma nascosta dietro «Altre opzioni»", async () => (await page.getByRole("button", { name: /^Altre opzioni/ }).isVisible()) && !(await page.getByRole("combobox", { name: it.campoForma, exact: true }).isVisible()));
   await passo("la frase sul Ruolo", () => page.getByText("Input: il programma lo legge. Output: lo scrive. Di lavoro: serve ai calcoli.", { exact: true }).isVisible());
+  // Un dato che non esiste ancora non si elimina: «Annulla» lo scarta.
+  await passo("nessun «Elimina il dato» sulla scheda di un dato nuovo", async () => (await page.getByRole("button", { name: it.eliminaDato, exact: true }).count()) === 0);
   // La frase allunga la voce del Ruolo: il Valore iniziale accanto resta alto come il Nome e attaccato alla sua
   // etichetta (stirato all'altezza della riga, il riquadro si allungava e scivolava in basso).
   await passo("il Valore iniziale alto come il Nome e attaccato alla sua etichetta", async () => {
@@ -176,6 +206,16 @@ test("SCENARIO la scheda di un dato nuovo: Forma e Natura dietro «Altre opzioni
     const etichetta = (await campo.locator("xpath=..").getByText(it.datiIniziale, { exact: true }).boundingBox())!;
     return Math.abs(r.height - nome.height) <= 1 && r.y - (etichetta.y + etichetta.height) <= 8;
   });
+  // La colonna dei dati ha una larghezza di partenza fissa: un nome lungo va a capo, il flowchart non salta.
+  const colonna = page.getByRole("region", { name: it.vistaDati, exact: true }).first();
+  const prima = (await colonna.boundingBox())!.width;
+  const campo = page.getByRole("textbox", { name: it.datiNome, exact: true });
+  await campo.fill("risultato_della_media_finale");
+  await campo.press("Enter");
+  await expect(rigaDi(page, "risultato_della_media_finale")).toBeVisible();
+  await passo("la colonna dei dati larga uguale dopo un dato dal nome lungo, senza scorrere di lato", async () =>
+    Math.abs((await colonna.boundingBox())!.width - prima) <= 1 && (await colonna.evaluate((e) => e.scrollWidth <= e.clientWidth)),
+  );
 });
 
 test("SCENARIO eliminare un dato che nessuna regola usa: nessuna domanda, il messaggio dal bordo neutro, Annulla lo riporta", async ({ page }) => {
@@ -210,7 +250,12 @@ test("SCENARIO eliminare un blocco: nessuna domanda e il messaggio «Eliminato i
 test("SCENARIO la Lettura: «Dato da leggere» con l'elenco dei dati", async ({ page }) => {
   await apriLaDivisione(page);
   await vista(page).locator("g[data-punto]").first().click();
-  await page.getByRole("menu", { name: it.elencoDeiBlocchi, exact: true }).getByRole("menuitem", { name: it.bloccoLettura, exact: true }).click();
+  const lettura = page.getByRole("menu", { name: it.elencoDeiBlocchi, exact: true }).getByRole("menuitem", { name: it.bloccoLettura, exact: true });
+  // Nell'elenco la forma piccola accanto al nome e, al passaggio del mouse, che cosa fa il blocco.
+  await passo("nell'elenco dei blocchi la forma della Lettura accanto al nome, e il suggerimento che dice che cosa fa", async () =>
+    (await lettura.locator('svg[data-forma-del-genere="read"] polygon').count()) === 1 && (await lettura.getAttribute("title")) === it.bloccoLetturaSuggerimento,
+  );
+  await lettura.click();
   const campo = page.getByRole("combobox", { name: "Dato da leggere", exact: true });
   await passo("il campo «Dato da leggere»", () => campo.isVisible());
   await passo("l'elenco dei dati del campo, con «m»", () => campo.evaluate((c) => [...((c as HTMLInputElement).list?.options ?? [])].some((o) => o.value === "m")));
@@ -220,6 +265,8 @@ test("SCENARIO la barra: «Incolla» spento senza appunti, «Rifai», le etichet
   await apriLaDivisione(page);
   await passo("«Incolla» nella barra, spento", async () => (await barra(page, it.incolla).getAttribute("aria-disabled")) === "true");
   await passo("«Rifai» nella barra", () => barra(page, "Rifai").isVisible());
+  // «Elimina» della barra lavora sul flowchart: il suggerimento, anche col pulsante spento, dice dove si elimina un dato.
+  await passo("il suggerimento di «Elimina» nella barra che dice dove si elimina un dato", async () => (await barra(page, it.elimina).getAttribute("title"))?.includes("un dato o un caso d'uso si elimina dal suo «⋯»") === true);
   await passo("le etichette sotto le icone più grandi di 11 pixel", () => barra(page, it.salva).evaluate((b) => parseFloat(getComputedStyle(b.querySelector("span:last-child")!).fontSize) > 11));
 });
 
@@ -254,6 +301,19 @@ test("SCENARIO le Impostazioni: la stessa altezza per ogni linguetta e «Conferm
   });
   await f.getByRole("tab", { name: "Generale", exact: true }).click();
   await passo("la prima voce del separatore dei decimali con i due esempi", () => f.getByRole("radio", { name: "Come la lingua dell'interfaccia (in italiano 7,50, in inglese 7.50)", exact: true }).isVisible());
+  // I linguaggi del codice generato subito sotto la lingua: aperta «Generale», in vista senza scorrere la scheda.
+  const linguaggi = f.getByRole("group", { name: it.linguaggiDelCodice, exact: true });
+  await passo("i «Linguaggi del codice generato» in vista senza scorrere, aperta «Generale»", () =>
+    linguaggi.evaluate((g) => {
+      const scheda = g.closest('[role="tabpanel"]')!;
+      const r = g.getBoundingClientRect();
+      const s = scheda.getBoundingClientRect();
+      return scheda.scrollTop === 0 && r.top >= s.top && r.bottom <= s.bottom;
+    }),
+  );
+  await passo("i linguaggi subito dopo la lingua", () =>
+    linguaggi.evaluate((g) => g.previousElementSibling?.querySelector("legend")?.textContent === "Lingua"),
+  );
 });
 
 test("SCENARIO eliminare un caso d'uso: nessuna domanda", async ({ page }) => {

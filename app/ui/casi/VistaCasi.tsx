@@ -78,7 +78,7 @@ export function segnoDi(esito: EsitoDelCaso | undefined, attuale: boolean): Segn
   return { stato: esito.raggiunto ? "raggiunto" : "non-raggiunto", esito };
 }
 
-/** «3 raggiunti su 4»: i casi raggiunti in questo progetto, su tutti i casi. */
+/** «3 casi su 4 danno il risultato atteso»: i casi raggiunti in questo progetto, su tutti i casi. */
 export function riassunto(segni: readonly SegnoDelCaso[], testi: Dizionario): string {
   const n = segni.filter((s) => s.stato === "raggiunto").length;
   return n === 1 ? riempi(testi.casiRaggiuntoUno, { totale: String(segni.length) }) : riempi(testi.casiRaggiunti, { n: String(n), totale: String(segni.length) });
@@ -110,6 +110,7 @@ export function VistaCasi({
   casi,
   scelte,
   dalleProcedureChiamate,
+  legge = true,
   esistenti,
   segni,
   selezionati,
@@ -136,6 +137,8 @@ export function VistaCasi({
    * voce può andare (tutti i dati della radice, e quelli delle procedure). */
   scelte: readonly string[];
   dalleProcedureChiamate?: readonly { readonly nome: string; readonly dati: readonly string[] }[];
+  /** Se la funzione dei casi, o una procedura che chiama, ha una Lettura (`datiLettiNellaRadice`, `datiLettiAltrove`). */
+  legge?: boolean;
   esistenti: ReadonlySet<string>;
   /** Il pallino di ogni caso, per posizione. */
   segni: readonly SegnoDelCaso[];
@@ -289,7 +292,7 @@ export function VistaCasi({
           <caption className={stiliDati.nascosto}>{riempi(testi.casiDidascalia, { nome })}</caption>
           <thead>
             <tr>
-              <td colSpan={4} className={stili.tutti}>
+              <td colSpan={5} className={stili.tutti}>
                 <label>
                   <input
                     type="checkbox"
@@ -352,16 +355,39 @@ export function VistaCasi({
                     <span className={stili.comandiDelCaso}>{comandiDelCaso(indice, caso.name || testi.casoSenzaNome)}</span>
                   </td>
                   <Segno stato={segni[indice]?.stato ?? "mai"} testi={testi} />
+                  {/* Il «⋯» in fondo alla riga, come sulle righe dei dati: lo stesso menu del tasto destro, sotto il pulsante. */}
+                  <td className={stili.cellaDeiPuntini}>
+                    {modifica && (
+                      <button
+                        type="button"
+                        className={stiliDati.puntini}
+                        aria-label={riempi(testi.menuDelCaso, { nome: caso.name || testi.casoSenzaNome })}
+                        title={riempi(testi.menuDelCaso, { nome: caso.name || testi.casoSenzaNome })}
+                        aria-haspopup="menu"
+                        aria-expanded={menu?.indice === indice}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (modifica.inModifica && modifica.inModifica.indice !== indice) modifica.conferma(false);
+                          const r = e.currentTarget.getBoundingClientRect();
+                          setMenu({ indice, x: r.left, y: r.bottom });
+                        }}
+                        onDoubleClick={(e) => e.stopPropagation()}
+                      >
+                        ⋯
+                      </button>
+                    )}
+                  </td>
                 </tr>,
                 aperto && modifica && (
                   <tr key={`${indice}-campi`} className={stiliDati.rigaDellaScheda}>
-                    <td colSpan={4}>
+                    <td colSpan={5}>
                       <CampiDelCaso
                         nome={caso.name}
                         caso={caso}
                         bozza={aperto.bozza}
                         scelte={scelte}
                         dalleProcedureChiamate={dalleProcedureChiamate}
+                        legge={legge}
                         esistenti={esistenti}
                         cambia={(b) => modifica.cambia(indice, b)}
                         conferma={modifica.conferma}
@@ -379,7 +405,7 @@ export function VistaCasi({
                 ),
                 !aperto && scelto === indice && esito && (
                   <tr key={`${indice}-esito`} className={stili.rigaDellEsito}>
-                    <td colSpan={4}>
+                    <td colSpan={5}>
                       <Differenze esito={esito} caso={caso} testi={testi} codici={codici} nomeDi={nomeDi} comandi={comandiDallEsito(indice)} />
                     </td>
                   </tr>

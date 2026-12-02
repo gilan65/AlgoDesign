@@ -16,6 +16,8 @@ export interface TestiDellaSegnalazione {
   readonly suggerimento: string;
   /** Il codice del messaggio: con lui, il collegamento al capitolo della guida. */
   readonly codice?: string;
+  /** Il «Restituisce» ancora vuoto: «Da completare: …» invece di «Errore: …». */
+  readonly daCompletare?: true;
 }
 
 /** «Nella guida ›» sotto i messaggi dei campi di un blocco o di un dato: il capitolo del primo messaggio (gli altri, di
@@ -46,7 +48,7 @@ export function Spiegazione({ s, testi, conCapitolo = false }: { s: TestiDellaSe
   const capitolo = guida && ancora ? guida.titolo(ancora) : "";
   return (
     <>
-      <span data-breve>{riempi(s.genere === "errore" ? testi.segnalazioneErrore : testi.segnalazioneAvviso, { breve: s.breve })}</span>{" "}
+      <span data-breve>{riempi(s.daCompletare ? testi.segnalazioneDaCompletare : s.genere === "errore" ? testi.segnalazioneErrore : testi.segnalazioneAvviso, { breve: s.breve })}</span>{" "}
       <button type="button" className={stili.apri} aria-expanded={aperta} onClick={() => setAperta((a) => !a)}>
         {testi.spiegazione}
         <span aria-hidden="true">{aperta ? " ▾" : " ▸"}</span>

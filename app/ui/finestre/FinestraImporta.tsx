@@ -65,7 +65,8 @@ interface Proprieta {
 export function FinestraImporta(p: Proprieta): ReactElement {
   const [aperti, setAperti] = useState<ReadonlySet<string>>(new Set());
   const [ultimo, setUltimo] = useState<string | null>(null);
-  const ricerca = useRef<HTMLInputElement>(null);
+  // Il campo della ricerca o, senza librerie, «Scegli il file…»: dove va il fuoco all'apertura.
+  const ricerca = useRef<HTMLElement>(null);
   return (
     <Finestra aperta={p.aperta} titolo={p.testi.importaTitolo} rinuncia={p.chiudi} larga iniziale={() => ricerca.current}>
       <Contenuto
@@ -89,7 +90,7 @@ export function FinestraImporta(p: Proprieta): ReactElement {
 }
 
 type Interni = Proprieta & {
-  campo: RefObject<HTMLInputElement | null>;
+  campo: RefObject<HTMLElement | null>;
   aperti: ReadonlySet<string>;
   cambia: (gruppo: string, aperto: boolean) => void;
   ultimo: string | null;
@@ -145,7 +146,19 @@ function DaDove({ cartella, librerie, testi, lingua, daUnAltroFile, aggiungi, ca
     <>
       <Descrizione className={stili.spiegazione}>{testi.importaSpiegazione}</Descrizione>
       {cartella !== "" && <p className={`${stili.spiegazione} ${stili.percorso}`}>{riempi(testi.importaCartella, { cartella })}</p>}
-      <input ref={campo} type="search" className={stili.campo} aria-label={testi.importaCerca} placeholder={testi.importaCerca} value={cercato} onChange={(e) => setCercato(e.currentTarget.value)} />
+      {!vuota && (
+        <input
+          ref={(e) => {
+            campo.current = e;
+          }}
+          type="search"
+          className={stili.campo}
+          aria-label={testi.importaCerca}
+          placeholder={testi.importaCerca}
+          value={cercato}
+          onChange={(e) => setCercato(e.currentTarget.value)}
+        />
+      )}
       {vuota ? (
         <p className={stili.spiegazione}>{testi.importaNessuna}</p>
       ) : mostrate.sciolti.length === 0 && mostrate.gruppi.length === 0 ? (
@@ -173,9 +186,18 @@ function DaDove({ cartella, librerie, testi, lingua, daUnAltroFile, aggiungi, ca
         </div>
       )}
       <div className={stili.comandi}>
+        {/* Senza librerie è la sola via: «Scegli il file…», principale e col fuoco. */}
         <button
           type="button"
-          className={stili.comando}
+          ref={
+            vuota
+              ? (e) => {
+                  campo.current = e;
+                }
+              : undefined
+          }
+          className={vuota ? `${stili.comando} ${stili.principale}` : stili.comando}
+          title={testi.importaDaFileSuggerimento}
           onClick={() =>
             void daUnAltroFile().then((r) => {
               if (r === null) return;
@@ -184,7 +206,7 @@ function DaDove({ cartella, librerie, testi, lingua, daUnAltroFile, aggiungi, ca
             })
           }
         >
-          {testi.importaDaFile}
+          {vuota ? testi.importaScegliIlFile : testi.importaDaFile}
         </button>
       </div>
       {errore !== null && <p className={stili.errore}>{errore}</p>}

@@ -51,6 +51,10 @@ export const azioniSenzaIValoriIniziali: Readonly<Record<string, number>> = {
   "opposto-intero-minimo#opposto-intero-minimo": 3,
   "ordine-fuori-dal-piano-base#ordine-fuori-dal-piano-base": 2,
   "overflow-fattoriale#overflow-fattoriale": 38,
+  // L'esempio «Pari o dispari» che legge, nato dopo e senza valori iniziali: contato dai blocchi (la lettura, il «se»,
+  // una scrittura e la fine), come `condizione-intero` più la lettura.
+  "pari-o-dispari#pari": 4,
+  "pari-o-dispari#dispari": 4,
   "potenza-esatta#potenza-esatta": 2,
   "radice-quadrata#radice-quadrata": 2,
   "reale-fuori-intervallo#reale-fuori-intervallo": 1,

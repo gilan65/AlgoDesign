@@ -28,6 +28,7 @@ export function CampiDelCaso({
   bozza,
   scelte,
   dalleProcedureChiamate = [],
+  legge = true,
   esistenti,
   cambia,
   conferma,
@@ -53,6 +54,9 @@ export function CampiDelCaso({
   /** I dati di lavoro delle procedure chiamate che una lettura riceve (`datiLettiAltrove`): un gruppo per procedura, dopo
    * le scelte. */
   dalleProcedureChiamate?: readonly { readonly nome: string; readonly dati: readonly string[] }[];
+  /** Se la funzione del caso, o una procedura che chiama, ha una Lettura: senza, e senza parametri, un caso senza valori
+   * dice che il programma non legge nulla. */
+  legge?: boolean;
   /** I nomi a cui una voce può andare (anche quelli delle procedure chiamate): una voce destinata a un altro nome è
    * segnata. */
   esistenti: ReadonlySet<string>;
@@ -72,8 +76,11 @@ export function CampiDelCaso({
   const modulo = useRef<HTMLFormElement>(null);
   useConfermaFuori(modulo, conferma);
   useEffect(() => {
+    // Il fuoco sul primo campo senza scorrere fin lì soltanto: la scheda scorre fino al modulo intero, «Conferma» compreso
+    // (al portatile del laboratorio, con un caso nuovo in fondo, se no se ne vedeva solo il nome).
     const campo = modulo.current?.querySelector<HTMLInputElement>("input");
-    campo?.focus();
+    campo?.focus({ preventScroll: true });
+    modulo.current?.scrollIntoView?.({ block: "nearest" });
     if (selezionaIlNome) campo?.select();
   }, []);
 
@@ -147,7 +154,7 @@ export function CampiDelCaso({
       </label>
       <fieldset className={stili.valori}>
         <legend className={stiliDati.etichetta}>{parametri ? testi.casoValoriFunzione : testi.casoValori}</legend>
-        {voci.length === 0 && <p className={stili.nota}>{testi.casoSenzaValori}</p>}
+        {voci.length === 0 && <p className={stili.nota}>{legge || (parametri !== undefined && parametri.size > 0) ? testi.casoSenzaValoriLetti : testi.casoSenzaValori}</p>}
         {voci.map((v, i) => {
           const n = String(i + 1);
           const manca = !esistenti.has(v.dato);
@@ -230,6 +237,12 @@ export function CampiDelCaso({
           value={bozza.output}
           onChange={(e) => cambia({ ...bozza, output: e.currentTarget.value })}
         />
+        {/* L'a capo finale nel campo non si vede, e il confronto è esatto: lo dice una riga sotto. */}
+        {bozza.output !== "" && (
+          <span data-fine-output="" className={stili.nota}>
+            {bozza.output.endsWith("\n") ? testi.casoOutputACapo : testi.casoOutputSenzaACapo}
+          </span>
+        )}
       </label>
       {atteso.error && <p className={stili.nota}>{riempi(testi.casoErroreAtteso, { breve: codici[atteso.error.code].breve, dove: nomeDi(atteso.error.block) })}</p>}
       {atteso.static_error && <p className={stili.nota}>{riempi(testi.casoErroreStaticoAtteso, { breve: codici[atteso.static_error.code as keyof Codici].breve, dove: nomeDi(atteso.static_error.block) })}</p>}

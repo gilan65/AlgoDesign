@@ -156,8 +156,8 @@ test("nessuna scrittura senza il gesto: rinunciando alla finestra, a quella del 
   await expect(f).toBeHidden();
   f = await apriLaFinestra(page);
   await expect.poll(() => f.evaluate((el) => el.contains(document.activeElement))).toBe(true);
-  // Il fuoco parte dal testo, che scorre con la tastiera, e col Tab non esce dalla finestra.
-  await expect(ilTesto(f)).toBeFocused();
+  // Il fuoco parte da «Mostra il contenuto ▸» (il testo è nascosto), e col Tab non esce dalla finestra.
+  await expect(f.locator("[data-mostra-il-contenuto]")).toBeFocused();
   for (let i = 0; i < 4; i++) {
     await page.keyboard.press("Tab");
     expect(await f.evaluate((el) => el.contains(document.activeElement)), `al Tab ${i + 1} il fuoco è uscito`).toBe(true);

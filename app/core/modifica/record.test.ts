@@ -122,6 +122,22 @@ describe("il campo di una tabella e i valori che seguono l'ordine dei campi", ()
     expect(rinominaICampiNelTesto("f(x)[i].voto + u[i].voto + t[i].a.voto", new Set(["t"]), nomi)).toBe("f(x)[i].voto + u[i].voto + t[i].a.voto");
   });
 
+  test("l'output atteso dei casi di una funzione che restituisce il record segue il campo rinominato: `→ .voto` e `→ [0].voto`", () => {
+    for (const nome of ["funzione-con-un-record", "tabella-come-parametro"]) {
+      const p = daFile(nome);
+      const r = p.records![0]!;
+      const k = r.fields.findIndex((c) => c.name === "voto");
+      const dopo = progettoDi(applica(cambiaRecord(0, { ...r, fields: r.fields.map((c, i) => (i === k ? { ...c, name: "media" } : c)) }, r.fields.map((_, i) => i)), p));
+      const attesi = (q: Progetto) => q.functions.filter((f) => f.return_type === "record").flatMap((f) => (f.test_cases ?? []).map((c) => c.expected.output));
+      // Controllo positivo: prima ci sono righe del campo, dopo nessuna resta col nome vecchio e tutte hanno il nuovo.
+      const vecchie = attesi(p).join("").match(/^→ (\[\d+\])*\.voto = /gm)?.length ?? 0;
+      expect({ nome, prima: vecchie > 0 }).toEqual({ nome, prima: true });
+      expect({ nome, vecchie: attesi(dopo).join("").match(/^→ (\[\d+\])*\.voto = /gm)?.length ?? 0, nuove: attesi(dopo).join("").match(/^→ (\[\d+\])*\.media = /gm)?.length ?? 0 }).toEqual({ nome, vecchie: 0, nuove: vecchie });
+      // Il resto dell'output, e gli altri campi, restano.
+      expect(attesi(dopo).map((o) => o.replace(/^(→ (?:\[\d+\])*\.)media = /gm, "$1voto = "))).toEqual(attesi(p));
+    }
+  });
+
   test("su tutto il corpus dei tipi: ogni campo rinominato lascia le regole senza errori nuovi", () => {
     const cartella = join(import.meta.dir, "..", "..", "casi", "tipi");
     const nomi = readdirSync(cartella).filter((n) => n.endsWith(".algo"));
