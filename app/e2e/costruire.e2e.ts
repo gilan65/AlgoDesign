@@ -167,6 +167,15 @@ test("SCENARIO la scheda di un dato nuovo: Forma e Natura dietro «Altre opzioni
   await passo("nessuna riga senza nome nella tabella mentre si scrive il dato", async () => (await page.locator("tr[data-dato]").count()) === 0);
   await passo("la Forma nascosta dietro «Altre opzioni»", async () => (await page.getByRole("button", { name: /^Altre opzioni/ }).isVisible()) && !(await page.getByRole("combobox", { name: it.campoForma, exact: true }).isVisible()));
   await passo("la frase sul Ruolo", () => page.getByText("Input: il programma lo legge. Output: lo scrive. Di lavoro: serve ai calcoli.", { exact: true }).isVisible());
+  // La frase allunga la voce del Ruolo: il Valore iniziale accanto resta alto come il Nome e attaccato alla sua
+  // etichetta (stirato all'altezza della riga, il riquadro si allungava e scivolava in basso).
+  await passo("il Valore iniziale alto come il Nome e attaccato alla sua etichetta", async () => {
+    const nome = (await page.getByRole("textbox", { name: it.datiNome, exact: true }).boundingBox())!;
+    const campo = page.getByRole("textbox", { name: it.datiIniziale, exact: true });
+    const r = (await campo.boundingBox())!;
+    const etichetta = (await campo.locator("xpath=..").getByText(it.datiIniziale, { exact: true }).boundingBox())!;
+    return Math.abs(r.height - nome.height) <= 1 && r.y - (etichetta.y + etichetta.height) <= 8;
+  });
 });
 
 test("SCENARIO eliminare un dato che nessuna regola usa: nessuna domanda, il messaggio dal bordo neutro, Annulla lo riporta", async ({ page }) => {
