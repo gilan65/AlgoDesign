@@ -82,10 +82,10 @@ export interface ScelteDiStampa {
   readonly data: boolean;
 }
 
-/** Le scelte della prima stampa della sessione: flowchart e codice affiancati di tutte, a 8 punti, a colori, col piè di
- * pagina intero, nel linguaggio mostrato. */
+/** Le scelte della prima stampa della sessione: il solo flowchart di tutte, a 8 punti, a colori, col piè di pagina
+ * intero; il codice, se lo si spunta, nel linguaggio mostrato. */
 export const sceltePredefinite: ScelteDiStampa = {
-  parti: { progetto: false, dati: false, flowchart: true, codice: true, affiancati: true, casi: false },
+  parti: { progetto: false, dati: false, flowchart: true, codice: false, affiancati: false, casi: false },
   tutte: true,
   foglioNuovo: false,
   linguaggio: null,

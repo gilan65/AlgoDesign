@@ -12,11 +12,11 @@
 // prova dei disegni c'è solo il gruppo dell'applicazione.
 import { Menu } from "@ark-ui/react/menu";
 import { Portal } from "@ark-ui/react/portal";
-import { useRef, useState, type FocusEvent, type ReactElement } from "react";
+import { useRef, useState, type FocusEvent, type ReactElement, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import type { Dizionario } from "../i18n/it";
 import stili from "./Barra.module.css";
-import { catalogo, delGruppo, suggerimento, tastoDelComando, tastoMostrato, VOCI_DEL_MENU, VOCI_DELL_AIUTO, type Comando, type IdComando } from "./comandi";
+import { catalogo, delGruppo, RECENTI, suggerimento, tastoDelComando, tastoMostrato, VOCI_DEL_MENU, VOCI_DELL_AIUTO, type Comando, type IdComando } from "./comandi";
 import { icone } from "./icone";
 import type { ComandiDellaBarra } from "./preferenze";
 
@@ -38,6 +38,13 @@ export interface StatoDelComando {
   readonly scelta?: SceltaDelComando;
 }
 export type Stati = Partial<Record<IdComando, StatoDelComando>>;
+
+/** «Apri recenti»: gli ultimi progetti, il più recente per primo (il nome del file e la sua cartella), e che cosa fa una
+ * voce. */
+export interface Recenti {
+  readonly voci: readonly { readonly percorso: string; readonly file: string; readonly cartella: string }[];
+  readonly apri: (percorso: string) => void;
+}
 
 export interface SceltaDelComando {
   readonly valore: string;
@@ -166,7 +173,7 @@ const MENU = {
  * al corpo della pagina: dopo Esc (misurato nei due motori, 4 volte su 16 con la freccia ed Esc nello stesso
  * fotogramma) e dopo una voce, che apre una finestra (in WebKit sotto carico la prima lettera scritta nella
  * finestra andava persa, 1 volta su 10). */
-function MenuDeiComandi({ menu, testi, azioni, stati }: { menu: keyof typeof MENU; testi: Dizionario; azioni: Azioni; stati: Stati }): ReactElement {
+function MenuDeiComandi({ menu, testi, azioni, stati, recenti }: { menu: keyof typeof MENU; testi: Dizionario; azioni: Azioni; stati: Stati; recenti?: Recenti }): ReactElement {
   const pulsante = useRef<HTMLButtonElement>(null);
   const { testo, icona, voci } = MENU[menu];
   // Chiuso, il contenuto che sparisce è `inert`: non riceve nemmeno per un istante il fuoco che Ark gli dà al fotogramma dopo una voce scelta (all'apertura e a ogni voce
@@ -204,6 +211,7 @@ function MenuDeiComandi({ menu, testi, azioni, stati }: { menu: keyof typeof MEN
           <Menu.Content className={stili.tendina} onFocus={fuocoAChiLAveva} inert={!aperto}>
             {voci.map((v, i) => {
               if (v === "—") return <Menu.Separator key={`linea-${i}`} className={stili.linea} />;
+              if (v === RECENTI) return recenti && <SottomenuDeiRecenti key={v} testi={testi} recenti={recenti} pulsante={pulsante} />;
               const c: Comando = catalogo[v];
               const tasto = tastoDelComando(v);
               const disponibile = azioni[v] !== undefined;
@@ -237,6 +245,56 @@ function MenuDeiComandi({ menu, testi, azioni, stati }: { menu: keyof typeof MEN
   );
 }
 
+/** «Apri recenti ▸» nel menu «Progetto»: un sottomenu coi progetti recenti, il nome del file e sotto, più piccola, la
+ * cartella; vuoto, una voce spenta che lo dice. La voce scelta parte a menu chiuso, col fuoco sul pulsante «Progetto»,
+ * come le voci del menu. Il suo `data-menu` dice che apre un menu, non che è un comando del catalogo. */
+function SottomenuDeiRecenti({ testi, recenti, pulsante }: { testi: Dizionario; recenti: Recenti; pulsante: RefObject<HTMLButtonElement | null> }): ReactElement {
+  return (
+    <Menu.Root
+      lazyMount
+      unmountOnExit
+      positioning={{ placement: "right-start", gutter: 2 }}
+      onSelect={(d) => {
+        const scelto = recenti.voci[Number(d.value)];
+        if (scelto)
+          queueMicrotask(() =>
+            queueMicrotask(() => {
+              pulsante.current?.focus({ preventScroll: true });
+              flushSync(() => recenti.apri(scelto.percorso));
+            }),
+          );
+      }}
+    >
+      <Menu.TriggerItem className={stili.voce} data-menu="recenti" title={testi.apriRecentiSuggerimento}>
+        {icone.apri}
+        <span className={stili.testoDellaVoce} data-testo>
+          {testi.apriRecenti}
+        </span>
+        <span className={stili.tasto} aria-hidden="true">
+          ▸
+        </span>
+      </Menu.TriggerItem>
+      <Portal>
+        <Menu.Positioner className={stili.posizione}>
+          <Menu.Content className={stili.tendina} onFocus={fuocoAChiLAveva}>
+            {recenti.voci.length === 0 ? (
+              <Menu.Item value="nessuno" className={stili.voce} aria-disabled closeOnSelect={false}>
+                <span className={stili.testoDellaVoce}>{testi.nessunRecente}</span>
+              </Menu.Item>
+            ) : (
+              recenti.voci.map((v, i) => (
+                <Menu.Item key={v.percorso} value={String(i)} className={`${stili.voce} ${stili.recente}`} data-recente title={v.percorso}>
+                  <span className={stili.testoDellaVoce}>{v.file}</span> <span className={stili.cartellaDelRecente}>{v.cartella}</span>
+                </Menu.Item>
+              ))
+            )}
+          </Menu.Content>
+        </Menu.Positioner>
+      </Portal>
+    </Menu.Root>
+  );
+}
+
 export function Barra({
   testi,
   presentazione,
@@ -246,6 +304,7 @@ export function Barra({
   flottante = false,
   velata = false,
   conChiamate = false,
+  recenti,
 }: {
   testi: Dizionario;
   presentazione: ComandiDellaBarra;
@@ -259,6 +318,8 @@ export function Barra({
   velata?: boolean;
   /** Il progetto ha procedure o funzioni: c'è una chiamata in cui entrare, e i comandi per farlo. */
   conChiamate?: boolean;
+  /** «Apri recenti» nel menu «Progetto» (senza, la voce non c'è: la pagina di prova dei disegni). */
+  recenti?: Recenti;
 }): ReactElement {
   const pulsante = (id: IdComando, conTasto = false) => <PulsanteDelComando key={id} id={id} testi={testi} azione={azioni[id]} stato={stati[id]} conTasto={conTasto} />;
   const esecuzione = comandiDellEsecuzione(conChiamate).filter((id) => !flottante || id !== "ferma");
@@ -268,7 +329,7 @@ export function Barra({
       {completa && (
         <div className={stili.gruppi} data-gruppi>
           <div role="group" aria-label={testi.menuProgetto} className={stili.gruppo} data-gruppo="progetto">
-            <MenuDeiComandi menu="progetto" testi={testi} azioni={azioni} stati={stati} />
+            <MenuDeiComandi menu="progetto" testi={testi} azioni={azioni} stati={stati} {...(recenti ? { recenti } : {})} />
             {delGruppo("progetto", "barra").map((id) => pulsante(id))}
           </div>
           <div role="group" aria-label={testi.modifica} className={stili.gruppo} data-gruppo="modifica">

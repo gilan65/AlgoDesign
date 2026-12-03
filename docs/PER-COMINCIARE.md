@@ -56,25 +56,25 @@ La tabella di traccia ha una riga per ogni azione: il valore di ogni dato e l'es
 
 Premi **Continua** (F5), il pulsante che durante l'esecuzione prende il posto di «Esegui», per arrivare alla fine: la console scrive `dispari`.
 
-## 6. Un caso d'uso
+## 6. Un test
 
-Un caso d'uso è una prova da ripetere: i valori da scrivere nella console e l'output che il programma deve dare. Il più semplice nasce dall'esecuzione appena finita: in fondo alla console fai clic su **Salva l'esecuzione come caso d'uso**.
+Un test è una prova da ripetere: i valori che il programma legge e l'output che deve dare. Il più semplice nasce dall'esecuzione appena finita: in fondo alla console fai clic su **Salva l'esecuzione come test**.
 
-![La console alla fine dell'esecuzione, con Salva l'esecuzione come caso d'uso nel riquadro rosso](img/it/10-fine.png)
+![La console alla fine dell'esecuzione, con Salva l'esecuzione come test nel riquadro rosso](img/it/10-fine.png)
 
-Si apre la scheda «Casi d'uso» con il caso già pronto, col valore `7` e l'output atteso `dispari`: premi **Conferma**. Poi premi **Esegui tutti**: il pallino verde accanto al caso dice che il programma ha dato l'output atteso. Ogni volta che cambi il flowchart, **Esegui tutti** ripete le prove con un clic.
+Si apre la scheda «Test» con il test già pronto, col valore `7` e l'output atteso `dispari`: premi **Conferma**. La riga del test mostra «numero: 7 → dispari». Poi premi **Esegui tutti**: il pallino verde accanto al test dice che il programma ha dato l'output atteso. Ogni volta che cambi il flowchart, **Esegui tutti** ripete le prove con un clic.
 
-![La scheda Casi d'uso, con Esegui tutti nel riquadro rosso e il pallino verde del caso](img/it/11-casi-d-uso.png)
+![La scheda Test, con Esegui tutti nel riquadro rosso e il pallino verde del test](img/it/11-casi-d-uso.png)
 
 ## 7. Il codice generato
 
-Premi **Genera** nella barra: a destra del flowchart compare il programma scritto in pseudocodice, in Python e in C, una linguetta per linguaggio. Il codice segue ogni modifica del flowchart, e durante l'esecuzione passo passo evidenzia la riga del blocco corrente.
+Premi **Codice** nella barra: a destra del flowchart compare il programma scritto in pseudocodice, in Python e in C, una linguetta per linguaggio. Il codice segue ogni modifica del flowchart, e durante l'esecuzione passo passo evidenzia la riga del blocco corrente.
 
 ![Il codice Python del programma, con la linguetta Python nel riquadro rosso](img/it/12-codice.png)
 
 ## 8. E adesso
 
-- Dal menu **Aiuto**, **Esempi…** sono elencati dodici esempi da provare, divisi in gruppi.
+- Dal menu **Progetto**, o dal menu **Aiuto**, con **Esempi…** sono elencati dodici esempi da provare, divisi in gruppi.
 - Dal menu **Aiuto**, **Guida per lo studente** si apre la guida completa, in una finestra accanto al flowchart: i cicli, i record, le procedure e le funzioni, la stampa e le Impostazioni.
 
 ## 9. Licenza di questa guida

@@ -97,7 +97,7 @@ import { ElencoDeiBlocchi, type Scelta } from "./disegno/ElencoDeiBlocchi";
 import { applicaLaChiusura } from "./chiusura";
 import { suggerimento, tastoDelComando, tastoDiEliminazione, tastoMostrato, tastoSullaPiattaforma } from "./comandi";
 import { eventoDelMenu, impostaMenu, VOCI_DELL_INTERFACCIA, type VoceDellInterfaccia } from "./menu";
-import { sulMac } from "./piattaforma";
+import { sistemaDelMotore, sulMac } from "./piattaforma";
 import { bloccoNelPosto, campoDiTesto, comandoDelFile, comandoDellAiuto, comandoDellaCronologia, lasciaLaPagina, nelCampo, tastoCheElimina } from "./modifiche";
 import { testiDeiCodiciCol, testoDelMessaggio, testoDellaSegnalazione, type Codice } from "../i18n/codici";
 import { testiDeiMotivi } from "../i18n/motivi";
@@ -142,7 +142,7 @@ import { chiaveDellaRiga, VistaDati, type Segni } from "./dati/VistaDati";
 import { bozzaDelRecord, recordDaBozza, stessoRecord, type BozzaDelRecord } from "./dati/record";
 import { chiaveDelRecord } from "./dati/TabellaDeiRecord";
 import { aggiungiRecord, cambiaRecord, duplicaRecord, eliminaRecord, recordNuovo, spostaRecord, usiDelRecord } from "../core/modifica/record";
-import { daSpostare, esempiDa, forniti, gruppoDi, mancanti, nomeLibero, testoDelProblema, testoDellErrore, type Esempio } from "./esempi";
+import { daSpostare, esempiDa, forniti, gruppoDi, mancanti, nomeLibero, percorsoDellEsempio, testoDelProblema, testoDellErrore, type Esempio } from "./esempi";
 import {
   chiudiFinestra,
   elencaEsempi,
@@ -152,6 +152,8 @@ import {
   fileDatoAllAvvio,
   leggiProgetto,
   cartellaDi,
+  doveSta,
+  mostraNellaCartella,
   scegliCartella,
   nomeDelFile,
   scegliFileDaAprire,
@@ -202,7 +204,7 @@ import {
   type ScelteDiStampa,
   type Sezione,
 } from "./stampa/parti";
-import { estensioneDel, FATTORE_DEL_PNG, inBase64, nomeDellImmagine, pngDallSvg, sceltePredefinite as esportazionePredefinita, SFONDO_DELLA_CARTA, tavolozzaDellaPagina, type ScelteDellEsportazione } from "./disegno/esporta";
+import { estensioneDel, FATTORE_DEL_PNG, inBase64, nomeDellImmagine, pdfDallSvg, pngDallSvg, sceltePredefinite as esportazionePredefinita, SFONDO_DELLA_CARTA, tavolozzaDellaPagina, type ScelteDellEsportazione } from "./disegno/esporta";
 import { FinestraImporta, nomiCheEntrano, type DaUnFile } from "./finestre/FinestraImporta";
 import { FinestraGuida, GUIDE, memoriaNuova, type VaiA } from "./finestre/FinestraGuida";
 import { ANCORE_DELL_APP } from "./guida/guida";
@@ -220,7 +222,7 @@ import { codiceDi, nomeDelFileDelCodice, paroleDeiLinguaggi, type Linguaggio } f
 import { vociDelleMancanze } from "./genera/mancanze";
 import { PannelloDelCodice, type RigheEvidenziate } from "./genera/PannelloDelCodice";
 import { applicaIColori } from "./colori";
-import { durataDelPasso, righeLungheDi, scelteIniziali as predefinite, scriviPreferenze, separatoriDelCsv, voci as vociDelleScelte, type Scelte, type VelocitaAnimata } from "./preferenze";
+import { conIlRecente, durataDelPasso, righeLungheDi, scelteIniziali as predefinite, scriviPreferenze, separatoriDelCsv, voci as vociDelleScelte, type Scelte, type VelocitaAnimata } from "./preferenze";
 
 /** Il progetto aperto: la cronologia delle modifiche, il file a cui è legato (nessuno per un progetto nuovo o
  * un esempio), il testo di riferimento, cioè quello del file sul disco o del progetto appena aperto, e i punti
@@ -559,6 +561,14 @@ export function Applicazione({
   // del valore iniziale di quale dato, che si toglie come con la barra e non si taglia né si copia) e dove.
   const [menuDelBlocco, setMenuDelBlocco] = useState<{ chi: { readonly id: string } | { readonly valore: string }; x: number; y: number } | null>(null);
   const [avviso, setAvviso] = useState<string | null>(null);
+  // Il file dell'ultimo riscontro di un salvataggio o di un'esportazione: accanto all'avviso, «Mostra nella cartella»,
+  // finché l'avviso è ancora quel riscontro (un avviso nuovo lo toglie senza toccare questo stato).
+  const [fileDellAvviso, setFileDellAvviso] = useState<{ avviso: string; percorso: string } | null>(null);
+  /** Il riscontro di un file scritto: l'avviso, col pulsante che mostra il file nella sua cartella. */
+  const riscontroDelFile = (testo: string, percorso: string) => {
+    setAvviso(testo);
+    setFileDellAvviso({ avviso: testo, percorso });
+  };
   /** Il testo dell'ultima pausa annunciata: finché l'avviso dice quello, agli occhi lo dice la striscia in cima al
    * flowchart e l'avviso resta solo agli ausili. */
   const [annuncioDellaPausa, setAnnuncioDellaPausa] = useState<string | null>(null);
@@ -2135,13 +2145,14 @@ export function Applicazione({
       erroreDiUnFile(testi.esportaErroreTitolo, scelto.percorso, e);
       return;
     }
-    const file = nomeDelFile(scelto.percorso);
-    setAvviso(
+    const dove = doveSta(scelto.percorso);
+    riscontroDelFile(
       tolte === 0
-        ? riempi(testi.esportataIn, { file })
+        ? riempi(testi.esportataIn, dove)
         : tolte === 1
-          ? riempi(testi.esportataSenzaLaPrima, { file })
-          : riempi(testi.esportataSenzaLePrime, { file, n: tolte.toLocaleString(lingua) }),
+          ? riempi(testi.esportataSenzaLaPrima, dove)
+          : riempi(testi.esportataSenzaLePrime, { ...dove, n: tolte.toLocaleString(lingua) }),
+      scelto.percorso,
     );
   }
 
@@ -2287,12 +2298,14 @@ export function Applicazione({
     const estensione = estensioneDel(s.formato);
     const base = await nomeDaUsare(progetto.metadata.name, estensione);
     if (base === null) return;
-    const scelto = await scegliFileDellImmagine(testi.titoloEsportaFlowchart, `${nomeDellImmagine(base, funzione)}${estensione}`, s.formato === "png" ? testi.filtroPng : testi.filtroSvg, estensione, partenza);
+    const filtro = { png: testi.filtroPng, svg: testi.filtroSvg, pdf: testi.filtroPdf }[s.formato];
+    const scelto = await scegliFileDellImmagine(testi.titoloEsportaFlowchart, `${nomeDellImmagine(base, funzione)}${estensione}`, filtro, estensione, partenza);
     if (scelto === null || (scelto.sostituire && !(await sostituire(scelto.percorso)))) return;
     // Il PNG più piccolo del doppio (il flowchart non entrava nel canvas del motore): la riga di stato dice la misura.
     let ridotto: { larghezza: number; altezza: number } | null = null;
     try {
       if (s.formato === "svg") await scriviProgetto(scelto.percorso, svg);
+      else if (s.formato === "pdf") await scriviByte(scelto.percorso, inBase64(await pdfDallSvg(svg, larghezza, altezza, nomeDellImmagine(progetto.metadata.name, funzione))));
       else {
         const png = await pngDallSvg(svg, larghezza, altezza, s.trasparente ? null : SFONDO_DELLA_CARTA);
         await scriviByte(scelto.percorso, inBase64(png.byte));
@@ -2302,8 +2315,11 @@ export function Applicazione({
       erroreDiUnFile(testi.esportaFlowchartErroreTitolo, scelto.percorso, e);
       return;
     }
-    const file = nomeDelFile(scelto.percorso);
-    setAvviso(ridotto ? riempi(testi.flowchartEsportatoRidotto, { file, larghezza: String(ridotto.larghezza), altezza: String(ridotto.altezza) }) : riempi(testi.flowchartEsportatoIn, { file }));
+    const dove = doveSta(scelto.percorso);
+    riscontroDelFile(
+      ridotto ? riempi(testi.flowchartEsportatoRidotto, { ...dove, larghezza: String(ridotto.larghezza), altezza: String(ridotto.altezza) }) : riempi(testi.flowchartEsportatoIn, dove),
+      scelto.percorso,
+    );
   }
 
   // «Copia» e «Salva…» del codice con funzioni che non cambiano (il riquadro del codice non si ridisegna a ogni fetta):
@@ -2364,7 +2380,7 @@ export function Applicazione({
       erroreDiUnFile(testi.codiceSalvaErroreTitolo, scelto.percorso, e);
       return;
     }
-    setAvviso(riempi(testi.codiceSalvatoIn, { file: nomeDelFile(scelto.percorso) }));
+    riscontroDelFile(riempi(testi.codiceSalvatoIn, doveSta(scelto.percorso)), scelto.percorso);
   }
 
   /** «Salva per segnalare…»: il testo si fotografa qui, una volta sola. Prima si confermano i campi aperti, come per i comandi dei file. */
@@ -2407,7 +2423,7 @@ export function Applicazione({
       erroreDiUnFile(testi.segnalaErroreTitolo, scelto.percorso, e);
       return;
     }
-    setAvviso(riempi(testi.segnalaSalvatoIn, { file: nomeDelFile(scelto.percorso) }));
+    riscontroDelFile(riempi(testi.segnalaSalvatoIn, doveSta(scelto.percorso)), scelto.percorso);
   }
 
   /** Il comando di un pulsante della barra: ciò che fa il suo tasto in questa situazione; assente se nulla. */
@@ -3350,10 +3366,11 @@ export function Applicazione({
     setDocumento((d) => ({ ...d, percorso, riferimento: testo }));
     setUltimaCartella(cartellaDi(percorso));
     // Dopo la conferma dei campi aperti, l'avviso della rinomina resta, dopo quello del salvataggio.
-    const salvato = riempi(testi.salvatoIl, { file: nomeDelFile(percorso) });
+    const salvato = riempi(testi.salvatoIl, doveSta(percorso));
     const dellaConferma = avvisoDellaConferma.current;
     avvisoDellaConferma.current = null;
-    setAvviso(dellaConferma === null ? salvato : `${salvato} ${dellaConferma}`);
+    riscontroDelFile(dellaConferma === null ? salvato : `${salvato} ${dellaConferma}`, percorso);
+    ricordaIlRecente(percorso);
     return true;
   }
 
@@ -3383,6 +3400,7 @@ export function Applicazione({
     carica(esito.progetto, percorso);
     setUltimaCartella(cartellaDi(percorso));
     setAvviso(riempi(testi.apertoIl, { file: nomeDelFile(percorso) }));
+    ricordaIlRecente(percorso);
   }
 
   /** «Salva come libreria…»: il segno della libreria e «Salva con nome», che parte dalla cartella delle librerie se
@@ -3421,6 +3439,38 @@ export function Applicazione({
   async function apriUnFile(): Promise<void> {
     const percorso = await scegliFileDaAprire(testi.titoloApri, testi.filtroDelFile, partenza);
     if (percorso !== null) await apriIl(percorso);
+  }
+
+  /** «Apri recenti»: il progetto aperto o salvato va in cima all'elenco, scritto nelle preferenze. */
+  function ricordaIlRecente(percorso: string): void {
+    const recenti = conIlRecente(scelte.recenti, percorso);
+    if (recenti.join("\n") === scelte.recenti.join("\n")) return;
+    const nuove = { ...scelte, recenti };
+    setScelte(nuove);
+    salvaPreferenze(lingua, nuove);
+  }
+
+  /** Una voce di «Apri recenti»: come «Apri» col file già scelto. Il file che non c'è più esce dall'elenco, e l'avviso lo
+   * dice; ogni altro errore lo dice la finestra degli errori, come «Apri». */
+  function apriIlRecente(percorso: string): void {
+    const c = confermaIApertiCampi();
+    if (!c) return;
+    seNonSiPerdeNulla(() => {
+      void (async () => {
+        try {
+          await leggiProgetto(percorso);
+        } catch (e) {
+          if (erroreDelFile(e).genere === "non_trovato") {
+            const nuove = { ...scelte, recenti: scelte.recenti.filter((p) => p !== percorso) };
+            setScelte(nuove);
+            salvaPreferenze(lingua, nuove);
+            setAvviso(riempi(testi.recenteSparito, doveSta(percorso)));
+            return;
+          }
+        }
+        await apriIl(percorso);
+      })();
+    }, c.presente);
   }
 
   // L'uscita, dal menu e dalla X della finestra: i campi aperti si confermano e, se il progetto non è cambiato, si chiude
@@ -3953,7 +4003,16 @@ export function Applicazione({
       <DallaGuida.Provider value={guidaDaFuori}>
       <ApriIlSegno.Provider value={apriIlSegno}>
       <ApriIlSegnoDelBlocco.Provider value={apriIlSegnoDelBlocco}>
-      <Barra testi={testi} presentazione={scelte.barra} azioni={azioni} stati={stati} flottante={scelte.esecuzioneFlottante} velata={conBarretta} conChiamate={sottoprogrammi.length > 0} />
+      <Barra
+        testi={testi}
+        presentazione={scelte.barra}
+        azioni={azioni}
+        stati={stati}
+        flottante={scelte.esecuzioneFlottante}
+        velata={conBarretta}
+        conChiamate={sottoprogrammi.length > 0}
+        recenti={{ voci: scelte.recenti.map((p) => ({ percorso: p, ...doveSta(p) })), apri: apriIlRecente }}
+      />
       {conBarretta && <Barretta testi={testi} presentazione={scelte.barra} azioni={azioni} stati={stati} stato={statoInParole} sopra={tela} conChiamate={sottoprogrammi.length > 0} guidaAperta={guidaAperta} />}
       <main className={stili.viste}>
         <section
@@ -3975,6 +4034,12 @@ export function Applicazione({
             </Tabs.List>
             <Tabs.Content value="dati" className={stili.schedaDelPannello}>
               <p className={stili.premessa}>{testi.premessa}</p>
+              {/* Fuori dal programma principale, di chi sono i dati mostrati e dove sono quelli del programma. */}
+              {!nelProgramma && (
+                <p className={stili.premessa} data-dati-di="">
+                  {riempi(mostrata.kind === "procedure" ? testi.datiDellaProcedura : testi.datiDellaFunzione, { nome: mostrata.name ?? "", principale: testi.schedaPrincipale })}
+                </p>
+              )}
               <VistaDati
                 nome={nelProgramma ? nomeDelProgetto : (mostrata.name ?? "")}
                 progetto={nomeDelProgetto}
@@ -4471,6 +4536,13 @@ export function Applicazione({
           if (p) seNonSiPerdeNulla(() => carica(p, null));
         }}
         togli={(e) => setFinestra({ genere: "togli", cosa: { genere: "esempio", esempio: e } })}
+        mostra={
+          cartella.cartella === ""
+            ? undefined
+            : (e) => {
+                mostraNellaCartella(percorsoDellEsempio(cartella.cartella, e)).catch((err: unknown) => setAvviso(riempi(testi.mostraNellaCartellaErrore, { dettaglio: erroreDelFile(err).dettaglio })));
+              }
+        }
         togliGruppo={(g) => setFinestra({ genere: "togli", cosa: { genere: "gruppo", gruppo: g } })}
         aggiungi={(scelto) => {
           // Un gruppo che c'è già a meno delle maiuscole è la stessa cartella: si usa il suo nome.
@@ -4705,6 +4777,18 @@ export function Applicazione({
           </span>
         )}
         <output role="status">{avviso}</output>
+        {avviso !== null && fileDellAvviso?.avviso === avviso && !pausaNellaStriscia && (
+          <button
+            type="button"
+            className={stili.mostraNellaCartella}
+            title={sulMac() ? testi.mostraNellaCartellaMac : sistemaDelMotore() === "windows" ? testi.mostraNellaCartellaWindows : testi.mostraNellaCartellaLinux}
+            onClick={() => {
+              mostraNellaCartella(fileDellAvviso.percorso).catch((e: unknown) => setAvviso(riempi(testi.mostraNellaCartellaErrore, { dettaglio: erroreDelFile(e).dettaglio })));
+            }}
+          >
+            {testi.mostraNellaCartella}
+          </button>
+        )}
         {avviso !== null && !pausaNellaStriscia && (
           <button type="button" className={stili.chiudiAvviso} aria-label={testi.chiudiAvviso} title={testi.chiudiAvviso} onClick={() => setAvviso(null)}>
             ×

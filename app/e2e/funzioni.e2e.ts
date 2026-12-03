@@ -16,6 +16,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
+import { doveSta } from "../ui/file";
 import { apriVuota, costruisciFinzione } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
@@ -106,7 +107,7 @@ test("eliminare: il fuoco parte da «Non eliminare», la spunta e le due conferm
   await expect(testoDel(page, "b4")).toHaveText("valido(voto)");
   // Il file salvato è quello aperto, byte per byte.
   await page.keyboard.press("Control+s");
-  await expect(page.getByRole("status")).toHaveText(riempi(it.salvatoIl, { file: "funzioni.algo" }));
+  await expect(page.getByRole("status")).toHaveText(riempi(it.salvatoIl, doveSta("C:\\Documenti\\funzioni.algo")));
   const salvato = await page.evaluate((p) => (window as unknown as { __finzione__: { file: Record<string, string> } }).__finzione__.file[p], PERCORSO);
   expect(salvato).toBe(TESTO);
 });
@@ -136,7 +137,7 @@ test("il rif senza valore: la correzione nella riga di stato si preme col clic e
   await expect(testoDel(page, "b1")).toHaveText(`↪ leggi_numero(${it.disegnoOut} n)`);
   // Il file salvato è quello del corpus, col parametro di uscita, byte per byte.
   await page.keyboard.press("Control+s");
-  await expect(page.getByRole("status")).toHaveText(riempi(it.salvatoIl, { file: "funzioni.algo" }));
+  await expect(page.getByRole("status")).toHaveText(riempi(it.salvatoIl, doveSta("C:\\Documenti\\funzioni.algo")));
   const salvato = await page.evaluate((p) => (window as unknown as { __finzione__: { file: Record<string, string> } }).__finzione__.file[p], PERCORSO);
   expect(salvato).toBe(TESTO);
 });

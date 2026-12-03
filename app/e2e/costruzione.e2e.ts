@@ -41,7 +41,7 @@ import { fileURLToPath } from "node:url";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
 import { costruisci, differenze, programmaDeiRecord, programmaDelleMatrici, programmaDelleTabelle, riferimentoDellaTappa1, riferimentoDellaTappa2, riferimentoDellaTappa3, type DaCostruire, type Modi } from "./costruzione";
-import { apriVuota, costruisciFinzione, voceDelMenu } from "./pagina";
+import { apriVuota, costruisciFinzione, sulMacOspite, voceDelMenu } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 test.use({ viewport: { width: 1920, height: 1080 } });
@@ -165,7 +165,7 @@ for (const r of riferimenti)
       await page.locator('tr[data-caso="0"]').dblclick();
       const campiDelCaso = page.locator("[data-campi-caso]");
       await campiDelCaso.getByRole("textbox", { name: it.casoOutput, exact: true }).fill(daCostruire.test_cases![0]!.expected.output.replace("Media", "Medio"));
-      await campiDelCaso.getByRole("button", { name: it.conferma, exact: true }).click();
+      await campiDelCaso.getByRole("button", { name: riempi(it.confermaConTasto, { tasto: sulMacOspite ? "⌘↩" : "Ctrl+Invio" }), exact: true }).click();
       await expect(campiDelCaso).toHaveCount(0);
       const rosso = rigaDiComando(cartella, `${nomeDelFile}-alterato.algo`, await salvaConNome(page, "C:\\prove\\alterato.algo"));
       const rigaRossa = { riga: rosso.uscita.split("\n").find((x) => x.includes(`#${nomeDelCaso}`)), codice: rosso.codice };

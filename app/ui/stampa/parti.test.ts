@@ -65,6 +65,8 @@ const codiceIn = (p: Progetto, linguaggio: "python" | "accademico", testi = it):
 const PY = codiceIn(P, "python");
 const nessuna = { progetto: false, dati: false, flowchart: false, codice: false, affiancati: false, casi: false };
 const tutteLeParti: ScelteDiStampa = { ...sceltePredefinite, parti: { ...nessuna, progetto: true, dati: true, flowchart: true, casi: true } };
+/** Il flowchart e il codice affiancati (le predefinite fino alla 1.0.1; dalla 1.1.0 si scelgono). */
+const gliAffiancati: ScelteDiStampa = { ...sceltePredefinite, parti: { ...nessuna, flowchart: true, codice: true, affiancati: true } };
 const vista = (s: readonly { parte: string; orizzontale: boolean; testa: string; destra: string; funzioni: readonly Funzione[] }[]) =>
   s.map((x) => [x.parte, x.orizzontale ? "o" : "v", x.testa, x.destra, x.funzioni.map((f) => f.name ?? "main").join(",")]);
 /** Una sezione del codice: la parte, il verso, la testa, la destra, il foglio del flowchart (o «-»), le righe del codice
@@ -79,7 +81,7 @@ const delCodice = (s: readonly Sezione[]) =>
     x.codice ? `${x.codice.primo + x.codice.righe[0]!.riga + 1}-${x.codice.primo + x.codice.righe.at(-1)!.riga + 1}` : x.senzaCodice ? "senza" : "-",
   ]);
 
-test("le sei parti nell'ordine; le piene; le predefinite (flowchart, codice e affiancati); gli affiancati al posto del flowchart e del codice", () => {
+test("le sei parti nell'ordine; le piene; le predefinite (il solo flowchart); gli affiancati al posto del flowchart e del codice", () => {
   expect(partiDellaStampa).toEqual(["progetto", "dati", "flowchart", "codice", "affiancati", "casi"]);
   expect(partiPiene(P, P.functions)).toEqual({ progetto: true, dati: true, flowchart: true, codice: true, affiancati: true, casi: true });
   expect(partiPiene(P, funzioniDellaStampa(P, leggi.id, false))).toEqual({ progetto: true, dati: true, flowchart: true, codice: true, affiancati: true, casi: false });
@@ -88,13 +90,14 @@ test("le sei parti nell'ordine; le piene; le predefinite (flowchart, codice e af
   // Controllo positivo: un autore di soli spazi non basta, uno vero sì.
   expect([partiPiene({ ...P, metadata: { name: N, author: "  " } }, []).progetto, partiPiene({ ...P, metadata: { name: N, author: "3ª B" } }, []).progetto]).toEqual([false, true]);
   expect({ parti: sceltePredefinite.parti, linguaggio: sceltePredefinite.linguaggio, orizzontale: sceltePredefinite.codiceOrizzontale }).toEqual({
-    parti: { ...nessuna, flowchart: true, codice: true, affiancati: true },
+    parti: { ...nessuna, flowchart: true },
     linguaggio: null,
     orizzontale: false,
   });
   const piene = partiPiene(P, P.functions);
-  // Le predefinite: i soli affiancati.
-  expect(partiStampate(sceltePredefinite, piene)).toEqual({ ...nessuna, affiancati: true });
+  // Le predefinite: il solo flowchart; scelti il flowchart, il codice e gli affiancati, i soli affiancati.
+  expect(partiStampate(sceltePredefinite, piene)).toEqual({ ...nessuna, flowchart: true });
+  expect(partiStampate(gliAffiancati, piene)).toEqual({ ...nessuna, affiancati: true });
   // Gli affiancati senza il codice o senza il flowchart non valgono: esce l'altra parte da sola.
   expect(partiStampate({ ...sceltePredefinite, parti: { ...nessuna, flowchart: true, affiancati: true } }, piene)).toEqual({ ...nessuna, flowchart: true });
   expect(partiStampate({ ...sceltePredefinite, parti: { ...nessuna, codice: true, affiancati: true } }, piene)).toEqual({ ...nessuna, codice: true });
@@ -113,7 +116,7 @@ test("A: tutte le parti, tutte le funzioni, di seguito — progetto, dati, i fog
     ["flowchart", "v", `${N} · Flowchart · leggi_numero`, "", "leggi_numero"],
     ["flowchart", "v", `${N} · Flowchart · valido`, "", "valido"],
     ["flowchart", "v", `${N} · Flowchart · stelle`, "", "stelle"],
-    ["casi", "v", `${N} · Casi d'uso`, "", "main,valido,stelle"],
+    ["casi", "v", `${N} · Test`, "", "main,valido,stelle"],
   ]);
   // Una regola per sezione, coi nomi tutti diversi.
   expect(new Set(s.map((x) => x.nome)).size).toBe(s.length);
@@ -127,9 +130,9 @@ test("B: ogni funzione da un foglio nuovo — dati e casi d'uso una sezione per 
     ["dati", "v", `${N} · Dati · leggi_numero`, "", "leggi_numero"],
     ["dati", "v", `${N} · Dati · valido`, "", "valido"],
     ["dati", "v", `${N} · Dati · stelle`, "", "stelle"],
-    ["casi", "v", `${N} · Casi d'uso · Programma principale`, "", "main"],
-    ["casi", "v", `${N} · Casi d'uso · valido`, "", "valido"],
-    ["casi", "v", `${N} · Casi d'uso · stelle`, "", "stelle"],
+    ["casi", "v", `${N} · Test · Programma principale`, "", "main"],
+    ["casi", "v", `${N} · Test · valido`, "", "valido"],
+    ["casi", "v", `${N} · Test · stelle`, "", "stelle"],
   ]);
   expect(s.length).toBe(1 + 4 + 5 + 3);
   // Con «solo quella mostrata» la casella non vale: una sezione per parte, come di seguito.
@@ -138,12 +141,13 @@ test("B: ogni funzione da un foglio nuovo — dati e casi d'uso una sezione per 
     ["progetto", "v", `${N} · Progetto`, "", ""],
     ["dati", "v", `${N} · Dati`, "", "valido"],
     ["flowchart", "v", `${N} · Flowchart · valido`, "", "valido"],
-    ["casi", "v", `${N} · Casi d'uso`, "", "valido"],
+    ["casi", "v", `${N} · Test`, "", "valido"],
   ]);
 });
 
-test("C: le predefinite stampano i soli affiancati; una parte scelta ma vuota non esce; in inglese le intestazioni in inglese", () => {
-  expect(vista(sezioniDellaStampa(P, funzioniDellaStampa(P, main.id, false), { ...sceltePredefinite, tutte: false }, fogliDi, it, PY)).map((x) => x[0])).toEqual(["affiancati", "affiancati"]);
+test("C: le predefinite stampano il solo flowchart; una parte scelta ma vuota non esce; in inglese le intestazioni in inglese", () => {
+  expect(vista(sezioniDellaStampa(P, funzioniDellaStampa(P, main.id, false), { ...sceltePredefinite, tutte: false }, fogliDi, it, PY)).map((x) => x[0])).toEqual(["flowchart", "flowchart"]);
+  expect(vista(sezioniDellaStampa(P, funzioniDellaStampa(P, main.id, false), { ...gliAffiancati, tutte: false }, fogliDi, it, PY)).map((x) => x[0])).toEqual(["affiancati", "affiancati"]);
   // `leggi_numero` non ha casi d'uso: la parte scelta non esce.
   expect(vista(sezioniDellaStampa(P, [leggi], tutteLeParti, fogliDi, it, PY)).map((x) => x[0])).toEqual(["progetto", "dati", "flowchart"]);
   const inglese = sezioniDellaStampa(P, [main, stelle], tutteLeParti, fogliDi, en, PY);
@@ -163,7 +167,7 @@ test("le misure del codice a 8 punti col passo di Cascadia Mono: numeri in 4 col
 });
 
 test("D: gli affiancati in Python di tutte le funzioni — ogni funzione da un foglio nuovo, il più lungo continua, la coda in fondo", () => {
-  const s = sezioniDellaStampa(P, P.functions, sceltePredefinite, fogliDi, it, PY);
+  const s = sezioniDellaStampa(P, P.functions, gliAffiancati, fogliDi, it, PY);
   const t = `${N} · Flowchart e codice in Python`;
   const d = delCodice(s);
   expect(d.slice(0, 5)).toEqual([
@@ -210,7 +214,7 @@ test("E: il codice da solo — verticale di seguito, orizzontale, una funzione p
   // Solo quella mostrata: le sue righe coi numeri veri, senza la coda; da sola e affiancata.
   expect(delCodice(sezioniDellaStampa(P, [valido], { ...soloCodice, tutte: false }, fogliDi, it, PY))).toEqual([["codice", "v", t, "", "-", "49-52"]]);
   expect(delCodice(sezioniDellaStampa(P, [main], { ...soloCodice, tutte: false }, fogliDi, it, PY))).toEqual([["codice", "v", t, "", "-", "1-36"]]);
-  expect(delCodice(sezioniDellaStampa(P, [valido], { ...sceltePredefinite, tutte: false }, fogliDi, it, PY))).toEqual([["affiancati", "o", `${N} · Flowchart e codice in Python · valido`, "", 0, "49-52"]]);
+  expect(delCodice(sezioniDellaStampa(P, [valido], { ...gliAffiancati, tutte: false }, fogliDi, it, PY))).toEqual([["affiancati", "o", `${N} · Flowchart e codice in Python · valido`, "", 0, "49-52"]]);
 });
 
 test("F: le sei parti insieme nell'ordine, con e senza gli affiancati", () => {
@@ -228,7 +232,7 @@ test("G: un linguaggio che non dà il codice («Accademico» su un programma con
   // Il codice da solo: un foglio verticale al posto del codice.
   expect(delCodice(sezioniDellaStampa(Q, Q.functions, soloCodice, fogliDi, it, acc))).toEqual([["codice", "v", "parametro-booleano · Codice in Accademico", "", "-", "senza"]]);
   // Gli affiancati: il foglio dell'elenco, poi i flowchart coi fogli e il verso della parte «Flowchart».
-  expect(delCodice(sezioniDellaStampa(Q, Q.functions, sceltePredefinite, fogliDi, it, acc))).toEqual([
+  expect(delCodice(sezioniDellaStampa(Q, Q.functions, gliAffiancati, fogliDi, it, acc))).toEqual([
     ["affiancati", "v", "parametro-booleano · Flowchart e codice in Accademico", "", "-", "senza"],
     ["flowchart", "o", "parametro-booleano · Flowchart · Programma principale", "foglio 1 di 2 del flowchart", 0, "-"],
     ["flowchart", "o", "parametro-booleano · Flowchart · Programma principale", "foglio 2 di 2 del flowchart", 1, "-"],

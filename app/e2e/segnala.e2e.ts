@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url";
 import { apriRegistrazione } from "../core/registrazione/formato";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
+import { doveSta } from "../ui/file";
 import { percorsiEProfilo } from "../strumenti/registrazioni-del-corpus";
 import { durataDelPasso, fileDa, scelteIniziali } from "../ui/preferenze";
 import { apriVuota, costruisciFinzione, voceDellAiuto } from "./pagina";
@@ -113,7 +114,7 @@ test("il testo mostrato è byte per byte quello scritto, si riapre e non ha perc
   expect((await finzione(page)).file[FILE]).toBeUndefined();
   await conferma(f).click();
   await expect(f).toBeHidden();
-  await expect(page.getByRole("status")).toHaveText(riempi(it.segnalaSalvatoIn, { file: "segnalazione.txt" }));
+  await expect(page.getByRole("status")).toHaveText(riempi(it.segnalaSalvatoIn, doveSta(FILE)));
   const g = await finzione(page);
   expect(g.file[FILE]).toBe(mostrato);
   expect(g.finestre.proposto).toBe(riempi(it.nomeDellaSegnalazione, { nome: "riferimento-media-voti" }));

@@ -1,6 +1,7 @@
 // La finestra «Esempi»: la cartella degli esempi, la ricerca e i suoi file, uno per riga, col nome del progetto in
-// grassetto, sotto la descrizione e il nome del file; a destra «Apri» (una copia, non legata a un file) e «Elimina» (con
-// conferma: cancella il file). I file fuori da ogni gruppo stanno in cima; sotto, i gruppi (le sottocartelle), ognuno
+// grassetto, sotto la descrizione e il nome del file; a destra «Apri» (una copia, non legata a un file) e il menu «⋯» con
+// «Mostra nella cartella» e, staccata, «Elimina» (con conferma: cancella il file). Scorre solo l'elenco: titolo, ricerca e
+// le due file di comandi in fondo restano in vista. I file fuori da ogni gruppo stanno in cima; sotto, i gruppi (le sottocartelle), ognuno
 // col suo nome e quanti esempi ha, che si aprono e si chiudono col clic sul nome: chiusi la prima volta, poi come li ha
 // lasciati l'utente finché l'app resta aperta; accanto al nome, «Elimina il gruppo» (con conferma: cancella i suoi
 // esempi e la sottocartella), tranne che sui gruppi degli esempi forniti. Cercando, restano gli esempi che hanno il testo
@@ -12,6 +13,7 @@ import type { Dizionario } from "../../i18n/it";
 import { riempi, type Lingua } from "../../i18n/lingue";
 import { cerca, eGruppoFornito, gruppoDi, testoDelProblema, type Esempio, type EsempiDellaCartella, type GruppoDiEsempi } from "../esempi";
 import { gruppoValido } from "../nomi";
+import { MenuNelPunto } from "../dati/MenuDellaRiga";
 import { Descrizione, Finestra, Rinuncia, stili } from "./Finestra";
 
 /** La voce «Nuovo gruppo…» dell'elenco dei gruppi: una barra, che il nome di un gruppo non può avere. */
@@ -26,6 +28,8 @@ interface Proprieta {
   lingua: Lingua;
   apri: (e: Esempio) => void;
   togli: (e: Esempio) => void;
+  /** Il file dell'esempio nella sua cartella, nel gestore dei file; assente fuori dal guscio (la cartella è in memoria). */
+  mostra?: ((e: Esempio) => void) | undefined;
   togliGruppo: (g: GruppoDiEsempi) => void;
   /** Il progetto aperto nel gruppo dato (il nome scelto o scritto, come il guscio lo vuole). */
   aggiungi: (gruppo: string) => void;
@@ -41,7 +45,7 @@ export function FinestraEsempi(p: Proprieta): ReactElement {
   const ricerca = useRef<HTMLInputElement>(null);
   return (
     // Il fuoco parte dalla ricerca: si scrive subito ciò che si cerca.
-    <Finestra aperta={p.aperta} titolo={p.testi.esempiTitolo} rinuncia={p.chiudi} larga iniziale={() => ricerca.current}>
+    <Finestra aperta={p.aperta} titolo={p.testi.esempiTitolo} rinuncia={p.chiudi} larga conElenco iniziale={() => ricerca.current}>
       <Contenuto
         {...p}
         campo={ricerca}
@@ -73,6 +77,7 @@ function Contenuto({
   lingua,
   apri,
   togli,
+  mostra,
   togliGruppo,
   aggiungi,
   ripristina,
@@ -101,10 +106,13 @@ function Contenuto({
   const gruppo = gruppoDi(gruppi, scelto === NUOVO ? nuovo.trim() : scelto);
   const valido = scelto !== NUOVO || gruppoValido(gruppo);
 
+  // Il menu «⋯» di una riga: dove si apre (sotto il pulsante) e di quale esempio è.
+  const [menu, setMenu] = useState<{ esempio: Esempio; dove: { x: number; y: number }; pulsante: HTMLElement } | null>(null);
+  const nomeDi = (e: Esempio) => e.progetto?.metadata.name ?? e.nome;
   const riga = (e: Esempio) => (
     <li key={`${e.gruppo ?? ""}/${e.nome}`} className={stili.esempio}>
       <span className={stili.nome}>
-        <strong className={stili.titoloDellEsempio}>{e.progetto?.metadata.name ?? e.nome}</strong>
+        <strong className={stili.titoloDellEsempio}>{nomeDi(e)}</strong>
         {e.progetto?.metadata.description && <span className={stili.descrizione}>{e.progetto.metadata.description}</span>}
         {e.problema && <span className={stili.errore}>{riempi(testi.esempioNonSiApre, { motivo: testoDelProblema(e.problema, testi) })}</span>}
         <span className={stili.etichetta}>{e.nome}</span>
@@ -112,8 +120,20 @@ function Contenuto({
       <button type="button" className={stili.comando} aria-disabled={e.progetto === null} onClick={e.progetto === null ? undefined : () => apri(e)}>
         {testi.esempioApri}
       </button>
-      <button type="button" className={stili.comando} onClick={() => togli(e)}>
-        {testi.esempioTogli}
+      {/* «Elimina» non sta accanto ad «Apri», dove un clic sbagliato cancella un file: nel menu «⋯», staccata. */}
+      <button
+        type="button"
+        className={`${stili.comando} ${stili.puntini}`}
+        aria-label={riempi(testi.comandiDellEsempio, { nome: nomeDi(e) })}
+        title={riempi(testi.comandiDellEsempio, { nome: nomeDi(e) })}
+        aria-haspopup="menu"
+        aria-expanded={menu?.esempio === e}
+        onClick={(ev) => {
+          const r = ev.currentTarget.getBoundingClientRect();
+          setMenu({ esempio: e, dove: { x: r.right - 160, y: r.bottom + 2 }, pulsante: ev.currentTarget });
+        }}
+      >
+        ⋯
       </button>
     </li>
   );
@@ -136,7 +156,7 @@ function Contenuto({
       ) : mostrati.sciolti.length === 0 && mostrati.gruppi.length === 0 ? (
         <p className={stili.spiegazione}>{riempi(testi.esempiNessunoTrovato, { testo: cercato.trim() })}</p>
       ) : (
-        <div className={stili.esempi}>
+        <div className={`${stili.esempi} ${stili.elencoCheScorre}`}>
           {mostrati.sciolti.length > 0 && <ul className={stili.elenco}>{mostrati.sciolti.map(riga)}</ul>}
           {mostrati.gruppi.map((g) => {
             const aperto = cercando || aperti.has(g.nome);
@@ -211,6 +231,22 @@ function Contenuto({
           {testi.chiudiEsc}
         </Rinuncia>
       </div>
+      <MenuNelPunto
+        dove={menu?.dove ?? null}
+        nome={menu ? riempi(testi.comandiDellEsempio, { nome: nomeDi(menu.esempio) }) : ""}
+        voci={
+          menu
+            ? [
+                ...(mostra ? [{ chiave: "mostra", testo: testi.mostraNellaCartella, azione: () => (setMenu(null), mostra(menu.esempio)) }] : []),
+                { chiave: "elimina", testo: testi.esempioTogli, separata: mostra !== undefined, azione: () => (setMenu(null), togli(menu.esempio)) },
+              ]
+            : []
+        }
+        chiudi={(torna) => {
+          if (torna) menu?.pulsante.focus();
+          setMenu(null);
+        }}
+      />
     </>
   );
 }

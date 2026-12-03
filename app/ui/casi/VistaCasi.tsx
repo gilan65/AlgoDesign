@@ -55,8 +55,20 @@ export interface DallEsito {
 }
 
 
+/** I caratteri dell'output atteso mostrati nella riga di un test: oltre, i puntini (l'output intero è nel modulo). */
+export const CARATTERI_DELL_OUTPUT_IN_BREVE = 40;
+
+/** L'output atteso in breve, per la riga di un test: le righe separate da « / » (senza l'a capo finale), al più
+ * `CARATTERI_DELL_OUTPUT_IN_BREVE` caratteri coi puntini; vuoto se non ne ha. */
+export function outputInBreve(output: string): string {
+  const righe = output.replace(/\r?\n$/, "").split(/\r?\n/);
+  const tutto = righe.join(" / ").trim();
+  const caratteri = [...tutto];
+  return caratteri.length > CARATTERI_DELL_OUTPUT_IN_BREVE ? `${caratteri.slice(0, CARATTERI_DELL_OUTPUT_IN_BREVE - 1).join("")}…` : tutto;
+}
+
 /** La riga di un caso nel documento. */
-export const rigaDelCaso = (indice: number) => `tr[data-caso="${indice}"]`;
+export const rigaDelCaso =(indice: number) => `tr[data-caso="${indice}"]`;
 
 /** Il tasto Menu, o Maiusc con F10: aprono il menu della riga. */
 const apreIlMenu = (e: KeyboardEvent) => (e.shiftKey ? e.key === "F10" : e.key === "ContextMenu");
@@ -258,6 +270,7 @@ export function VistaCasi({
               className={stiliDati.comando}
               data-conferma-lui=""
               aria-disabled={eseguiSelezionati && quanti > 0 ? undefined : true}
+              title={quanti === 0 ? testi.eseguiSelezionatiNessuno : undefined}
               onMouseDown={(e) => e.preventDefault()}
               onClick={quanti > 0 ? eseguiSelezionati : undefined}
             >
@@ -312,7 +325,10 @@ export function VistaCasi({
             {casi.map((caso, indice) => {
               const esito = segni[indice]?.esito;
               const aperto = modifica?.inModifica?.indice === indice ? modifica.inModifica : null;
-              const voci = caso.inputs.length === 0 ? testi.casoNessunValore : caso.inputs.map((v) => riempi(v.text === undefined ? (v.each ? testi.casoVoceSenzaValoreOgniElemento : testi.casoVoceSenzaValore) : v.each ? testi.casoVoceOgniElemento : testi.casoVoce,{ dato: v.data, testo: v.text ?? "" })).join(" · ");
+              const valori = caso.inputs.length === 0 ? testi.casoNessunValore : caso.inputs.map((v) => riempi(v.text === undefined ? (v.each ? testi.casoVoceSenzaValoreOgniElemento : testi.casoVoceSenzaValore) : v.each ? testi.casoVoceOgniElemento : testi.casoVoce,{ dato: v.data, testo: v.text ?? "" })).join(" · ");
+              // Dopo i valori, l'output atteso in breve («n: 4 → pari»): la riga dice che cosa il test controlla.
+              const uscita = outputInBreve(caso.expected.output);
+              const voci = uscita === "" ? valori : riempi(testi.casoValoriEOutput, { valori, output: uscita });
               return [
                 <tr
                   key={indice}

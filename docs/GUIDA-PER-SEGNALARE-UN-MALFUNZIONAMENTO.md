@@ -4,7 +4,7 @@ Questa guida è per chi usa AlgoDesign, vede qualcosa che non va e vuole segnala
 
 ## 1. Il percorso in breve
 
-1. Subito dopo il malfunzionamento, senza premere Ferma e senza chiudere AlgoDesign: menu **Aiuto**, **Salva per segnalare un malfunzionamento…**, poi **Salva…** (§4).
+1. Subito dopo il malfunzionamento, senza premere Ferma e senza chiudere AlgoDesign: menu **Aiuto**, **Salva per segnalare un problema…**, poi **Salva…** (§4).
 2. Se il malfunzionamento si può ripetere: **Attiva la registrazione delle esecuzioni**, ripeti ciò che hai fatto e salva di nuovo (§6).
 3. Apri https://github.com/gilan65/AlgoDesign/issues/new, scrivi che cosa hai fatto e **che cosa ti aspettavi**, allega il file e premi **Create** (§7).
 
@@ -39,9 +39,9 @@ Per aprire una segnalazione serve un account GitHub, gratuito, che si crea su ht
 
 Il file nasce dall'esecuzione ancora aperta: **non premere Ferma e non chiudere AlgoDesign**.
 
-1. Dal menu **Aiuto** scegli **Salva per segnalare un malfunzionamento…**. Il comando è spento mentre il programma avanza: aspetta la fine o, con l'Animata, metti in pausa.
+1. Dal menu **Aiuto** scegli **Salva per segnalare un problema…**. Il comando è spento mentre il programma avanza: aspetta la fine o, con l'Animata, metti in pausa.
 2. Si apre una finestra col **testo esatto** che sarà scritto nel file. Leggilo (§5).
-3. Premi **Salva…**: la finestra del sistema propone il nome «nome del progetto - segnalazione.txt». Scegli dove salvarlo e conferma; un avviso dice che il file è stato salvato.
+3. Premi **Salva…**: la finestra del sistema propone il nome «nome del progetto - segnalazione.txt». Scegli dove salvarlo e conferma; un avviso dice che il file è stato salvato e in quale cartella; accanto, **Mostra nella cartella** apre la cartella col file, per ritrovarlo quando lo allegherai.
 
 Il comando è spento anche durante «Esegui tutti» e quando non c'è un'esecuzione aperta. Se il malfunzionamento è arrivato mentre disegnavi o modificavi i dati, esegui il programma con F5, poi usa il comando: il file porta il progetto com'è adesso. Se il progetto ha errori l'esecuzione non parte: attiva prima la registrazione (§6), poi premi F5, e il comando si accende.
 
@@ -51,7 +51,7 @@ Il comando è spento anche durante «Esegui tutti» e quando non c'è un'esecuzi
 
 Il file è un testo, e contiene:
 
-- il progetto intero: nome, autore, descrizione, note, dati, flowchart, procedure, funzioni e casi d'uso;
+- il progetto intero: nome, autore, descrizione, note, dati, flowchart, procedure, funzioni e test;
 - i valori scritti nella console, quelli modificati a mano, ciò che il programma ha scritto e l'esito;
 - gli errori dell'applicazione;
 - la versione di AlgoDesign, la lingua, il sistema operativo e i cinque valori delle Impostazioni che possono cambiare il risultato.
@@ -66,7 +66,7 @@ Il primo file ha una sola esecuzione, l'ultima. Se il malfunzionamento si può r
 
 1. Dal menu **Aiuto** scegli **Attiva la registrazione delle esecuzioni** (oppure **Attiva la registrazione** nella finestra del §4). Nella riga di stato compare «In registrazione».
 2. Ripeti ciò che hai fatto, anche più volte e anche cambiando il progetto: la riga di stato conta le esecuzioni («In registrazione: 3 esecuzioni»). Sono tenute le ultime 20; «Esegui tutti» non si registra.
-3. Dal menu **Aiuto** scegli **Salva per segnalare un malfunzionamento…**: la finestra dice quante esecuzioni contiene. Salva con un nome diverso da quello del primo file.
+3. Dal menu **Aiuto** scegli **Salva per segnalare un problema…**: la finestra dice quante esecuzioni contiene. Salva con un nome diverso da quello del primo file.
 
 Allega **il secondo file se il malfunzionamento si è ripetuto, altrimenti il primo**.
 

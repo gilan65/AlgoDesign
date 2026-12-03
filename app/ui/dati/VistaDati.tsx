@@ -22,7 +22,7 @@
 // segnano (`aria-invalid` per un errore), e il testo è la sua descrizione accessibile. Le righe sono in
 // ordine di posizione, la chiave è la posizione: due dati con lo stesso nome sono due righe, e il secondo
 // mostra l'errore.
-import { useContext, useId, useState, type KeyboardEvent, type MouseEvent, type ReactElement } from "react";
+import { useContext, useId, useState, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
 import type { TestiDelDisegno, ValoreRipetuto } from "../../core/disegno/impaginazione";
 import type { Dato, DefinizioneDelRecord, GenereDiFunzione } from "../../core/progetto/modello";
 import type { Dizionario } from "../../i18n/it";
@@ -162,6 +162,18 @@ function Tabella({
       </button>
     );
   };
+  /** Il segno e il nome sulla stessa riga: il nome lungo va a capo accanto al segno, mai sotto di lui. */
+  const conIlSegno = (suoi: readonly SegnalazioneMostrata[], nome: ReactNode) => {
+    const segno = segnoDi(suoi);
+    return segno === null ? (
+      nome
+    ) : (
+      <span className={stili.segnoENome}>
+        {segno}
+        <span>{nome}</span>
+      </span>
+    );
+  };
   /** Col pulsante del segno nella cella del nome, il nome della cella resta quello del dato (i messaggi li dice la
    * descrizione della riga). */
   const nomeDellaCella = (suoi: readonly SegnalazioneMostrata[], nome: string) => (suoi.length > 0 && apriIlSegno ? nome || testi.datoSenzaNome : undefined);
@@ -292,8 +304,7 @@ function Tabella({
                 >
                   {parametri && <td>{posizione + 1}</td>}
                   <th scope="row" aria-label={nomeDellaCella(suoi, dato.name)}>
-                    {segnoDi(suoi)}
-                    {c.nome}
+                    {conIlSegno(suoi, c.nome)}
                   </th>
                   <td>
                     <span className={stili.insieme}>
@@ -354,8 +365,7 @@ function Tabella({
               >
                 {parametri && <td>{posizione + 1}</td>}
                 <th scope="row" aria-label={nomeDellaCella(suoi, dato.name)}>
-                  {segnoDi(suoi)}
-                  {riga.nome}
+                  {conIlSegno(suoi, riga.nome)}
                 </th>
                 <td>{riga.tipo}</td>
                 <td>{dato.parameter === undefined ? riga.natura : testi[nomiDelleNature[dato.parameter]]}</td>

@@ -46,6 +46,8 @@ beforeAll(() => {
       case "elenca_esempi":
       case "elenca_librerie":
         return { cartella: "C:\\esempi", predefinita: "C:\\esempi", mancante: false, esiste: true, file: [], gruppi: [] };
+      // Aprire o salvare un file lo mette fra i recenti, nelle preferenze.
+      case "scrivi_preferenze":
       case "segna_modificato":
         return null;
     }

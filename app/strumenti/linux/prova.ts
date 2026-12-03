@@ -81,6 +81,10 @@ async function esegui(cmd: string[]): Promise<{ codice: number; uscita: string }
 }
 
 const montaggi = ["-v", `${radice}:/progetto:ro`];
+// Il build legge le guide per lo studente da `docs/`, accanto ad `app/` (`ui/guida/guide.ts`, dal 25/10): senza, «la
+// guida non si converte» e il build si ferma dopo pochi secondi (misurato il 03/12). Nel volume vanno solo i documenti
+// distribuiti e le loro figure, mai le cartelle di lavoro locali di `docs/`.
+const documenti = ["-v", `${join(radice, "..", "docs")}:/documenti:ro`];
 
 // ----------------------------------------------------------------------------------------------- build
 
@@ -92,16 +96,18 @@ async function costruisci(): Promise<void> {
   // Sorgenti copiati nel volume senza ciò che Windows ha generato (`node_modules` ha binari di Windows).
   const comandi = [
     "set -e",
-    "rm -rf /lavoro/app /lavoro/target/release/bundle/appimage",
-    "mkdir -p /lavoro/app",
+    "rm -rf /lavoro/app /lavoro/docs /lavoro/target/release/bundle/appimage",
+    "mkdir -p /lavoro/app /lavoro/docs",
     "tar -C /progetto --exclude=./node_modules --exclude=./dist --exclude=./.collaudo --exclude=./shell/target --exclude=./shell/gen -cf - . | tar -C /lavoro/app -xf -",
+    "cp /documenti/*.md /lavoro/docs/",
+    "cp -r /documenti/img /lavoro/docs/",
     "cd /lavoro/app",
     "bun install --frozen-lockfile",
     "bun tauri build --bundles appimage",
   ];
   const ambiente = ["CARGO_HOME=/lavoro/cargo", "CARGO_TARGET_DIR=/lavoro/target", "XDG_CACHE_HOME=/lavoro/cache", "BUN_INSTALL_CACHE_DIR=/lavoro/bun"];
   const build = await esegui([
-    "docker", "run", "--rm", "--name", `${prefissoContainer}build`, ...montaggi, "-v", `${volume}:/lavoro`,
+    "docker", "run", "--rm", "--name", `${prefissoContainer}build`, ...montaggi, ...documenti, "-v", `${volume}:/lavoro`,
     ...ambiente.flatMap((v) => ["-e", v]), immagine, "bash", "-c", comandi.join(" && "),
   ]);
   const secondi = Math.round((Date.now() - inizio) / 1000);

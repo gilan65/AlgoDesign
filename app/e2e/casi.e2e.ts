@@ -60,7 +60,7 @@ const seimila = JSON.stringify({
 async function apriICasi(page: Page, testo: string, scelte: Record<string, string> = {}): Promise<void> {
   await apriVuota(page, { lingua: "it", ...scelte }, { esempi: { "1 casi.algo": testo } });
   await apriEsempio(page, 0);
-  await page.getByRole("tab", { name: /^Casi d'uso \(\d+\)$/ }).click();
+  await page.getByRole("tab", { name: /^Test \(\d+\)$/ }).click();
 }
 
 const avanzamento = (page: Page) => page.locator("[data-avanzamento]");
@@ -191,7 +191,7 @@ test("un caso che finisce dopo una pausa in cui è stato eliminato il caso sopra
   await page.locator('tr[data-caso="1"] [data-esegui-caso="passo"]').click();
   await expect(page.locator("[data-stato-esecuzione]")).toHaveText(/^In pausa/);
   await page.getByRole("banner").getByRole("button", { name: it.pannelloDati, exact: true }).click();
-  await page.getByRole("tab", { name: /^Casi d'uso \(\d+\)$/ }).click();
+  await page.getByRole("tab", { name: /^Test \(\d+\)$/ }).click();
   await righe.nth(0).locator("[data-nome-caso]").click({ button: "right" });
   await page.getByRole("menu", { name: riempi(it.menuDelCaso, { nome: "uno" }), exact: true }).getByRole("menuitem", { name: it.menuElimina, exact: true }).click();
   // Senza domanda: «Annulla» lo riporterebbe.
@@ -227,7 +227,7 @@ test("«Passo passo» sul caso di una funzione importata da una libreria: ogni p
   await apriEsempio(page, 0);
   await page.locator("[data-elenco-funzioni]").click();
   await page.locator('[data-elenco] [data-voce-funzione="f9"]').click();
-  await page.getByRole("tab", { name: /^Casi d'uso \(\d+\)$/ }).click();
+  await page.getByRole("tab", { name: /^Test \(\d+\)$/ }).click();
   await page.locator('tr[data-caso="0"] [data-esegui-caso="passo"]').click();
   const stato = page.locator("[data-stato-esecuzione]");
   const accesi = page.locator('svg [aria-current="step"]');
@@ -305,7 +305,7 @@ test("l'esecuzione salvata come caso d'uso: dalla console il caso va al programm
   await expect(page.locator('[data-scheda][aria-selected="true"]')).toHaveAttribute("data-scheda", "f1");
   const nome = page.getByRole("textbox", { name: it.casoNome, exact: true });
   await expect(nome).toBeFocused();
-  await expect(nome).toHaveValue("caso 1");
+  await expect(nome).toHaveValue("test 1");
   expect(await nome.evaluate((e: HTMLInputElement) => [e.selectionStart, e.selectionEnd])).toEqual([0, 6]);
   // Il nome selezionato si sostituisce scrivendo.
   await page.keyboard.type("zero");

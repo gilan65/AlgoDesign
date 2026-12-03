@@ -71,6 +71,7 @@ import { apri } from "../../core/progetto/formato";
 import { en } from "../../i18n/en";
 import { it } from "../../i18n/it";
 import { riempi, type Lingua } from "../../i18n/lingue";
+import { doveSta } from "../file";
 import { Applicazione } from "../Applicazione";
 import { scelteIniziali, type Scelte } from "../preferenze";
 import { pezziDisegnati, testiDellaTraccia } from "./TabellaDiTraccia";
@@ -103,6 +104,8 @@ beforeAll(() => {
       case "elenca_esempi":
       case "elenca_librerie":
         return { cartella: "C:\\esempi", predefinita: "C:\\esempi", mancante: false, esiste: true, file: [], gruppi: [] };
+      // Aprire o salvare un file lo mette fra i recenti, nelle preferenze.
+      case "scrivi_preferenze":
       case "segna_modificato":
         return null;
       case "scegli_file_da_esportare":
@@ -630,14 +633,14 @@ test("senza vettori oltre il tetto né in fila nessuna riga spiega; dopo l'espor
   expect(document.querySelector("[data-spiega]")?.outerHTML ?? null).toBeNull();
   await esporta(it);
   // Nessuna riga tolta: il messaggio di sempre.
-  expect(avviso()).toBe(riempi(it.esportataIn, { file: "traccia.csv" }));
+  expect(avviso()).toBe(riempi(it.esportataIn, doveSta("C:\\tabelle\\traccia.csv")));
   cleanup();
   scritti = [];
   await apriLaFinestra("troppi-passi.algo", testoDel("troppi-passi.algo"));
   await premi("F5");
   await aspetta("la fine", () => statoMostrato() === it.statoFermataDaUnErrore);
   await esporta(it);
-  expect(avviso()).toBe(riempi(it.esportataSenzaLePrime, { file: "traccia.csv", n: (999000).toLocaleString("it") }));
+  expect(avviso()).toBe(riempi(it.esportataSenzaLePrime, { ...doveSta("C:\\tabelle\\traccia.csv"), n: (999000).toLocaleString("it") }));
 }, 120_000);
 
 test("una riga sola tolta: sopra la tabella e nel messaggio dopo l'esportazione le frasi al singolare", async () => {
@@ -663,7 +666,7 @@ test("una riga sola tolta: sopra la tabella e nel messaggio dopo l'esportazione 
   expect(righe().slice(0, 2).map((tr) => tr.getAttribute("data-riga"))).toEqual(["0", "2"]);
   expect(document.querySelector("[data-tolte]")?.textContent).toBe(it.tracciaTolta);
   await esporta(it);
-  expect(avviso()).toBe(riempi(it.esportataSenzaLaPrima, { file: "traccia.csv" }));
+  expect(avviso()).toBe(riempi(it.esportataSenzaLaPrima, doveSta("C:\\tabelle\\traccia.csv")));
 }, 60_000);
 
 // ------------------------------------------------------------------------------------- una matrice

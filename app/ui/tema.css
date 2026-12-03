@@ -25,6 +25,9 @@
   --colore-differenza: #ffd6d6;
   /* I controlli nativi (barre di scorrimento) seguono il tema chiaro o scuro. */
   color-scheme: light dark;
+  /* La barra di scorrimento sempre visibile (il codice generato): il cursore, contro il fondo del riquadro (3:1 almeno,
+     un segno non testuale). */
+  --colore-barra-di-scorrimento: #7a7974;
 
   /* L'esecuzione: il blocco corrente (interno, bordo, testo) e il pallino del punto di interruzione. Il
      giallo e il testo scuro restano gli stessi in scuro: il blocco corrente deve accendersi. */
@@ -57,6 +60,7 @@
     --colore-testo: #e8e8e6;
     --colore-accento: #8ab4dc;
     --colore-riga: #34363a;
+    --colore-barra-di-scorrimento: #85878c;
     --colore-sopra: #2a2c30;
     --colore-premuto: #23303d;
     --colore-errore: #f97066;

@@ -32,6 +32,7 @@ fn main() {
             progetto::leggi_progetto,
             progetto::scrivi_progetto,
             progetto::scrivi_byte,
+            progetto::mostra_nella_cartella,
             progetto::file_dato_all_avvio,
             progetto::elenca_esempi,
             progetto::scrivi_esempio,
@@ -309,8 +310,8 @@ mod prove {
         let argomenti: usize = c.values().map(BTreeSet::len).sum();
         println!("comandi: registrati {}, definiti {}, chiamati {} (con {argomenti} argomenti), simulati {}", r.len(), d.len(), c.len(), s.len());
         assert_eq!(differenze(main, &guscio, &interfaccia, finzione), Vec::<String>::new());
-        // Le premesse: i rilevatori trovano i comandi (ventidue, oggi) e gli argomenti.
-        assert_eq!([r.len(), d.len(), c.len(), s.len()], [22; 4]);
+        // Le premesse: i rilevatori trovano i comandi (ventitré, oggi) e gli argomenti.
+        assert_eq!([r.len(), d.len(), c.len(), s.len()], [23; 4]);
         assert!(argomenti >= 20, "{argomenti} argomenti chiamati");
         // Controllo positivo, un rilevatore per volta: un comando tolto dalla registrazione, un argomento rinominato
         // nell'interfaccia, un argomento letto dal guscio simulato che l'interfaccia non manda.

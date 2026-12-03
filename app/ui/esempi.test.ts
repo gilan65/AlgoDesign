@@ -8,8 +8,8 @@ import { apri } from "../core/progetto/formato";
 import { usaLeMatrici } from "../core/progetto/modello";
 import { en } from "../i18n/en";
 import { it } from "../i18n/it";
-import { cerca, daSpostare, eGruppoFornito, esempiDa, forniti, gruppoDi, mancanti, nomeLibero } from "./esempi";
-import { cartellaDi, erroreDelFile, nomeDelFile, type CartellaDegliEsempi, type FileDiEsempio } from "./file";
+import { cerca, daSpostare, eGruppoFornito, esempiDa, forniti, gruppoDi, mancanti, nomeLibero, percorsoDellEsempio } from "./esempi";
+import { cartellaDi, doveSta, erroreDelFile, nomeDelFile,type CartellaDegliEsempi, type FileDiEsempio } from "./file";
 import { esempioValido, gruppoValido, nomeRiservato } from "./nomi";
 
 /** I dodici esempi forniti, scritti qui gruppo per gruppo: i quattro primi, i due coi cicli `per` e `per ogni`, i sei
@@ -286,6 +286,16 @@ test("nome e cartella di un percorso, nome proposto, errore del guscio riconosci
   expect(cartellaDi("media.algo")).toBeNull();
   expect(erroreDelFile({ genere: "non_testo", dettaglio: "byte" })).toEqual({ genere: "non_testo", dettaglio: "byte" });
   expect(erroreDelFile(new Error("file non trovato"))).toEqual({ genere: "sistema", dettaglio: "file non trovato" });
+  expect(erroreDelFile({ genere: "non_trovato", dettaglio: "x" })).toEqual({ genere: "non_trovato", dettaglio: "x" });
+  // Il nome e la cartella dei riscontri: un nome senza cartella ha per cartella sé stesso.
+  expect(doveSta("C:\\miei\\media voti.algo")).toEqual({ file: "media voti.algo", cartella: "C:\\miei" });
+  expect(doveSta("media.algo")).toEqual({ file: "media.algo", cartella: "media.algo" });
+});
+
+test("il percorso di un esempio, con la barra della sua cartella, dentro il gruppo o fuori", () => {
+  expect(percorsoDellEsempio("C:\\AlgoDesign\\data\\esempi", { nome: "1 media.algo", gruppo: null })).toBe("C:\\AlgoDesign\\data\\esempi\\1 media.algo");
+  expect(percorsoDellEsempio("C:\\esempi\\", { nome: "a.algo", gruppo: "Ricorsione" })).toBe("C:\\esempi\\Ricorsione\\a.algo");
+  expect(percorsoDellEsempio("/home/x/esempi", { nome: "a.algo", gruppo: "Base" })).toBe("/home/x/esempi/Base/a.algo");
 });
 
 test("un esempio coi record o con le matrici si apre: ogni file della cartella dei tipi, anche con un errore statico (lo dice il controllo nella finestra)", () => {

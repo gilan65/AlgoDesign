@@ -166,6 +166,12 @@ export async function apriEsempio(page: Page, posizione: number): Promise<void> 
   await expect(finestra).toBeHidden();
 }
 
+/** «Elimina» di un esempio nella finestra «Esempi»: dal menu «⋯» in fondo alla sua riga (la conferma resta da dare). */
+export async function eliminaLEsempio(riga: Locator): Promise<void> {
+  await riga.getByRole("button", { name: /^Comandi dell'esempio «/ }).click();
+  await riga.page().getByRole("menu", { name: /^Comandi dell'esempio «/ }).getByRole("menuitem", { name: it.esempioTogli, exact: true }).click();
+}
+
 /** Le prove corrono su un Mac (il WebKit di Playwright per macOS, nel job del Mac): alcune non vi si eseguono, ognuna col
  * suo perché, e `strumenti/webkit.ts` le confronta con l'elenco dichiarato. Fuori dal Mac non si salta nulla. */
 export const sulMacOspite = process.platform === "darwin";

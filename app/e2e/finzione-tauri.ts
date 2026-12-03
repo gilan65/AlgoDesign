@@ -69,6 +69,8 @@ export interface Finzione {
   menu?: Record<string, string>[];
   /** I margini di ogni stampa chiesta al guscio sul Mac (`stampa_del_mac`), in millimetri, in ordine. */
   stampeDelMac?: { sopra: number; destra: number; sotto: number; sinistra: number }[];
+  /** I file mostrati nella loro cartella (`mostra_nella_cartella`), in ordine. */
+  mostrate?: string[];
 }
 
 declare global {
@@ -149,13 +151,17 @@ mockIPC((comando, argomenti) => {
       f.finestre.proposto = a.proposto as string;
       f.finestre.cartella = a.cartella as string | null;
       return f.daEsportareLImmagine == null ? null : daSalvare(f.daEsportareLImmagine, (p) => p in f.file || p in (f.byte ?? {}), a.estensione as EstensioneDellImmagine);
+    case "mostra_nella_cartella":
+      (f.mostrate ??= []).push(a.percorso as string);
+      return null;
     case "scrivi_byte":
       if (f.scritturaRifiutata != null) return Promise.reject({ genere: "sistema", dettaglio: f.scritturaRifiutata });
       (f.byte ??= {})[a.percorso as string] = a.byte as string;
       return null;
     case "leggi_progetto": {
       const testo = f.file[a.percorso as string];
-      if (testo === undefined) throw new Error(`file non trovato: ${String(a.percorso)}`);
+      // Come il guscio vero: il file che non c'è è un errore col suo genere.
+      if (testo === undefined) return Promise.reject({ genere: "non_trovato", dettaglio: `file non trovato: ${String(a.percorso)}` });
       return testo;
     }
     case "scrivi_progetto":

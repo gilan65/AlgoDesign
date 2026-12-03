@@ -72,6 +72,43 @@
   border-top: 1px solid var(--colore-riga);
 }
 
+/* Quando la finestra scorre, ciò che si porta in vista (il controllo che prende il fuoco col Tab, una scelta che lo
+   scorrimento allinea in fondo) si ferma sopra il piede e non sotto: il margine di scorrimento in fondo vale il piede
+   (circa 3,6rem: i riempimenti, un pulsante e il bordo), con un po' di spazio per un piede su due righe. Trovato il 03/12
+   dalla prova su Linux, dove coi font più alti la finestra delle Impostazioni non sta in 720 pixel e scorre. */
+.finestra:has(> .comandi),
+.finestra:has(> form > .comandi) {
+  scroll-padding-block-end: 5rem;
+}
+
+/* Una finestra con un elenco lungo («Esempi»): scorre solo l'elenco, e titolo, ricerca e comandi in fondo restano in
+   vista su uno schermo basso (1093×614). Le file di comandi qui non sono un piede appiccicoso: stanno una sotto l'altra,
+   in fondo alla colonna (appiccicose tutte e due, si coprivano). */
+.conElenco {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.conElenco > * {
+  flex: none;
+}
+
+.conElenco > .elencoCheScorre {
+  flex: 1 1 auto;
+  min-block-size: 4rem;
+  overflow: auto;
+  /* Lo spazio per l'anello del fuoco delle righe, che l'elenco che scorre taglierebbe. */
+  padding: 2px;
+}
+
+.finestra.conElenco > .comandi {
+  position: static;
+  margin: 0px;
+  padding: 0px;
+  border-top: none;
+}
+
 .aSinistra {
   margin-right: auto;
 }
@@ -374,6 +411,13 @@ textarea.campo {
 .etichetta {
   font-size: 0.8rem;
   color: var(--colore-testo);
+}
+
+/* Il «⋯» in fondo alla riga di un esempio: quadrato, il segno grande abbastanza da vedersi. */
+.puntini {
+  min-inline-size: 2rem;
+  padding-inline: 0.3rem;
+  font-weight: 700;
 }
 
 /* Gli esempi a gruppi: quelli fuori da ogni gruppo in cima, poi un gruppo sotto l'altro, col nome che lo apre e lo

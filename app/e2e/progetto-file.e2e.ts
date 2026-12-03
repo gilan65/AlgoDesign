@@ -72,7 +72,7 @@ import { testiDeiMotivi } from "../i18n/motivi";
 import { misuraIlCorpus } from "../strumenti/corpus";
 import { eventoDiChiusura } from "../ui/file";
 import type { Finzione } from "./finzione-tauri";
-import { apriEsempio, apriVuota, costruisciFinzione, esempiDelCorpus, voceDelMenu, voceDellAiuto } from "./pagina";
+import { apriEsempio, apriVuota, costruisciFinzione, eliminaLEsempio, esempiDelCorpus, voceDelMenu, voceDellAiuto } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 test.use({ viewport: { width: 1920, height: 1080 } });
@@ -562,12 +562,12 @@ test("al primo avvio la cartella degli esempi riceve i forniti nei loro gruppi, 
 
   // «Elimina» chiede conferma: Esc non cancella nulla e torna agli esempi; «Elimina» cancella il file.
   const togliere = allerta(page, riempi(it.togliTitolo, { nome: it.esempioPariDispari }));
-  await rigaDellEsempio(esempi, it.esempioPariDispari).getByRole("button", { name: it.esempioTogli, exact: true }).click();
+  await eliminaLEsempio(rigaDellEsempio(esempi, it.esempioPariDispari));
   await expect(togliere.getByRole("button", { name: it.togliRinuncia, exact: true })).toBeFocused();
   await expect(togliere).toContainText(`${it.esempioPariDispari}.algo`);
   await chiudiConEsc(page, togliere);
   await expect(gruppo(esempi, it.esempiGruppoPrimiPassi).getByRole("listitem")).toHaveCount(4);
-  await rigaDellEsempio(esempi, it.esempioPariDispari).getByRole("button", { name: it.esempioTogli, exact: true }).click();
+  await eliminaLEsempio(rigaDellEsempio(esempi, it.esempioPariDispari));
   await togliere.getByRole("button", { name: it.togliConferma, exact: true }).click();
   await expect(gruppo(esempi, it.esempiGruppoPrimiPassi).getByRole("listitem")).toHaveCount(3);
   expect(await fileDegliEsempi(page)).not.toContain(`${it.esempiGruppoPrimiPassi}/${it.esempioPariDispari}.algo`);
@@ -865,7 +865,7 @@ test("ogni finestra (Proprietà, Impostazioni, Esempi, errori, Nuovo progetto, c
       "togli",
       async () => {
         await (await voceDellAiuto(page, it.esempi)).click();
-        await finestra(page, it.esempiTitolo).getByRole("listitem").first().getByRole("button", { name: it.esempioTogli, exact: true }).click();
+        await eliminaLEsempio(finestra(page, it.esempiTitolo).getByRole("listitem").first());
       },
       () => page.getByRole("alertdialog", { name: /^Eliminare l'esempio/ }),
     ],
@@ -971,7 +971,9 @@ test("una finestra appena aperta riceve subito i tasti: ciò che si scrive dopo 
     if (delMenu === null) return;
     await page.waitForFunction(() => document.activeElement?.closest('[role="menu"]') != null, undefined, { polling: "raf" });
     const menu = page.getByRole("menu", { name: delMenu, exact: true });
-    for (let i = 0; i < 6 && (await menu.locator("[data-highlighted]").textContent())?.startsWith(nome) !== true; i++) await page.keyboard.press("ArrowDown");
+    // Al più quante righe ha il menu: ci si ferma sulla voce (dal 03/12 «Apri recenti» ha spinto «Proprietà» all'ottava).
+    const righe = await menu.getByRole("menuitem").count();
+    for (let i = 0; i < righe && (await menu.locator("[data-highlighted]").textContent())?.startsWith(nome) !== true; i++) await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
   }
   for (let i = 0; i < giri; i++) {

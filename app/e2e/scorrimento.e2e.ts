@@ -26,7 +26,7 @@ test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
 async function apriICasi(page: Page, testo: string): Promise<void> {
   await apriVuota(page, { lingua: "it" }, { esempi: { "1 casi.algo": testo } });
   await apriEsempio(page, 0);
-  await page.getByRole("tab", { name: /^Casi d'uso \(\d+\)$/ }).click();
+  await page.getByRole("tab", { name: /^Test \(\d+\)$/ }).click();
 }
 
 test("un clic sulla barra di scorrimento del pannello non chiude i campi aperti (di un caso e di un dato); un clic altrove sì", async ({ page, browserName }) => {

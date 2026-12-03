@@ -8,8 +8,9 @@ import { annota } from "./errori-dell-app";
 
 /** I generi di un errore del guscio (`GENERI` in `shell/src/progetto.rs`, appaiati da una prova di `cargo test`): il
  * file non è testo UTF-8, il messaggio del sistema, e per gli esempi e i gruppi un nome non ammesso, un gruppo con dentro
- * altro oltre agli esempi, un gruppo con un esempio aperto in un altro programma, un esempio in sola lettura. */
-export const generiDelFile = ["non_testo", "sistema", "nome_non_valido", "gruppo_con_altro", "gruppo_bloccato", "sola_lettura"] as const;
+ * altro oltre agli esempi, un gruppo con un esempio aperto in un altro programma, un esempio in sola lettura; il file da
+ * leggere che non c'è (per «Apri recenti»). */
+export const generiDelFile = ["non_testo", "sistema", "nome_non_valido", "gruppo_con_altro", "gruppo_bloccato", "sola_lettura", "non_trovato"] as const;
 
 /** Un errore di lettura o di scrittura: il genere, e il dettaglio (il messaggio del sistema, un nome, un elenco). */
 export interface ErroreDelFile {
@@ -46,18 +47,21 @@ export const scegliFileDelCodice = async (titolo: string, proposto: string, filt
   nelGuscio() ? invoke<FileDaSalvare | null>("scegli_file_del_codice", { titolo, proposto, filtro, estensione, cartella }) : null;
 
 /** Le estensioni del flowchart esportato (`IMMAGINE` in `shell/src/progetto.rs`). */
-export const estensioniDellImmagine = [".png", ".svg"] as const;
+export const estensioniDellImmagine = [".png", ".svg", ".pdf"] as const;
 export type EstensioneDellImmagine = (typeof estensioniDellImmagine)[number];
 
 /** Il file dove esportare il flowchart: come per «Salva con nome», col filtro e l'estensione dell'immagine. */
 export const scegliFileDellImmagine = async (titolo: string, proposto: string, filtro: string, estensione: EstensioneDellImmagine, cartella: string | null) =>
   nelGuscio() ? invoke<FileDaSalvare | null>("scegli_file_dell_immagine", { titolo, proposto, filtro, estensione, cartella }) : null;
 
-/** Rifiuta con un `ErroreDelFile`. Scrive i byte com'è (il PNG), in modo atomico: viaggiano in base64. */
+/** Rifiuta con un `ErroreDelFile`. Scrive i byte com'è (il PNG, il PDF), in modo atomico: viaggiano in base64. */
 export const scriviByte = (percorso: string, byte: string) => invoke<void>("scrivi_byte", { percorso, byte });
 
+/** Rifiuta con un `ErroreDelFile`. Apre la cartella del file nel gestore dei file del sistema, col file selezionato. */
+export const mostraNellaCartella = (percorso: string) => invoke<void>("mostra_nella_cartella", { percorso });
+
 /** Rifiuta con un `ErroreDelFile`. */
-export const leggiProgetto = (percorso: string) => invoke<string>("leggi_progetto", { percorso });
+export const leggiProgetto =(percorso: string) => invoke<string>("leggi_progetto", { percorso });
 
 /** Rifiuta con un `ErroreDelFile`. Scrive il testo com'è, in modo atomico: serve anche alla tabella esportata. */
 export const scriviProgetto = (percorso: string, testo: string) => invoke<void>("scrivi_progetto", { percorso, testo });
@@ -180,3 +184,7 @@ export function cartellaDi(percorso: string): string | null {
   const fine = Math.max(percorso.lastIndexOf("\\"), percorso.lastIndexOf("/"));
   return fine <= 0 ? null : percorso.slice(0, fine);
 }
+
+/** Il nome del file e la sua cartella, per i riscontri («Salvato «media.algo» nella cartella «…».»): un percorso senza
+ * cartella (non ne arrivano dal guscio, che dà percorsi assoluti) ha per cartella sé stesso. */
+export const doveSta = (percorso: string) => ({ file: nomeDelFile(percorso), cartella: cartellaDi(percorso) ?? percorso });

@@ -11,7 +11,7 @@ import { expect, test } from "bun:test";
 import { tetti } from "../core/controllo/controllo";
 import { righeLunghePredefinite } from "../core/esecuzione/esecuzione";
 import { linguaggi } from "../core/genera/linguaggi";
-import { accesiDiPartenza, caratteriPerRiga, durataDelPasso, fileDa, intervalli, limiteValido, preferenzeDa, righeDelMenu, scelteIniziali, separatoriDelCsv } from "./preferenze";
+import { accesiDiPartenza, caratteriPerRiga, conIlRecente, durataDelPasso, fileDa, intervalli, limiteValido, MASSIMO_DEI_RECENTI, preferenzeDa, righeDelMenu, scelteIniziali, separatoriDelCsv } from "./preferenze";
 
 const tutte = {
   lingua: "en",
@@ -60,6 +60,8 @@ const tutte = {
   puntiDiInserimento: "piccoli",
   // Il riquadro «Ultimo passo» acceso (il predefinito è spento).
   riquadroUltimoPasso: true,
+  // Due progetti recenti (il predefinito è nessuno).
+  recenti: ["D:\\scuola\\media.algo", "D:\\scuola\\voti.algo"],
 };
 
 test("la presentazione dei pulsanti: tre valori, il predefinito è il testo sotto l'icona, e i due di prima valgono così come sono scritti", () => {
@@ -138,6 +140,8 @@ const rotti: Record<string, readonly unknown[]> = {
   // I «+»: tre voci scritte come stringhe; una misura in pixel non è una voce.
   puntiDiInserimento: ["medi", "grande", 20, null],
   riquadroUltimoPasso: ["sì", 1, null],
+  // I recenti: un elenco; un percorso solo, fuori da un elenco, non lo è.
+  recenti: ["D:\\x.algo", 5, null, {}],
 };
 
 test("le Impostazioni a sei linguette: un file della 1.0.1, senza le due scelte nuove, si legge con gli stessi valori; il separatore dei decimali resta nella sua chiave, anche la virgola", () => {
@@ -170,6 +174,20 @@ test("lo schermo proiettato: spento e a ×1,25 di partenza; un file di prima, se
   expect(letto.scelte).toEqual({ ...preferenzeDa(tutte).scelte, schermoProiettato: false, testoProiettato: "125" });
   // Il controllo positivo: il file di prima ha davvero due campi in meno.
   expect(Object.keys(tutte).length - Object.keys(diPrima).length).toBe(2);
+});
+
+test("«Apri recenti»: nessuno di partenza; si leggono le voci valide senza doppioni, al più cinque; il progetto aperto va in cima", () => {
+  expect(scelteIniziali.recenti).toEqual([]);
+  expect(preferenzeDa({ recenti: ["a.algo", "", 3, "b.algo", "a.algo", null] }).scelte.recenti).toEqual(["a.algo", "b.algo"]);
+  expect(preferenzeDa({ recenti: ["1", "2", "3", "4", "5", "6", "7"] }).scelte.recenti).toEqual(["1", "2", "3", "4", "5"]);
+  expect(MASSIMO_DEI_RECENTI).toBe(5);
+  expect(conIlRecente([], "a")).toEqual(["a"]);
+  expect(conIlRecente(["a", "b", "c"], "c")).toEqual(["c", "a", "b"]);
+  expect(conIlRecente(["1", "2", "3", "4", "5"], "6")).toEqual(["6", "1", "2", "3", "4"]);
+  expect(fileDa("it", { ...scelteIniziali, recenti: ["a", "b"] }).recenti).toEqual(["a", "b"]);
+  // Un file di prima, senza il campo, si legge con gli altri valori uguali.
+  const { recenti: _a, ...diPrima } = tutte;
+  expect(preferenzeDa(diPrima).scelte).toEqual({ ...preferenzeDa(tutte).scelte, recenti: [] });
 });
 
 test("un campo rotto scarta lui solo: gli altri restano", () => {

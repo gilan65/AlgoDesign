@@ -67,6 +67,8 @@ beforeAll(() => {
       case "elenca_esempi":
       case "elenca_librerie":
         return { cartella: "C:\\esempi", predefinita: "C:\\esempi", mancante: false, esiste: true, file: [], gruppi: [] };
+      // Aprire o salvare un file lo mette fra i recenti, nelle preferenze.
+      case "scrivi_preferenze":
       case "segna_modificato":
         return null;
     }
@@ -101,7 +103,7 @@ const nellaConsole = () => document.querySelector<HTMLButtonElement>("[data-salv
 const nellaScheda = () => document.querySelector<HTMLButtonElement>("[data-nuovo-dall-esecuzione]");
 const nomiDeiCasi = () => [...document.querySelectorAll("tr[data-caso] [data-nome-caso]")].map((e) => e.textContent);
 async function vaiAiCasi(): Promise<void> {
-  const l = [...document.querySelectorAll('[role="tab"]')].find((t) => /^Casi d'uso \(\d+\)$/.test(t.textContent ?? ""));
+  const l = [...document.querySelectorAll('[role="tab"]')].find((t) => /^Test \(\d+\)$/.test(t.textContent ?? ""));
   expect(l, "la scheda dei casi d'uso non c'è").toBeDefined();
   await clic(l!);
 }
@@ -129,9 +131,9 @@ test("l'errore in una funzione chiamata: il caso va al programma, coi campi aper
   const attivo = document.activeElement as HTMLInputElement;
   expect({ scheda: schedaMostrata(), casi: nomiDeiCasi(), fuoco: attivo.tagName, nome: attivo.value, selezione: [attivo.selectionStart, attivo.selectionEnd] }).toEqual({
     scheda: "f1",
-    casi: ["caso 1"],
+    casi: ["test 1"],
     fuoco: "INPUT",
-    nome: "caso 1",
+    nome: "test 1",
     selezione: [0, 6],
   });
   await act(async () => void fireEvent.change(attivo, { target: { value: "zero" } }));
@@ -150,14 +152,14 @@ test("lo stesso caso di nuovo: nessun caso in più, il fuoco sul caso uguale e l
   await giro();
   await tasto(document.activeElement!, "Enter");
   await giro();
-  expect(nomiDeiCasi()).toEqual(["caso 1"]);
+  expect(nomiDeiCasi()).toEqual(["test 1"]);
   expect(nellaScheda()?.getAttribute("aria-disabled")).toBeNull();
   await clic(nellaScheda()!);
   await giro();
   expect({ casi: nomiDeiCasi(), fuoco: document.activeElement?.getAttribute("data-caso"), avviso: avviso() }).toEqual({
-    casi: ["caso 1"],
+    casi: ["test 1"],
     fuoco: "0",
-    avviso: riempi(testi.annuncioCasoUguale, { nome: "caso 1" }),
+    avviso: riempi(testi.annuncioCasoUguale, { nome: "test 1" }),
   });
 });
 
@@ -185,7 +187,7 @@ test("Esc nei campi del caso appena salvato: il caso sparisce senza lasciare un 
   await vaiAiCasi();
   await clic(nellaScheda()!);
   await giro();
-  expect(nomiDeiCasi()).toEqual(["caso 1"]);
+  expect(nomiDeiCasi()).toEqual(["test 1"]);
   await tasto(document.activeElement!, "Escape");
   await giro();
   expect(nomiDeiCasi()).toEqual([]);
@@ -199,7 +201,7 @@ test("con la casella delle Impostazioni spenta il comando non c'è nei due posti
   await apriLaFinestra({ ...scelteIniziali, offriCasoDallEsecuzione: false });
   await eseguiCon("3");
   await vaiAiCasi();
-  // Controllo positivo: l'esecuzione è finita e la scheda dei casi è quella giusta («Aggiungi un caso» c'è).
+  // Controllo positivo: l'esecuzione è finita e la scheda dei casi è quella giusta («Aggiungi un test» c'è).
   expect({ fine: statoMostrato(), aggiungi: document.querySelector("[data-aggiungi-caso]") !== null, console: nellaConsole(), scheda: nellaScheda() }).toEqual({ fine: testi.statoFinita, aggiungi: true, console: null, scheda: null });
 });
 
@@ -254,10 +256,10 @@ test("un record: la Lettura di un campo con la domanda chiede il record, e il ca
   await giro();
   await tasto(document.activeElement!, "Enter");
   await giro();
-  expect(nomiDeiCasi()).toEqual(["caso 1"]);
+  expect(nomiDeiCasi()).toEqual(["test 1"]);
   expect(vociDelCaso()[0]).toContain(riempi(testi.casoVoce, { dato: "a", testo: "Ugo" }));
   await clic(document.querySelector('tr[data-caso="0"] [data-esegui-caso="tutto"]')!);
-  await aspetta("l'esito del caso", () => avviso() === riempi(testi.esitoDelCasoRaggiunto, { nome: "caso 1" }));
+  await aspetta("l'esito del caso", () => avviso() === riempi(testi.esitoDelCasoRaggiunto, { nome: "test 1" }));
 });
 
 test("un parametro record della procedura eseguita da sola: chiesto campo per campo, il caso salvato e il caso nuovo con una voce per campo", async () => {
@@ -277,16 +279,16 @@ test("un parametro record della procedura eseguita da sola: chiesto campo per ca
   await tasto(document.activeElement!, "Enter");
   await giro();
   expect(schedaMostrata()).toBe("f2");
-  expect(nomiDeiCasi()).toEqual(["caso 1"]);
+  expect(nomiDeiCasi()).toEqual(["test 1"]);
   expect(vociDelCaso()[0]).toContain([riempi(testi.casoVoce, { dato: "r", testo: "Ugo" }), riempi(testi.casoVoce, { dato: "r", testo: "5" })].join(" · "));
   await clic(document.querySelector('tr[data-caso="0"] [data-esegui-caso="tutto"]')!);
-  await aspetta("l'esito del caso", () => avviso() === riempi(testi.esitoDelCasoRaggiunto, { nome: "caso 1" }));
+  await aspetta("l'esito del caso", () => avviso() === riempi(testi.esitoDelCasoRaggiunto, { nome: "test 1" }));
   // Il caso nuovo: una voce per campo, col nome del parametro.
   await clic(document.querySelector("[data-aggiungi-caso]")!);
   await giro();
   await tasto(document.activeElement!, "Enter");
   await giro();
-  expect(nomiDeiCasi()).toEqual(["caso 1", "caso 2"]);
+  expect(nomiDeiCasi()).toEqual(["test 1", "test 2"]);
   expect(vociDelCaso()[1]).toContain([riempi(testi.casoVoce, { dato: "r", testo: "" }), riempi(testi.casoVoce, { dato: "r", testo: "" })].join(" · "));
 });
 
@@ -341,10 +343,10 @@ test("un parametro tabella della procedura eseguita da sola: chiesto record per 
   await tasto(document.activeElement!, "Enter");
   await giro();
   expect(schedaMostrata()).toBe("f2");
-  expect(nomiDeiCasi()).toEqual(["caso 1"]);
+  expect(nomiDeiCasi()).toEqual(["test 1"]);
   expect(vociDelCaso()[0]).toContain(["Anna", "7", "Ugo", "5"].map((testo) => riempi(testi.casoVoce, { dato: "t", testo })).join(" · "));
   await clic(document.querySelector('tr[data-caso="0"] [data-esegui-caso="tutto"]')!);
-  await aspetta("l'esito del caso", () => avviso() === riempi(testi.esitoDelCasoRaggiunto, { nome: "caso 1" }));
+  await aspetta("l'esito del caso", () => avviso() === riempi(testi.esitoDelCasoRaggiunto, { nome: "test 1" }));
   // Il caso nuovo: una voce per campo di ogni record, col nome del parametro, e nessuna casella «in ogni elemento».
   await clic(document.querySelector("[data-aggiungi-caso]")!);
   await giro();
@@ -352,6 +354,6 @@ test("un parametro tabella della procedura eseguita da sola: chiesto record per 
   expect(document.querySelectorAll('[data-campi-caso] input[type="checkbox"]').length).toBe(0);
   await tasto(document.activeElement!, "Enter");
   await giro();
-  expect(nomiDeiCasi()).toEqual(["caso 1", "caso 2"]);
+  expect(nomiDeiCasi()).toEqual(["test 1", "test 2"]);
   expect(vociDelCaso()[1]).toContain(Array.from({ length: 4 }, () => riempi(testi.casoVoce, { dato: "t", testo: "" })).join(" · "));
 }, 60_000);

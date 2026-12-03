@@ -46,6 +46,7 @@ import { apri } from "../../core/progetto/formato";
 import { en } from "../../i18n/en";
 import { it } from "../../i18n/it";
 import { riempi } from "../../i18n/lingue";
+import { doveSta } from "../file";
 import { Applicazione } from "../Applicazione";
 import { scelteIniziali } from "../preferenze";
 import { paroleDelloPseudocodice } from "./parole";
@@ -436,7 +437,7 @@ test("«Copia» mette negli appunti il codice mostrato; «Salva…» propone il 
   expect({ finestre: finestreDelCodice, scritti }).toEqual({ finestre: [{ titolo: it.titoloSalvaCodice, proposto: "doppio.py", filtro: it.filtroPython, estensione: ".py", cartella: "C:\\prove" }], scritti: [] });
   sceltoPerIlCodice = { percorso: "C:\\prove\\doppio.py", sostituire: false };
   await clic(pulsanteNelRiquadro(it.codiceSalva), "«Salva…»");
-  await aspetta("l'avviso del salvataggio", () => avviso() === riempi(it.codiceSalvatoIn, { file: "doppio.py" }));
+  await aspetta("l'avviso del salvataggio", () => avviso() === riempi(it.codiceSalvatoIn, doveSta("C:\\prove\\doppio.py")));
   expect(scritti).toEqual([{ percorso: "C:\\prove\\doppio.py", testo }]);
   // Lo pseudocodice in un file di testo.
   await clic(linguetta(it.linguaggioPseudocodice), "la linguetta Pseudocodice");
@@ -581,7 +582,9 @@ test("col segno della domanda nella Lettura, il clic su ciò che manca alla Scri
 
 test("il menu dei linguaggi nelle Impostazioni: ▲ ▼ col fuoco sul pulsante, l'ultimo acceso non si spegne, «Conferma» cambia le linguette e le scrive; spenta la linguetta guardata, si mostra la prima", async () => {
   await apriLaFinestra();
-  await clic(comando("genera"), "«Genera»");
+  // Il file aperto all'avvio entra fra i recenti, e le preferenze si scrivono: qui contano solo quelle delle Impostazioni.
+  preferenzeScritte = [];
+  await clic(comando("genera"), "«Codice»");
   await clic(linguetta(it.linguaggioPython), "la linguetta Python");
   expect(scelta()).toBe(it.linguaggioPython);
   const finestra = () => screen.queryByRole("dialog", { name: it.impostazioniTitolo });

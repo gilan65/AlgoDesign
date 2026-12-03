@@ -119,7 +119,7 @@ function testoMostrato(e: Element | null): string {
 const pulsante = (testo: string, dentro: ParentNode = document) => [...dentro.querySelectorAll("button")].find((b) => b.textContent === testo);
 
 async function vaiAiCasi(): Promise<void> {
-  const l = [...document.querySelectorAll('[role="tab"]')].find((t) => /^Casi d'uso \(\d+\)$/.test(t.textContent ?? ""));
+  const l = [...document.querySelectorAll('[role="tab"]')].find((t) => /^Test \(\d+\)$/.test(t.textContent ?? ""));
   expect(l, "la scheda dei casi d'uso non c'è").toBeDefined();
   await clic(l!);
 }
@@ -187,7 +187,7 @@ test("«Passo passo» su un caso: le pause del nucleo con le voci del caso, mai 
   expect([...document.querySelectorAll("h2")].some((h) => h.textContent === riempi(testi.consoleDelCaso, { nome }))).toBe(true);
   // La scheda dei casi aperta, il pallino verde, sotto il caso le differenze del nucleo.
   expect({ scheda: document.querySelector('[role="tab"][aria-selected="true"]')?.textContent, pallino: pallino(0), differenze: differenze()?.getAttribute("data-esito") }).toEqual({
-    scheda: "Casi d'uso (1)",
+    scheda: "Test (1)",
     pallino: "raggiunto",
     differenze: "raggiunto",
   });

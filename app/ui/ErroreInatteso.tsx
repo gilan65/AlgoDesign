@@ -17,7 +17,7 @@ import { riempi } from "../i18n/lingue";
 import { testoDellErrore } from "./esempi";
 import { annota, annotaErrore } from "./errori-dell-app";
 import stili from "./ErroreInatteso.module.css";
-import { chiudiFinestra, erroreDelFile, eventoDiChiusura, nomeDelFile, scegliFileDaSalvare, scegliFileDelCodice, scriviProgetto, segnaModificato } from "./file";
+import { chiudiFinestra, doveSta, erroreDelFile, eventoDiChiusura, nomeDelFile,scegliFileDaSalvare, scegliFileDelCodice, scriviProgetto, segnaModificato } from "./file";
 import { CorpoDellaSegnalazione } from "./finestre/CorpoDellaSegnalazione";
 import stiliDelleFinestre from "./finestre/Finestra.module.css";
 import { lasciaLaPagina } from "./modifiche";
@@ -96,7 +96,7 @@ function DaSegnalare({ testi, lavoro: l, primo = false, children }: { testi: Diz
       return;
     }
     setSegnalazione(null);
-    setEsito(riempi(testi.segnalaSalvatoIn, { file: nomeDelFile(percorso) }));
+    setEsito(riempi(testi.segnalaSalvatoIn, doveSta(percorso)));
   }
 
   async function salva(t: string): Promise<void> {

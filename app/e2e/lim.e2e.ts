@@ -106,7 +106,7 @@ test("[Impostazioni] [Adatta alla finestra] lo schermo proiettato: scritto nelle
   expect([await voce(it.testoProiettato125).isChecked(), await voce(it.testoProiettato150).isChecked()]).toEqual([true, false]);
   await f.getByRole("button", { name: it.progettoConferma, exact: true }).click();
   await expect(f).toBeHidden();
-  expect((await scritte(page)).at(-1)).toEqual({ preferenze: fileDa("it", { ...scelteIniziali, schermoProiettato: true }) });
+  expect((await scritte(page)).at(-1)).toEqual({ preferenze: fileDa("it", { ...scelteIniziali, recenti: [PERCORSO], schermoProiettato: true }) });
   // Adattata, la vista si riadatta alla scala nuova.
   await expect.poll(async () => (await misure(page)).livello).toBeGreaterThan(senza.livello);
   const con = await misure(page);
