@@ -127,7 +127,7 @@ import { riempi } from "../i18n/lingue";
 import { eventoDiChiusura } from "../ui/file";
 import { RIFERIMENTO, stato } from "./albero";
 import type { Finzione } from "./finzione-tauri";
-import { apri, apriVuota, costruisciFinzione, sulMacOspite, TASTI_DI_WINDOWS_E_LINUX, voceDelMenu, voceDellAiuto } from "./pagina";
+import { apri, apriVuota, costruisciFinzione, eliminaLEsempio, sulMacOspite, TASTI_DI_WINDOWS_E_LINUX, voceDelMenu, voceDellAiuto } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 test.use({ viewport: { width: 1920, height: 1080 } });
@@ -700,7 +700,7 @@ test("le finestre dell'app non si chiudono col clic fuori: solo coi loro comandi
   const esempi = finestra(it.esempiTitolo);
   await clicFuori("Esempi", esempi);
   if (!(await esempi.isVisible())) await (await voceDellAiuto(page, it.esempi)).click();
-  await esempi.getByRole("listitem").first().getByRole("button", { name: it.esempioTogli, exact: true }).click();
+  await eliminaLEsempio(esempi.getByRole("listitem").first());
   const togliere = page.getByRole("alertdialog").filter({ hasText: ".algo" });
   await clicFuori("togliere un esempio", togliere);
   await page.keyboard.press("Escape");
@@ -763,7 +763,8 @@ const aperti: readonly Aperti[] = [
       await scriviInFondo(nomeNellaScheda(page));
     },
     primo: nomeNellaScheda,
-    ultimo: (p) => p.locator("form").getByRole("button", { name: it.rinuncia, exact: true }),
+    // Dal 03/12 «Elimina il dato» sta in fondo, staccato da «Conferma» e «Annulla»: è l'ultimo controllo della scheda.
+    ultimo: (p) => p.locator("form").getByRole("button", { name: it.eliminaDato, exact: true }),
     siChiudono: true,
   },
   {

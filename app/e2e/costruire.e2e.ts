@@ -266,7 +266,7 @@ test("SCENARIO la barra: «Incolla» spento senza appunti, «Rifai», le etichet
   await passo("«Incolla» nella barra, spento", async () => (await barra(page, it.incolla).getAttribute("aria-disabled")) === "true");
   await passo("«Rifai» nella barra", () => barra(page, "Rifai").isVisible());
   // «Elimina» della barra lavora sul flowchart: il suggerimento, anche col pulsante spento, dice dove si elimina un dato.
-  await passo("il suggerimento di «Elimina» nella barra che dice dove si elimina un dato", async () => (await barra(page, it.elimina).getAttribute("title"))?.includes("un dato o un caso d'uso si elimina dal suo «⋯»") === true);
+  await passo("il suggerimento di «Elimina» nella barra che dice dove si elimina un dato", async () => (await barra(page, it.elimina).getAttribute("title"))?.includes("un dato o un test si elimina dal suo «⋯»") === true);
   await passo("le etichette sotto le icone più grandi di 11 pixel", () => barra(page, it.salva).evaluate((b) => parseFloat(getComputedStyle(b.querySelector("span:last-child")!).fontSize) > 11));
 });
 
@@ -319,7 +319,7 @@ test("SCENARIO le Impostazioni: la stessa altezza per ogni linguetta e «Conferm
 test("SCENARIO eliminare un caso d'uso: nessuna domanda", async ({ page }) => {
   await apriVuota(page, { lingua: "it" }, { esempi: { "1 casi.algo": DIVISIONE } });
   await apriEsempio(page, 0);
-  await page.getByRole("tab", { name: /^Casi d'uso \(\d+\)$/ }).click();
+  await page.getByRole("tab", { name: /^Test \(\d+\)$/ }).click();
   const righe = page.locator("tr[data-caso]");
   await expect(righe).toHaveCount(1);
   await righe.first().click({ button: "right" });

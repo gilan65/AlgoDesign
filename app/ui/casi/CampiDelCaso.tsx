@@ -11,7 +11,9 @@ import type { CasoDiUnaFunzione, Segnalazione } from "../../core/progetto/modell
 import type { testiDeiCodici } from "../../i18n/codici";
 import type { Dizionario } from "../../i18n/it";
 import { riempi } from "../../i18n/lingue";
+import { tastoMostrato } from "../comandi";
 import stiliDati from "../dati/VistaDati.module.css";
+import { sulMac } from "../piattaforma";
 import { useConfermaFuori } from "../fuori";
 import { conIlDato, type BozzaDelCaso } from "./bozza";
 import stili from "./VistaCasi.module.css";
@@ -86,6 +88,8 @@ export function CampiDelCaso({
 
   function tasto(e: KeyboardEvent): void {
     if (e.key === "Escape") rinuncia();
+    // Ctrl+Invio (⌘↩ sul Mac) conferma da ogni campo, anche dall'output atteso, dove Invio va a capo.
+    else if (e.key === "Enter" && (sulMac() ? e.metaKey : e.ctrlKey)) conferma(true);
     // Invio su un comando fa il suo lavoro; nell'output atteso va a capo.
     else if (e.key === "Enter" && !["BUTTON", "TEXTAREA"].includes((e.target as Element).tagName)) conferma(true);
     else return;
@@ -254,15 +258,16 @@ export function CampiDelCaso({
           </li>
         ))}
       </ul>
+      {/* «Elimina il test» staccato, in fondo a destra e in rosso: lontano da «Conferma», dove va il gesto abituale. */}
       <div className={stiliDati.comandi}>
-        <button type="button" className={stiliDati.comando} onClick={elimina}>
-          {testi.eliminaCaso}
-        </button>
         <button type="submit" className={stiliDati.comando}>
-          {testi.conferma}
+          {riempi(testi.confermaConTasto, { tasto: tastoMostrato(sulMac() ? "Meta+Enter" : "Control+Enter", testi) })}
         </button>
         <button type="button" className={stiliDati.comando} onClick={rinuncia}>
           {testi.rinuncia}
+        </button>
+        <button type="button" className={`${stiliDati.comando} ${stiliDati.eliminaStaccato}`} onClick={elimina}>
+          {testi.eliminaCaso}
         </button>
       </div>
     </form>

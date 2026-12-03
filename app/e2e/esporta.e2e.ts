@@ -27,6 +27,7 @@ import { geometriaPredefinita as tema } from "../core/disegno/tema";
 import { apri as apriProgetto } from "../core/progetto/formato";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
+import { doveSta } from "../ui/file";
 import { conLaMisuraDelMotore, disegnoNelMotore } from "./disegno-nel-motore";
 import { disegna } from "../entrypoint/index";
 import type { Finzione } from "./finzione-tauri";
@@ -137,7 +138,7 @@ test.describe("col sistema scuro", () => {
     await expect(f.getByRole("checkbox", { name: it.esportaSfondoTrasparente, exact: true })).not.toBeChecked();
     await f.getByRole("radio", { name: it.esportaFormatoSvg, exact: true }).check();
     await f.getByRole("button", { name: it.esportaConferma, exact: true }).click();
-    await expect(avviso(page)).toHaveText(riempi(it.flowchartEsportatoIn, { file: "uscita.svg" }));
+    await expect(avviso(page)).toHaveText(riempi(it.flowchartEsportatoIn, doveSta(`${USCITA}.svg`)));
     const g = await finzione(page);
     expect({ proposto: g.finestre.proposto, estensione: g.finestre.estensione, volte: g.finestre.immagine }).toEqual({ proposto: "media voti.svg", estensione: ".svg", volte: 1 });
     const scritto = g.file[`${USCITA}.svg`]!;
@@ -196,10 +197,10 @@ test("il PNG decodificato misura il doppio dell'SVG e ha i pixel dell'SVG reso a
   // L'SVG e il PNG a colori, con lo sfondo pieno.
   await page.evaluate((u) => Object.assign(window.__finzione__, { daEsportareLImmagine: `${u} svg` }), USCITA);
   await esporta(page, { formato: it.esportaFormatoSvg });
-  await expect(avviso(page)).toHaveText(riempi(it.flowchartEsportatoIn, { file: "uscita svg.svg" }));
+  await expect(avviso(page)).toHaveText(riempi(it.flowchartEsportatoIn, doveSta(`${USCITA} svg.svg`)));
   await page.evaluate((u) => Object.assign(window.__finzione__, { daEsportareLImmagine: `${u} png` }), USCITA);
   await esporta(page, { formato: it.esportaFormatoPng });
-  await expect(avviso(page)).toHaveText(riempi(it.flowchartEsportatoIn, { file: "uscita png.png" }));
+  await expect(avviso(page)).toHaveText(riempi(it.flowchartEsportatoIn, doveSta(`${USCITA} png.png`)));
   const g = await finzione(page);
   const svg = g.file[`${USCITA} svg.svg`]!;
   const png = await decodifica(page, g.byte![`${USCITA} png.png`]!);
@@ -245,7 +246,7 @@ test("il PNG decodificato misura il doppio dell'SVG e ha i pixel dell'SVG reso a
   await page.evaluate((u) => Object.assign(window.__finzione__, { daEsportareLImmagine: `${u} grigio` }), USCITA);
   await page.locator("#riferimento").evaluate((e) => (e as HTMLElement).style.setProperty("display", "none"));
   await esporta(page, { colori: it.esportaAGrigi });
-  await expect(avviso(page)).toHaveText(riempi(it.flowchartEsportatoIn, { file: "uscita grigio.png" }));
+  await expect(avviso(page)).toHaveText(riempi(it.flowchartEsportatoIn, doveSta(`${USCITA} grigio.png`)));
   const grigio = await decodifica(page, (await finzione(page)).byte![`${USCITA} grigio.png`]!);
   const nGrigio = diversi(grigio, riferimento);
   console.log(`controllo positivo, a toni di grigio: ${nGrigio} pixel diversi su ${totale}`);
@@ -263,7 +264,7 @@ test("il PNG decodificato misura il doppio dell'SVG e ha i pixel dell'SVG reso a
   // Lo sfondo trasparente: l'angolo trasparente; con lo sfondo pieno, bianco.
   await page.evaluate((u) => Object.assign(window.__finzione__, { daEsportareLImmagine: `${u} trasparente` }), USCITA);
   await esporta(page, { colori: it.esportaAColori, trasparente: true });
-  await expect(avviso(page)).toHaveText(riempi(it.flowchartEsportatoIn, { file: "uscita trasparente.png" }));
+  await expect(avviso(page)).toHaveText(riempi(it.flowchartEsportatoIn, doveSta(`${USCITA} trasparente.png`)));
   const trasparente = await decodifica(page, (await finzione(page)).byte![`${USCITA} trasparente.png`]!);
   expect({ trasparente: trasparente.pixel.slice(0, 4), pieno: png.pixel.slice(0, 4) }).toEqual({ trasparente: [0, 0, 0, 0], pieno: [255, 255, 255, 255] });
   expect(await page.evaluate(() => (window as unknown as { __violazioni__: string[] }).__violazioni__)).toEqual([]);
@@ -287,7 +288,7 @@ test("un flowchart che al doppio non entra nel canvas del motore esce a misura p
   await limita(piena.larghezza * piena.altezza);
   await page.evaluate((u) => Object.assign(window.__finzione__, { daEsportareLImmagine: `${u} ridotto` }), USCITA);
   await esporta(page, { formato: it.esportaFormatoPng });
-  await expect(avviso(page)).toHaveText(riempi(it.flowchartEsportatoRidotto, { file: "uscita ridotto.png", larghezza: String(piena.larghezza), altezza: String(piena.altezza) }));
+  await expect(avviso(page)).toHaveText(riempi(it.flowchartEsportatoRidotto, { ...doveSta(`${USCITA} ridotto.png`), larghezza: String(piena.larghezza), altezza: String(piena.altezza) }));
   const ridotto = await decodifica(page, (await finzione(page)).byte![`${USCITA} ridotto.png`]!);
   expect({ larghezza: ridotto.larghezza, altezza: ridotto.altezza }).toEqual(piena);
   // Nemmeno un pixel: a nessun fattore; la finestra d'errore, nessun file e la riga di stato di prima.
@@ -311,7 +312,7 @@ test("in pausa sul punto di interruzione l'immagine ha il blocco corrente, la pu
   await expect(f.locator('[data-part="description"]')).toHaveText(`${riempi(it.esportaDiQualeFlowchart, { nome: "media voti" })} ${it.esportaConISegni}`);
   await f.getByRole("radio", { name: it.esportaFormatoSvg, exact: true }).check();
   await f.getByRole("button", { name: it.esportaConferma, exact: true }).click();
-  await expect(avviso(page)).toHaveText(riempi(it.flowchartEsportatoIn, { file: "uscita.svg" }));
+  await expect(avviso(page)).toHaveText(riempi(it.flowchartEsportatoIn, doveSta(`${USCITA}.svg`)));
   const scritto = (await finzione(page)).file[`${USCITA}.svg`]!;
   expect(scritto).toBe(await svgAtteso(page, { corrente: "b2", interruzioni: new Set(["b2"]) }));
   for (const segno of ['data-interruzione="b2"', "data-freccia", 'fill="#fff59d"']) expect({ segno, c: scritto.includes(segno) }).toEqual({ segno, c: true });
@@ -322,7 +323,7 @@ test("in pausa sul punto di interruzione l'immagine ha il blocco corrente, la pu
 test("le scelte si ricordano per la sessione e «Annulla» non le cambia; il nome con la funzione; un nome riservato passa dall'avviso", async ({ page }) => {
   await apriIlProgramma(page);
   await esporta(page, { formato: it.esportaFormatoSvg, colori: it.esportaInBiancoENero, trasparente: true });
-  await expect(avviso(page)).toHaveText(riempi(it.flowchartEsportatoIn, { file: "uscita.svg" }));
+  await expect(avviso(page)).toHaveText(riempi(it.flowchartEsportatoIn, doveSta(`${USCITA}.svg`)));
   await (await voceDelMenu(page, it.esportaFlowchart)).click();
   const f = finestra(page);
   await expect(f.getByRole("radio", { name: it.esportaFormatoSvg, exact: true })).toBeChecked();
@@ -347,7 +348,7 @@ test("le scelte si ricordano per la sessione e «Annulla» non le cambia; il nom
   await expect(f.locator('[data-part="description"]')).toHaveText(riempi(it.esportaDiQualeFlowchart, { nome: "leggi_numero" }));
   await f.getByRole("radio", { name: it.esportaFormatoPng, exact: true }).check();
   await f.getByRole("button", { name: it.esportaConferma, exact: true }).click();
-  await expect(avviso(page)).toHaveText(riempi(it.flowchartEsportatoIn, { file: "uscita.png" }));
+  await expect(avviso(page)).toHaveText(riempi(it.flowchartEsportatoIn, doveSta(`${USCITA}.png`)));
   expect((await finzione(page)).finestre.proposto).toBe("media voti (leggi_numero).png");
 });
 
@@ -357,7 +358,7 @@ test("un progetto con un nome riservato di Windows: l'avviso del nome, poi «con
   const nome = page.getByRole("dialog", { name: it.nomeCambiaTitolo, exact: true });
   await expect(nome).toBeVisible();
   await nome.getByRole("button", { name: it.nomeCambiaContinua, exact: true }).click();
-  await expect(avviso(page)).toHaveText(riempi(it.flowchartEsportatoIn, { file: "uscita.png" }));
+  await expect(avviso(page)).toHaveText(riempi(it.flowchartEsportatoIn, doveSta(`${USCITA}.png`)));
   expect((await finzione(page)).finestre.proposto).toBe("con (2).png");
 
   // Un errore prima della finestra del sistema (qui la tavolozza della carta: una variabile tolta dal tema chiaro) si dice

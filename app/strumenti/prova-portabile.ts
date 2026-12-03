@@ -60,8 +60,8 @@
 //      attiva nel prodotto per ogni direttiva; direttive e sonde appaiate nei due versi;
 //    - CODICE: con la copia di una matrice del corpus (`tipi/copia-di-una-matrice`) chiamata «con» (un nome che Windows
 //      riserva) dato come argomento, la colonna del codice sulla WebView2 vera mostra il Python, con la copia della
-//      matrice nei suoi due cicli; «Copia» lo mette negli appunti di Windows (letti da PowerShell, prima c'era
-//      una sentinella; quelli dell'utente si rimettono alla fine); «Salva…» apre prima l'avviso del nome col nome
+//      matrice nei suoi due cicli; «Copia il codice» lo mette negli appunti di Windows (letti da PowerShell, prima c'era
+//      una sentinella; quelli dell'utente si rimettono alla fine); «Salva il codice…» apre prima l'avviso del nome col nome
 //      «con (2)», «Continua» apre la finestra vera del sistema, che propone «con (2).py» (letto dal campo prima di
 //      compilarlo), e il file scritto è il codice mostrato, byte per byte;
 //    - ACCADEMICO: «Accademico», spento di partenza, acceso nelle Impostazioni (scheda «Generale»): con `tre-livelli` dato
@@ -100,11 +100,13 @@
 //      passano da qui: mandati come messaggio non raggiungono il motore nemmeno su `about:blank` (misurato),
 //      e si misurano coi tasti veri, una tantum, col primo piano;
 //    - ESPORTA: col riferimento della tappa 3 dato come argomento e le preferenze tolte (i colori predefiniti),
-//      «Esporta il flowchart…» dal menu «Progetto» in SVG e in PNG, la finestra del sistema compilata coi messaggi di
-//      Windows; l'SVG scritto è uguale byte per byte a quello del nucleo col disegno impaginato con la misura del testo
-//      presa dal canvas della WebView2 (`e2e/disegno-nel-motore.ts`); il PNG, decodificato nella pagina, misura il
-//      doppio dell'SVG, ha l'angolo bianco e i pixel del colore dell'inizio e della fine. Controlli positivi: con un
-//      altro colore delle linee l'SVG del nucleo esce diverso; al fattore 1 la misura del PNG è un'altra. Nel log, la
+//      «Esporta il flowchart…» dal menu «Progetto» in SVG, in PNG e in PDF, la finestra del sistema compilata coi
+//      messaggi di Windows; l'SVG scritto è uguale byte per byte a quello del nucleo col disegno impaginato con la misura
+//      del testo presa dal canvas della WebView2 (`e2e/disegno-nel-motore.ts`); il PNG, decodificato nella pagina, misura
+//      il doppio dell'SVG, ha l'angolo bianco e i pixel del colore dell'inizio e della fine; il PDF, scritto dalla pagina
+//      col canvas e la compressione della WebView2, ha un foglio A4 nel verso del disegno e l'immagine dentro il foglio,
+//      fitta almeno 295 pixel per pollice della sua misura sulla carta (letta dal PDF). Controlli positivi: con un altro colore delle linee l'SVG del nucleo esce diverso; al fattore 1 la
+//      misura del PNG è un'altra; il foglio del PDF non è dell'altro verso. Nel log, la
 //      misura del canvas più grande che dà il PNG nella WebView2 (`misura-del-canvas.ts`: una misura, non decide);
 //    - CTRL+MAIUSC+P e DOPO L'ANTEPRIMA, dopo un avviso all'utente (non tocca nulla: la prova prende il primo piano):
 //      col riferimento della tappa 3 e Playwright collegato, Ctrl+Maiusc+P coi tasti veri (`finestra-vera.ps1 <pid>
@@ -114,11 +116,11 @@
 //      apre l'anteprima di Edge (il bersaglio CDP `edge://print`), Esc vero la chiude, e dopo `afterprint` nel documento
 //      non restano la pagina stampata né le sue regole `@page`. Controllo positivo: nella pagina preparata della
 //      ESPORTA, senza la stampa del motore, il rilevatore le vede;
-//    - STAMPA, con Playwright collegato (stesso avvio): la finestra «Stampa» con le predefinite (gli affiancati nel
+//    - STAMPA, con Playwright collegato (stesso avvio): la finestra «Stampa» con le predefinite (il solo flowchart; il
 //      linguaggio mostrato, lo pseudocodice di partenza), `window.print` sostituito da un contatore; i fogli preparati
 //      hanno le intestazioni dell'atteso scritto a mano (cinque fogli: il programma principale su due, le altre
-//      funzioni su uno), e le righe del codice stanno nel loro lato alla larghezza della carta (il carattere del codice
-//      e il suo passo nella WebView2). Controllo positivo del rilevatore delle scritte del motore (data con l'anno in
+//      funzioni su uno); poi, con gli affiancati scelti, le righe del codice stanno nel loro lato alla larghezza della
+//      carta (il carattere del codice e il suo passo nella WebView2). Controllo positivo del rilevatore delle scritte del motore (data con l'anno in
 //      due cifre, titolo, indirizzo `tauri.localhost`, numero «n/m»): nel PDF del motore con le sue intestazioni, sulla
 //      pagina di tutti i giorni, le vede tutte e quattro;
 //    - STAMPA, SENZA Playwright collegato: il profilo della WebView e le preferenze tolti, un avviso all'utente (una
@@ -127,9 +129,9 @@
 //      del runtime WebView2 e sta in un processo discendente dell'app, la compila la prova col percorso del PDF
 //      (`finestra-vera.ps1 <pid> salva-dai-figli`; con Playwright collegato il PDF finirebbe nella cartella dove
 //      Playwright dirotta i download). Il PDF (`lettore-pdf.ts`): tanti fogli quanti nell'atteso, tutti A4
-//      orizzontali dalla `/MediaBox`, la nostra intestazione nel testo di ognuno, nessuna scritta del motore, l'area
-//      stampabile letta; si conserva accanto al log. Controllo positivo: lo stesso PDF contro l'atteso verticale è
-//      rosso su ogni foglio;
+//      verticali dalla `/MediaBox` (il solo flowchart del riferimento), la nostra intestazione nel testo di ognuno,
+//      nessuna scritta del motore, l'area stampabile letta; si conserva accanto al log. Controllo positivo: lo stesso
+//      PDF contro l'atteso orizzontale è rosso su ogni foglio;
 //    - TRACCE (stampa): il registro dell'utente (`reg export HKCU`) in tre fotografie, prima dell'avvio della stampa,
 //      ad app aperta (il profilo nuovo si è scritto) e dopo la stampa, e in due intervalli a vuoto lunghi quanto quel
 //      giro (almeno 30 s) per il rumore; ogni cambiamento fuori dal rumore deve essere ammesso (`ammesso`): per nome
@@ -314,10 +316,12 @@ import { apri as apriProgetto, salva as testoDel } from "../core/progetto/format
 import { disegnoNelMotore } from "../e2e/disegno-nel-motore";
 import { CARTA, righeNelLato } from "../e2e/stampa-pagina";
 import { misuraDelPng } from "../ui/disegno/esporta";
+import { doveSta } from "../ui/file";
+import { fileDa, scelteIniziali } from "../ui/preferenze";
 import { nomeNellaStampa } from "../ui/stampa/parti";
 import { leggiPdf } from "./lettore-pdf";
 import { percorsiEProfilo } from "./registrazioni-del-corpus";
-import { difettiDelPdf, scritteDiEdge, type FoglioAtteso } from "./pdf-stampato";
+import { A4, difettiDelPdf, scritteDiEdge, type FoglioAtteso } from "./pdf-stampato";
 import { csvIngleseAtteso, csvItalianoAtteso } from "../core/esecuzione/atteso-del-riferimento";
 import { costruisci as costruisciIlRiferimento, differenze, primaDifferenza, riferimentoDellaTappa2, riferimentoDellaTappa3 } from "../e2e/costruzione";
 // La soglia della finestra che risponde: la stessa della prova nei motori.
@@ -952,7 +956,7 @@ function estraneeAllaProva(): string[] {
   // L'eseguibile e i file del pacchetto, di una prova fatta in un modo o nell'altro (Windows non bada alle maiuscole).
   const dellaProva = new Set(["algodesign.exe", ...vociDelPacchetto.map((v) => v.replace(/\/$/, "").toLowerCase())]);
   const cartelleDelPacchetto = new Set(vociDelPacchetto.filter((v) => v.endsWith("/")).map((v) => v.slice(0, -1).toLowerCase()));
-  const scritti = [nomeProgetto, `${nomeEsportata}.csv`, `${nomeDellaSegnalazione}.txt`, `${nomeDellImmagineEsportata}.svg`, `${nomeDellImmagineEsportata}.png`, basename(pdfStampato)];
+  const scritti = [nomeProgetto, `${nomeEsportata}.csv`, `${nomeDellaSegnalazione}.txt`, `${nomeDellImmagineEsportata}.svg`, `${nomeDellImmagineEsportata}.png`, `${nomeDellImmagineEsportata}.pdf`, basename(pdfStampato)];
   const estranee = readdirSync(cartellaProva).filter((v) => !dellaProva.has(v.toLowerCase()) && v !== "data" && !scritti.includes(v));
   for (const v of readdirSync(cartellaProva).filter((v) => dellaProva.has(v.toLowerCase()))) {
     const cartella = cartelleDelPacchetto.has(v.toLowerCase());
@@ -1073,7 +1077,7 @@ async function giroPortabile(): Promise<Set<string>> {
   await attendiFile(preferenze, { lingua: opposta, colori: "contrasto", condizioni: "su-una-riga", modoDeiBlocchi: "pannello", linguaggiDelCodice: ["c", "python"] }, "PREFERENZE");
   await chiudi(secondo);
 
-  /** Le linguette della colonna del codice, aperta con «Genera», e quella mostrata. */
+  /** Le linguette della colonna del codice, aperta con «Codice», e quella mostrata. */
   const linguetteDi = async (p: Page, t: typeof testi) => {
     await p.getByRole("banner").getByRole("button", { name: t.pannelloCodice, exact: true }).click();
     const riquadro = p.getByRole("region", { name: t.codiceGenerato, exact: true });
@@ -1220,6 +1224,9 @@ async function giroDellaLibreria(lingua: Lingua): Promise<void> {
   await a.pagina.waitForFunction(() => document.activeElement?.closest('[role="menu"]') != null, undefined, { polling: "raf", timeout: 10_000 });
   await a.pagina.getByRole("menu", { name: testi.menuProgetto, exact: true }).getByRole("menuitem", { name: testi.importaFunzioni, exact: true }).click();
   const finestra = a.pagina.getByRole("dialog", { name: testi.importaTitolo, exact: true });
+  // La cartella delle librerie è vuota (controllato sopra): dal 03/12 «Aggiungi il progetto aperto» sta dietro «Altre
+  // opzioni ▸», che si apre per primo.
+  await finestra.getByRole("button", { name: `${testi.altreOpzioni} ▸`, exact: true }).click();
   await finestra.getByRole("button", { name: testi.importaAggiungi, exact: true }).click();
   // Il nome atteso è scritto qui, non ricavato dalla funzione che l'app usa per darlo: se cambiassero insieme, la prova
   // non lo vedrebbe.
@@ -1482,7 +1489,7 @@ async function giroDellEsecuzione(lingua: Lingua): Promise<void> {
   await a.pagina.getByRole("menu", { name: testi.menuProgetto, exact: true }).getByRole("menuitem", { name: testi.esportaTabella, exact: true }).click();
   const compilata = await finestraVera(a.proc.pid, "salva", join(cartellaProva, nomeEsportata));
   if (compilata !== "salvato") rosso("ESECUZIONE", `la finestra del sistema per esportare la tabella non è stata compilata: ${compilata}`);
-  const avviso = riempi(testi.esportataIn, { file: `${nomeEsportata}.csv` });
+  const avviso = riempi(testi.esportataIn, doveSta(join(cartellaProva, `${nomeEsportata}.csv`)));
   let detto = "";
   for (let i = 0; i < 40 && detto !== avviso; i++) {
     detto = (await a.pagina.locator('output[role="status"]').textContent({ timeout: 5_000 }).catch(() => "")) ?? "";
@@ -1558,7 +1565,7 @@ async function giroDellaSegnalazione(lingua: Lingua): Promise<void> {
   await f.getByRole("button", { name: testi.segnalaSalva, exact: true }).click();
   const compilata = await finestraVera(a.proc.pid, "salva", join(cartellaProva, nomeDellaSegnalazione));
   if (compilata !== "salvato") rosso("SEGNALAZIONE", `la finestra del sistema non è stata compilata: ${compilata}`);
-  const avviso = riempi(testi.segnalaSalvatoIn, { file: `${nomeDellaSegnalazione}.txt` });
+  const avviso = riempi(testi.segnalaSalvatoIn, doveSta(join(cartellaProva, `${nomeDellaSegnalazione}.txt`)));
   let detto = "";
   for (let i = 0; i < 40 && detto !== avviso; i++) {
     detto = (await a.pagina.locator('output[role="status"]').textContent({ timeout: 5_000 }).catch(() => "")) ?? "";
@@ -1584,12 +1591,34 @@ async function giroDellaSegnalazione(lingua: Lingua): Promise<void> {
 async function giroDellaRegistrazione(lingua: Lingua): Promise<void> {
   const testi = dizionari[lingua];
   const preferenze = join(dati, "preferenze.json");
-  const lePreferenze = () => (existsSync(preferenze) ? readFileSync(preferenze, "utf8") : null);
+  // Le preferenze senza i recenti: aprire il progetto lo mette in cima a «Apri recenti» (dal 03/12), un effetto
+  // dell'apertura e non della registrazione, che si controlla a parte (`recentiGiusti`).
+  // Il confronto è chiave per chiave (le chiavi in ordine), non sul testo: senza un file prima, l'apertura lo crea, e
+  // l'atteso sono i predefiniti scritti dall'app (`fileDa`), nel suo ordine.
+  const canonico = (v: unknown): unknown =>
+    Array.isArray(v) ? v.map(canonico) : v !== null && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canonico((v as Record<string, unknown>)[k])])) : v;
+  const senzaRecenti = (o: Record<string, unknown>) => {
+    const { recenti: _, ...resto } = o;
+    return JSON.stringify(canonico(resto));
+  };
+  const lePreferenze = () => (existsSync(preferenze) ? senzaRecenti(JSON.parse(readFileSync(preferenze, "utf8")) as Record<string, unknown>) : null);
+  /** Le chiavi che differiscono fra due letture, coi due valori: il rosso dice che cosa è cambiato. */
+  const chiaviCambiate = (a: string | null, b: string | null) => {
+    const [x, y] = [a, b].map((t) => (t === null ? {} : (JSON.parse(t) as Record<string, unknown>)));
+    const chiavi = [...new Set([...Object.keys(x!), ...Object.keys(y!)])].filter((k) => JSON.stringify(x![k]) !== JSON.stringify(y![k]));
+    return `${a === null ? "prima nessun file; " : ""}${chiavi.map((k) => `${k}: ${JSON.stringify(x![k])} → ${JSON.stringify(y![k])}`).join("; ")}`;
+  };
+  const recentiGiusti = () => {
+    const lette = existsSync(preferenze) ? (JSON.parse(readFileSync(preferenze, "utf8")) as { recenti?: unknown }).recenti : undefined;
+    return Array.isArray(lette) && lette[0] === progettoFuori;
+  };
   writeFileSync(progettoFuori, testoDiPartenza);
   const partenza = apriProgetto(testoDiPartenza);
   if (!partenza.ok) rosso("REGISTRAZIONE", "il file del corpus non si apre");
   const nome = `${testi.flowchart}: ${partenza.progetto.metadata.name}`;
-  const prima = lePreferenze();
+  // Senza un file (il caso di questa corsa: l'app parte coi predefiniti), l'apertura scrive i predefiniti coi recenti.
+  const primaDelFile = lePreferenze();
+  const prima = primaDelFile ?? senzaRecenti(fileDa(lingua, scelteIniziali));
   const voce = async (p: Page, testo: string) => {
     await p.getByRole("banner").getByRole("button", { name: testi.menuAiuto, exact: true }).click();
     await p.waitForFunction(() => document.activeElement?.closest('[role="menu"]') != null, undefined, { polling: "raf", timeout: 10_000 });
@@ -1607,7 +1636,8 @@ async function giroDellaRegistrazione(lingua: Lingua): Promise<void> {
   const detto = await segno.textContent({ timeout: 5_000 });
   if (detto !== testi.statoInRegistrazioneUna) rosso("REGISTRAZIONE", `il segno dice «${detto}» invece di «${testi.statoInRegistrazioneUna}»`);
   await chiudi(a);
-  if (lePreferenze() !== prima) rosso("REGISTRAZIONE", "le preferenze sono cambiate senza un gesto che le riguardi");
+  if (lePreferenze() !== prima) rosso("REGISTRAZIONE", `le preferenze sono cambiate senza un gesto che le riguardi: ${chiaviCambiate(prima, lePreferenze())}`);
+  if (!recentiGiusti()) rosso("REGISTRAZIONE", "il progetto aperto non è in cima ai recenti nelle preferenze");
 
   const b = await avvia([progettoFuori]);
   await b.pagina.getByRole("group", { name: nome, exact: true }).waitFor({ timeout: 15_000 });
@@ -2012,8 +2042,8 @@ function scriviAppunti(testo: string): void {
   Bun.spawnSync(["powershell", "-NoProfile", "-Command", "Set-Clipboard -Value $env:TESTO_DEGLI_APPUNTI"], { env: { ...process.env, TESTO_DEGLI_APPUNTI: testo }, stdout: "pipe", stderr: "pipe" });
 }
 
-/** La clausola CODICE: la colonna del codice sulla WebView2 vera; «Copia» mette il codice Python negli appunti di Windows
- * (prima c'era una sentinella); col progetto che si chiama «con» (un nome che Windows riserva) «Salva…» apre prima
+/** La clausola CODICE: la colonna del codice sulla WebView2 vera; «Copia il codice» mette il codice Python negli appunti di Windows
+ * (prima c'era una sentinella); col progetto che si chiama «con» (un nome che Windows riserva) «Salva il codice…» apre prima
  * l'avviso del nome col nome «con (2)», e «Continua» apre la finestra vera del sistema, che propone «con (2).py»; il file
  * scritto è il codice mostrato. Gli appunti dell'utente si rimettono alla fine. */
 async function giroDelCodice(lingua: Lingua): Promise<void> {
@@ -2068,7 +2098,7 @@ async function giroDelCodice(lingua: Lingua): Promise<void> {
     if (avvisoVisto === "visto") await avviso.getByRole("button", { name: testi.nomeCambiaContinua, exact: true }).click();
     const compilata = await finestraVera(a.proc.pid, "salva", join(cartellaProva, nomeDelCodice));
     const proposto = (righeDellaFinestraVera[1] ?? "").replace(/^proposto: /, "");
-    const detto = await attendiStato(riempi(testi.codiceSalvatoIn, { file: `${nomeDelCodice}.py` }));
+    const detto = await attendiStato(riempi(testi.codiceSalvatoIn, doveSta(join(cartellaProva, `${nomeDelCodice}.py`))));
     esito = { righe, copiato: negliAppunti, letture, avviso: `${avvisoVisto}; ${copiato}`, campo, compilata, proposto, detto, scritto: existsSync(salvato) ? readFileSync(salvato, "utf8") : null, testo };
   } finally {
     await chiudi(a);
@@ -2081,9 +2111,9 @@ async function giroDelCodice(lingua: Lingua): Promise<void> {
   const dellaMatrice = ["    a: list[list[int]] = [[1, 2], [3, 4]]", "        while _indice2 < 2:", "            b[_indice][_indice2] = a[_indice][_indice2]"];
   const mancanti = dellaMatrice.filter((r) => !esito.testo.split("\n").includes(r));
   if (mancanti.length > 0) rosso("CODICE", `nel Python mostrato mancano le righe della matrice: ${JSON.stringify(mancanti)}`);
-  if (esito.copiato === sentinella) rosso("CODICE", `«Copia» non ha cambiato gli appunti di Windows (c'è ancora la sentinella dopo ${esito.letture} letture in 5 s); avviso «${esito.avviso}»`);
+  if (esito.copiato === sentinella) rosso("CODICE", `«Copia il codice» non ha cambiato gli appunti di Windows (c'è ancora la sentinella dopo ${esito.letture} letture in 5 s); avviso «${esito.avviso}»`);
   if ((esito.copiato ?? "").replaceAll("\r\n", "\n") !== esito.testo) rosso("CODICE", `negli appunti di Windows c'è ${visibile(esito.copiato ?? undefined)} invece del codice Python mostrato (${esito.letture} letture); avviso «${esito.avviso}»`);
-  if (!esito.avviso.startsWith("visto")) rosso("CODICE", `«Salva…» col progetto «con» non ha aperto l'avviso del nome (${esito.avviso})`);
+  if (!esito.avviso.startsWith("visto")) rosso("CODICE", `«Salva il codice…» col progetto «con» non ha aperto l'avviso del nome (${esito.avviso})`);
   if (esito.campo !== "con (2)") rosso("CODICE", `nell'avviso il nome proposto è «${esito.campo}» invece di «con (2)»`);
   if (esito.compilata !== "salvato") rosso("CODICE", `la finestra del sistema per salvare il codice non è stata compilata: ${esito.compilata}`);
   // Con le estensioni dei file nascoste (il predefinito di un profilo nuovo) la finestra mostra il nome senza «.py».
@@ -2091,7 +2121,7 @@ async function giroDelCodice(lingua: Lingua): Promise<void> {
   if (esito.scritto !== esito.testo) rosso("CODICE", `${salvato}: ${esito.scritto === null ? "non scritto" : primaDifferenza(esito.scritto, esito.testo)}; avviso «${esito.detto}»`);
   verde(
     "CODICE",
-    `in «${lingua}», la colonna del codice con ${esito.righe} righe di Python; «Copia»: il codice negli appunti di Windows (${Buffer.byteLength(esito.testo)} byte, alla lettura ${esito.letture}); «Salva…» col progetto «con»: l'avviso del nome con «${esito.campo}», poi la finestra vera del sistema che proponeva «${esito.proposto}», e il file scritto uguale al codice mostrato | controllo positivo: prima di «Copia» negli appunti c'era una sentinella`,
+    `in «${lingua}», la colonna del codice con ${esito.righe} righe di Python; «Copia il codice»: il codice negli appunti di Windows (${Buffer.byteLength(esito.testo)} byte, alla lettura ${esito.letture}); «Salva il codice…» col progetto «con»: l'avviso del nome con «${esito.campo}», poi la finestra vera del sistema che proponeva «${esito.proposto}», e il file scritto uguale al codice mostrato | controllo positivo: prima di «Copia il codice» negli appunti c'era una sentinella`,
   );
 }
 
@@ -2281,23 +2311,23 @@ async function attendiScritto(percorso: string, intero: (b: Buffer) => boolean, 
 }
 
 /** L'atteso della STAMPA, scritto a mano prima del codice e misurato in Chromium sulla stessa pagina: con le predefinite
- * della finestra «Stampa» (gli affiancati nel linguaggio mostrato, lo pseudocodice di partenza) un foglio orizzontale
- * per ogni foglio del flowchart di ogni funzione, nell'ordine del file: il programma principale su due, le altre su uno. */
+ * della finestra «Stampa» (il solo flowchart) un foglio A4 verticale per ogni foglio del flowchart di ogni funzione,
+ * nell'ordine del file: il programma principale su due, le altre su uno (misurato, tutti «a4»). */
 function fogliAttesi(lingua: Lingua): FoglioAtteso[] {
   const testi = dizionari[lingua];
   const r = apriProgetto(testoDellaStampa);
   if (!r.ok) rosso("STAMPA", "il riferimento della tappa 3 non si apre");
   const fogliPerFunzione = [2, 1, 1, 1];
-  const testa = `${r.progetto.metadata.name} · ${riempi(testi.stampaTestaAffiancati, { linguaggio: testi.linguaggioPseudocodice })}`;
+  const testa = `${r.progetto.metadata.name} · ${testi.stampaFlowchart}`;
   return r.progetto.functions.flatMap((f, k) =>
     Array.from({ length: fogliPerFunzione[k]! }, (_, i) => ({
       testa: `${testa} · ${nomeNellaStampa(f, testi)}`,
-      destra: fogliPerFunzione[k]! > 1 ? riempi(testi.stampaFoglioDi, { n: String(i + 1), m: String(fogliPerFunzione[k]!) }) : "",
+      destra: fogliPerFunzione[k]! > 1 ? riempi(testi.stampaFoglio, { n: String(i + 1), m: String(fogliPerFunzione[k]!) }) : "",
     })),
   );
 }
 
-type DallaPagina = { titolo: string; sezioni: FoglioAtteso[]; linguaggio: string; lato: Awaited<ReturnType<typeof righeNelLato>>; accese: string[]; fogliDelControllo: number; montata: LaStampata };
+type DallaPagina = { titolo: string; sezioni: FoglioAtteso[]; predefinite: boolean[]; linguaggio: string; lato: Awaited<ReturnType<typeof righeNelLato>>; accese: string[]; fogliDelControllo: number; montata: LaStampata };
 
 /** La pagina stampata nel documento: le sezioni montate (`[data-stampa]`) e le regole `@page` nei fogli adottati. */
 type LaStampata = { sezioni: number; regole: number };
@@ -2323,21 +2353,22 @@ async function giroDellEsportazione(lingua: Lingua): Promise<DallaPagina> {
   writeFileSync(progettoFuori, testoDellaStampa);
   const fileSvg = join(cartellaProva, `${nomeDellImmagineEsportata}.svg`);
   const filePng = join(cartellaProva, `${nomeDellImmagineEsportata}.png`);
-  for (const f of [fileSvg, filePng]) if (existsSync(f)) rosso("ESPORTA", `${f} c'è già prima dell'esportazione`);
+  const filePdf = join(cartellaProva, `${nomeDellImmagineEsportata}.pdf`);
+  for (const f of [fileSvg, filePng, filePdf]) if (existsSync(f)) rosso("ESPORTA", `${f} c'è già prima dell'esportazione`);
   const a = await avvia([progettoFuori]);
   try {
     const aperto = riempi(testi.apertoIl, { file: nomeProgetto });
     if ((await attendiLoStato(a.pagina, aperto)) !== aperto) rosso("ESPORTA", `il progetto non si è aperto: la riga di stato non dice ${visibile(aperto)}`);
-    const esporta = async (formato: "svg" | "png", file: string) => {
+    const esporta = async (formato: "svg" | "png" | "pdf", file: string) => {
       await a.pagina.getByRole("banner").getByRole("button", { name: testi.menuProgetto, exact: true }).click();
       await a.pagina.waitForFunction(() => document.activeElement?.closest('[role="menu"]') != null, undefined, { polling: "raf", timeout: 10_000 });
       await a.pagina.getByRole("menu", { name: testi.menuProgetto, exact: true }).getByRole("menuitem", { name: testi.esportaFlowchart, exact: true }).click();
       const finestra = a.pagina.getByRole("dialog", { name: testi.esportaFlowchartTitolo, exact: true });
-      await finestra.getByRole("radio", { name: formato === "svg" ? testi.esportaFormatoSvg : testi.esportaFormatoPng, exact: true }).check();
+      await finestra.getByRole("radio", { name: { svg: testi.esportaFormatoSvg, png: testi.esportaFormatoPng, pdf: testi.esportaFormatoPdf }[formato], exact: true }).check();
       await finestra.getByRole("button", { name: testi.esportaConferma, exact: true }).click();
       const compilata = await finestraVera(a.proc.pid, "salva", join(cartellaProva, nomeDellImmagineEsportata));
       if (compilata !== "salvato") rosso("ESPORTA", `${formato}: la finestra del sistema non è stata compilata: ${compilata}`);
-      const avviso = riempi(testi.flowchartEsportatoIn, { file: basename(file) });
+      const avviso = riempi(testi.flowchartEsportatoIn, doveSta(file));
       const detto = await attendiLoStato(a.pagina, avviso);
       const byte = await attendiScritto(file, (b) => b.length > 0, 10_000);
       if (byte === null || detto !== avviso) rosso("ESPORTA", `${formato}: ${byte === null ? `${file} non scritto` : "scritto"}; la riga di stato dice ${visibile(detto)} invece di ${visibile(avviso)}`);
@@ -2345,6 +2376,8 @@ async function giroDellEsportazione(lingua: Lingua): Promise<DallaPagina> {
     };
     const svg = (await esporta("svg", fileSvg)).toString("utf8");
     const png = await esporta("png", filePng);
+    // Il PDF lo scrive la pagina (canvas e compressione della WebView2): un foglio A4 col disegno.
+    const pdfEsportato = await esporta("pdf", filePdf);
 
     // L'atteso dal nucleo, col disegno impaginato con la misura del canvas della WebView2.
     const carattere = await a.pagina.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--carattere").trim());
@@ -2382,11 +2415,40 @@ async function giroDellEsportazione(lingua: Lingua): Promise<DallaPagina> {
     ];
     if (alFattore1.larghezza === attesa.larghezza) rosso("ESPORTA (controllo positivo)", "la misura al fattore 1 è uguale a quella al doppio");
     if (difettiDelPng.length > 0) rosso("ESPORTA", `il PNG: ${difettiDelPng.join("; ")}`);
+    // Il PDF: un foglio A4 nel verso del disegno (orizzontale se è più largo che alto), l'immagine tutta dentro il foglio
+    // e fitta almeno 295 pixel per pollice della sua misura sulla carta (l'app la vuole a 300), il lettore senza errori.
+    // La misura sulla carta si legge dal PDF (la riga `cm` del contenuto), non dal codice dell'app che la calcola. Il
+    // primo criterio, «almeno il doppio della misura del disegno», era sbagliato: il disegno sul foglio è ridotto per
+    // starci (misurato il 03/12: 957 pixel di disegno, 1733 nel PDF, cioè 300 per pollice su 416 punti).
+    const pdfLetto = leggiPdf(pdfEsportato);
+    const versoAtteso = larghezza! > altezza! ? "o" : "v";
+    const delVerso = (v: "o" | "v", box: readonly number[]) => Math.abs(box[2]! - A4[v][0]) <= 1 && Math.abs(box[3]! - A4[v][1]) <= 1;
+    const testoDelPdf = pdfEsportato.toString("latin1");
+    const immagine = /\/Width (\d+) \/Height (\d+)/.exec(testoDelPdf);
+    const pixelLarghi = immagine ? Number(immagine[1]) : 0;
+    const posta = /q ([\d.]+) 0 0 ([\d.]+) ([\d.]+) ([\d.]+) cm \/Im0 Do Q/.exec(testoDelPdf);
+    const [sullaCartaW, sullaCartaH, x0, y0] = posta ? posta.slice(1).map(Number) : [0, 0, 0, 0];
+    const perPollice = sullaCartaW! > 0 ? (pixelLarghi / sullaCartaW!) * 72 : 0;
+    const foglio = pdfLetto.pagine[0]?.mediaBox ?? [0, 0, 0, 0];
+    const dentro = posta !== null && x0! >= 0 && y0! >= 0 && x0! + sullaCartaW! <= foglio[2]! + 0.01 && y0! + sullaCartaH! <= foglio[3]! + 0.01;
+    const difettiDelPdfEsportato = [
+      ...pdfLetto.errori.map((e) => `lettore: ${e}`),
+      ...(pdfLetto.pagine.length !== 1 ? [`${pdfLetto.pagine.length} fogli invece di 1`] : []),
+      ...(pdfLetto.pagine[0] && !delVerso(versoAtteso, pdfLetto.pagine[0].mediaBox) ? [`il foglio ${JSON.stringify(pdfLetto.pagine[0].mediaBox)} invece di A4 ${versoAtteso === "o" ? "orizzontale" : "verticale"}`] : []),
+      ...(posta === null ? ["nel contenuto manca la riga che mette l'immagine sul foglio"] : []),
+      ...(posta !== null && !dentro ? [`l'immagine (${sullaCartaW}×${sullaCartaH} punti a ${x0}, ${y0}) esce dal foglio ${JSON.stringify(foglio)}`] : []),
+      ...(perPollice < 295 ? [`l'immagine ha ${pixelLarghi} pixel su ${sullaCartaW} punti: ${perPollice.toFixed(0)} per pollice, meno di 295`] : []),
+    ];
+    // Controllo positivo del giudizio della densità: con metà dei pixel (l'immagine che il canvas desse a metà) è rosso.
+    if (perPollice > 0 && perPollice / 2 >= 295) rosso("ESPORTA (controllo positivo)", `a metà dei pixel il PDF avrebbe ancora ${(perPollice / 2).toFixed(0)} pixel per pollice: il giudizio della densità non sa dire no`);
+    // Controllo positivo del giudizio del verso: lo stesso foglio non è dell'altro verso.
+    if (pdfLetto.pagine[0] && delVerso(versoAtteso === "o" ? "v" : "o", pdfLetto.pagine[0].mediaBox)) rosso("ESPORTA (controllo positivo)", "il foglio del PDF è dei due versi insieme: il giudizio del verso non sa dire no");
+    if (difettiDelPdfEsportato.length > 0) rosso("ESPORTA", `il PDF (${pdfEsportato.length} byte): ${difettiDelPdfEsportato.join("; ")}`);
     // La misura del canvas più grande che dà il PNG, nella WebView2 del programma: una misura, non una prova.
     riga(`  ${rigaDellaMisura(`WebView2 ${a.browser.version()}`, await a.pagina.evaluate(misuraDelCanvas))}`);
     verde(
       "ESPORTA",
-      `in «${lingua}», «${testi.esportaFlowchart}» del programma principale del riferimento della tappa 3, la finestra del sistema compilata coi messaggi di Windows: l'SVG (${Buffer.byteLength(svg)} byte) uguale byte per byte a quello del nucleo col disegno misurato nel canvas della WebView2 (viewBox ${larghezza} × ${altezza}); il PNG (${png.length} byte) decodificato nella pagina: ${letto.larghezza} × ${letto.altezza} pixel, l'angolo bianco, ${letto.simili} pixel del colore dell'inizio e della fine | controllo positivo: con un altro colore delle linee l'SVG del nucleo è diverso, al fattore 1 il PNG sarebbe ${alFattore1.larghezza} × ${alFattore1.altezza}`,
+      `in «${lingua}», «${testi.esportaFlowchart}» del programma principale del riferimento della tappa 3, la finestra del sistema compilata coi messaggi di Windows: l'SVG (${Buffer.byteLength(svg)} byte) uguale byte per byte a quello del nucleo col disegno misurato nel canvas della WebView2 (viewBox ${larghezza} × ${altezza}); il PNG (${png.length} byte) decodificato nella pagina: ${letto.larghezza} × ${letto.altezza} pixel, l'angolo bianco, ${letto.simili} pixel del colore dell'inizio e della fine; il PDF (${pdfEsportato.length} byte) scritto dalla pagina: un foglio A4 ${versoAtteso === "o" ? "orizzontale" : "verticale"}, l'immagine di ${pixelLarghi} pixel su ${sullaCartaW} punti (${perPollice.toFixed(0)} per pollice), dentro il foglio | controllo positivo: con un altro colore delle linee l'SVG del nucleo è diverso, al fattore 1 il PNG sarebbe ${alFattore1.larghezza} × ${alFattore1.altezza}, il foglio del PDF non è dell'altro verso`,
     );
 
     // La STAMPA con Playwright collegato. Prima il controllo positivo del rilevatore delle scritte del motore: il PDF
@@ -2407,19 +2469,32 @@ async function giroDellEsportazione(lingua: Lingua): Promise<DallaPagina> {
     await a.pagina.keyboard.press("Control+p");
     const finestra = a.pagina.getByRole("dialog", { name: testi.stampaTitolo, exact: true });
     const linguaggio = await finestra.getByRole("combobox", { name: testi.stampaLinguaggio, exact: true }).inputValue();
+    // Le caselle delle parti, per il loro nome (il testo prima del menu dei linguaggi, in quella del codice).
+    const casella = (nome: string) => finestra.locator("label", { has: a.pagina.locator(`xpath=./span/span[1][normalize-space(.)="${nome}"]`) }).getByRole("checkbox");
+    const parti = [testi.stampaProgetto, testi.stampaDati, testi.stampaFlowchart, testi.stampaCodice, testi.stampaAffiancati, testi.stampaCasi];
+    const predefinite = await Promise.all(parti.map((n) => casella(n).isChecked()));
     await finestra.getByRole("button", { name: testi.stampa, exact: true }).click();
     await a.pagina.waitForFunction(() => (window as unknown as { __stampe__: number }).__stampe__ === 1, undefined, { timeout: 10_000 });
     const sezioni = await a.pagina.locator("[data-stampa] section").evaluateAll((ss) => ss.map((s) => ({ testa: s.getAttribute("data-testa") ?? "", destra: s.getAttribute("data-destra") ?? "" })));
     // Il controllo positivo del rilevatore della pagina dopo l'anteprima: senza la stampa del motore non arriva
     // `afterprint`, e la pagina stampata resta (è il pacchetto che non la toglie).
     const montata = await a.pagina.evaluate(laStampata);
+    // Il codice nel suo lato alla larghezza della carta, col carattere della WebView2: una seconda stampa, con gli
+    // affiancati scelti (le predefinite hanno il solo flowchart). Prima `afterprint` toglie la pagina della prima.
+    await a.pagina.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+    await a.pagina.waitForFunction(() => document.querySelectorAll("[data-stampa]").length === 0, undefined, { timeout: 10_000 });
+    await a.pagina.keyboard.press("Control+p");
+    await casella(testi.stampaCodice).check();
+    await casella(testi.stampaAffiancati).check();
+    await finestra.getByRole("button", { name: testi.stampa, exact: true }).click();
+    await a.pagina.waitForFunction(() => (window as unknown as { __stampe__: number }).__stampe__ === 2, undefined, { timeout: 10_000 });
     await a.pagina.emulateMedia({ media: "print" });
     const lato = await righeNelLato(a.pagina);
     await a.pagina.emulateMedia({ media: null });
-    return { titolo, sezioni, linguaggio, lato, accese, fogliDelControllo: controllo.pagine.length, montata };
+    return { titolo, sezioni, predefinite, linguaggio, lato, accese, fogliDelControllo: controllo.pagine.length, montata };
   } finally {
     await chiudi(a);
-    for (const f of [fileSvg, filePng, progettoFuori]) rmSync(f, { force: true });
+    for (const f of [fileSvg, filePng, filePdf, progettoFuori]) rmSync(f, { force: true });
   }
 }
 
@@ -2608,6 +2683,8 @@ async function giroDellaStampa(lingua: Lingua, pagina: DallaPagina): Promise<Set
   // Con Playwright collegato: la pagina preparata e il rilevatore delle scritte del motore.
   const sezioniDiverse = pagina.sezioni.length !== attesi.length || pagina.sezioni.some((s, i) => s.testa !== attesi[i]!.testa || s.destra !== attesi[i]!.destra);
   if (pagina.linguaggio !== "pseudocodice") rosso("STAMPA", `nella finestra «${testi.stampaTitolo}» il linguaggio è «${pagina.linguaggio}» invece dello pseudocodice di partenza`);
+  // Le predefinite: Progetto, Dati, Flowchart, Codice, affiancati, Test; il solo flowchart scelto.
+  if (pagina.predefinite.join() !== [false, false, true, false, false, false].join()) rosso("STAMPA", `nella finestra «${testi.stampaTitolo}» le parti scelte di partenza sono ${JSON.stringify(pagina.predefinite)} invece del solo flowchart`);
   if (sezioniDiverse) rosso("STAMPA", `la pagina preparata nella WebView2 ha i fogli ${JSON.stringify(pagina.sezioni)} invece di ${JSON.stringify(attesi)}`);
   if (pagina.lato.fuori > 0 || pagina.lato.latiStorti > 0 || pagina.lato.pre === 0) rosso("STAMPA", `il codice nella WebView2, alla larghezza della carta: ${JSON.stringify(pagina.lato)}`);
   const tutte = ["indirizzo", "data", "titolo", "numero"];
@@ -2660,14 +2737,14 @@ async function giroDellaStampa(lingua: Lingua, pagina: DallaPagina): Promise<Set
   rmSync(pdfStampato);
   rmSync(progettoFuori, { force: true });
   const letto = leggiPdf(pdf);
-  const difetti = difettiDelPdf(letto, attesi, "o", pagina.titolo);
-  // Controllo positivo del giudizio: lo stesso PDF contro l'atteso verticale è rosso su ogni foglio.
-  const alRovescio = difettiDelPdf(letto, attesi, "v", pagina.titolo).filter((d) => d.includes("invece di A4 verticale"));
-  if (alRovescio.length !== letto.pagine.length) rosso("STAMPA (controllo positivo)", `contro l'atteso verticale ${alRovescio.length} fogli rossi su ${letto.pagine.length}`);
+  const difetti = difettiDelPdf(letto, attesi, "v", pagina.titolo);
+  // Controllo positivo del giudizio: lo stesso PDF contro l'atteso orizzontale è rosso su ogni foglio.
+  const alRovescio = difettiDelPdf(letto, attesi, "o", pagina.titolo).filter((d) => d.includes("invece di A4 orizzontale"));
+  if (alRovescio.length !== letto.pagine.length) rosso("STAMPA (controllo positivo)", `contro l'atteso orizzontale ${alRovescio.length} fogli rossi su ${letto.pagine.length}`);
   if (difetti.length > 0) rosso("STAMPA", `il PDF dell'anteprima (${pdf.length} byte, conservato in ${conservato}): ${difetti.join("; ")}`);
   verde(
     "STAMPA",
-    `in «${lingua}», le predefinite (affiancati in pseudocodice) del riferimento della tappa 3: nella WebView2 con Playwright collegato ${pagina.sezioni.length} fogli preparati con le intestazioni attese, il codice nel suo lato alla larghezza della carta (${pagina.lato.pre} blocchi di codice, il più largo ${(pagina.lato.piuLarga * 100).toFixed(1)}% del lato); senza Playwright collegato, «Salva come PDF» dall'anteprima di Edge con la «Salva con nome» del runtime WebView2 compilata coi messaggi di Windows: ${letto.pagine.length} fogli A4 orizzontali, ${pdf.length} byte, la nostra intestazione in ogni foglio, nessuna scritta del motore (conservato in ${conservato}) | controlli positivi: nel PDF del motore con le sue intestazioni il rilevatore vede ${pagina.accese.join(", ")}; contro l'atteso verticale ogni foglio è rosso`,
+    `in «${lingua}», le predefinite (il solo flowchart) del riferimento della tappa 3: nella WebView2 con Playwright collegato ${pagina.sezioni.length} fogli preparati con le intestazioni attese; con gli affiancati in pseudocodice scelti, il codice nel suo lato alla larghezza della carta (${pagina.lato.pre} blocchi di codice, il più largo ${(pagina.lato.piuLarga * 100).toFixed(1)}% del lato); senza Playwright collegato, «Salva come PDF» dall'anteprima di Edge con la «Salva con nome» del runtime WebView2 compilata coi messaggi di Windows: ${letto.pagine.length} fogli A4 verticali, ${pdf.length} byte, la nostra intestazione in ogni foglio, nessuna scritta del motore (conservato in ${conservato}) | controlli positivi: nel PDF del motore con le sue intestazioni il rilevatore vede ${pagina.accese.join(", ")}; contro l'atteso orizzontale ogni foglio è rosso`,
   );
 
   // Il rumore del registro: due intervalli a vuoto lunghi quanto il giro della stampa (almeno 30 s: un intervallo troppo

@@ -1,4 +1,4 @@
-// «Esporta il flowchart…»: la tavolozza della carta, il PNG dall'SVG del nucleo e il nome del file.
+// «Esporta il flowchart…»: la tavolozza della carta, il PNG e il PDF dall'SVG del nucleo e il nome del file.
 //
 // La tavolozza è quella del tema CHIARO anche col sistema scuro (un'immagine finisce su una pagina bianca): le variabili
 // del tema chiaro stanno in `tema.css` nelle regole di primo livello, fuori da `@media (prefers-color-scheme: dark)`, e si
@@ -18,11 +18,12 @@
 // - i fogli che non si leggono (di un'altra origine): l'app ha solo i suoi.
 import type { Tavolozza, ModoDiColore } from "../../core/disegno/tavolozza";
 import type { EstensioneDellImmagine } from "../file";
+import { comprimi, paginaDelDisegno, pdfDellImmagine, rgbDaRgba } from "./pdf";
 
-export type FormatoDellImmagine = "png" | "svg";
-export const formatiDellImmagine: readonly FormatoDellImmagine[] = ["png", "svg"];
+export type FormatoDellImmagine = "png" | "svg" | "pdf";
+export const formatiDellImmagine: readonly FormatoDellImmagine[] = ["png", "svg", "pdf"];
 export const modiDiColore: readonly ModoDiColore[] = ["colori", "grigi", "bianco-e-nero"];
-export const estensioneDel = (f: FormatoDellImmagine): EstensioneDellImmagine => (f === "png" ? ".png" : ".svg");
+export const estensioneDel = (f: FormatoDellImmagine): EstensioneDellImmagine => `.${f}`;
 
 /** Le scelte della finestra, ricordate per la sessione. */
 export interface ScelteDellEsportazione {
@@ -199,6 +200,48 @@ export async function pngDallSvg(svg: string, larghezza: number, altezza: number
     });
     if (!trovato) throw new Error(`il canvas non dà il PNG nemmeno a ${fattori.at(-1)} volte la misura del disegno`);
     return { fattore: trovato.fattore, ...trovato.risultato };
+  } finally {
+    URL.revokeObjectURL(indirizzo);
+  }
+}
+
+/** I pixel per punto dell'immagine nel PDF: 300 per pollice, fitta abbastanza per la stampa. */
+export const PIXEL_PER_PUNTO_DEL_PDF = 300 / 72;
+
+/** I byte del PDF dell'SVG: una pagina A4 (`paginaDelDisegno`) con l'immagine del disegno a 300 pixel per pollice della
+ * sua misura sulla carta, su fondo bianco; se il canvas del motore non la dà, a metà, a un quarto, a un ottavo. */
+export async function pdfDallSvg(svg: string, larghezza: number, altezza: number, titolo: string): Promise<Uint8Array> {
+  const pagina = paginaDelDisegno(larghezza, altezza);
+  const fattore = (pagina.w / larghezza) * PIXEL_PER_PUNTO_DEL_PDF;
+  const indirizzo = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  try {
+    const immagine = new Image();
+    immagine.src = indirizzo;
+    await immagine.decode();
+    const trovato = await primoFattore([fattore, fattore / 2, fattore / 4, fattore / 8], async (f) => {
+      const misura = misuraDelPng(larghezza, altezza, f);
+      const canvas = document.createElement("canvas");
+      canvas.width = misura.larghezza;
+      canvas.height = misura.altezza;
+      if (canvas.width !== misura.larghezza || canvas.height !== misura.altezza) return null;
+      const contesto = canvas.getContext("2d");
+      if (!contesto) return null;
+      contesto.fillStyle = SFONDO_DELLA_CARTA;
+      contesto.fillRect(0, 0, misura.larghezza, misura.altezza);
+      contesto.drawImage(immagine, 0, 0, larghezza * f, altezza * f);
+      let pixel: ImageData;
+      try {
+        pixel = contesto.getImageData(0, 0, misura.larghezza, misura.altezza);
+      } catch {
+        return null;
+      } finally {
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+      return { pixelLarghi: misura.larghezza, pixelAlti: misura.altezza, compressa: await comprimi(rgbDaRgba(pixel.data)) };
+    });
+    if (!trovato) throw new Error(`il canvas non dà i pixel del PDF nemmeno a ${fattore / 8} volte la misura del disegno`);
+    return pdfDellImmagine(trovato.risultato, pagina, titolo);
   } finally {
     URL.revokeObjectURL(indirizzo);
   }

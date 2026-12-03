@@ -44,6 +44,13 @@
   overflow-wrap: anywhere;
 }
 
+/* Il segno di un dato e il suo nome, sulla stessa riga: il nome va a capo accanto al segno. */
+.segnoENome {
+  display: inline-flex;
+  align-items: baseline;
+  column-gap: 0.2rem;
+}
+
 .tabella thead th {
   font-size: 0.85rem;
   font-weight: 600;
@@ -172,14 +179,25 @@
   opacity: 0.85;
 }
 
+/* I comandi in fondo a un modulo: ognuno su una riga sola; se la colonna è stretta va a capo la fila, non il testo di un
+   pulsante. */
 .comandi {
   display: flex;
+  flex-wrap: wrap;
   column-gap: 0.4rem;
+  row-gap: 0.4rem;
 }
 
-/* Il primo comando (cancellare) a sinistra, gli altri a destra. */
-.comandi > :nth-child(2) {
+.comandi > .comando {
+  white-space: nowrap;
+}
+
+/* «Conferma» e «Annulla» insieme, a sinistra; «Elimina» del dato, del record o del test in fondo a destra, staccato e
+   col testo rosso: lontano dal gesto abituale (resta a un clic, e Ctrl+Z lo ripara). In una colonna stretta scende
+   sotto, sempre a destra. */
+.comandi > .comando.eliminaStaccato {
   margin-left: auto;
+  color: var(--colore-errore);
 }
 
 .comando,
@@ -195,6 +213,13 @@
 
 .togli {
   padding: 0.1rem 0.45rem;
+}
+
+/* Un comando che ora non si può usare («Esegui i selezionati (0)»): spento a vista, come nelle finestre; il fuoco lo
+   raggiunge ancora, e il suggerimento dice che cosa manca. */
+.comando[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* Il «⋯» in fondo alla riga: i comandi del tasto destro anche per chi non lo conosce. Tenue a riposo, pieno con il

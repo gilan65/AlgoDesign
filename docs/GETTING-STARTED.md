@@ -58,11 +58,11 @@ Press **Continue** (F5), the button that takes the place of “Run” during the
 
 ## 6. A test case
 
-A test case is a check to repeat: the values to type in the console and the output the program must give. The simplest one comes from the run that has just finished: at the bottom of the console click **Save the run as a test case**.
+A test case is a check to repeat: the values the program reads and the output it must give. The simplest one comes from the run that has just finished: at the bottom of the console click **Save the run as a test case**.
 
 ![The console at the end of the run, with Save the run as a test case in the red box](img/en/10-fine.png)
 
-The “Test cases” tab opens with the case already prepared, with the value `7` and the expected output `odd`: press **Confirm**. Then press **Run all**: the green dot next to the case says that the program gave the expected output. Every time you change the flowchart, **Run all** repeats the checks with one click.
+The “Test cases” tab opens with the case already prepared, with the value `7` and the expected output `odd`: press **Confirm**. The row of the test case shows “number: 7 → odd”. Then press **Run all**: the green dot next to the case says that the program gave the expected output. Every time you change the flowchart, **Run all** repeats the checks with one click.
 
 ![The Test cases tab, with Run all in the red box and the green dot of the case](img/en/11-casi-d-uso.png)
 
@@ -74,7 +74,7 @@ Press **Code** in the toolbar: on the right of the flowchart the program appears
 
 ## 8. What next
 
-- From the **Help** menu, **Examples…** lists twelve examples to try, divided into groups.
+- From the **Project** menu, or from the **Help** menu, **Examples…** lists twelve examples to try, divided into groups.
 - From the **Help** menu, **Student guide** opens the complete guide, in a window next to the flowchart: loops, records, procedures and functions, printing and the Settings.
 
 ## 9. License of this guide

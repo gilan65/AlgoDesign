@@ -94,8 +94,10 @@ test("ogni pulsante della barra e ogni voce del menu vengono dal catalogo, e ogn
   const esito = appaia(aiuto);
   console.log(`appaiamento: ${esito.conteggio}`);
   const senzaChiamate = ["entra @ barra", "esci @ barra"];
-  expect({ senzaResa: esito.senzaResa, senzaCatalogo: esito.senzaCatalogo, doppi: esito.doppi, fuori: esito.fuori }).toEqual({ senzaResa: senzaChiamate, senzaCatalogo: [], doppi: [], fuori: [] });
-  expect(esito.conteggio).toBe(`catalogo ${attesi.length} · resi ${attesi.length - senzaChiamate.length}`);
+  // «Esempi…» sta in due menu, «Aiuto» e «Progetto» (sotto «Apri recenti»): la sola voce doppia voluta.
+  const doppiVoluti = ["esempi @ menu"];
+  expect({ senzaResa: esito.senzaResa, senzaCatalogo: esito.senzaCatalogo, doppi: esito.doppi, fuori: esito.fuori }).toEqual({ senzaResa: senzaChiamate, senzaCatalogo: [], doppi: doppiVoluti, fuori: [] });
+  expect(esito.conteggio).toBe(`catalogo ${attesi.length} · resi ${attesi.length - senzaChiamate.length + doppiVoluti.length}`);
 
   // Controlli positivi: un pulsante nella barra fuori dal catalogo, e un comando del catalogo che non c'è più.
   const intruso = Object.assign(document.createElement("button"), { textContent: "Intruso" });

@@ -133,6 +133,23 @@ export interface Scelte {
   /** Nel passo passo, il riquadro «Ultimo passo» accanto alla regola appena eseguita (anche dal pulsante tondo sul
    * flowchart). */
   readonly riquadroUltimoPasso: boolean;
+  /** «Apri recenti»: i percorsi degli ultimi progetti aperti o salvati, il più recente per primo, al più
+   * `MASSIMO_DEI_RECENTI`. */
+  readonly recenti: readonly string[];
+}
+
+/** Quanti progetti ricorda «Apri recenti». */
+export const MASSIMO_DEI_RECENTI = 5;
+
+/** L'elenco dei recenti col progetto in quel percorso in cima (tolto da dove era), al più `MASSIMO_DEI_RECENTI`. */
+export const conIlRecente = (recenti: readonly string[], percorso: string): readonly string[] => [percorso, ...recenti.filter((p) => p !== percorso)].slice(0, MASSIMO_DEI_RECENTI);
+
+/** I recenti letti dal file: le stringhe non vuote, senza doppioni, al più `MASSIMO_DEI_RECENTI`; il resto non vale. */
+function recentiDa(v: unknown): readonly string[] {
+  if (!Array.isArray(v)) return [];
+  const fuori: string[] = [];
+  for (const p of v) if (typeof p === "string" && p !== "" && !fuori.includes(p)) fuori.push(p);
+  return fuori.slice(0, MASSIMO_DEI_RECENTI);
 }
 
 export const scelteIniziali: Scelte = {
@@ -176,6 +193,7 @@ export const scelteIniziali: Scelte = {
   testoNeroProiettato: false,
   puntiDiInserimento: "grandi",
   riquadroUltimoPasso: false,
+  recenti: [],
 };
 
 export const voci = {
@@ -345,6 +363,7 @@ export function preferenzeDa(file: unknown): { lingua: Lingua | undefined; scelt
       testoNeroProiettato: typeof f.testoNeroProiettato === "boolean" ? f.testoNeroProiettato : scelteIniziali.testoNeroProiettato,
       puntiDiInserimento: uno(voci.puntiDiInserimento, f.puntiDiInserimento) ?? scelteIniziali.puntiDiInserimento,
       riquadroUltimoPasso: typeof f.riquadroUltimoPasso === "boolean" ? f.riquadroUltimoPasso : scelteIniziali.riquadroUltimoPasso,
+      recenti: recentiDa(f.recenti),
     },
   };
 }
@@ -393,6 +412,7 @@ export function fileDa(lingua: Lingua, s: Scelte): Record<string, unknown> {
     testoNeroProiettato: s.testoNeroProiettato,
     puntiDiInserimento: s.puntiDiInserimento,
     riquadroUltimoPasso: s.riquadroUltimoPasso,
+    recenti: [...s.recenti],
   };
 }
 

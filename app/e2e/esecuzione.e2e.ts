@@ -672,7 +672,7 @@ const coseAperte: { nome: string; funzioni?: true; sempre?: true; apri: (page: P
     // La domanda c'è solo con la conferma chiesta sempre (altrimenti il caso sparisce col messaggio e Annulla).
     sempre: true,
     apri: async (page) => {
-      await page.getByRole("tab", { name: /^Casi d'uso \(\d+\)$/ }).click();
+      await page.getByRole("tab", { name: /^Test \(\d+\)$/ }).click();
       const riga = page.locator("tr[data-caso]").first();
       const nome = (await riga.locator("[data-nome-caso]").textContent()) ?? "";
       await riga.click({ button: "right" });

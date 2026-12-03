@@ -27,6 +27,7 @@ import { riempi, type Lingua } from "../../i18n/lingue";
 import { testiDelDisegno } from "../disegno/testi";
 import { cerca, gruppoDi, testoDelProblema, type Esempio, type EsempiDellaCartella } from "../esempi";
 import { gruppoValido } from "../nomi";
+import { AltreOpzioni } from "./AltreOpzioni";
 import { Descrizione, Finestra, Rinuncia, stili } from "./Finestra";
 
 /** La voce «Nuovo gruppo…» dell'elenco dei gruppi: una barra, che il nome di un gruppo non può avere. */
@@ -120,6 +121,10 @@ function DaDove({ cartella, librerie, testi, lingua, daUnAltroFile, aggiungi, ca
   const gruppo = gruppoDi(gruppi, scelto === NUOVO ? nuovo.trim() : scelto);
   const valido = scelto !== NUOVO || gruppoValido(gruppo);
   const siAggiunge = aggiungi !== undefined && valido;
+  // Senza librerie la finestra dice una frase e offre «Scegli il file…»: la cartella, il gruppo e «Aggiungi il progetto
+  // aperto» stanno dietro «Altre opzioni ▸», chiusa. Con almeno una libreria si vede tutto.
+  const [altre, setAltre] = useState(false);
+  const delleLibrerie = !vuota || altre;
 
   const riga = (e: Esempio) => (
     <li key={`${e.gruppo ?? ""}/${e.nome}`} className={stili.esempio}>
@@ -144,8 +149,8 @@ function DaDove({ cartella, librerie, testi, lingua, daUnAltroFile, aggiungi, ca
 
   return (
     <>
-      <Descrizione className={stili.spiegazione}>{testi.importaSpiegazione}</Descrizione>
-      {cartella !== "" && <p className={`${stili.spiegazione} ${stili.percorso}`}>{riempi(testi.importaCartella, { cartella })}</p>}
+      <Descrizione className={stili.spiegazione}>{vuota ? testi.importaSenzaLibrerie : testi.importaSpiegazione}</Descrizione>
+      {!vuota && cartella !== "" && <p className={`${stili.spiegazione} ${stili.percorso}`}>{riempi(testi.importaCartella, { cartella })}</p>}
       {!vuota && (
         <input
           ref={(e) => {
@@ -159,9 +164,7 @@ function DaDove({ cartella, librerie, testi, lingua, daUnAltroFile, aggiungi, ca
           onChange={(e) => setCercato(e.currentTarget.value)}
         />
       )}
-      {vuota ? (
-        <p className={stili.spiegazione}>{testi.importaNessuna}</p>
-      ) : mostrate.sciolti.length === 0 && mostrate.gruppi.length === 0 ? (
+      {vuota ? null : mostrate.sciolti.length === 0 && mostrate.gruppi.length === 0 ? (
         <p className={stili.spiegazione}>{riempi(testi.importaNessunaTrovata, { testo: cercato.trim() })}</p>
       ) : (
         <div className={stili.esempi}>
@@ -210,6 +213,14 @@ function DaDove({ cartella, librerie, testi, lingua, daUnAltroFile, aggiungi, ca
         </button>
       </div>
       {errore !== null && <p className={stili.errore}>{errore}</p>}
+      {vuota && (
+        <div>
+          <AltreOpzioni aperte={altre} cambia={setAltre} testi={testi} />
+        </div>
+      )}
+      {vuota && altre && <p className={stili.spiegazione}>{testi.importaNessuna}</p>}
+      {vuota && altre && cartella !== "" && <p className={`${stili.spiegazione} ${stili.percorso}`}>{riempi(testi.importaCartella, { cartella })}</p>}
+      {delleLibrerie && (
       <div className={stili.comandi}>
         <label className={stili.inLinea}>
           {testi.esempiGruppo}
@@ -249,8 +260,9 @@ function DaDove({ cartella, librerie, testi, lingua, daUnAltroFile, aggiungi, ca
           {testi.importaAggiungi}
         </button>
       </div>
-      {aggiungi === undefined && <p className={stili.aiuto}>{testi.importaAggiungiSpento}</p>}
-      {scelto === NUOVO && nuovo !== "" && !valido && <p className={stili.errore}>{testi.esempiGruppoNonValido}</p>}
+      )}
+      {delleLibrerie && aggiungi === undefined && <p className={stili.aiuto}>{testi.importaAggiungiSpento}</p>}
+      {delleLibrerie && scelto === NUOVO && nuovo !== "" && !valido && <p className={stili.errore}>{testi.esempiGruppoNonValido}</p>}
       <div className={stili.comandi}>
         <Rinuncia type="button" className={stili.comando}>
           {testi.annullaEsc}

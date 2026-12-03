@@ -416,7 +416,7 @@ test("nel modo caso: le letture le dà il caso, lo stesso passaggio, e la fine d
   await apriIl(page, conIlCaso);
   await blocco(page, "b4").click();
   await page.keyboard.press("F9");
-  await page.getByRole("tab", { name: /^Casi d'uso \(\d+\)$/ }).click();
+  await page.getByRole("tab", { name: /^Test \(\d+\)$/ }).click();
   await page.getByRole("button", { name: riempi(it.casoEseguiIl, { nome: "cinque" }), exact: true }).click();
   await expect(correnti(page)).toHaveAttribute("data-blocco", "b4");
   await page.keyboard.press("F5");
@@ -467,7 +467,7 @@ async function iGesti(page: Page): Promise<Record<string, boolean>> {
   const proprieta = (await page.getByRole("menuitem", { name: it.progetto, exact: true }).getAttribute("aria-disabled")) !== "true";
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
-  const tab = page.getByRole("tab", { name: /^Casi d'uso \(\d+\)$/ });
+  const tab = page.getByRole("tab", { name: /^Test \(\d+\)$/ });
   if (!(await tab.isVisible())) await barra(page, it.pannelloDati).click();
   await tab.click();
   const aggiungiCaso = (await page.getByRole("button", { name: it.aggiungiCaso, exact: true }).count()) > 0;
@@ -501,7 +501,7 @@ test("in pausa si modifica tutto e i casi d'uso non partono; in attesa di una ri
   await page.keyboard.press("Shift+F5");
   await expect(statoDi(page)).toHaveText(it.statoPronto);
 
-  await page.getByRole("tab", { name: /^Casi d'uso \(\d+\)$/ }).click();
+  await page.getByRole("tab", { name: /^Test \(\d+\)$/ }).click();
   await page.getByRole("button", { name: it.eseguiTutti, exact: true }).click();
   await expect(page.getByRole("button", { name: it.ferma, exact: true }).first()).toBeVisible();
   expect(await iGesti(page), "con «tutti i casi»").toEqual({ ...SOLA_LETTURA, eseguiTutti: false });

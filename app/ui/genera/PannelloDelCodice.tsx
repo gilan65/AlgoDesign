@@ -1,5 +1,5 @@
 // Il codice generato, nella colonna a destra del flowchart: le linguette dei linguaggi accesi nel menu delle
-// Impostazioni, nel suo ordine, «Copia» e «Salva…», e sotto il codice del linguaggio scelto coi numeri di riga. Il codice e le righe da evidenziare
+// Impostazioni, nel suo ordine, «Copia il codice» e «Salva il codice…», e sotto il codice del linguaggio scelto coi numeri di riga. Il codice e le righe da evidenziare
 // li dà la finestra: qui non si genera e non si cerca nulla. Le righe evidenziate sono quelle del blocco corrente (o
 // dell'errore che ha fermato l'esecuzione), e a ogni fermata si portano in vista, tutte se ci stanno. Agli ausili sono
 // `aria-current="true"`, come la riga corrente della tabella: «step» resta del solo blocco corrente nel flowchart. Con
@@ -81,10 +81,10 @@ export const PannelloDelCodice = memo(function PannelloDelCodice({
             ))}
           </Tabs.List>
           <span className={stili.spazio} />
-          <button type="button" className={stili.comando} aria-disabled={!disponibili} onClick={disponibili ? copia : undefined}>
+          <button type="button" className={stili.comando} title={testi.codiceCopiaSuggerimento} aria-disabled={!disponibili} onClick={disponibili ? copia : undefined}>
             {testi.codiceCopia}
           </button>
-          <button type="button" className={stili.comando} aria-disabled={!disponibili} onClick={disponibili ? salva : undefined}>
+          <button type="button" className={stili.comando} title={testi.codiceSalvaSuggerimento} aria-disabled={!disponibili} onClick={disponibili ? salva : undefined}>
             {testi.codiceSalva}
           </button>
         </div>

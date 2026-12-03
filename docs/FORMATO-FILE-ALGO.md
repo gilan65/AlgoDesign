@@ -1,6 +1,6 @@
 # Il formato del file `.algo`
 
-Un progetto di AlgoDesign è **un solo file**, con l'estensione `.algo`: un testo JSON in UTF-8 che contiene i metadati, le opzioni, i record, le costanti comuni, il programma principale con le sue procedure e funzioni (ciascuna coi suoi dati e i suoi blocchi) e i casi d'uso. Questo documento spiega il file campo per campo. La stessa forma è scritta come **JSON Schema** (draft 2020-12) nel file [`algo.schema.json`](algo.schema.json), accanto a questo.
+Un progetto di AlgoDesign è **un solo file**, con l'estensione `.algo`: un testo JSON in UTF-8 che contiene i metadati, le opzioni, i record, le costanti comuni, il programma principale con le sue procedure e funzioni (ciascuna coi suoi dati e i suoi blocchi) e i test. Questo documento spiega il file campo per campo. La stessa forma è scritta come **JSON Schema** (draft 2020-12) nel file [`algo.schema.json`](algo.schema.json), accanto a questo.
 
 ## 1. A che cosa serve lo schema
 
@@ -16,7 +16,7 @@ Lo schema è ricavato dal lettore dei file di AlgoDesign: dice gli stessi campi,
 Quando AlgoDesign apre un file, **rifiuta** solo ciò che non saprebbe rappresentare: un testo che non è JSON, un campo sconosciuto (un refuso non passa in silenzio), un campo obbligatorio che manca, un tipo sbagliato, un valore fuori dal suo elenco, un campo che quel genere di funzione o di blocco non ammette. In più rifiuta cinque cose che **lo schema non sa dire**:
 
 - due funzioni o due blocchi con lo stesso `id`: ogni `id` è unico in tutto il progetto, le funzioni, i blocchi e le loro fini insieme;
-- due casi d'uso con lo stesso nome fra i casi del programma, o fra quelli di una stessa procedura o funzione;
+- due test con lo stesso nome fra i test del programma, o fra quelli di una stessa procedura o funzione;
 - una **chiave ripetuta** nello stesso oggetto JSON (`"name"` scritto due volte): un lettore JSON qualunque terrebbe l'ultima in silenzio;
 - più di **50 livelli** di blocchi uno dentro l'altro: i blocchi del programma sono il primo livello, quelli nel corpo di un ciclo o in un ramo il secondo, e così via;
 - un carattere di riempimento che è metà di una coppia di caratteri UTF-16 (un surrogato isolato).
@@ -49,7 +49,7 @@ L'oggetto più esterno del file.
 | `records` | `array` | no | i record del progetto: i tipi coi campi, visibili da ogni procedura e funzione |
 | `shared_constants` | `array` | no | le costanti comuni a tutto il progetto, con la forma di un dato |
 | `functions` | `array` | sì | il programma principale, le procedure e le funzioni; esattamente una ha `kind` uguale a `main` |
-| `test_cases` | `array` | no | i casi d'uso del programma principale |
+| `test_cases` | `array` | no | i test del programma principale |
 
 ### I metadati — `metadata`
 
@@ -123,7 +123,7 @@ Ogni elemento di `functions` ha un genere, nel campo `kind`, che decide quali al
 
 ### Il programma principale — `functions[]{main}`
 
-Non ha nome nel file: l'app lo chiama «Programma principale». I suoi casi d'uso stanno nel campo `test_cases` del progetto.
+Non ha nome nel file: l'app lo chiama «Programma principale». I suoi test stanno nel campo `test_cases` del progetto.
 
 | Campo | Tipo | Obbligatorio | Valori e regole |
 |---|---|---|---|
@@ -135,7 +135,7 @@ Non ha nome nel file: l'app lo chiama «Programma principale». I suoi casi d'us
 
 ### Un blocco — `blocco{assignment}`
 
-Ogni blocco ha `id`, `kind` e, facoltativo, `breakpoint`; gli altri campi dipendono dal genere. L'`id` è unico nel progetto e non cambia quando si modifica il blocco: lo usano i punti di interruzione e gli errori attesi dei casi d'uso. `breakpoint` uguale a `true` è un punto di interruzione attivo.
+Ogni blocco ha `id`, `kind` e, facoltativo, `breakpoint`; gli altri campi dipendono dal genere. L'`id` è unico nel progetto e non cambia quando si modifica il blocco: lo usano i punti di interruzione e gli errori attesi dei test. `breakpoint` uguale a `true` è un punto di interruzione attivo.
 
 L'assegnazione: la destinazione riceve il valore dell'espressione.
 
@@ -263,7 +263,7 @@ Compie un lavoro: legge, scrive, cambia i dati che riceve per riferimento. Si ch
 | `data` | `array` | sì | i parametri (i dati con `parameter`) e i dati di lavoro |
 | `body` | `array` | sì | la sequenza dei blocchi |
 | `end` | `object` | sì | il blocco di fine |
-| `test_cases` | `array` | no | i casi d'uso della procedura eseguita da sola |
+| `test_cases` | `array` | no | i test della procedura eseguita da sola |
 
 ### La fine di una procedura — `functions[]{procedure}.end`
 
@@ -272,18 +272,18 @@ Compie un lavoro: legge, scrive, cambia i dati che riceve per riferimento. Si ch
 | `id` | `string` | sì | non vuoto, unico nel progetto |
 | `breakpoint` | `boolean` | no | |
 
-### Un caso d'uso di una procedura o di una funzione — `functions[]{procedure}.test_cases[]`
+### Un test di una procedura o di una funzione — `functions[]{procedure}.test_cases[]`
 
 La procedura o la funzione si esegue **da sola**: i parametri si chiedono come letture, uno per parametro nell'ordine (un parametro *out* non si chiede), e le voci li nominano col nome del parametro. Alla fine l'output ha una riga «→ » seguita da ciò che una funzione restituisce (per un vettore, una riga per elemento: `→ [0] = 4`), poi una riga «nome = valore» per ogni parametro *rif* o *out*. Una procedura con parametri *rif* o *out* va sempre a capo prima di quelle righe.
 
 | Campo | Tipo | Obbligatorio | Valori e regole |
 |---|---|---|---|
-| `name` | `string` | sì | unico fra i casi della stessa procedura o funzione |
+| `name` | `string` | sì | unico fra i test della stessa procedura o funzione |
 | `description` | `string` | no | |
 | `inputs` | `array` | sì | le voci, in ordine, anche nessuna |
 | `expected` | `object` | sì | l'atteso |
 
-### Una voce di un caso d'uso di una procedura o di una funzione — `functions[]{procedure}.test_cases[].inputs[]`
+### Una voce di un test di una procedura o di una funzione — `functions[]{procedure}.test_cases[].inputs[]`
 
 | Campo | Tipo | Obbligatorio | Valori e regole |
 |---|---|---|---|
@@ -291,14 +291,14 @@ La procedura o la funzione si esegue **da sola**: i parametri si chiedono come l
 | `text` | `string` | no | la riga, come la si scriverebbe nella console |
 | `each` | `boolean` | no | `true`: la stessa riga va a tutti gli elementi di un parametro vettore, al posto della voce del primo |
 
-### L'atteso di un caso d'uso — `functions[]{procedure}.test_cases[].expected`
+### L'atteso di un test — `functions[]{procedure}.test_cases[].expected`
 
-La stessa forma vale per i casi del programma (`test_cases[].expected`). L'output atteso è il **testo esatto** che il programma scrive, carattere per carattere, con gli a capo (il carattere di codice 10); le righe date alle letture non ne fanno parte. Un reale si scrive coi decimali di `real_decimals` e il punto come separatore, un booleano come `true` o `false`, in ogni lingua.
+La stessa forma vale per i test del programma (`test_cases[].expected`). L'output atteso è il **testo esatto** che il programma scrive, carattere per carattere, con gli a capo (il carattere di codice 10); le righe date alle letture non ne fanno parte. Un reale si scrive coi decimali di `real_decimals` e il punto come separatore, un booleano come `true` o `false`, in ogni lingua.
 
 | Campo | Tipo | Obbligatorio | Valori e regole |
 |---|---|---|---|
 | `output` | `string` | sì | il testo atteso; con un errore, il testo scritto prima dell'errore; con un errore statico, vuoto |
-| `error` | `object` | no | il caso deve finire con questo errore durante l'esecuzione, su questo blocco |
+| `error` | `object` | no | il test deve finire con questo errore durante l'esecuzione, su questo blocco |
 | `static_error` | `object` | no | il progetto non deve partire, per questo errore del controllo; non insieme a `error` |
 | `warnings` | `array` | no | tutti gli avvisi attesi del progetto; assente vale nessuno |
 
@@ -341,7 +341,7 @@ Calcola un risultato dai dati che riceve, senza leggere né scrivere, e si usa i
 | `data` | `array` | sì | i parametri e i dati di lavoro |
 | `body` | `array` | sì | la sequenza dei blocchi |
 | `end` | `object` | sì | il blocco di fine, con ciò che la funzione restituisce |
-| `test_cases` | `array` | no | i casi d'uso della funzione eseguita da sola, nella forma dei casi di una procedura |
+| `test_cases` | `array` | no | i test della funzione eseguita da sola, nella forma dei test di una procedura |
 
 ### La fine di una funzione — `functions[]{function}.end`
 
@@ -351,20 +351,20 @@ Calcola un risultato dai dati che riceve, senza leggere né scrivere, e si usa i
 | `return_value` | `string` | sì | l'espressione del risultato: nel disegno, «Restituisce …» |
 | `breakpoint` | `boolean` | no | |
 
-## 7. I casi d'uso del programma
+## 7. I test del programma
 
-### Un caso d'uso del programma — `test_cases[]`
+### Un test del programma — `test_cases[]`
 
-Il caso esegue il programma principale e a ogni lettura consegna la voce successiva. Se la lettura chiede un dato diverso da quello della voce, il caso finisce con l'errore `input_mismatch`; se le voci finiscono prima delle letture, con `input_exhausted`; se ne avanzano alla fine, con `unused_inputs` sulla fine del programma.
+Il test esegue il programma principale e a ogni lettura consegna la voce successiva. Se la lettura chiede un dato diverso da quello della voce, il test finisce con l'errore `input_mismatch`; se le voci finiscono prima delle letture, con `input_exhausted`; se ne avanzano alla fine, con `unused_inputs` sulla fine del programma.
 
 | Campo | Tipo | Obbligatorio | Valori e regole |
 |---|---|---|---|
-| `name` | `string` | sì | unico fra i casi del programma; AlgoDesign non dà a un caso il nome di una procedura o funzione seguito da «/» e dal nome di un suo caso (un file che lo ha si apre) |
+| `name` | `string` | sì | unico fra i test del programma; AlgoDesign non dà a un test il nome di una procedura o funzione seguito da «/» e dal nome di un suo test (un file che lo ha si apre) |
 | `description` | `string` | no | |
 | `inputs` | `array` | sì | le voci, in ordine, anche nessuna |
-| `expected` | `object` | sì | l'atteso, nella forma dell'atteso dei casi di una procedura |
+| `expected` | `object` | sì | l'atteso, nella forma dell'atteso dei test di una procedura |
 
-### Una voce di un caso d'uso del programma — `test_cases[].inputs[]`
+### Una voce di un test del programma — `test_cases[].inputs[]`
 
 | Campo | Tipo | Obbligatorio | Valori e regole |
 |---|---|---|---|
@@ -373,7 +373,7 @@ Il caso esegue il programma principale e a ogni lettura consegna la voce success
 
 ## 8. Un esempio
 
-Un programma che legge `n` e scrive la somma dei numeri da 1 a `n`, con un caso d'uso:
+Un programma che legge `n` e scrive la somma dei numeri da 1 a `n`, con un test:
 
 ```json
 {

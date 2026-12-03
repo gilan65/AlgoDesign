@@ -210,7 +210,7 @@ test("il menu «Progetto» si apre col clic e dalla tastiera, Esc lo chiude e il
   const voci = await menu(page)
     .getByRole("menuitem")
     .evaluateAll((v) => v.map((x) => `${x.querySelector("[data-testo]")?.textContent} ${x.getAttribute("aria-keyshortcuts") ?? "-"} ${x.querySelector("[data-tasto]")?.textContent ?? "-"}`));
-  expect(voci).toEqual(["Nuovo Control+N Ctrl+N", "Apri Control+O Ctrl+O", "Salva Control+S Ctrl+S", "Salva con nome Control+Shift+S Ctrl+Maiusc+S", `${it.salvaComeLibreria} - -`, "Proprietà - -", `${it.aggiungiRecord} - -`, `${it.nuovaProceduraOFunzione} - -`, `${it.gestisciFunzioni} - -`, `${it.importaFunzioni} - -`, `${it.esportaFlowchart} - -`, `${it.esportaTabella} - -`, `${it.stampa} Control+P Ctrl+P`, `${it.chiudiProgetto} - -`, `${it.esciDallApp} - -`]);
+  expect(voci).toEqual(["Nuovo Control+N Ctrl+N", "Apri Control+O Ctrl+O", `${it.apriRecenti} - -`, `${it.esempi} - -`, "Salva Control+S Ctrl+S", "Salva con nome Control+Shift+S Ctrl+Maiusc+S", `${it.salvaComeLibreria} - -`, "Proprietà - -", `${it.aggiungiRecord} - -`, `${it.nuovaProceduraOFunzione} - -`, `${it.gestisciFunzioni} - -`, `${it.importaFunzioni} - -`, `${it.esportaFlowchart} - -`, `${it.esportaTabella} - -`, `${it.stampa} Control+P Ctrl+P`, `${it.chiudiProgetto} - -`, `${it.esciDallApp} - -`]);
   // Senza un'esecuzione non c'è una tabella da esportare; il flowchart sì.
   await expect(menu(page).getByRole("menuitem", { name: it.esportaTabella, exact: true })).toHaveAttribute("aria-disabled", "true");
   await expect(menu(page).getByRole("menuitem", { name: it.esportaFlowchart, exact: true })).not.toHaveAttribute("aria-disabled", "true");
@@ -249,8 +249,9 @@ test("il menu «Progetto» si apre col clic e dalla tastiera, Esc lo chiude e il
     if (gesto === "clic") await menu(page).getByRole("menuitem", { name: it.salva, exact: true }).click();
     else {
       // Ogni freccia dopo che la voce di prima è evidenziata (Invio apre sulla prima).
-      for (const voce of ["nuovo", "apri"]) {
-        await expect(evidenziata(page)).toHaveAttribute("data-comando", voce);
+      // «Apri recenti» apre un sottomenu: si riconosce da `data-menu`, non da un comando (dal 03/12, con «Esempi…»).
+      for (const [attributo, voce] of [["data-comando", "nuovo"], ["data-comando", "apri"], ["data-menu", "recenti"], ["data-comando", "esempi"]] as const) {
+        await expect(evidenziata(page)).toHaveAttribute(attributo, voce);
         await page.keyboard.press("ArrowDown");
       }
       await expect(evidenziata(page)).toHaveAttribute("data-comando", "salva");

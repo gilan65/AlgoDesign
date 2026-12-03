@@ -156,7 +156,21 @@ async function mostrata(sessione: string): Promise<Mostrata> {
 /** Un clic sul primo elemento trovato con un'espressione XPath. */
 async function clicSu(sessione: string, xpath: string): Promise<void> {
   const elemento = await attendi(`l'elemento ${xpath}`, async () => Object.values(await wd("POST", `/session/${sessione}/element`, { using: "xpath", value: xpath }))[0] as string);
-  await wd("POST", `/session/${sessione}/element/${elemento}/click`, {});
+  try {
+    await wd("POST", `/session/${sessione}/element/${elemento}/click`, {});
+  } catch (e) {
+    // Un clic intercettato è un elemento sopra il bersaglio, che coprirebbe anche il clic dell'utente: il rosso dice chi
+    // c'è al centro del bersaglio (mai un clic da script al suo posto, che nasconderebbe il difetto).
+    if (!String(e).includes("element click intercepted")) throw e;
+    const sopra = await script(
+      sessione,
+      `const t = document.evaluate(${JSON.stringify(xpath)}, document, null, 9, null).singleNodeValue; const r = t.getBoundingClientRect();
+       const s = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+       const d = (x) => x ? x.tagName.toLowerCase() + (x.id ? "#" + x.id : "") + (x.className && typeof x.className === "string" ? "." + x.className.split(" ").join(".") : "") + " «" + (x.textContent ?? "").trim().slice(0, 60) + "»" : "nessuno";
+       return "bersaglio " + Math.round(r.x) + "," + Math.round(r.y) + " " + Math.round(r.width) + "×" + Math.round(r.height) + " nella finestra " + innerWidth + "×" + innerHeight + "; sopra: " + d(s) + "; il suo genitore: " + d(s?.parentElement);`,
+    );
+    rosso("CLIC", `il clic su ${xpath} è intercettato: ${sopra}`);
+  }
 }
 
 async function avvia(argomenti: string[] = []): Promise<string> {
@@ -308,7 +322,10 @@ async function giroDellEsecuzione(lingua: Lingua): Promise<void> {
   const secondi = ((Date.now() - inizio) / 1000).toFixed(1);
   await chiudi(sessione);
   if (finale !== testi.statoFinita) rosso("ESECUZIONE", `dopo i ${caso.inputs.length} valori lo stato è «${finale}» invece di «${testi.statoFinita}»`);
-  if (visto !== caso.expected.output) rosso("ESECUZIONE", `output della console diverso dall'atteso del caso: ${JSON.stringify(visto)} invece di ${JSON.stringify(caso.expected.output)}`);
+  // In italiano, col separatore «come la lingua» (dal 01/12), la console scrive i reali con la virgola: la stessa regola
+  // della prova di Windows (l'output del riferimento non ha altri punti fra due cifre); il caso nel file resta col punto.
+  const attesoMostrato = lingua === "it" ? caso.expected.output.replace(/(\d)\.(\d)/g, "$1,$2") : caso.expected.output;
+  if (visto !== attesoMostrato) rosso("ESECUZIONE", `output della console diverso dall'atteso del caso: ${JSON.stringify(visto)} invece di ${JSON.stringify(attesoMostrato)}`);
   console.log(
     `ESECUZIONE: VERDE | in «${lingua}», F5 sul riferimento dato come argomento, ${caso.inputs.length} valori del caso scritti nella console, «${finale}» in ${secondi} s: output uguale all'atteso del caso (${Buffer.byteLength(visto)} byte) | controllo positivo: prima di F5 l'output era diverso (${JSON.stringify(prima)})`,
   );

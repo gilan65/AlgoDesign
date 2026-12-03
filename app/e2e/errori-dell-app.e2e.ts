@@ -20,6 +20,7 @@ import { apri as apriProgetto } from "../core/progetto/formato";
 import { apriRegistrazione, type ErroreDellApp, type OrigineDellErrore } from "../core/registrazione/formato";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
+import { doveSta } from "../ui/file";
 import { percorsiEProfilo } from "../strumenti/registrazioni-del-corpus";
 import { apriVuota, costruisciFinzione, voceDelMenu, voceDellAiuto } from "./pagina";
 
@@ -186,7 +187,7 @@ test("un errore nel disegno, in un fotogramma, in una promessa e nel guscio sono
   expect(Object.keys((await finzione(page)).file)).toEqual([]);
   await imposta(page, { scritturaRifiutata: null });
   await salva.click();
-  await expect(page.locator("[data-esito-della-segnalazione]")).toHaveText(riempi(it.segnalaSalvatoIn, { file: "segnalazione.txt" }));
+  await expect(page.locator("[data-esito-della-segnalazione]")).toHaveText(riempi(it.segnalaSalvatoIn, doveSta("C:\\miei\\segnalazione.txt")));
   // Rifiutata, la scrittura è un errore in più nell'elenco: il testo è quello mostrato all'apertura.
   expect((await finzione(page)).file["C:\\miei\\segnalazione.txt"]).toBe(testo);
 });

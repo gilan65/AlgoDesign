@@ -6,16 +6,18 @@
 //   sotto); `scegli_file_da_esportare`, con gli stessi argomenti, fa lo stesso con `.csv`, per la tabella di
 //   traccia (il testo lo scrive `scrivi_progetto`); `scegli_file_del_codice`, con in più `estensione` (`.txt`,
 //   `.py`, `.c` o `.ts`: un'altra non apre la finestra e vale `null`), per il codice generato; `scegli_file_dell_immagine`,
-//   con `estensione` `.png` o `.svg`, per il flowchart esportato. Le finestre sono quelle native del sistema (libreria `rfd`), modali sulla
+//   con `estensione` `.png`, `.svg` o `.pdf`, per il flowchart esportato. Le finestre sono quelle native del sistema (libreria `rfd`), modali sulla
 //   finestra dell'app, e i comandi che le aprono girano fuori dal thread della finestra (`#[tauri::command(async)]`):
 //   su Linux la finestra di `rfd` aspetta il ciclo di GTK, e chiamata da quel thread lo blocca per sempre (la prova
 //   in `main.rs`). Partono da `cartella` (quella del file aperto o dell'ultimo usato, se c'è ancora);
 //   altrimenti, nella versione portabile, dalla cartella dell'eseguibile; altrimenti da dove decide il sistema;
 // - `leggi_progetto` con `percorso` → il testo; `scrivi_progetto` con `percorso` e `testo`, scrittura
-//   atomica; `scrivi_byte` con `percorso` e `byte` (i byte in base64, per il PNG), allo stesso modo. Un errore arriva come `{ genere, dettaglio }`: `non_testo` (il file non è UTF-8) o `sistema`
-//   (il messaggio del sistema); gli esempi e i gruppi hanno anche `nome_non_valido` (il nome), `gruppo_con_altro`
+//   atomica; `scrivi_byte` con `percorso` e `byte` (i byte in base64, per il PNG), allo stesso modo. Un errore arriva come `{ genere, dettaglio }`: `non_testo` (il file non è UTF-8), `non_trovato` (il
+//   file da leggere non c'è, col messaggio del sistema) o `sistema` (il messaggio del sistema); gli esempi e i gruppi hanno anche `nome_non_valido` (il nome), `gruppo_con_altro`
 //   (ciò che c'è oltre agli esempi), `gruppo_bloccato` (il messaggio del sistema: un file aperto in un altro programma)
 //   e `sola_lettura` (il nome dell'esempio). I generi sono in `GENERI`, appaiati con `ui/file.ts` da una prova;
+// - `mostra_nella_cartella` con `percorso` → la cartella del file aperta nel gestore dei file del sistema, col file
+//   selezionato (errore `sistema` se il programma non parte);
 // - `file_dato_all_avvio` → il percorso assoluto del primo argomento della riga di comando, o `null`;
 // - gli esempi sono i file `.algo` di una cartella: quella scelta nelle Impostazioni (`scelta`,
 //   un percorso, che ogni comando degli esempi riceve) se c'è ancora, altrimenti la predefinita, `esempi`
@@ -55,14 +57,20 @@ pub struct ErroreDelFile {
 }
 
 /// I generi di un errore: l'interfaccia ne dice ognuno con le sue parole (`generiDelFile` in `ui/file.ts`).
-pub const GENERI: [&str; 6] = ["non_testo", "sistema", "nome_non_valido", "gruppo_con_altro", "gruppo_bloccato", "sola_lettura"];
+pub const GENERI: [&str; 7] = ["non_testo", "sistema", "nome_non_valido", "gruppo_con_altro", "gruppo_bloccato", "sola_lettura", "non_trovato"];
 
 fn di_sistema(e: std::io::Error) -> ErroreDelFile {
     ErroreDelFile { genere: "sistema", dettaglio: e.to_string() }
 }
 
+/// Il file da leggere non c'è (`non_trovato`, col messaggio del sistema): «Apri recenti» lo toglie dall'elenco. Ogni
+/// altro errore è del sistema.
+fn della_lettura(e: std::io::Error) -> ErroreDelFile {
+    if e.kind() == std::io::ErrorKind::NotFound { ErroreDelFile { genere: "non_trovato", dettaglio: e.to_string() } } else { di_sistema(e) }
+}
+
 pub fn leggi(percorso: &Path) -> Result<String, ErroreDelFile> {
-    let byte = fs::read(percorso).map_err(di_sistema)?;
+    let byte = fs::read(percorso).map_err(della_lettura)?;
     String::from_utf8(byte).map_err(|e| ErroreDelFile { genere: "non_testo", dettaglio: e.to_string() })
 }
 
@@ -125,7 +133,7 @@ pub const CSV: &str = ".csv";
 /// Le estensioni del codice generato: pseudocodice, Python, C, TypeScript.
 pub const CODICE: [&str; 4] = [".txt", ".py", ".c", ".ts"];
 /// Le estensioni del flowchart esportato.
-pub const IMMAGINE: [&str; 2] = [".png", ".svg"];
+pub const IMMAGINE: [&str; 3] = [".png", ".svg", ".pdf"];
 
 /// Il nome scelto nella finestra del sistema finisce nell'`estensione` (`.algo` per il progetto, `.csv` per la
 /// tabella): l'estensione scritta con altre maiuscole si riscrive («media.ALGO» → «media.algo»), e chi non ce l'ha
@@ -473,7 +481,7 @@ pub fn scegli_file_del_codice(
 }
 
 /// Dove esportare il flowchart: come «Salva con nome», con l'estensione dell'immagine, che deve essere una di
-/// `IMMAGINE`. L'SVG lo scrive `scrivi_progetto`, il PNG `scrivi_byte`.
+/// `IMMAGINE`. L'SVG lo scrive `scrivi_progetto`, il PNG e il PDF `scrivi_byte`.
 #[tauri::command(async)]
 pub fn scegli_file_dell_immagine(
     finestra: tauri::WebviewWindow,
@@ -491,6 +499,56 @@ pub fn scegli_file_dell_immagine(
 #[tauri::command]
 pub fn scrivi_byte(percorso: String, byte: String) -> Result<(), ErroreDelFile> {
     scrivi_da_base64(Path::new(&percorso), &byte)
+}
+
+/// «Mostra nella cartella»: la cartella del file nel gestore dei file del sistema, col file già selezionato. Su Windows
+/// Esplora file con `/select,` (l'argomento scritto com'è: Esplora file non legge le virgolette che Rust metterebbe
+/// intorno a un percorso con gli spazi); sul Mac il Finder con `open -R`; su Linux il servizio `FileManager1` del
+/// gestore dei file (Nautilus, Dolphin, Nemo…), e se non c'è la cartella sola con `xdg-open`. Il comando non aspetta il
+/// gestore dei file; un errore è quello del sistema (il programma che non parte).
+#[tauri::command]
+pub fn mostra_nella_cartella(percorso: String) -> Result<(), ErroreDelFile> {
+    use std::process::Command;
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        Command::new("explorer").raw_arg(format!("/select,\"{percorso}\"")).spawn().map(drop).map_err(di_sistema)
+    }
+    #[cfg(target_os = "macos")]
+    {
+        Command::new("open").arg("-R").arg(&percorso).spawn().map(drop).map_err(di_sistema)
+    }
+    #[cfg(target_os = "linux")]
+    {
+        // Fuori da AppImage le librerie del montaggio non servono ai programmi del sistema, e li possono rompere.
+        let mostrato = Command::new("dbus-send")
+            .args(["--session", "--print-reply", "--dest=org.freedesktop.FileManager1", "--type=method_call", "/org/freedesktop/FileManager1", "org.freedesktop.FileManager1.ShowItems"])
+            .arg(format!("array:string:{}", uri_del_file(&percorso)))
+            .arg("string:")
+            .env_remove("LD_LIBRARY_PATH")
+            .output()
+            .is_ok_and(|o| o.status.success());
+        if mostrato {
+            return Ok(());
+        }
+        let cartella = Path::new(&percorso).parent().unwrap_or(Path::new("/"));
+        Command::new("xdg-open").arg(cartella).env_remove("LD_LIBRARY_PATH").spawn().map(drop).map_err(di_sistema)
+    }
+}
+
+/// L'indirizzo `file://` di un percorso assoluto, coi byte fuori dai caratteri liberi di un URI scritti `%XX` (lo spazio,
+/// le lettere accentate in UTF-8, la virgola che `dbus-send` leggerebbe come separatore).
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn uri_del_file(percorso: &str) -> String {
+    let mut fuori = String::from("file://");
+    for b in percorso.bytes() {
+        if b.is_ascii_alphanumeric() || b"/-_.~".contains(&b) {
+            fuori.push(b as char);
+        } else {
+            fuori.push_str(&format!("%{b:02X}"));
+        }
+    }
+    fuori
 }
 
 #[tauri::command]
@@ -596,6 +654,12 @@ mod prove {
     }
 
     #[test]
+    fn l_indirizzo_del_file_scrive_gli_spazi_le_accentate_e_la_virgola() {
+        assert_eq!(uri_del_file("/home/prova/scuola/media.algo"), "file:///home/prova/scuola/media.algo");
+        assert_eq!(uri_del_file("/home/prova/3ª media/perché, sì.algo"), "file:///home/prova/3%C2%AA%20media/perch%C3%A9%2C%20s%C3%AC.algo");
+    }
+
+    #[test]
     fn il_testo_torna_con_gli_stessi_byte() {
         let base = cartella_di_prova("byte");
         let percorso = base.join("con spazi è.algo");
@@ -634,7 +698,8 @@ mod prove {
         let percorso = base.join("latino.algo");
         fs::write(&percorso, [b'{', 0xe8, b'}']).unwrap();
         assert_eq!(leggi(&percorso).unwrap_err().genere, "non_testo");
-        assert_eq!(leggi(&base.join("assente.algo")).unwrap_err().genere, "sistema");
+        // Il file che manca ha il suo genere («Apri recenti» lo toglie dall'elenco); scriverlo dove la cartella manca no.
+        assert_eq!(leggi(&base.join("assente.algo")).unwrap_err().genere, "non_trovato");
         // In una cartella che non c'è non si scrive (la sceglie la finestra del file, che c'è).
         assert_eq!(scrivi(&base.join("manca").join("x.algo"), "x").unwrap_err().genere, "sistema");
         fs::remove_dir_all(&base).unwrap();
@@ -956,9 +1021,9 @@ mod prove {
         println!("generi: dell'interfaccia {letti:?}, del guscio {dichiarati:?}, scritti nel guscio {scritti:?}");
         assert_eq!(letti, dichiarati);
         assert!(scritti.is_subset(&dichiarati), "generi scritti e non dichiarati: {:?}", scritti.difference(&dichiarati).collect::<Vec<_>>());
-        // Le premesse: i rilevatori trovano i sei generi, e nel guscio almeno i cinque che si scrivono come testo.
-        assert_eq!(letti.len(), 6);
-        assert!(scritti.len() >= 5, "{scritti:?}");
+        // Le premesse: i rilevatori trovano i sette generi, e nel guscio almeno i sei che si scrivono come testo.
+        assert_eq!(letti.len(), 7);
+        assert!(scritti.len() >= 6, "{scritti:?}");
     }
 
     /// Gli errori del guscio che l'interfaccia deve dire con parole sue hanno un genere e i dati, non una frase.

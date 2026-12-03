@@ -95,6 +95,22 @@
   border-radius: 6px;
   padding-block: 0.4rem;
   padding-inline: 0px;
+  /* Le barre sempre visibili: una riga più larga della colonna non va a capo e si raggiunge scorrendo di lato. Senza un
+     colore, la WebView2 di Windows 11 usa le barre sottili che compaiono solo al passaggio del mouse, e la riga sembra
+     tagliata dal bordo. Il WebKit del Mac non legge `scrollbar-color`: per lui le regole qui sotto. */
+  scrollbar-color: var(--colore-barra-di-scorrimento) transparent;
+}
+
+.codice::-webkit-scrollbar {
+  inline-size: 12px;
+  block-size: 12px;
+}
+
+.codice::-webkit-scrollbar-thumb {
+  background: var(--colore-barra-di-scorrimento);
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background-clip: padding-box;
 }
 
 /* Una riga larga quanto la più lunga: lo sfondo della riga corrente arriva in fondo anche scorrendo di lato. */

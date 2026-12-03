@@ -73,6 +73,17 @@ const conIlVettore: StatoDelGuscio = { file: { [percorso]: vettoreGrande }, argo
 
 const statoDi = (page: Page) => page.getByRole("region", { name: it.rigaDiStato, exact: true });
 const scritte = (page: Page) => page.evaluate(() => window.__finzione__.scritte as { preferenze: unknown }[]);
+/** Le scelte di partenza col progetto del vettore fra i recenti: aprirlo all'avvio lo mette nell'elenco. */
+const conIlRecente: Scelte = { ...scelteIniziali, recenti: [percorso] };
+
+/** Il progetto del vettore aperto all'avvio. Aprirlo scrive le preferenze (i recenti): quella scrittura si aspetta e si
+ *  toglie dall'elenco, perché le prove contano solo quelle delle Impostazioni. */
+async function apriIlVettore(page: Page): Promise<void> {
+  await apriVuota(page, { lingua: "it" }, conIlVettore);
+  await expect.poll(async () => (await scritte(page)).length, { message: "le preferenze scritte all'apertura (i recenti)" }).toBe(1);
+  expect((await scritte(page))[0]).toEqual({ preferenze: fileDa("it", conIlRecente) });
+  await page.evaluate(() => void (window.__finzione__.scritte.length = 0));
+}
 const coloriApplicati = (page: Page) => page.evaluate(() => document.documentElement.dataset.colori);
 
 /** Le Impostazioni aperte dal loro comando nella barra: un rosso col suo messaggio se il comando non c'è. */
@@ -99,7 +110,7 @@ async function conferma(f: Locator, testi = it): Promise<void> {
 const campo = (f: Locator, nome: string) => f.getByRole("spinbutton", { name: nome, exact: true });
 
 test("un vettore al limite predefinito non è un errore; col limite abbassato sì; «Torna ai predefiniti» lo riporta", async ({ page }) => {
-  await apriVuota(page, { lingua: "it" }, conIlVettore);
+  await apriIlVettore(page);
   const stato = statoDi(page);
   await expect(stato).toContainText("vettore grande.algo");
   await expect(stato).toContainText(it.statoNessuno);
@@ -109,7 +120,7 @@ test("un vettore al limite predefinito non è un errore; col limite abbassato s�
   await campo(f, it.limiteVettore).fill("999");
   await conferma(f);
   await expect(stato).toContainText(it.statoErrore);
-  expect((await scritte(page)).at(-1)).toEqual({ preferenze: fileDa("it", { ...scelteIniziali, limiti: { ...tetti, elementiDiUnVettore: 999 } }) });
+  expect((await scritte(page)).at(-1)).toEqual({ preferenze: fileDa("it", { ...conIlRecente, limiti: { ...tetti, elementiDiUnVettore: 999 } }) });
 
   f = await apriLe(page);
   await scheda(f, it.impostazioniLimiti);
@@ -118,11 +129,11 @@ test("un vettore al limite predefinito non è un errore; col limite abbassato s�
   await expect(campo(f, it.limiteVettore)).toHaveValue("1000");
   await conferma(f);
   await expect(stato).toContainText(it.statoNessuno);
-  expect((await scritte(page)).at(-1)).toEqual({ preferenze: fileDa("it", scelteIniziali) });
+  expect((await scritte(page)).at(-1)).toEqual({ preferenze: fileDa("it", conIlRecente) });
 });
 
 test("vettori e stringhe fino a 1000; i caratteri di un vettore di stringhe dagli elementi a 10 000; un limite sbagliato non si conferma", async ({ page }) => {
-  await apriVuota(page, { lingua: "it" }, conIlVettore);
+  await apriIlVettore(page);
   const f = await apriLe(page);
   await scheda(f, it.impostazioniLimiti);
   const fuori = riempi(it.limiteFuori, { minimo: "1", massimo: "1000" });
@@ -225,7 +236,7 @@ test("ogni numero ha il cursore accanto, che lo segue nei due versi; i caratteri
 });
 
 test("«Annulla» non applica e non scrive nulla; riaperta, la finestra riparte dalle scelte in uso", async ({ page }) => {
-  await apriVuota(page, { lingua: "it" }, conIlVettore);
+  await apriIlVettore(page);
   let f = await apriLAspetto(page);
   await f.getByRole("radio", { name: it.coloriBiancoNero, exact: true }).check();
   await scheda(f, it.impostazioniLimiti);
@@ -427,7 +438,7 @@ const GRUPPI_DELLE_IMPOSTAZIONI: readonly string[] = [
   "Modifica · Record",
   "Modifica · Prima di eliminare un dato, chiedere conferma",
   "Modifica · Parentesi e virgolette",
-  "Modifica · Casi d'uso",
+  "Modifica · Test",
   "Modifica · Riesegui",
   "Tabella di traccia · Nel passo passo",
   "Tabella di traccia · Come si mostra un vettore nella tabella",
@@ -588,4 +599,55 @@ test("la cartella degli esempi scelta vale (vuota, resta vuota); se non c'è pi�
   await riquadro(f).getByRole("button", { name: it.cartellaPredefinita, exact: true }).click();
   await conferma(f);
   expect((await scritte(altra)).at(-1)).toEqual({ preferenze: fileDa("it", scelteIniziali) });
+});
+
+// Il piede fisso («Conferma», «Annulla») non copre il controllo che si porta in vista: né quello che prende il fuoco col
+// Tab (WCAG 2.4.11), né una scelta portata in vista allineata in fondo, come fa WebDriver (trovato il 03/12 dalla prova su
+// Linux, a 1024×720: la scelta «in fila» della «Tabella di traccia» sotto il piede, il clic intercettato). Ogni scheda,
+// ogni controllo fino al piede, nella finestra della prova su Linux e in quella bassa della LIM; e a 1024×300, dove anche
+// Chromium fa scorrere la finestra come il WebKit di Linux coi suoi font a 720 (misurato: senza il margine di scorrimento
+// in fondo, 480 coperti, 32 col Tab; con, 0).
+test("il piede fisso delle Impostazioni non copre il controllo col fuoco né quello portato in vista in fondo", async ({ page }) => {
+  test.setTimeout(90_000);
+  const coperti: string[] = [];
+  let guardati = 0;
+  for (const [larga, alta] of [[1024, 720], [1093, 614], [1024, 300]] as const) {
+    await page.setViewportSize({ width: larga, height: alta });
+    await apriVuota(page, { lingua: "it" });
+    const f = await apriLe(page);
+    const schede = await f.getByRole("tab").allTextContents();
+    for (const nome of schede) {
+      await scheda(f, nome);
+      // Allineata in fondo, come `scrollIntoView` di WebDriver: ogni etichetta e ogni pulsante della scheda.
+      const inFondo = await f.locator('[role="tabpanel"]:not([hidden]) :is(label, button, input, select)').evaluateAll((els) => {
+        const piede = [...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent?.startsWith("Conferma"))!.parentElement!;
+        return els.flatMap((e) => {
+          e.scrollIntoView({ block: "end" });
+          const r = e.getBoundingClientRect();
+          const p = piede.getBoundingClientRect();
+          return r.height > 0 && r.bottom > p.top + 1 ? [`«${(e.textContent || e.getAttribute("aria-label") || e.tagName).trim().slice(0, 40)}» fino a ${Math.round(r.bottom)}, il piede da ${Math.round(p.top)}`] : [];
+        });
+      });
+      coperti.push(...inFondo.map((x) => `${larga}×${alta} · ${nome} · in fondo: ${x}`));
+      // Col Tab, dalla linguetta fino al piede.
+      await f.getByRole("tab", { name: nome, exact: true }).focus();
+      for (let i = 0; i < 120; i++) {
+        await page.keyboard.press("Tab");
+        const esito = await page.evaluate(() => {
+          const a = document.activeElement as HTMLElement | null;
+          const piede = [...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent?.startsWith("Conferma"))!.parentElement!;
+          if (!a || piede.contains(a) || !a.closest('[role="dialog"]')) return { fine: true, coperto: "" };
+          const r = a.getBoundingClientRect();
+          const p = piede.getBoundingClientRect();
+          return { fine: false, coperto: r.height > 0 && r.bottom > p.top + 1 ? `«${(a.textContent || a.getAttribute("aria-label") || a.tagName).trim().slice(0, 40)}» fino a ${Math.round(r.bottom)}, il piede da ${Math.round(p.top)}` : "" };
+        });
+        if (esito.fine) break;
+        guardati++;
+        if (esito.coperto) coperti.push(`${larga}×${alta} · ${nome} · col Tab: ${esito.coperto}`);
+      }
+    }
+  }
+  console.log(`piede fisso: controlli col fuoco guardati ${guardati}, coperti ${coperti.length}`);
+  expect(guardati, "il giro del Tab non ha guardato nessun controllo").toBeGreaterThan(0);
+  expect(coperti, "controlli sotto il piede fisso").toEqual([]);
 });

@@ -10,9 +10,9 @@ Gli esercizi delle Selezioni scolastiche mostrano i programmi in uno pseudocodic
 
 ## 2. Come si attiva
 
-Di partenza «Accademico» **non è attivo**. Nelle **Impostazioni**, scheda **Console**, il riquadro **Linguaggi del codice generato** ha una riga per linguaggio: «Accademico» è l'ultima, senza la spunta. Spuntala e conferma: nella colonna del codice (pulsante **Genera**) compare la linguetta **Accademico**; i pulsanti ▲ e ▼ la spostano fra le altre.
+Di partenza «Accademico» **non è attivo**. Nelle **Impostazioni**, scheda **Generale**, sotto la lingua, il riquadro **Linguaggi del codice generato** ha una riga per linguaggio: «Accademico» è l'ultima, senza la spunta. Spuntala e conferma: nella colonna del codice (pulsante **Codice**) compare la linguetta **Accademico**; i pulsanti ▲ e ▼ la spostano fra le altre.
 
-Le parole di «Accademico» sono in inglese in qualunque lingua dell'interfaccia; cambiano con la lingua solo i nomi che il testo aggiunge da sé (§4.8). Come per gli altri linguaggi, **Copia** mette il testo negli appunti e **Salva…** lo scrive in un file: il nome proposto è `nome (Accademico).txt` (con l'interfaccia in inglese `nome (Academic).txt`), così non si confonde con lo pseudocodice, che propone `nome.txt` nella stessa cartella. Con un progetto che ha errori, al posto del testo c'è l'invito a correggerli, come per gli altri linguaggi.
+Le parole di «Accademico» sono in inglese in qualunque lingua dell'interfaccia; cambiano con la lingua solo i nomi che il testo aggiunge da sé (§4.8). Come per gli altri linguaggi, **Copia il codice** mette il testo negli appunti e **Salva il codice…** lo scrive in un file: il nome proposto è `nome (Accademico).txt` (con l'interfaccia in inglese `nome (Academic).txt`), così non si confonde con lo pseudocodice, che propone `nome.txt` nella stessa cartella. Con un progetto che ha errori, al posto del testo c'è l'invito a correggerli, come per gli altri linguaggi.
 
 ## 3. Quali programmi ci stanno
 
@@ -27,7 +27,7 @@ Non ci stanno: i tipi reale, carattere e stringa (un testo fra virgolette va ben
 
 ### L'elenco di ciò che manca
 
-Quando un programma non ci sta, la linguetta «Accademico» mostra, al posto del testo, una frase col numero delle cose da cambiare e l'**elenco di tutte**, una voce per cosa, con sotto il posto: il blocco, il dato, la procedura o la funzione. **Copia** e **Salva…** sono spenti. Un clic su una voce la mostra nel programma: un blocco si sceglie nella scheda della sua procedura o funzione, un dato si apre nella vista dei dati, e la riga di stato dice che cosa fare. Per esempio, un programma che legge due interi e ne calcola la media reale dà quattro voci:
+Quando un programma non ci sta, la linguetta «Accademico» mostra, al posto del testo, una frase col numero delle cose da cambiare e l'**elenco di tutte**, una voce per cosa, con sotto il posto: il blocco, il dato, la procedura o la funzione. **Copia il codice** e **Salva il codice…** sono spenti. Un clic su una voce la mostra nel programma: un blocco si sceglie nella scheda della sua procedura o funzione, un dato si apre nella vista dei dati, e la riga di stato dice che cosa fare. Per esempio, un programma che legge due interi e ne calcola la media reale dà quattro voci:
 
 ```text
 Il tipo reale non è supportato in Accademico: ci sono solo gli interi.
@@ -390,7 +390,7 @@ Gli esercizi sullo pseudocodice chiedono di solito che cosa scrive un programma,
 1. **Prima a mano.** Leggi il testo e prevedi la risposta su carta, con una tabella delle variabili riga per riga. È quello che farai alla prova.
 2. **Porta il testo in AlgoDesign.** Copia il testo in un file `.txt` (in UTF-8) e passalo allo strumento (§6). Leggi le trasformazioni: ognuna ti dice dove il programma usa qualcosa che va guardato con attenzione, come un `return` a metà di un ciclo.
 3. **Eseguilo passo passo.** Apri la libreria in AlgoDesign e scegli la scheda della procedura del codice fuori dalle funzioni, o della funzione che l'esercizio chiede: F5 la prova da sola (i parametri si chiedono nella console), Passo la segue azione per azione, e la **tabella di traccia** mostra i valori come la tua tabella su carta. Dove le due tabelle si separano c'è il passo che avevi sbagliato.
-4. **Fissa la risposta con un caso d'uso.** Un caso d'uso con gli argomenti dell'esercizio e la risposta come output atteso (§7 e §9 della guida per lo studente) ti dice subito se una modifica cambia il risultato.
+4. **Fissa la risposta con un test.** Un test con gli argomenti dell'esercizio e la risposta come output atteso (§7 e §9 della guida per lo studente) ti dice subito se una modifica cambia il risultato.
 5. **Al contrario.** Progetta tu un algoritmo col flowchart, attiva «Accademico» e guarda il testo che ne esce: è la forma in cui lo troverai alle Selezioni. Prova a prevedere il testo prima di aprire la linguetta.
 
 Ricorda le differenze del §5: con numeri molto grandi AlgoDesign si ferma dove l'esercizio continua, e un programma letto da un testo scrive un valore per riga.

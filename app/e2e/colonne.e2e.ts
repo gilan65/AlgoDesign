@@ -18,6 +18,7 @@ import { expect, test, type Page } from "@playwright/test";
 import type { Funzione } from "../core/progetto/modello";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
+import { doveSta } from "../ui/file";
 import { apri, costruisciFinzione, voceDelMenu } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
@@ -200,7 +201,7 @@ test("l'ordine scelto vale per l'esecuzione dopo, e il CSV uguale alla tabella h
   expect(await ordine(page)).toEqual(mostrato);
   await page.evaluate(() => Object.assign(window.__finzione__, { daEsportare: "C:\\Documenti\\quadrati" }));
   await (await voceDelMenu(page, it.esportaTabella)).click();
-  await expect(page.locator('output[role="status"]')).toHaveText(riempi(it.esportataIn, { file: "quadrati.csv" }));
+  await expect(page.locator('output[role="status"]')).toHaveText(riempi(it.esportataIn, doveSta("C:\\Documenti\\quadrati.csv")));
   const csv = await page.evaluate(() => window.__finzione__.file["C:\\Documenti\\quadrati.csv"]!);
   const nomi = { "#condizione": it.tracciaCondizione, "#scrive": it.tracciaScrive };
   const attesa = [it.tracciaNumero, it.tracciaRegola, ...mostrato.map((c) => (c in nomi ? nomi[c as keyof typeof nomi] : `${c} (${it.tipoIntero})`))].join(";");

@@ -46,6 +46,7 @@ import { csvItalianoAtteso } from "../core/esecuzione/atteso-del-riferimento";
 import type { Funzione } from "../core/progetto/modello";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
+import { doveSta } from "../ui/file";
 import { voci } from "../ui/preferenze";
 import type { Finzione } from "./finzione-tauri";
 import { aggiungiStile, apri, apriVuota, costruisciFinzione, voceDelMenu } from "./pagina";
@@ -172,7 +173,7 @@ test("«Esporta la tabella» col mouse dal menu «Progetto» scrive il CSV dell'
   await eseguiIlRiferimento(page);
   await page.evaluate(() => Object.assign(window.__finzione__, { daEsportare: "C:\\Documenti\\traccia" }));
   await (await voceDelMenu(page, it.esportaTabella)).click();
-  await expect(page.locator('output[role="status"]')).toHaveText(riempi(it.esportataIn, { file: "traccia.csv" }));
+  await expect(page.locator('output[role="status"]')).toHaveText(riempi(it.esportataIn, doveSta("C:\\Documenti\\traccia.csv")));
   const f = await page.evaluate(() => window.__finzione__);
   expect(f.finestre.proposto).toBe(riempi(it.nomeDellaTabella, { nome: "riferimento-media-voti" }));
   expect(f.file["C:\\Documenti\\traccia.csv"]).toBe(`\u{feff}${csvItalianoAtteso.join("\r\n")}\r\n`);
@@ -353,7 +354,7 @@ test("«Esporta la tabella» nei suoi rami: la rinuncia, «Non sostituire», «S
   const csvAtteso = `\u{feff}${csvItalianoAtteso.join("\r\n")}\r\n`;
 
   // La rinuncia nella finestra del sistema: niente scritto, nessun messaggio. La finestra parte dalla cartella del progetto.
-  await page.locator('output[role="status"] + button').click();
+  await page.getByRole("button", { name: it.chiudiAvviso, exact: true }).click();
   await imposta({ daEsportare: null });
   await esporta();
   await expect.poll(async () => (await f()).finestre.esporta).toBe(1);
@@ -374,12 +375,12 @@ test("«Esporta la tabella» nei suoi rami: la rinuncia, «Non sostituire», «S
   await esporta();
   await expect(domanda).toBeVisible();
   await domanda.getByRole("button", { name: it.sostituireConferma, exact: true }).click();
-  await expect(avviso).toHaveText(riempi(it.esportataIn, { file: "traccia.csv" }));
+  await expect(avviso).toHaveText(riempi(it.esportataIn, doveSta(giaPresente)));
   expect((await f()).file[giaPresente]).toBe(csvAtteso);
 
   // L'errore di scrittura: la finestra degli errori col nome del file e la risposta del sistema; niente scritto.
   await imposta({ daEsportare: `${cartella}\\nuova`, scritturaRifiutata: "accesso negato" });
-  await page.locator('output[role="status"] + button').click();
+  await page.getByRole("button", { name: it.chiudiAvviso, exact: true }).click();
   await esporta();
   const errore = page.getByRole("alertdialog", { name: riempi(it.esportaErroreTitolo, { file: "nuova.csv" }), exact: true });
   await expect(errore).toBeVisible();

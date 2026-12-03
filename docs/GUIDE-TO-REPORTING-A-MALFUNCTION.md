@@ -4,7 +4,7 @@ This guide is for people who use AlgoDesign, see something wrong and want to rep
 
 ## 1. The path in short
 
-1. Right after the malfunction, without pressing Stop and without closing AlgoDesign: **Help** menu, **Save to report a malfunction…**, then **Save…** (§4).
+1. Right after the malfunction, without pressing Stop and without closing AlgoDesign: **Help** menu, **Save to report a problem…**, then **Save…** (§4).
 2. If the malfunction can be repeated: **Turn on execution recording**, repeat what you did and save again (§6).
 3. Open https://github.com/gilan65/AlgoDesign/issues/new, write what you did and **what you expected**, attach the file and press **Create** (§7).
 
@@ -39,9 +39,9 @@ To open a report you need a GitHub account, which is free and is created at http
 
 The file comes from the run that is still open: **do not press Stop and do not close AlgoDesign**.
 
-1. From the **Help** menu choose **Save to report a malfunction…**. The command is off while the program is advancing: wait for the end or, with Animate, pause.
+1. From the **Help** menu choose **Save to report a problem…**. The command is off while the program is advancing: wait for the end or, with Animate, pause.
 2. A window opens with the **exact text** that will be written to the file. Read it (§5).
-3. Press **Save…**: the system window suggests the name “project name - report.txt”. Choose where to save it and confirm; a message says that the file was saved.
+3. Press **Save…**: the system window suggests the name “project name - report.txt”. Choose where to save it and confirm; a message says that the file was saved and in which folder; next to it, **Show in folder** opens the folder with the file, to find it again when you attach it.
 
 The command is also off during “Run all” and when no run is open. If the malfunction came while you were drawing or changing the data, run the program with F5, then use the command: the file carries the project as it is now. If the project has errors the run does not start: first turn on recording (§6), then press F5, and the command turns on.
 
@@ -66,7 +66,7 @@ The first file has a single run, the last one. If the malfunction can be repeate
 
 1. From the **Help** menu choose **Turn on execution recording** (or **Turn on recording** in the window of §4). “Recording” appears in the status bar.
 2. Repeat what you did, even several times and even changing the project: the status bar counts the runs (“Recording: 3 executions”). Only the last 20 are kept; “Run all” is not recorded.
-3. From the **Help** menu choose **Save to report a malfunction…**: the window says how many runs it contains. Save with a name different from that of the first file.
+3. From the **Help** menu choose **Save to report a problem…**: the window says how many runs it contains. Save with a name different from that of the first file.
 
 Attach **the second file if the malfunction happened again, otherwise the first**.
 

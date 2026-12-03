@@ -54,9 +54,11 @@ import { apri, salva } from "../../core/progetto/formato";
 import { testiDeiCodici } from "../../i18n/codici";
 import { it as testi } from "../../i18n/it";
 import { riempi } from "../../i18n/lingue";
+import { doveSta } from "../file";
 import { Applicazione } from "../Applicazione";
 import { tastoDelComando, tastoMostrato } from "../comandi";
 import { scelteIniziali, type Scelte } from "../preferenze";
+import { sulMac } from "../piattaforma";
 
 const misura = (t: string) => [...t].length * 10;
 const CARTELLA = new URL("../../casi/tappa-1/", import.meta.url);
@@ -84,6 +86,8 @@ beforeAll(() => {
       case "elenca_esempi":
       case "elenca_librerie":
         return { cartella: "C:\\esempi", predefinita: "C:\\esempi", mancante: false, esiste: true, file: [], gruppi: [] };
+      // Aprire o salvare un file lo mette fra i recenti, nelle preferenze.
+      case "scrivi_preferenze":
       case "segna_modificato":
         return null;
     }
@@ -121,7 +125,7 @@ const tasto = (e: Element, key: string, altro: Partial<KeyboardEventInit> = {}) 
 const linguetta = (nome: string | RegExp) =>
   [...document.querySelectorAll('[role="tab"]')].find((t) => (typeof nome === "string" ? t.textContent === nome : nome.test(t.textContent ?? "")))!;
 async function vaiAiCasi(): Promise<void> {
-  const l = linguetta(/^Casi d'uso \(\d+\)$/);
+  const l = linguetta(/^Test \(\d+\)$/);
   expect(l, "la scheda dei casi d'uso non c'è").toBeDefined();
   await clic(l);
 }
@@ -585,7 +589,7 @@ test("la selezione è per nome: un caso eliminato ne esce, Annulla lo riporta in
   // La rinomina: la spunta segue il nome nuovo; Annulla la riporta al nome di prima, Ripeti a quello nuovo.
   await act(async () => void fireEvent.doubleClick(rigaDelCaso(0)));
   await act(async () => void fireEvent.change(campoDelCaso(testi.casoNome), { target: { value: "tre bis" } }));
-  await clic(pulsante(testi.conferma, document.querySelector<HTMLFormElement>("form[data-campi-caso]")!)!);
+  await clic(pulsante(confermaDelTest, document.querySelector<HTMLFormElement>("form[data-campi-caso]")!)!);
   await giro();
   expect(stato()).toEqual({ nomi: ["tre bis", "zero"], caselle: [true, false] });
   await annulla();
@@ -599,6 +603,8 @@ const campoDelCaso = (nome: string) =>
 
 /** I campi del caso aperti: il modulo. */
 const campi = () => document.querySelector<HTMLFormElement>("form[data-campi-caso]");
+/** «Conferma» del modulo di un test, col suo tasto (Ctrl+Invio; ⌘↩ sul Mac), come lo scrive l'app. */
+const confermaDelTest = riempi(testi.confermaConTasto, { tasto: tastoMostrato(sulMac() ? "Meta+Enter" : "Control+Enter", testi) });
 const campo = (nome: string) => [...(campi()?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("input, textarea, select") ?? [])].find((c) => c.getAttribute("aria-label") === nome)!;
 const scrivi = (c: Element, valore: string) => act(async () => void fireEvent.change(c, { target: { value: valore } }));
 
@@ -609,8 +615,8 @@ test("i campi del caso: doppio clic, la conferma è un passo, Annulla e Ripeti; 
   expect(campi()?.getAttribute("aria-label")).toBe(riempi(testi.modificaDelCaso, { nome: "zero" }));
   await scrivi(campo(testi.casoNome), "nulla");
   await scrivi(campo(riempi(testi.casoTestoDelValore, { n: "1" })), "00");
-  await clic(pulsante(testi.conferma, campi()!)!);
-  expect({ aperti: campi() !== null, nomi: nomiDeiCasi(), voci: rigaDelCaso(1).querySelector("[data-voci]")?.textContent }).toEqual({ aperti: false, nomi: ["tre", "nulla"], voci: "n: 00" });
+  await clic(pulsante(confermaDelTest, campi()!)!);
+  expect({ aperti: campi() !== null, nomi: nomiDeiCasi(), voci: rigaDelCaso(1).querySelector("[data-voci]")?.textContent }).toEqual({ aperti: false, nomi: ["tre", "nulla"], voci: "n: 00 → 0" });
   await tasto(document.body, "z", { ctrlKey: true });
   expect(nomiDeiCasi()).toEqual(["tre", "zero"]);
   await tasto(document.body, "y", { ctrlKey: true });
@@ -619,7 +625,7 @@ test("i campi del caso: doppio clic, la conferma è un passo, Annulla e Ripeti; 
   await act(async () => void fireEvent.doubleClick(rigaDelCaso(1)));
   await scrivi(campo(testi.casoNome), "tre");
   expect(campi()?.textContent).toContain("Due casi d'uso hanno lo stesso nome.");
-  await clic(pulsante(testi.conferma, campi()!)!);
+  await clic(pulsante(confermaDelTest, campi()!)!);
   expect({ aperti: campi() !== null, nomi: nomiDeiCasi() }).toEqual({ aperti: true, nomi: ["tre", "nulla"] });
 });
 
@@ -633,7 +639,7 @@ test("un file con un caso che si chiama come «procedura/caso» si apre; nei cam
   await act(async () => void fireEvent.doubleClick(rigaDelCaso(1)));
   await scrivi(campo(testi.casoNome), "p/uno");
   const detto = campi()?.textContent?.includes(testi.casoNomeConfuso) ?? false;
-  await clic(pulsante(testi.conferma, campi()!)!);
+  await clic(pulsante(confermaDelTest, campi()!)!);
   expect({ detto, aperti: campi() !== null, nomi: nomiDeiCasi() }).toEqual({ detto: true, aperti: true, nomi: ["p/uno", "zero"] });
 });
 
@@ -643,7 +649,7 @@ test("i campi rifiutati di un caso tornano in vista: dall'altra scheda e col pan
   await act(async () => void fireEvent.doubleClick(rigaDelCaso(1)));
   await scrivi(campo(testi.casoNome), "tre");
   const pannello = () => document.querySelector<HTMLElement>(`section[aria-label="${testi.vistaDati}"]`)!;
-  const inVista = () => ({ pannello: !pannello().hidden, casi: linguetta(/^Casi d'uso \(\d+\)$/).getAttribute("aria-selected") === "true", campi: campi() !== null });
+  const inVista = () => ({ pannello: !pannello().hidden, casi: linguetta(/^Test \(\d+\)$/).getAttribute("aria-selected") === "true", campi: campi() !== null });
   // Sulla scheda dei dati, e poi col pannello chiuso dal pulsante «Dati»: Ctrl+S non salva, e i campi tornano in vista.
   const scrittiPrima = scritti.length;
   await vaiAiDati();
@@ -667,7 +673,7 @@ test("un caso scritto con i clic su un progetto senza regole si salva e si riapr
   await clic(pulsante(testi.casoAggiungiValore, campi()!)!);
   await scrivi(campo(riempi(testi.casoTestoDelValore, { n: "1" })), "7");
   await scrivi(campo(testi.casoOutput), "14\n");
-  await clic(pulsante(testi.conferma, campi()!)!);
+  await clic(pulsante(confermaDelTest, campi()!)!);
   scritti.length = 0;
   await tasto(document.body, "s", { ctrlKey: true });
   await aspetta("il salvataggio", () => scritti.length === 1);
@@ -682,7 +688,7 @@ test("un caso scritto con i clic su un progetto senza regole si salva e si riapr
   conRegole.functions[0]!.body = regoleDelDoppio;
   await apriLaFinestra("solo-dati.algo", JSON.stringify(conRegole));
   await vaiAiCasi();
-  expect({ nomi: nomiDeiCasi(), voci: rigaDelCaso(0).querySelector("[data-voci]")?.textContent }).toEqual({ nomi: ["sette"], voci: "n: 7" });
+  expect({ nomi: nomiDeiCasi(), voci: rigaDelCaso(0).querySelector("[data-voci]")?.textContent }).toEqual({ nomi: ["sette"], voci: "n: 7 → 14" });
   await eseguiTutti();
   expect(rigaDelCaso(0).querySelector("[data-esito]")?.getAttribute("data-esito")).toBe("raggiunto");
 });
@@ -834,7 +840,7 @@ test("la stessa rinomina confermata senza Invio, salvando o cambiando scheda coi
   const p = apri(scritti.at(-1)!.testo);
   // Premessa: la rinomina c'è stata, col salvataggio.
   expect(p.ok && p.progetto.functions[1]!.data[0]!.name).toBe("testo");
-  expect(avviso()).toBe(`${riempi(testi.salvatoIl, { file: "due-righe.algo" })} ${restano}`);
+  expect(avviso()).toBe(`${riempi(testi.salvatoIl, doveSta("C:\\corpus\\due-righe.algo"))} ${restano}`);
   cleanup();
   await apriLaFinestra("due-righe.algo", DUE_RIGHE);
   await scriviIlNome();

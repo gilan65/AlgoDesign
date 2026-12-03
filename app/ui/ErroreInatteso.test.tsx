@@ -16,6 +16,7 @@ import type { ReactElement } from "react";
 import { en } from "../i18n/en";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
+import { doveSta } from "./file";
 import { erroriDellApp } from "./errori-dell-app";
 import { ErroreInatteso, ricordaIlLavoro } from "./ErroreInatteso";
 
@@ -172,7 +173,7 @@ test("per segnalare, il testo esatto prima di scrivere: si compone una volta sol
   await act(async () => pulsante(it.sostituireConferma)!.click());
   await giro();
   expect(altro.scritti).toEqual([["C:\\miei\\media - segnalazione.txt", testo]]);
-  expect(document.querySelector("[data-esito-della-segnalazione]")?.textContent).toBe(riempi(it.segnalaSalvatoIn, { file: "media - segnalazione.txt" }));
+  expect(document.querySelector("[data-esito-della-segnalazione]")?.textContent).toBe(riempi(it.segnalaSalvatoIn, doveSta("C:\\miei\\media - segnalazione.txt")));
   // Il lavoro non è salvato da questo gesto: i pulsanti ci sono ancora.
   expect(pulsante(it.salvaConNome)).not.toBeNull();
 });

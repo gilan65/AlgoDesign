@@ -223,6 +223,29 @@
   outline-offset: 1px;
 }
 
+/* «Mostra nella cartella» sotto il riscontro di un file scritto: un pulsante vero, che il clic sull'avviso non tocca. */
+.mostraNellaCartella {
+  display: block;
+  margin-block-start: 0.35rem;
+  padding: 0.15rem 0.6rem;
+  font: inherit;
+  font-size: 0.9em;
+  color: var(--colore-testo);
+  background: var(--colore-sopra);
+  border: 1px solid var(--colore-riga);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.mostraNellaCartella:hover {
+  border-color: var(--colore-accento);
+}
+
+.mostraNellaCartella:focus-visible {
+  outline: 2px solid var(--colore-accento);
+  outline-offset: 1px;
+}
+
 /* La × in alto a destra dell'avviso, che lo chiude. */
 .chiudiAvviso {
   position: absolute;

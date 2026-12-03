@@ -51,6 +51,13 @@ export interface Esempio {
   readonly problema: Problema | null;
 }
 
+/** Il percorso del file di un esempio nella cartella degli esempi, con la barra della cartella (quella di Windows se la
+ * cartella ne ha una). */
+export function percorsoDellEsempio(cartella: string, e: Pick<Esempio, "nome" | "gruppo">): string {
+  const barra = cartella.includes("\\") ? "\\" : "/";
+  return [cartella.replace(/[\\/]+$/, ""), ...(e.gruppo === null ? [] : [e.gruppo]), e.nome].join(barra);
+}
+
 export interface GruppoDiEsempi {
   readonly nome: string;
   readonly esempi: readonly Esempio[];
@@ -202,7 +209,9 @@ export function testoDellErrore(e: ErroreDelFile, testi: Dizionario): string {
   switch (e.genere) {
     case "non_testo":
       return testi.erroreNonTesto;
+    // Il file che non c'è: le parole del sistema, come ogni altro errore della lettura («Apri recenti» lo dice a modo suo).
     case "sistema":
+    case "non_trovato":
       return riempi(testi.erroreDelSistema, { dettaglio: e.dettaglio });
     case "nome_non_valido":
       return riempi(testi.erroreNomeNonValido, { nome: e.dettaglio });

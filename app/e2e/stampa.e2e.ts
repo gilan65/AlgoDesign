@@ -1,15 +1,15 @@
 // «Stampa…» (menu «Progetto» e Ctrl+P) nel motore, col guscio simulato e `window.print` sostituito da un contatore (la
 // pagina preparata resta nel documento: il motore vero la toglie con `afterprint`), sul programma di riferimento della
 // tappa 3 (quattro funzioni; casi d'uso nel programma, in `valido` e in `stelle`):
-// - la finestra con le predefinite (gli affiancati) e le sei parti nell'ordine; la pagina con le parti scelte e solo
-//   quelle, nell'ordine (Progetto, Dati, Flowchart, Casi d'uso), ognuna da un foglio nuovo con la sua regola `@page` nel
+// - la finestra con le predefinite (il solo flowchart) e le sei parti nell'ordine; la pagina con le parti scelte e solo
+//   quelle, nell'ordine (Progetto, Dati, Flowchart, Test), ognuna da un foglio nuovo con la sua regola `@page` nel
 //   foglio di stile costruito dal CSSOM; le intestazioni; ogni foglio del flowchart uguale all'SVG che il nucleo scrive
 //   per quel foglio; il contenuto dei dati e dei casi d'uso contato a mano; in stampa la sola pagina; il PDF di Chromium
 //   coi versi dei fogli dalla `/MediaBox`; `afterprint` toglie la pagina e le sue regole;
 // - i dati di un programma coi record (`casi/tipi/vettore-di-record.algo`): una tabella per record in cima, coi campi e
 //   il loro tipo, poi le tabelle del programma principale coi tipi della tabella e del record;
 // - «Ogni procedura e funzione in un foglio nuovo», «solo quella mostrata» (la parte vuota spenta), le predefinite che
-//   stampano i soli affiancati, «Annulla» che non stampa, le scelte ricordate per la sessione; la nota dei flowchart
+//   stampano il solo flowchart, «Annulla» che non stampa, le scelte ricordate per la sessione; la nota dei flowchart
 //   ristretti coi punti del nucleo;
 // - Ctrl+P col fuoco in un campo; Ctrl+P fermato anche con un'altra finestra aperta; con la guida aperta la stampa senza
 //   la guida (nemmeno nel PDF); in pausa la casella dei segni, che
@@ -134,7 +134,7 @@ test("[Stampa] tutte le parti del riferimento della tappa 3: le predefinite, le 
   const consiglio = motore.includes("Macintosh") ? it.stampaConsiglioPdfMac : motore.includes("Linux") ? it.stampaConsiglioPdfLinux : it.stampaConsiglioPdf;
   await expect(finestra(page)).toContainText(consiglio);
   for (const altro of consigli.filter((c) => c !== consiglio)) await expect(finestra(page)).not.toContainText(altro);
-  // Le predefinite: tutte le funzioni, di seguito; il flowchart e il codice affiancati; nessuna parte spenta; nessuna
+  // Le predefinite: tutte le funzioni, di seguito; il solo flowchart (gli affiancati spenti, senza il codice); nessuna
   // casella dei segni. Le sei parti nell'ordine.
   const parti = [it.stampaProgetto, it.stampaDati, it.stampaFlowchart, it.stampaCodice, it.stampaAffiancati, it.stampaCasi];
   const ordine = await finestra(page)
@@ -147,7 +147,7 @@ test("[Stampa] tutte le parti del riferimento della tappa 3: le predefinite, le 
     tutte: await finestra(page).getByRole("radio", { name: it.stampaTutte, exact: true }).isChecked(),
     foglioNuovo: await casella(page, it.stampaFoglioNuovo).isChecked(),
     segni: await casella(page, it.stampaSegni).count(),
-  }).toEqual({ ordine: parti, predefinite: [[false, false], [false, false], [true, false], [true, false], [true, false], [false, false]], tutte: true, foglioNuovo: false, segni: 0 });
+  }).toEqual({ ordine: parti, predefinite: [[false, false], [false, false], [true, false], [false, false], [false, true], [false, false]], tutte: true, foglioNuovo: false, segni: 0 });
   for (const n of [it.stampaProgetto, it.stampaDati, it.stampaCasi]) await casella(page, n).check();
   // Senza il codice gli affiancati sono spenti, e non escono: qui le parti del progetto, dei dati, del flowchart e dei casi.
   await casella(page, it.stampaCodice).uncheck();
@@ -163,7 +163,7 @@ test("[Stampa] tutte le parti del riferimento della tappa 3: le predefinite, le 
     { parte: "progetto", testa: `${N} · Progetto`, destra: "", verso: "v" },
     { parte: "dati", testa: `${N} · Dati`, destra: "", verso: "v" },
     ...flowchart,
-    { parte: "casi", testa: `${N} · Casi d'uso`, destra: "", verso: "v" },
+    { parte: "casi", testa: `${N} · ${it.stampaCasi}`, destra: "", verso: "v" },
   ];
   const s = await sezioni(page);
   console.log(`riferimento della tappa 3 stampato: ${s.length} sezioni, fogli dei flowchart ${nucleo.map(({ g }) => `${g.fogli.length}${g.orizzontale ? "o" : "v"}`).join(" ")}`);
@@ -273,7 +273,7 @@ test("[Stampa] i dati di un programma coi record: una tabella per record in cima
   await dopoLaStampa(page);
 });
 
-test("[Stampa] le predefinite stampano i soli affiancati; «Annulla» non stampa; le scelte ricordate; ogni funzione in un foglio nuovo; solo quella mostrata, con la parte vuota spenta", async ({ page }) => {
+test("[Stampa] le predefinite stampano il solo flowchart; «Annulla» non stampa; le scelte ricordate; ogni funzione in un foglio nuovo; solo quella mostrata, con la parte vuota spenta", async ({ page }) => {
   test.setTimeout(120_000);
   await conStampa(page);
   await page.keyboard.press("Control+p");
@@ -281,12 +281,11 @@ test("[Stampa] le predefinite stampano i soli affiancati; «Annulla» non stampa
   await finestra(page).getByRole("button", { name: it.annullaEsc, exact: true }).click();
   await expect(finestra(page)).toHaveCount(0);
   expect({ stampe: await stampe(page), pagina: await page.locator("[data-stampa]").count() }).toEqual({ stampe: 0, pagina: 0 });
-  // Le predefinite: i soli affiancati di tutte le funzioni, nel linguaggio mostrato (lo Pseudocodice, il primo del menu:
-  // il codice di ogni funzione sta in un foglio, e non ha la coda).
+  // Le predefinite: il solo flowchart di tutte le funzioni, i fogli di ciascuna dal nucleo.
   await page.keyboard.press("Control+p");
   await stampa(page, 1);
-  const accanto = await fogliDelNucleo(page, 8, false, progetto, areeAccanto);
-  expect((await sezioni(page)).map((x) => x.parte)).toEqual(Array<string>(accanto.reduce((n, { g }) => n + g.fogli.length, 0)).fill("affiancati"));
+  const soli = await fogliDelNucleo(page);
+  expect((await sezioni(page)).map((x) => x.parte)).toEqual(Array<string>(soli.reduce((n, { g }) => n + g.fogli.length, 0)).fill("flowchart"));
   await dopoLaStampa(page);
 
   // Ogni funzione in un foglio nuovo: dati e casi d'uso una sezione per funzione, col nome nell'intestazione.
@@ -295,7 +294,7 @@ test("[Stampa] le predefinite stampano i soli affiancati; «Annulla» non stampa
   await casella(page, it.stampaFoglioNuovo).check();
   await stampa(page, 2);
   const divise = (await sezioni(page)).filter((x) => x.parte === "dati" || x.parte === "casi").map((x) => x.testa);
-  expect(divise).toEqual([...NOMI.map((n) => `${N} · Dati · ${n}`), ...[NOMI[0], NOMI[2], NOMI[3]].map((n) => `${N} · Casi d'uso · ${n}`)]);
+  expect(divise).toEqual([...NOMI.map((n) => `${N} · Dati · ${n}`), ...[NOMI[0], NOMI[2], NOMI[3]].map((n) => `${N} · ${it.stampaCasi} · ${n}`)]);
   await dopoLaStampa(page);
 
   // Le scelte ricordate; «solo quella mostrata» spegne la casella del foglio nuovo; con `leggi_numero` mostrata i casi
@@ -311,7 +310,7 @@ test("[Stampa] le predefinite stampano i soli affiancati; «Annulla» non stampa
   // Controllo positivo: la parte dei casi d'uso, scelta ma vuota, non c'è.
   expect(sola.map((x) => [x.parte, x.testa])).toEqual([
     ["dati", `${N} · Dati`],
-    ...accanto[1]!.g.fogli.map(() => ["affiancati", `${N} · Flowchart e codice in Pseudocodice · leggi_numero`]),
+    ...soli[1]!.g.fogli.map(() => ["flowchart", `${N} · Flowchart · leggi_numero`]),
   ]);
   await dopoLaStampa(page);
 });
@@ -365,8 +364,8 @@ test("[Ctrl+P] col fuoco in un campo apre la finestra; con un'altra finestra ape
   await page.keyboard.press("F5");
   await expect(page.locator("[data-stato-esecuzione]")).toHaveText(new RegExp(`^${riempi(it.statoInPausa, { n: "" })}`));
   // Sul primo foglio del programma (ogni foglio ha il disegno intero, e ne mostra la sua finestra).
-  // Le predefinite: gli affiancati, coi segni anche lì.
-  const segni = () => page.locator('[data-stampa] [data-parte="affiancati"]').first().evaluate((s) => [s.querySelectorAll("[data-freccia]").length, s.querySelectorAll("[data-interruzione]").length]);
+  // Le predefinite: il solo flowchart, coi segni.
+  const segni = () => page.locator('[data-stampa] [data-parte="flowchart"]').first().evaluate((s) => [s.querySelectorAll("[data-freccia]").length, s.querySelectorAll("[data-interruzione]").length]);
   await page.keyboard.press("Control+p");
   await expect(casella(page, it.stampaSegni)).toBeChecked();
   await stampa(page, 1);
@@ -471,6 +470,9 @@ test("[Stampa] gli affiancati in Python: i linguaggi accesi nel menu, per funzio
     voci: [it.linguaggioPseudocodice, it.linguaggioPython, it.linguaggioC],
     scelto: "pseudocodice",
   });
+  // Le predefinite hanno il solo flowchart: col codice si scelgono gli affiancati.
+  await casella(page, it.stampaCodice).check();
+  await casella(page, it.stampaAffiancati).check();
   // Il verso del codice è spento con gli affiancati (sempre orizzontali).
   expect(await finestra(page).getByRole("radio", { name: it.stampaVerticale, exact: true }).isDisabled()).toBe(true);
   await menuDeiLinguaggi(page).selectOption("python");
@@ -525,6 +527,7 @@ test("[Stampa] il codice da solo: verticale, poi orizzontale dalla /MediaBox; og
   test.setTimeout(120_000);
   await conStampa(page);
   await page.keyboard.press("Control+p");
+  await casella(page, it.stampaCodice).check();
   await menuDeiLinguaggi(page).selectOption("python");
   await casella(page, it.stampaFlowchart).uncheck();
   const verticale = finestra(page).getByRole("radio", { name: it.stampaVerticale, exact: true });
@@ -588,6 +591,9 @@ test("[Stampa] un linguaggio che non dà il codice: «Accademico» acceso nel me
   await apriVuota(page, { lingua: "it", linguaggiDelCodice: ["python", "accademico"] }, { argomento: percorso, file: { [percorso]: testo } });
   await expect(page.getByRole("status")).toHaveText(riempi(it.apertoIl, { file: "parametro-booleano.algo" }));
   await page.keyboard.press("Control+p");
+  // Di partenza si stampa il solo flowchart: il codice, affiancato, si accende qui.
+  await casella(page, it.stampaCodice).check();
+  await casella(page, it.stampaAffiancati).check();
   const nota = finestra(page).locator("[data-senza-codice]");
   expect({ voci: await menuDeiLinguaggi(page).locator("option").allTextContents(), scelto: await menuDeiLinguaggi(page).inputValue(), nota: await nota.count() }).toEqual({
     voci: [it.linguaggioPython, it.linguaggioAccademico],
@@ -633,9 +639,11 @@ test("[Stampa] un linguaggio che non dà il codice: «Accademico» acceso nel me
   await apriVuota(page, { lingua: "it", linguaggiDelCodice: ["python", "accademico"] }, { argomento: PERCORSO, file: { [PERCORSO]: TESTO } });
   await expect(page.getByRole("status")).toHaveText(riempi(it.apertoIl, { file: "media voti.algo" }));
   await page.keyboard.press("Control+p");
+  // Le predefinite stampano il solo flowchart: il codice affiancato si accende qui.
+  await casella(page, it.stampaCodice).check();
+  await casella(page, it.stampaAffiancati).check();
   await menuDeiLinguaggi(page).selectOption("accademico");
-  await casella(page, it.stampaFlowchart).check();
-  await expect(casella(page, it.stampaAffiancati)).toBeChecked();
+  await expect(casella(page, it.stampaFlowchart)).toBeChecked();
   const notaDi = async (aree: typeof areeDellaStampa) =>
     notaDeiRistretti((await fogliDelNucleo(page, 8, false, progetto, aree)).filter(({ g }) => g.ristretto).map(({ f, g }) => ({ funzione: f as Funzione, punti: g.scala * tema.carattere * 0.75 })), 8, it, "it");
   const ristretti = finestra(page).locator("[data-ristretti]");

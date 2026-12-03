@@ -293,9 +293,6 @@ function SchedaDelRecord({
       )}
       <Segnalazioni segnalazioni={modifica.candidato} testi={testi} />
       <div className={stili.comandi}>
-        <button type="button" className={stili.comando} onClick={elimina}>
-          {testi.recordElimina}
-        </button>
         <button type="button" className={stiliDeiCampi.aiuto} aria-label={testi.suggerimenti} title={testi.suggerimenti} aria-expanded={conGuida} onClick={() => setConGuida((g) => !g)}>
           ?
         </button>
@@ -304,6 +301,10 @@ function SchedaDelRecord({
         </button>
         <button type="button" className={stili.comando} onClick={modifica.rinuncia}>
           {testi.rinuncia}
+        </button>
+        {/* Come nel modulo di un dato: «Elimina» staccato, in fondo a destra e in rosso. */}
+        <button type="button" className={`${stili.comando} ${stili.eliminaStaccato}`} onClick={elimina}>
+          {testi.recordElimina}
         </button>
       </div>
     </form>

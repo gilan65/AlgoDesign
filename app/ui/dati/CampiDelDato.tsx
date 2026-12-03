@@ -293,11 +293,6 @@ export function SchedaDelDato({
       )}
       <Segnalazioni segnalazioni={segnalazioni} testi={testi} />
       <div className={stili.comandi}>
-        {elimina && (
-          <button type="button" className={stili.comando} onClick={elimina}>
-            {testi.eliminaDato}
-          </button>
-        )}
         <button
           type="button"
           className={stiliDeiCampi.aiuto}
@@ -314,6 +309,12 @@ export function SchedaDelDato({
         <button type="button" className={stili.comando} onClick={rinuncia}>
           {testi.rinuncia}
         </button>
+        {/* «Elimina il dato» staccato, in fondo a destra e in rosso (solo per un dato già scritto). */}
+        {elimina && (
+          <button type="button" className={`${stili.comando} ${stili.eliminaStaccato}`} onClick={elimina}>
+            {testi.eliminaDato}
+          </button>
+        )}
       </div>
     </form>
   );

@@ -40,6 +40,7 @@ import { apri as apriProgetto } from "../core/progetto/formato";
 import type { Funzione } from "../core/progetto/modello";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
+import { doveSta } from "../ui/file";
 import { testiDelleMancanze } from "../i18n/mancanze";
 import type { Finzione } from "./finzione-tauri";
 import { apri, apriVuota, costruisciFinzione, voceDelMenu } from "./pagina";
@@ -135,8 +136,11 @@ test("in un codice più lungo della colonna la riga corrente al punto di interru
 });
 
 test("un blocco di più righe: alla pausa tutte le sue righe sono in vista", async ({ page }) => {
-  // Una finestra bassa: le tredici righe della scrittura nel C partono sotto il bordo del riquadro.
-  await page.setViewportSize({ width: 1280, height: 600 });
+  // Una finestra bassa: le tredici righe della scrittura nel C partono sotto il bordo del riquadro. Alta 660 e non 600
+  // dal 03/12: la barra di scorrimento orizzontale, ora sempre visibile, toglie 12 pixel al riquadro, e a 600 le tredici
+  // righe (245 pixel) non ci stavano più tutte; a 620 il riquadro era di 245 pixel, al mezzo pixel. La prova chiede che
+  // scorra (misurato: sceso di 590 pixel), non che il blocco non ci stia.
+  await page.setViewportSize({ width: 1280, height: 660 });
   await apri(page, { lingua: "it" }, undefined, [{ nome: "converti-a-vettore", titolo: "converti-a-vettore", funzione: delCorpus("converti-a-vettore") }]);
   await genera(page).click();
   await riquadro(page).getByRole("tab", { name: it.linguaggioC, exact: true }).click();
@@ -155,13 +159,17 @@ test("un blocco di più righe: alla pausa tutte le sue righe sono in vista", asy
   const misure = await page.evaluate(() => {
     const pre = document.querySelector("pre:has([data-evidenziata])")!;
     const righe = [...pre.querySelectorAll("[data-evidenziata]")].map((r) => r.getBoundingClientRect());
+    // L'area che si vede: dentro i bordi e sopra la barra di scorrimento orizzontale.
     const area = pre.getBoundingClientRect();
-    return { alto: righe[0]!.top, basso: righe.at(-1)!.bottom, area: [area.top, area.bottom], scorrimento: pre.scrollTop };
+    const alto = area.top + pre.clientTop;
+    return { alto: righe[0]!.top, basso: righe.at(-1)!.bottom, area: [alto, alto + pre.clientHeight], scorrimento: pre.scrollTop };
   });
   console.log(`righe del blocco ${misure.alto.toFixed(0)}–${misure.basso.toFixed(0)} px nel riquadro ${misure.area.map((x) => x.toFixed(0)).join("–")}, sceso di ${misure.scorrimento.toFixed(0)} px`);
   expect(misure.scorrimento).toBeGreaterThan(0);
   expect(misure.alto).toBeGreaterThanOrEqual(misure.area[0]!);
-  expect(misure.basso).toBeLessThanOrEqual(misure.area[1]!);
+  // Un pixel di tolleranza: lo scorrimento si ferma su un pixel intero (misurato: sceso di 564 pixel con le righe a
+  // 0,84 pixel oltre il bordo), mentre le righe hanno altezze frazionarie.
+  expect(misure.basso).toBeLessThanOrEqual(misure.area[1]! + 1);
 });
 
 test("«Copia» e «Salva…» lasciano il fuoco sul pulsante; il testo va negli appunti e nel file scelto", async ({ page, context, browserName }) => {
@@ -185,7 +193,7 @@ test("«Copia» e «Salva…» lasciano il fuoco sul pulsante; il testo va negli
   const salva = riquadro(page).getByRole("button", { name: it.codiceSalva, exact: true });
   await salva.focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator('output[role="status"]')).toHaveText(riempi(it.codiceSalvatoIn, { file: "media.py" }));
+  await expect(page.locator('output[role="status"]')).toHaveText(riempi(it.codiceSalvatoIn, doveSta("C:\\Documenti\\media.py")));
   await expect(salva).toBeFocused();
   const f = await page.evaluate(() => window.__finzione__ as Finzione);
   expect({ volte: f.finestre.codice, proposto: f.finestre.proposto, uguale: f.file["C:\\Documenti\\media.py"] === testo }).toEqual({ volte: 1, proposto: "riferimento-media-voti.py", uguale: true });
@@ -229,7 +237,7 @@ test("un progetto con un nome che Windows riserva, o con caratteri che un file n
   await expect(avviso.getByText(it.nomeCambiaNonValido, { exact: true })).toBeHidden();
   await continua.click();
   await expect(avviso).toBeHidden();
-  await expect(page.locator('output[role="status"]')).toHaveText(riempi(it.codiceSalvatoIn, { file: "uscita.py" }));
+  await expect(page.locator('output[role="status"]')).toHaveText(riempi(it.codiceSalvatoIn, doveSta("C:\\scuola\\uscita.py")));
   expect(await finestreDelSistema(page)).toEqual({ codice: 1, salva: 0, proposto: "esercizio.py" });
   // Esc rinuncia: nessuna finestra del sistema.
   await salva.click();
@@ -256,7 +264,7 @@ test("controllo positivo dell'avviso: un progetto che si chiama come il file non
   await apriVuota(page, { lingua: "it" }, { argomento: "C:\\scuola\\media.algo", file: { "C:\\scuola\\media.algo": riferimentoChiamato("Media dei voti") }, daSalvareIlCodice: "C:\\scuola\\uscita" });
   await genera(page).click();
   await riquadro(page).getByRole("button", { name: it.codiceSalva, exact: true }).click();
-  await expect(page.locator('output[role="status"]')).toHaveText(riempi(it.codiceSalvatoIn, { file: "uscita.txt" }));
+  await expect(page.locator('output[role="status"]')).toHaveText(riempi(it.codiceSalvatoIn, doveSta("C:\\scuola\\uscita.txt")));
   await expect(page.getByRole("dialog", { name: it.nomeCambiaTitolo, exact: true })).toBeHidden();
   expect(await finestreDelSistema(page)).toEqual({ codice: 1, salva: 0, proposto: "Media dei voti.txt" });
 });

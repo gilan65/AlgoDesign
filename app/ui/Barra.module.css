@@ -216,6 +216,20 @@
   flex: 1;
 }
 
+/* Una voce di «Apri recenti»: il nome del file e sotto, più piccola, la sua cartella. */
+.recente {
+  flex-direction: column;
+  align-items: flex-start;
+  row-gap: 0.1rem;
+  max-inline-size: 28rem;
+}
+
+.cartellaDelRecente {
+  font-size: 0.8em;
+  opacity: 0.75;
+  overflow-wrap: anywhere;
+}
+
 /* Il segno della voce scelta, in un menu che sceglie un valore: la colonna c'è anche vuota, le icone restano in fila. */
 .spunta {
   flex: none;

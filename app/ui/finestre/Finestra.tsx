@@ -55,6 +55,7 @@ export function Finestra({
   iniziale,
   ritorno,
   larga = false,
+  conElenco = false,
   children,
 }: {
   aperta: boolean;
@@ -69,6 +70,8 @@ export function Finestra({
   ritorno?: () => HTMLElement | SVGElement | null;
   /** Più larga del solito; «piena» per una tabella con molte colonne (quasi tutta la finestra). */
   larga?: boolean | "piena";
+  /** Scorre solo l'elenco (l'elemento con la classe `elencoCheScorre`): titolo, campi e comandi in fondo restano fermi. */
+  conElenco?: boolean;
   children: ReactNode;
 }): ReactElement {
   const contenuto = useRef<HTMLDivElement | null>(null);
@@ -174,7 +177,7 @@ export function Finestra({
               tasto.preventDefault();
               rinuncia();
             }}
-            className={larga === "piena" ? `${stili.finestra} ${stili.piena}` : larga ? `${stili.finestra} ${stili.larga}` : stili.finestra}
+            className={[stili.finestra, larga === "piena" ? stili.piena : larga ? stili.larga : "", conElenco ? stili.conElenco : ""].filter(Boolean).join(" ")}
           >
             <Dialog.Title className={stili.titolo}>{titolo}</Dialog.Title>
             {children}

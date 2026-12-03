@@ -89,6 +89,8 @@ beforeAll(() => {
       case "scrivi_libreria":
         librerieScritte.push(argomenti);
         return null;
+      // Aprire o salvare un file lo mette fra i recenti, nelle preferenze.
+      case "scrivi_preferenze":
       case "segna_modificato":
         return null;
     }
@@ -191,7 +193,7 @@ test("dalla cartella: i gruppi, il file che non si apre, le spunte e il riepilog
   expect(testoDellaVoce("f:f3")).toContain(riempi(testi.importaConflitto, { nome: "valido" }));
   // La casella dei casi, spuntata, col numero dei casi di ciò che entra.
   const casi = attese.voci.filter((v) => v.stato !== "identica").reduce((n, v) => n + (v.casi ?? 0), 0);
-  expect(casella(/con i loro casi d'uso/).checked).toBe(true);
+  expect(casella(/con i loro test/).checked).toBe(true);
   expect(finestra()!.textContent).toContain(riempi(testi.importaConCasi, { n: String(casi) }));
   expect(spento(testi.importaConferma)).toBe(false);
   // Un'identica sola: non entra niente, «Importa» spento.
@@ -286,7 +288,7 @@ test("gli avvisi: l'intestazione diversa anche di una che non si importa, i risu
     sostituita: [sostituita.voce.includes(testi.importaFirmaDiversa), sostituita.voce.includes(testi.importaSostituitaRisultati), sostituita.dopoErrori, sostituita.importa],
   }).toEqual({ rinominata: [false, false, false, true], saltata: [true, false, true, true], sostituita: [true, true, true, true] });
   // Senza i casi: «usa» entra senza il suo.
-  await clic(casella(/con i loro casi d'uso/));
+  await clic(casella(/con i loro test/));
   await clic(pulsante(testi.importaConferma)!);
   await aspetta("la finestra chiusa", () => finestra() === null);
   const entrate = progetto(await salvaOra()).functions.filter((f) => f.name === "usa" || f.name === "valido_2");
@@ -386,7 +388,7 @@ test("le opzioni diverse (coi casi che entrano), la costante sostituita, i dati 
   // I numeri del riepilogo: le voci e i casi che entrano, con gli avvisi in più.
   expect([voci(), testo().includes(conCasi)]).toEqual([["f:f2", "f:f3", "c:K"], true]);
   // Senza i casi le righe delle opzioni spariscono; gli altri avvisi restano.
-  await clic(casella(/con i loro casi d'uso/));
+  await clic(casella(/con i loro test/));
   expect([opzioni(), testo().includes(testi.importaCostanteSostituita), testo().includes(riempi(testi.importaUrtaCostante, { dato: "LIMITE", funzione: "urta" }))]).toEqual([[], true, true]);
 });
 

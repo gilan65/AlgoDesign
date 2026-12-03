@@ -44,14 +44,14 @@ const corpus = (nome: string) => readFileSync(fileURLToPath(new URL(`../casi/${n
 async function apriICasi(page: Page, testo: string): Promise<void> {
   await apriVuota(page, { lingua: "it" }, { esempi: { "1 casi.algo": testo } });
   await apriEsempio(page, 0);
-  await page.getByRole("tab", { name: /^Casi d'uso \(\d+\)$/ }).click();
+  await page.getByRole("tab", { name: /^Test \(\d+\)$/ }).click();
 }
 
 test("SCENARIO che cos'è un caso d'uso: la frase sotto il titolo, «Come atteso» e il conteggio a parole", async ({ page }) => {
   await apriICasi(page, corpus("tappa-1/lettura-intero.algo"));
   await passo("la frase che dice che cos'è un caso d'uso", () =>
     page
-      .getByText("Un caso d'uso riesegue il programma con valori già scritti e controlla che dia il risultato giusto. Si può scrivere anche prima delle regole, appena ci sono i dati di input e di output.", {
+      .getByText("Un test riesegue il programma con valori già scritti e controlla che dia l'output atteso. Si può scrivere anche prima delle regole, appena ci sono i dati di input e di output.", {
         exact: true,
       })
       .isVisible(),
@@ -59,14 +59,14 @@ test("SCENARIO che cos'è un caso d'uso: la frase sotto il titolo, «Come atteso
   await page.getByRole("button", { name: "Esegui tutti", exact: true }).click();
   await expect(page.locator("[data-riassunto]")).toBeVisible({ timeout: 15_000 });
   await passo("l'esito di un caso «Come atteso», mai «Raggiunto»", async () => (await page.locator('td[data-esito="raggiunto"]').first().getAttribute("title")) === "Come atteso");
-  await passo("il conteggio «… casi su 2 danno il risultato atteso»", async () => /^\d casi? su 2 d(anno|à) il risultato atteso$/.test((await page.locator("[data-riassunto]").textContent()) ?? ""));
+  await passo("il conteggio «… test su 2 danno l'output atteso»", async () => /^\d test su 2 d(anno|à) l'output atteso$/.test((await page.locator("[data-riassunto]").textContent()) ?? ""));
   // Il cancello: la frase in più non spinge fuori dalla vista la tabella dei casi.
   await passo("la prima riga dei casi in vista senza scorrere", async () => {
     const r = (await page.locator("tr[data-caso]").first().boundingBox())!;
     return r.y + r.height <= 614;
   });
   // Il caso nuovo: il modulo intero in vista, «Conferma» compreso, sopra la riga di stato.
-  await page.getByRole("button", { name: "Aggiungi un caso", exact: true }).click();
+  await page.getByRole("button", { name: "Aggiungi un test", exact: true }).click();
   await passo("il modulo del caso nuovo in vista fino a «Conferma»", async () => {
     const conferma = (await page.locator("form").getByRole("button", { name: /^Conferma/ }).boundingBox())!;
     const riga = (await page.locator("[data-riga-di-stato]").boundingBox())!;
@@ -139,8 +139,8 @@ test("SCENARIO segnalare: la registrazione dice l'esecuzione di prima, la finest
   await (await voceDellAiuto(page, "Attiva la registrazione delle esecuzioni")).click();
   await passo("il contatore «In registrazione: 1 esecuzione (quella appena fatta)»", async () => (await page.locator("[data-in-registrazione]").textContent())?.trim() === "In registrazione: 1 esecuzione (quella appena fatta)");
   await expect(page.getByRole("menu")).toHaveCount(0);
-  await (await voceDellAiuto(page, "Salva per segnalare un malfunzionamento…")).click();
-  const f = page.getByRole("dialog", { name: "Salva per segnalare un malfunzionamento", exact: true });
+  await (await voceDellAiuto(page, "Salva per segnalare un problema…")).click();
+  const f = page.getByRole("dialog", { name: "Salva per segnalare un problema", exact: true });
   await expect(f).toBeVisible();
   await passo("la frase «Salva un file da dare a chi ti aiuta…», senza GitHub", async () =>
     (await f.getByText("Salva un file da dare a chi ti aiuta (l'insegnante) o da allegare a una segnalazione. Nulla viene inviato.", { exact: true }).isVisible()) && !((await f.textContent()) ?? "").includes("github"),
@@ -163,17 +163,18 @@ test("SCENARIO importare senza librerie: una riga di spiegazione e «Scegli il f
   await (await voceDelMenu(page, "Importa procedure e funzioni…")).click();
   const f = page.getByRole("dialog", { name: "Importa procedure e funzioni", exact: true });
   await expect(f).toBeVisible();
-  await passo("la spiegazione in una riga", () => f.getByText("Nessuna libreria nella cartella: scegli il progetto da cui copiare procedure e funzioni.", { exact: true }).isVisible());
+  // Dal 03/12 una frase sola, che dice anche che la copia è di questo progetto; il resto dietro «Altre opzioni ▸».
+  await passo("la spiegazione in una riga", () => f.getByText("Scegli il progetto da cui copiare procedure e funzioni: la copia è di questo progetto, se l'altro cambia questo no.", { exact: true }).isVisible());
   await passo("nessuna ricerca in una cartella senza librerie", async () => (await f.getByRole("searchbox").count()) === 0);
   await passo("«Scegli il file…» principale", () => f.getByRole("button", { name: "Scegli il file…", exact: true }).evaluate((b) => /principale/.test(b.className)));
 });
 
 test("SCENARIO i comandi di un caso: il «⋯» in fondo alla riga apre il menu della riga", async ({ page }) => {
   await apriICasi(page, corpus("tappa-1/lettura-intero.algo"));
-  const puntini = page.locator('tr[data-caso="1"]').getByRole("button", { name: "Comandi del caso «negativo»", exact: true });
+  const puntini = page.locator('tr[data-caso="1"]').getByRole("button", { name: "Comandi del test «negativo»", exact: true });
   await passo("il «⋯» sulla riga del caso, visibile col puntatore del mouse fuori dalla riga", async () => (await puntini.isVisible()) && (await puntini.textContent()) === "⋯");
   await puntini.click();
-  const menu = page.getByRole("menu", { name: "Comandi del caso «negativo»", exact: true });
+  const menu = page.getByRole("menu", { name: "Comandi del test «negativo»", exact: true });
   await passo("il menu della riga aperto dal «⋯», con «Duplica» ed «Elimina»", async () =>
     (await menu.getByRole("menuitem", { name: "Duplica", exact: true }).isVisible()) && (await menu.getByRole("menuitem", { name: "Elimina", exact: true }).isVisible()),
   );
@@ -194,13 +195,13 @@ test("SCENARIO un programma che legge: «Pari o dispari» legge n, e «non legge
   // Il file dell'esempio fornito (`ui/esempi.ts`; la copia nella cartella degli esempi la prova `progetto-file.e2e.ts`).
   await apriICasi(page, corpus("tappa-1/pari-o-dispari.algo"));
   await passo("«Pari o dispari» con la Lettura di n", () => page.getByRole("region", { name: "Vista del flowchart", exact: true }).getByText("leggi n", { exact: true }).isVisible());
-  await page.getByRole("button", { name: "Aggiungi un caso", exact: true }).click();
+  await page.getByRole("button", { name: "Aggiungi un test", exact: true }).click();
   await passo("in un caso senza valori di un programma che legge, «Nessun valore viene letto…»", () =>
     page.getByText("Nessun valore viene letto: aggiungine uno per ogni dato che il programma legge, con «Aggiungi un valore».", { exact: true }).isVisible(),
   );
   // Un programma senza Lettura: la frase che lo dice, e come aggiungerne una.
   await apriICasi(page, corpus("tappa-1/condizione-intero.algo"));
-  await page.getByRole("button", { name: "Aggiungi un caso", exact: true }).click();
+  await page.getByRole("button", { name: "Aggiungi un test", exact: true }).click();
   await passo("in un programma senza Lettura, «Il programma non legge nessun valore…»", () =>
     page.getByText("Il programma non legge nessun valore: per provarlo con dei valori, aggiungi almeno una Lettura dal «+» del flowchart.", { exact: true }).isVisible(),
   );
