@@ -26,13 +26,20 @@ export { stili };
  * elenco, un pulsante non spento, o un elemento col suo `tabindex` non negativo. */
 function primoDaFuoco(radice: HTMLElement): HTMLElement | null {
   const candidati = [...radice.querySelectorAll<HTMLElement>("input, textarea, select, button, [tabindex]")];
-  return candidati.find((c) => c.tabIndex >= 0 && !(c as HTMLButtonElement).disabled) ?? null;
+  return candidati.find((c) => c.tabIndex >= 0 && !(c as HTMLButtonElement).disabled && !fuoriDalGiro(c, radice)) ?? null;
+}
+
+/** Un pulsante di scelta non scelto di un gruppo che ne ha uno scelto: il Tab entra nel gruppo sullo scelto e non passa
+ * da lui (si raggiunge con le frecce). Il fuoco iniziale su di lui non tornerebbe più col Tab. */
+function fuoriDalGiro(c: HTMLElement, radice: HTMLElement): boolean {
+  if (!(c instanceof HTMLInputElement) || c.type !== "radio" || c.checked || c.name === "") return false;
+  return [...radice.querySelectorAll<HTMLInputElement>('input[type="radio"]')].some((r) => r.name === c.name && r.checked);
 }
 
 /** Gli elementi che prendono il fuoco col Tab, in ordine, senza quelli nascosti (le schede non scelte). */
 function daFuoco(radice: HTMLElement): HTMLElement[] {
   return [...radice.querySelectorAll<HTMLElement>("input, textarea, select, button, [tabindex]")].filter(
-    (c) => c.tabIndex >= 0 && !(c as HTMLButtonElement).disabled && c.closest("[hidden]") === null,
+    (c) => c.tabIndex >= 0 && !(c as HTMLButtonElement).disabled && c.closest("[hidden]") === null && !fuoriDalGiro(c, radice),
   );
 }
 

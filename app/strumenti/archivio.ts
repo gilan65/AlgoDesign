@@ -88,6 +88,7 @@ import {
   differenzeDallElenco,
   documentiDellaRadice,
   documentiDelPacchetto,
+  readmeNelPacchetto,
   elencoDelMac,
   elencoDelloStrumentoDelMac,
   elencoDelloStrumentoDiLinux,
@@ -385,7 +386,7 @@ async function componi(appimage: string, sistema: LibrerieDiSistema): Promise<vo
   const delData = dataConPreposizione(dataDiRilascio, "it");
   for (const [sorgente, destinazione] of Object.entries(testiDiLinux)) writeFileSync(join(cartella, destinazione), testoDaiTesti("CARTELLA", sorgente));
   for (const d of [...documentiDelPacchetto, ...guidePerCominciare, ...guideDelloStrumento, ...guidePerSegnalare]) writeFileSync(join(cartella, d), documento("CARTELLA", join("docs", d)));
-  for (const d of documentiDellaRadice) writeFileSync(join(cartella, d), documento("CARTELLA", d));
+  for (const d of documentiDellaRadice) writeFileSync(join(cartella, d), readmeNelPacchetto(documento("CARTELLA", d)));
   const figure = copiaLeFigure(repository, cartella);
   if (figure.differenze.length > 0) rosso("CARTELLA", `le figure delle guide: ${figure.differenze.join(", ")}`);
   const l = await licenzeDiTerzeParti(["x86_64-unknown-linux-gnu"], nomi.versione, esegui, rosso);
@@ -705,7 +706,7 @@ async function componiIlMac(app: string): Promise<void> {
   writeFileSync(join(cartella, "CHANGELOG.md"), registro);
   for (const [sorgente, destinazione] of Object.entries(testiDelMac)) writeFileSync(join(cartella, destinazione), testoDaiTesti("CARTELLA", sorgente));
   for (const d of [...documentiDelPacchetto, ...guidePerCominciare, ...guideDelloStrumento, ...guidePerSegnalare]) writeFileSync(join(cartella, d), documento("CARTELLA", join("docs", d)));
-  for (const d of documentiDellaRadice) writeFileSync(join(cartella, d), documento("CARTELLA", d));
+  for (const d of documentiDellaRadice) writeFileSync(join(cartella, d), readmeNelPacchetto(documento("CARTELLA", d)));
   const figure = copiaLeFigure(repository, cartella);
   if (figure.differenze.length > 0) rosso("CARTELLA", `le figure delle guide: ${figure.differenze.join(", ")}`);
   const l = await licenzeDiTerzeParti(["aarch64-apple-darwin", "x86_64-apple-darwin"], nomi.versione, esegui, rosso);

@@ -56,6 +56,24 @@
   font-weight: 600;
 }
 
+/* «Valore iniziale» su due righe, una parola per riga: la colonna si stringe ai valori, corti, e il nome si allarga. */
+.tabella thead th.aDueRighe {
+  white-space: normal;
+  inline-size: min-content;
+}
+
+/* La colonna del nome tiene intero un nome fino a circa tredici lettere («insufficienti», 84 pixel misurati a 15 pixel di
+   carattere); uno più lungo va ancora a capo dentro di sé. Lo spazio viene da «Valore iniziale» su due righe e dal
+   margine fra le colonne un po' più stretto: la tabella resta nei 384 pixel della colonna, col «⋯» visibile. */
+.tabellaDeiDati th.colonnaDelNome {
+  inline-size: 5.25rem;
+}
+
+.tabellaDeiDati th,
+.tabellaDeiDati td {
+  padding-right: 0.6rem;
+}
+
 /* Il valore iniziale è un letterale del file: nel carattere del codice. */
 .codice {
   font-family: var(--carattere-codice);

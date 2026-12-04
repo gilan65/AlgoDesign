@@ -7,7 +7,47 @@
 //   scritto dall'app;
 // - un lettore di PDF vero: il file si apre a mano su Windows, sul Mac e su Linux alla consegna.
 import { expect, test } from "bun:test";
-import { A4, MARGINE, paginaDelDisegno, pdfDellImmagine, rgbDaRgba } from "./pdf";
+import { deflateSync } from "node:zlib";
+import { leggiPdf } from "../../strumenti/lettore-pdf";
+import { A4, MARGINE, paginaDelDisegno, pdfDellImmagine, RIGA_DEL_NOME, rgbDaRgba } from "./pdf";
+
+/** Un testo ASCII come i byte esadecimali di una stringa del PDF. */
+const esadecimale = (s: string) => Array.from(s, (c) => c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")).join("");
+
+test("con la riga del nome e dell'autore il disegno scende sotto di lei, e si rimpicciolisce se serve", () => {
+  const con = paginaDelDisegno(400, 600, true);
+  expect([con.w, con.h]).toEqual([300, 450]);
+  expect(con.y + con.h).toBeCloseTo(A4.lungo - MARGINE - RIGA_DEL_NOME, 6);
+  const alto = paginaDelDisegno(100, 10000, true);
+  expect(alto.h).toBeCloseTo(A4.lungo - 2 * MARGINE - RIGA_DEL_NOME, 6);
+  expect(alto.y).toBeCloseTo(MARGINE, 6);
+});
+
+test("la riga del nome è testo vero in cima al foglio, con le lettere accentate e il trattino lungo di WinAnsi", () => {
+  const compressa = Uint8Array.of(0x78, 0x9c, 0x0a);
+  const byte = pdfDellImmagine({ pixelLarghi: 3, pixelAlti: 2, compressa }, paginaDelDisegno(30, 20, true), "media", "media — Niccolò Rossi");
+  const t = Array.from(byte, (b) => String.fromCharCode(b)).join("");
+  expect(t).toContain("/BaseFont /Helvetica /Encoding /WinAnsiEncoding");
+  expect(t).toContain("/Font << /F1 7 0 R >>");
+  // «—» è 97 e «ò» F2 in WinAnsi.
+  expect(t).toContain(`<${esadecimale("media ")}97${esadecimale(" Niccol")}F2${esadecimale(" Rossi")}> Tj`);
+  // La riga parte dal margine sinistro, sopra il disegno.
+  expect(t).toContain(`BT /F1 11 Tf ${MARGINE} ${Math.round((A4.corto - MARGINE - 11) * 100) / 100} Td`);
+  const startxref = Number(/startxref\n(\d+)\n%%EOF\n$/.exec(t)![1]);
+  const righe = t.slice(startxref).split("\n");
+  expect(righe[1]).toBe("0 9");
+  const posizioni = righe.slice(3, 11).map((r) => Number(r.slice(0, 10)));
+  expect(posizioni).toHaveLength(8);
+  posizioni.forEach((p, i) => expect(t.slice(p, p + `${i + 1} 0 obj`.length)).toBe(`${i + 1} 0 obj`));
+});
+
+test("la riga del nome si legge come testo: la mappa ToUnicode del carattere, letta dal lettore di PDF del collaudo", () => {
+  const compressa = new Uint8Array(deflateSync(Buffer.from([255, 255, 255])));
+  const byte = pdfDellImmagine({ pixelLarghi: 1, pixelAlti: 1, compressa }, paginaDelDisegno(30, 20, true), "media", "media — Niccolò Rossi");
+  const letto = leggiPdf(Buffer.from(byte));
+  expect(letto.errori).toEqual([]);
+  expect(letto.pagine.flatMap((p) => p.righe)).toEqual(["media — Niccolò Rossi"]);
+});
 
 test("un disegno alto sta su un foglio verticale, alla misura naturale se ci entra, in alto e al centro", () => {
   const p = paginaDelDisegno(400, 600);

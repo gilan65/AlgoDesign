@@ -30,6 +30,8 @@ export interface Comando {
   /** Il suggerimento al passaggio del puntatore del mouse, che dice che cosa succede dopo il clic, quando il nome non
    * basta: per una voce di un menu e per un pulsante della barra. */
   readonly suggerimento?: ChiaveDelTesto;
+  /** Il testo di una voce di un menu quando è spenta, che dice perché (se il nome non basta). */
+  readonly testoSpento?: ChiaveDelTesto;
   readonly gruppo: Gruppo;
   readonly posti: readonly Posto[];
 }
@@ -50,7 +52,7 @@ export const catalogo = {
   funzioni: { testo: "gestisciFunzioni", icona: "funzioni", gruppo: "progetto", posti: ["menu"] },
   importa: { testo: "importaFunzioni", icona: "importa", gruppo: "progetto", posti: ["menu"] },
   esportaFlowchart: { testo: "esportaFlowchart", icona: "esporta", gruppo: "progetto", posti: ["menu"] },
-  esportaTabella: { testo: "esportaTabella", icona: "esporta", gruppo: "progetto", posti: ["menu"] },
+  esportaTabella: { testo: "esportaTabella", testoSpento: "esportaTabellaSpenta", icona: "esporta", gruppo: "progetto", posti: ["menu"] },
   stampa: { testo: "stampa", icona: "stampa", tasto: "Control+P", gruppo: "progetto", posti: ["menu"] },
   // Chiude il progetto, non l'app: torna il progetto senza nome dell'avvio.
   chiudiProgetto: { testo: "chiudiProgetto", icona: "chiudiProgetto", gruppo: "progetto", posti: ["menu"] },

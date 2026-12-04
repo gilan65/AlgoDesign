@@ -1,13 +1,13 @@
 // Le figure delle guide (`docs/img/`) nel pacchetto di Windows e nell'archivio di Linux: si copiano accanto alle guide
 // le sole figure che i testi Markdown del pacchetto citano, così i collegamenti `img/…` valgono uguali nel repository e
 // nel pacchetto, e le figure copiate si confrontano con quelle citate, per elementi e nei due versi: una figura citata e
-// non copiata è un'immagine che manca, una copiata e non citata è un file in più. Dopo la 1.0.1 `docs/img/` ha anche le
-// figure dei due README alla radice del repository (la finestra in pausa, il primo avvio su Windows e sul Mac), che il
-// pacchetto non porta: per questo non si copia più la cartella intera. Che `docs/img/` abbia solo figure citate (dai
-// documenti di `docs/` o dai due README) lo dice `figure-delle-guide.test.ts`.
+// non copiata è un'immagine che manca, una copiata e non citata è un file in più. Le figure si riconoscono in Markdown e
+// in HTML (`<img src="…">`): i due README, copiati coi percorsi senza `docs/` (`readmeNelPacchetto`), portano con sé la
+// finestra in pausa e il primo avvio su Windows e sul Mac. Si copiano le sole citate, non la cartella intera. Che
+// `docs/img/` abbia solo figure citate (dai documenti di `docs/` o dai due README) lo dice `figure-delle-guide.test.ts`.
 //
-// Che cosa NON guarda: il contenuto delle figure (un'immagine vecchia resta verde), le immagini scritte in HTML
-// (`<img>`), e i testi fuori dal primo livello del pacchetto.
+// Che cosa NON guarda: il contenuto delle figure (un'immagine vecchia resta verde) e i testi fuori dal primo livello del
+// pacchetto.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { cartellaDelleFigure, figureCitate } from "./elenco-del-pacchetto";

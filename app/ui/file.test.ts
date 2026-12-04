@@ -8,7 +8,16 @@
 // e la prova è rossa; un secondo invio in un'altra forma non si vede.
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { eventoDiChiusura } from "./file";
+import { eventoDiApertura, eventoDiChiusura } from "./file";
+
+test("il guscio manda alla pagina l'evento di apertura di un file dal Finder del Mac che l'interfaccia ascolta", () => {
+  const guscio = readFileSync(new URL("../shell/src/progetto.rs", import.meta.url), "utf8");
+  // Il nome sta in una costante del guscio, che lo script usa: una sola.
+  const nomi = [...guscio.matchAll(/pub const EVENTO_DI_APERTURA: &str = "([^"]*)";/g)].map((m) => m[1]);
+  expect(nomi).toHaveLength(1);
+  expect(nomi[0]).toBe(eventoDiApertura);
+  expect(guscio).toContain("new CustomEvent('{EVENTO_DI_APERTURA}'");
+});
 
 test("il guscio manda alla pagina l'evento di chiusura che l'interfaccia ascolta", () => {
   const guscio = readFileSync(new URL("../shell/src/progetto.rs", import.meta.url), "utf8");

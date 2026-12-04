@@ -21,6 +21,11 @@
   width: min(30rem, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
   overflow: auto;
+  /* Le barre sempre visibili, nella finestra e in ogni parte che scorre dentro di lei (la proprietà si eredita): senza un
+     colore la WebView2 di Windows 11 usa le barre sottili che compaiono solo al passaggio del mouse, e chi guarda la
+     «Stampa» a 614 pixel non sa che sotto ci sono altre voci. Il WebKit del Mac non legge `scrollbar-color`: per lui le
+     regole qui sotto, come nel riquadro del codice. */
+  scrollbar-color: var(--colore-barra-di-scorrimento) transparent;
   padding: 1rem 1.1rem;
   color: var(--colore-testo);
   background: var(--colore-sfondo);
@@ -559,4 +564,19 @@ textarea.campo {
   column-gap: 0.5rem;
   row-gap: 0.25rem;
   margin-block-start: 0.2rem;
+}
+
+/* Le barre sempre visibili per il WebKit del Mac, che non legge `scrollbar-color` (vedi `.finestra`). */
+.finestra::-webkit-scrollbar,
+.finestra *::-webkit-scrollbar {
+  inline-size: 12px;
+  block-size: 12px;
+}
+
+.finestra::-webkit-scrollbar-thumb,
+.finestra *::-webkit-scrollbar-thumb {
+  background: var(--colore-barra-di-scorrimento);
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background-clip: padding-box;
 }

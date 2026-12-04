@@ -912,7 +912,10 @@ test("i segni dopo una modifica: il verde si svuota, il rosso diventa giallo; An
   await vaiAiCasi();
   expect(segni()).toEqual(["mai", "mai"]);
   await eseguiTutti();
-  expect({ segni: segni(), riassunto: document.querySelector("[data-riassunto]")?.textContent }).toEqual({ segni: ["raggiunto", "non-raggiunto"], riassunto: riempi(testi.casiRaggiuntoUno, { totale: "2" }) });
+  expect({ segni: segni(), riassunto: document.querySelector("[data-riassunto]")?.textContent }).toEqual({
+    segni: ["raggiunto", "non-raggiunto"],
+    riassunto: `${riempi(testi.casiRaggiuntoUno, { totale: "2" })}. ${testi.casiUnClic}`,
+  });
   // Una modifica qualunque del progetto (qui l'ordine dei casi): ogni caso tiene il suo segno, spostato con lui.
   await act(async () => void fireEvent.contextMenu(rigaDelCaso(1)));
   await clic(pulsante(testi.menuSu, document.querySelector('[role="menu"]')!)!);

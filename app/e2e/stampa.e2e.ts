@@ -409,6 +409,8 @@ test("[Stampa] la nota dei flowchart ristretti: ai punti scelti, coi punti del n
   await page.keyboard.press("Control+p");
   // Il flowchart da solo, sul foglio intero (senza il codice gli affiancati non escono).
   await casella(page, it.stampaCodice).uncheck();
+  // La grandezza minima del testo sta dietro «Altre opzioni ▸».
+  await finestra(page).getByRole("button", { name: new RegExp(`^${it.altreOpzioni}`) }).click();
   const nota = finestra(page).locator("[data-ristretti]");
   const campo = finestra(page).getByRole("spinbutton", { name: it.stampaPunti, exact: true });
   const cursore = finestra(page).getByRole("slider", { name: it.stampaPunti, exact: true });

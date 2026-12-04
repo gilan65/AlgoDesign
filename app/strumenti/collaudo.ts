@@ -1278,6 +1278,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "lavoro-al-sicuro.e2e.ts": 15,
   "libreria.e2e.ts": 2,
   "lim.e2e.ts": 3,
+  "manutenzione.e2e.ts": 10,
   "lingua.e2e.ts": 5,
   "mac.e2e.ts": 3,
   "modifica-dati.e2e.ts": 10,

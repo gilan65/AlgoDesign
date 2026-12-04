@@ -132,8 +132,9 @@ test.describe("col sistema scuro", () => {
     const f = finestra(page);
     await expect(f).toBeVisible();
     await expect(f.locator('[data-part="description"]')).toHaveText(riempi(it.esportaDiQualeFlowchart, { nome: "media voti" }));
-    // Le scelte di partenza: PNG, a colori, sfondo pieno.
-    await expect(f.getByRole("radio", { name: it.esportaFormatoPng, exact: true })).toBeChecked();
+    // Le scelte di partenza: PDF (la consegna al docente) col nome e l'autore, a colori, sfondo pieno.
+    await expect(f.getByRole("radio", { name: it.esportaFormatoPdf, exact: true })).toBeChecked();
+    await expect(f.getByRole("checkbox", { name: it.esportaConIlNome, exact: true })).toBeChecked();
     await expect(f.getByRole("radio", { name: it.esportaAColori, exact: true })).toBeChecked();
     await expect(f.getByRole("checkbox", { name: it.esportaSfondoTrasparente, exact: true })).not.toBeChecked();
     await f.getByRole("radio", { name: it.esportaFormatoSvg, exact: true }).check();
@@ -354,7 +355,7 @@ test("le scelte si ricordano per la sessione e «Annulla» non le cambia; il nom
 
 test("un progetto con un nome riservato di Windows: l'avviso del nome, poi «con (2).png»", async ({ page }) => {
   await apriIlProgramma(page, PROGRAMMA.replace('"name":"media voti"', '"name":"con"'));
-  await esporta(page);
+  await esporta(page, { formato: it.esportaFormatoPng });
   const nome = page.getByRole("dialog", { name: it.nomeCambiaTitolo, exact: true });
   await expect(nome).toBeVisible();
   await nome.getByRole("button", { name: it.nomeCambiaContinua, exact: true }).click();

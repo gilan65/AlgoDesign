@@ -228,7 +228,7 @@ function MenuDeiComandi({ menu, testi, azioni, stati, recenti }: { menu: keyof t
                 >
                   {icone[c.icona]}
                   <span className={stili.testoDellaVoce} data-testo>
-                    {stati[v]?.testo ?? testi[c.testo]}
+                    {stati[v]?.testo ?? testi[!disponibile && c.testoSpento !== undefined ? c.testoSpento : c.testo]}
                   </span>
                   {tasto !== undefined && (
                     <span className={stili.tasto} data-tasto aria-hidden="true">

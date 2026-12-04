@@ -25,7 +25,8 @@
 //    rimaste fra i documenti di lavoro, è rossa), con `{{versione}}`, `{{delData}}` e `{{date}}` sostituiti (un segnaposto rimasto, un nome
 //    fra due graffe doppie, è rosso; il valore di una matrice come `{{1, 2}, {3, 4}}` no, con le sue sonde); le guide per lo
 //    studente, le tre guide dello strumento (ad «Accademico», ad `algodesign-tools`, ai file di Flowgorithm) da `docs/` del repository, così come sono (valgono per la versione del prodotto; un segnaposto è rosso), salvo le àncore in fondo ai titoli delle guide per lo studente, che si tolgono (un'àncora rimasta fuori posto è rossa); `README.md` e
-//    `LEGGIMI.md` dalla radice, così come sono, rossi se non dicono la cartella della versione (`AlgoDesign-<versione>`);
+//    `LEGGIMI.md` dalla radice, rossi se non dicono la cartella della versione (`AlgoDesign-<versione>`), coi collegamenti
+//    e le figure riscritti senza `docs/` (`readmeNelPacchetto`: nel pacchetto guide e figure stanno accanto a loro);
 //    `CHANGELOG.md`
 //    dalla radice del repository, così com'è: senza la voce della versione («## <versione>, »), o con un
 //    `SEGNAPOSTO` rimasto, è rosso. Le voci
@@ -109,6 +110,7 @@ import {
   nomiDelloStrumento,
   nomiDelNucleo,
   nomiDelPacchetto,
+  readmeNelPacchetto,
   testiDelloStrumento,
   testiDelNucleo,
   testiDelPacchetto,
@@ -402,7 +404,7 @@ async function componi(rilascio: string): Promise<void> {
     const rimasto = segnapostoRimasto(testo);
     if (rimasto !== null) rosso("CARTELLA", `${d}: «${rimasto}», un segnaposto nel documento, che si copia così com'è`);
     if (!testo.includes(`AlgoDesign-${nomi.versione}`)) rosso("CARTELLA", `${d} non dice la cartella della versione, «AlgoDesign-${nomi.versione}»`);
-    writeFileSync(join(cartella, d), testo);
+    writeFileSync(join(cartella, d), readmeNelPacchetto(testo));
   }
   const figure = copiaLeFigure(repository, cartella);
   if (figure.differenze.length > 0) rosso("CARTELLA", `le figure delle guide: ${figure.differenze.join(", ")}`);

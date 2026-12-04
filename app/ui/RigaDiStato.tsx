@@ -1,4 +1,4 @@
-// La riga di stato in fondo alla finestra: a sinistra il nome del file del progetto (o «Non ancora salvato» col tasto che salva) e,
+// La riga di stato in fondo alla finestra: a sinistra il nome del file del progetto (o «Progetto nuovo, non ancora salvato» col tasto che salva) e,
 // se il progetto ha modifiche non salvate, «modificato»; poi quanti errori e avvisi ha, secondo il controllo
 // statico del nucleo (`controlla`), e su richiesta l'elenco, dove ogni voce porta al suo blocco. È una
 // regione col suo nome, diversa dall'avviso della finestra (un `<output>` col ruolo di stato, che dice

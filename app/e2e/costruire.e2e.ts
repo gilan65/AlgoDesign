@@ -5,7 +5,7 @@
 // via che esiste già: uno scenario si ferma al primo passo che manca.
 //
 // - Il nuovo progetto: Nome e Autore a vista, il resto dietro «Altre opzioni»; «Crea» in vista senza scorrere; dopo «Crea»
-//   la riga di stato dice «Non ancora salvato (Ctrl+S)»; il testo di «È una libreria».
+//   la riga di stato dice «Progetto nuovo, non ancora salvato (Ctrl+S)»; il testo di «È una libreria».
 // - Il flowchart vuoto: sotto «Fine» «Parti aggiungendo il primo dato.»; «il primo dato» apre la scheda di un dato nuovo.
 // - I «+»: visibili col puntatore del mouse fuori dal flowchart, tenui, col cerchio di 20 pixel.
 // - Le righe dei dati: un «⋯» su ogni riga apre il menu della riga.
@@ -104,8 +104,8 @@ test("SCENARIO il nuovo progetto: Nome e Autore a vista, il resto dietro «Altre
   await f.getByRole("textbox", { name: it.progettoNome, exact: true }).fill("Media dei voti");
   await f.getByRole("button", { name: it.progettoCrea, exact: true }).click();
   await expect(f).toBeHidden();
-  await passo("dopo «Crea» la riga di stato che dice «Non ancora salvato (Ctrl+S)»", async () =>
-    ((await page.getByRole("region", { name: it.rigaDiStato, exact: true }).locator("[data-file]").textContent()) ?? "").startsWith("Non ancora salvato (Ctrl+S)"),
+  await passo("dopo «Crea» la riga di stato che dice «Progetto nuovo, non ancora salvato (Ctrl+S)»", async () =>
+    ((await page.getByRole("region", { name: it.rigaDiStato, exact: true }).locator("[data-file]").textContent()) ?? "").startsWith("Progetto nuovo, non ancora salvato (Ctrl+S)"),
   );
 });
 
