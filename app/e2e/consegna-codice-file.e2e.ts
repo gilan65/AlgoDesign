@@ -23,7 +23,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Finzione } from "./finzione-tauri";
-import { apriEsempio, apriVuota, costruisciFinzione, voceDelMenu, voceDellAiuto } from "./pagina";
+import { apriEsempio, apriVuota, costruisciFinzione, rispondiAllAutore, voceDelMenu, voceDellAiuto } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 test.use({ viewport: { width: 1093, height: 614 }, locale: "it-IT" });
@@ -81,6 +81,7 @@ test("SCENARIO il codice: «Codice» nella barra, «Copia il codice» e «Salva 
 test("SCENARIO i file: il riscontro con la cartella, «Mostra nella cartella», «Apri recenti» in tre gesti", async ({ page }) => {
   await apriVuota(page, { lingua: "it" }, { daSalvare: String.raw`C:\Utenti\prova\scuola\media.algo` });
   await page.keyboard.press("Control+s");
+  await rispondiAllAutore(page);
   await passo("il riscontro col nome e la cartella", async () => (await avviso(page).textContent()) === "Salvato «media.algo» nella cartella «C:\\Utenti\\prova\\scuola».");
   const mostra = page.getByRole("button", { name: "Mostra nella cartella", exact: true });
   await passo("«Mostra nella cartella» accanto al riscontro, col suggerimento", async () => (await mostra.getAttribute("title")) === "Apre la cartella in Esplora file, col file già selezionato");

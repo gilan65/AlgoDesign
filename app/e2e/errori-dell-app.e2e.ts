@@ -22,7 +22,7 @@ import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
 import { doveSta } from "../ui/file";
 import { percorsiEProfilo } from "../strumenti/registrazioni-del-corpus";
-import { apriVuota, costruisciFinzione, voceDelMenu, voceDellAiuto } from "./pagina";
+import { apriVuota, AUTORE_DELLE_PROVE, costruisciFinzione, rispondiAllAutore, voceDelMenu, voceDellAiuto } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 test.use({ viewport: { width: 1600, height: 1000 } });
@@ -135,6 +135,7 @@ test("un errore nel disegno, in un fotogramma, in una promessa e nel guscio sono
   ];
 
   await (await voceDelMenu(page, it.salvaConNome)).click();
+  await rispondiAllAutore(page);
   const errori = page.getByRole("alertdialog");
   await expect(errori).toBeVisible();
   await page.keyboard.press("Escape");
@@ -178,7 +179,9 @@ test("un errore nel disegno, in un fotogramma, in una promessa e nel guscio sono
   // Mai su disco senza il gesto: la sola scrittura chiesta è stata rifiutata.
   const f = await finzione(page);
   expect(Object.keys(f.file)).toEqual([]);
-  expect(f.scritte).toEqual([]);
+  // Le sole preferenze scritte sono quelle col nome detto alla domanda dell'autore, senza gli errori.
+  expect(f.scritte.map((s) => (s as { preferenze: { autore?: string } }).preferenze.autore)).toEqual([AUTORE_DELLE_PROVE]);
+  expect(JSON.stringify(f.scritte)).not.toContain("sonda");
 
   // Il gesto: una scrittura rifiutata lo dice e il testo resta; riuscita, il file è il testo mostrato.
   const salva = page.getByRole("button", { name: it.segnalaSalva, exact: true });

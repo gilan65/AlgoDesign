@@ -43,7 +43,7 @@ import { riempi } from "../i18n/lingue";
 import { doveSta } from "../ui/file";
 import { testiDelleMancanze } from "../i18n/mancanze";
 import type { Finzione } from "./finzione-tauri";
-import { apri, apriVuota, costruisciFinzione, voceDelMenu } from "./pagina";
+import { apri, apriVuota, costruisciFinzione, rispondiAllAutore, voceDelMenu } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 test.use({ viewport: { width: 1920, height: 1080 } });
@@ -253,6 +253,8 @@ test("un progetto con un nome che Windows riserva, o con caratteri che un file n
   await nuovo.getByRole("button", { name: it.progettoCrea, exact: true }).click();
   await expect(nuovo).toBeHidden();
   await (await voceDelMenu(page, it.salvaConNome)).click();
+  // Prima la domanda dell'autore (il primo salvataggio), poi l'avviso del nome.
+  await rispondiAllAutore(page);
   await expect(avviso.getByText(riempi(it.nomeCambiaCaratteri, { proposto: "Media voti.algo" }), { exact: true })).toBeVisible();
   await expect(campo).toHaveValue("Media voti");
   await continua.click();

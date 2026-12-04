@@ -353,6 +353,28 @@ test("in una tabella lunga il campo aperto che esce dalla parte disegnata con la
   await expect(cella(page, 0)).toHaveText("777 (era 11325)");
 });
 
+test("in una tabella lunga un valore valido nel campo uscito dalla parte disegnata non si perde: F10 lo scrive prima del passo", async ({ page }) => {
+  // Come sopra, ma senza tornare alla riga: il campo non c'è più, nessuno ha confermato il testo, e un comando che prosegue
+  // lo scriveva via in silenzio.
+  await aprilo(page, progetto([intero("s"), intero("i")], [assegna("b1", "s", "0"), { id: "b2", kind: "for", counter: "i", from: "1", to: "150", body: [assegna("b3", "s", "s + i")] }, assegna("b4", "s", "s + 1"), scrivi("b5", "s")]));
+  await blocco(page, "b4").click();
+  await page.keyboard.press("F9");
+  await page.keyboard.press("F5");
+  await expect(correnti(page)).toHaveAttribute("data-blocco", "b4");
+  await cella(page, 0).dblclick();
+  await campoDi(page, "s").fill("777");
+  const riquadro = page.locator("table[data-traccia]").locator("xpath=..");
+  const box = (await riquadro.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  for (let k = 0; k < 40; k++) await page.mouse.wheel(0, -600);
+  await expect(page.locator('table[data-traccia] tr[aria-current="true"]')).toHaveCount(0);
+  await expect(campoDi(page, "s")).toHaveCount(0);
+  await page.keyboard.press("F10");
+  await page.keyboard.press("F5");
+  // 777 scritto, poi s + 1. Senza il valore scritto sarebbe 11326.
+  await expect(scritte(page)).toHaveText(["778"]);
+});
+
 test("una costante e una posizione: nessun campo, la riga di stato dice perché; la riga 0 prima della prima azione finita si modifica", async ({ page }) => {
   const p = progetto(
     [intero("k", { constant: true, initial: "9" }), { name: "v", type: "integer", size: 2, initial: { each: "0" } }, intero("x"), intero("y")],

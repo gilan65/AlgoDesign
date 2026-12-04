@@ -14,6 +14,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Funzione } from "../core/progetto/modello";
+import { en } from "../i18n/en";
 import { it } from "../i18n/it";
 import type { Finzione } from "./finzione-tauri";
 
@@ -182,3 +183,51 @@ export const webkitFuoriDaLinux = (motore: string) => motore === "webkit" && pro
  * dai campi), che sul Mac fanno altro (⌘, ⌘→, Opzione; ⌫ torna indietro nella cronologia del motore di prova). I tasti
  * del Mac li provano `mac.e2e.ts` «sul Mac» e la prova dell'uscita sull'app vera. */
 export const TASTI_DI_WINDOWS_E_LINUX = "tasti di Windows e di Linux, che sul Mac fanno altro";
+
+/** L'autore che le prove scrivono nella domanda del primo salvataggio. */
+export const AUTORE_DELLE_PROVE = "Autore delle prove";
+/** La domanda «Chi è l'autore?» (nelle due lingue). */
+export const domandaDellAutore = (page: Page): Locator => page.getByRole("dialog", { name: new RegExp(`^(${[it.autoreTitolo, en.autoreTitolo].map((t) => t.replace(/[?]/g, "\\?")).join("|")})$`) });
+
+/** Il primo salvataggio di un progetto senza file e senza autore chiede l'autore prima della finestra del sistema: dopo il
+ * gesto che salva, la prova risponde se la domanda arriva, e aspetta `fatto` (il file scritto, il riscontro). Se `fatto`
+ * arriva prima, la domanda non c'era. */
+export async function rispondiAllAutoreSeChiede(page: Page, fatto: () => Promise<unknown>, autore = AUTORE_DELLE_PROVE): Promise<void> {
+  const domanda = domandaDellAutore(page);
+  const primo = await Promise.race([
+    domanda.waitFor({ state: "visible" }).then(
+      () => "domanda" as const,
+      () => "nessuno" as const,
+    ),
+    fatto().then(
+      () => "fatto" as const,
+      () => "nessuno" as const,
+    ),
+  ]);
+  if (primo === "fatto") return;
+  if (primo === "domanda") {
+    await domanda.getByRole("textbox").fill(autore);
+    await domanda.getByRole("textbox").press("Enter");
+    await expect(domanda).toHaveCount(0);
+  }
+  await fatto();
+}
+
+/** Dà l'autore al progetto aperto da Progetto › Proprietà, come lo studente: il primo salvataggio non chiede più nulla (per
+ * le prove che vogliono un «Salva» che va diritto alla finestra del sistema). In italiano. */
+export async function daiLAutore(page: Page, autore = AUTORE_DELLE_PROVE): Promise<void> {
+  await (await voceDelMenu(page, it.progetto)).click();
+  const proprieta = page.getByRole("dialog", { name: it.progettoTitolo, exact: true });
+  await proprieta.getByRole("textbox", { name: it.progettoAutore, exact: true }).fill(autore);
+  await proprieta.getByRole("button", { name: it.progettoConferma, exact: true }).click();
+  await expect(proprieta).toHaveCount(0);
+}
+
+/** Risponde alla domanda dell'autore, che deve arrivare. */
+export async function rispondiAllAutore(page: Page, autore = AUTORE_DELLE_PROVE): Promise<void> {
+  const domanda = domandaDellAutore(page);
+  await expect(domanda).toBeVisible();
+  await domanda.getByRole("textbox").fill(autore);
+  await domanda.getByRole("textbox").press("Enter");
+  await expect(domanda).toHaveCount(0);
+}

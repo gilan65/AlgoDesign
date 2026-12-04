@@ -50,7 +50,7 @@ import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
 import { RIFERIMENTO } from "./albero";
 import type { Finzione } from "./finzione-tauri";
-import { apri, apriEsempio, apriVuota, costruisciFinzione, voceDelMenu, voceDellAiuto } from "./pagina";
+import { apri, apriEsempio, apriVuota, costruisciFinzione, rispondiAllAutore, voceDelMenu, voceDellAiuto } from "./pagina";
 // La soglia di «Ferma» e della chiusura durante una corsa: dal tasto all'effetto nella pagina.
 import { SOGLIA_MS } from "./risposta";
 
@@ -843,6 +843,7 @@ test("le scorciatoie dei file valgono col fuoco in un campo; Canc su un «+» no
   await imposta(page, { daSalvare: "C:\\miei\\uno.algo" });
   await nelCampo();
   await page.keyboard.press("Control+s");
+  await rispondiAllAutore(page);
   await expect.poll(async () => Object.keys((await finzione(page)).file)).toContain("C:\\miei\\uno.algo");
   await nelCampo();
   await imposta(page, { daSalvare: null });

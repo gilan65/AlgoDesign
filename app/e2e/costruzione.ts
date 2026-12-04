@@ -29,13 +29,13 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { traduciEspressione } from "../core/disegno/lingua";
 import { paroleTolleranti } from "../core/espressioni/analizzatore";
-import { apri as apriProgetto } from "../core/progetto/formato";
+import { apri as apriProgetto, salva as salvaProgetto } from "../core/progetto/formato";
 import { type Blocco, type CasoDiUnaFunzione, type Dato, type Funzione, type Progetto, type Tipo } from "../core/progetto/modello";
 import type { Dizionario } from "../i18n/it";
 import { dizionari, riempi, type Lingua } from "../i18n/lingue";
 import { nomiDegliOperatori } from "../i18n/operatori";
 import { bloccoDiNome } from "./albero";
-import { voceDelMenu } from "./pagina";
+import { AUTORE_DELLE_PROVE, voceDelMenu } from "./pagina";
 
 const leggiProgetto = (percorso: string): { testo: string; progetto: Progetto } => {
   const testo = readFileSync(fileURLToPath(new URL(percorso, import.meta.url)), "utf8");
@@ -44,6 +44,16 @@ const leggiProgetto = (percorso: string): { testo: string; progetto: Progetto } 
   return { testo, progetto: esito.progetto };
 };
 
+/** Il file atteso come lo salva l'interfaccia: al primo salvataggio la prova risponde alla domanda dell'autore
+ * (`AUTORE_DELLE_PROVE`), e l'autore entra nei metadati. Il testo è quello del formato del nucleo, che riscrive l'atteso
+ * di partenza identico byte per byte (controllato qui: se no il confronto della prova non direbbe più nulla). */
+const conLAutoreDelleProve = (a: { testo: string; progetto: Progetto }, percorso: string): { testo: string; progetto: Progetto } => {
+  if (salvaProgetto(a.progetto) !== a.testo) throw new Error(`${percorso}: il formato del nucleo non lo riscrive identico`);
+  const progetto = { ...a.progetto, metadata: { ...a.progetto.metadata, author: AUTORE_DELLE_PROVE } };
+  return { testo: salvaProgetto(progetto), progetto };
+};
+const leggiLAtteso = (percorso: string) => conLAutoreDelleProve(leggiProgetto(percorso), percorso);
+
 /** Un programma da costruire (il file del corpus) e il file atteso, scritto a mano. */
 export interface DaCostruire {
   readonly progetto: Progetto;
@@ -51,37 +61,37 @@ export interface DaCostruire {
 }
 export const riferimentoDellaTappa1: DaCostruire = {
   progetto: leggiProgetto("../casi/tappa-1/riferimento-media-voti.algo").progetto,
-  atteso: leggiProgetto("./attesi/riferimento-media-voti.algo"),
+  atteso: leggiLAtteso("./attesi/riferimento-media-voti.algo"),
 };
 /** Il riferimento coi cicli `per` (nessun passo: il campo del passo resta vuoto). */
 export const riferimentoDellaTappa2: DaCostruire = {
   progetto: leggiProgetto("../casi/tappa-2/riferimento-media-voti-per.algo").progetto,
-  atteso: leggiProgetto("./attesi/riferimento-media-voti-per.algo"),
+  atteso: leggiLAtteso("./attesi/riferimento-media-voti-per.algo"),
 };
 /** Il riferimento con due procedure (una con un parametro per riferimento) e una funzione, ognuna coi suoi casi. */
 export const riferimentoDellaTappa3: DaCostruire = {
   progetto: leggiProgetto("../casi/tappa-3/riferimento-media-voti-funzioni.algo").progetto,
-  atteso: leggiProgetto("./attesi/riferimento-media-voti-funzioni.algo"),
+  atteso: leggiLAtteso("./attesi/riferimento-media-voti-funzioni.algo"),
 };
 
 /** Il programma coi record: il record definito, un dato col valore iniziale, la copia col nome, i campi letti e scritti. */
 export const programmaDeiRecord: DaCostruire = {
   progetto: leggiProgetto("../casi/tipi/copia-di-un-record.algo").progetto,
-  atteso: leggiProgetto("./attesi/copia-di-un-record.algo"),
+  atteso: leggiLAtteso("./attesi/copia-di-un-record.algo"),
 };
 
 /** Il programma con le matrici: una matrice col valore iniziale per righe e una senza, un vettore, la copia col nome di
  * una matrice e di una riga nei due versi, gli elementi scritti e letti, il «per ogni» su una riga. */
 export const programmaDelleMatrici: DaCostruire = {
   progetto: leggiProgetto("../casi/tipi/copia-di-una-matrice.algo").progetto,
-  atteso: leggiProgetto("./attesi/copia-di-una-matrice.algo"),
+  atteso: leggiLAtteso("./attesi/copia-di-una-matrice.algo"),
 };
 
 /** Il programma con le tabelle: il record definito, una tabella con l'elenco per record, una costante comune col record
  * ripetuto, il campo di un record letto, scritto e letto dalla console, il «per ogni» sui record. */
 export const programmaDelleTabelle: DaCostruire = {
   progetto: leggiProgetto("../casi/tipi/vettore-di-record.algo").progetto,
-  atteso: leggiProgetto("./attesi/vettore-di-record.algo"),
+  atteso: leggiLAtteso("./attesi/vettore-di-record.algo"),
 };
 
 export interface Modi {

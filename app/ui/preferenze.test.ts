@@ -62,6 +62,8 @@ const tutte = {
   riquadroUltimoPasso: true,
   // Due progetti recenti (il predefinito è nessuno).
   recenti: ["D:\\scuola\\media.algo", "D:\\scuola\\voti.algo"],
+  // L'autore usato l'ultima volta al primo salvataggio (il predefinito è nessuno).
+  autore: "Anna Bianchi",
 };
 
 test("la presentazione dei pulsanti: tre valori, il predefinito è il testo sotto l'icona, e i due di prima valgono così come sono scritti", () => {
@@ -142,6 +144,8 @@ const rotti: Record<string, readonly unknown[]> = {
   riquadroUltimoPasso: ["sì", 1, null],
   // I recenti: un elenco; un percorso solo, fuori da un elenco, non lo è.
   recenti: ["D:\\x.algo", 5, null, {}],
+  // L'autore: un testo con almeno un carattere che non è uno spazio.
+  autore: [5, null, "", "   ", ["Anna"], {}],
 };
 
 test("le Impostazioni a sei linguette: un file della 1.0.1, senza le due scelte nuove, si legge con gli stessi valori; il separatore dei decimali resta nella sua chiave, anche la virgola", () => {
@@ -157,6 +161,16 @@ test("le Impostazioni a sei linguette: un file della 1.0.1, senza le due scelte 
   }
   // Il controllo positivo: il file di prima ha davvero due campi in meno.
   expect(Object.keys(tutte).length - Object.keys(diPrima).length).toBe(2);
+});
+
+test("l'autore ricordato: nessuno di partenza e non scritto nel file; un file di prima, senza il campo, si legge con gli altri valori uguali", () => {
+  expect(scelteIniziali.autore).toBeNull();
+  expect(Object.keys(fileDa("it", scelteIniziali))).not.toContain("autore");
+  const { autore: _a, ...diPrima } = tutte;
+  expect(preferenzeDa(diPrima).scelte).toEqual({ ...preferenzeDa(tutte).scelte, autore: null });
+  // Il controllo positivo: il file di prima ha davvero un campo in meno, e con il campo l'autore si legge.
+  expect(Object.keys(tutte).filter((k) => !(k in diPrima))).toEqual(["autore"]);
+  expect(preferenzeDa(tutte).scelte.autore).toBe("Anna Bianchi");
 });
 
 test("il riquadro «Ultimo passo»: spento di partenza; un file di prima, senza il campo, si legge con gli altri valori uguali", () => {

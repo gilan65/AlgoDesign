@@ -116,15 +116,18 @@ export function paginaDiProvaDelProgetto(p: Progetto, javascript: Colonnina, lin
 }
 
 /** Scrive i file insieme: se uno non si scrive, quelli già scritti tornano com'erano (o spariscono), e il motivo è l'esito. */
-export function scriviInsieme(file: readonly { readonly percorso: string; readonly testo: string }[]): { righe: readonly string[] } | { motivo: string } {
+export function scriviInsieme(
+  file: readonly { readonly percorso: string; readonly testo: string }[],
+  scrivi: (percorso: string, testo: string) => void = (percorso, testo) => writeFileSync(percorso, testo, "utf8"),
+): { righe: readonly string[] } | { motivo: string } {
   const fatti: { percorso: string; prima: Buffer | undefined }[] = [];
   const righe: string[] = [];
   for (const { percorso, testo } of file) {
     const cera = existsSync(percorso);
     try {
-      const prima = cera ? readFileSync(percorso) : undefined;
-      writeFileSync(percorso, testo, "utf8");
-      fatti.push({ percorso, prima });
+      // Fra quelli da rimettere a posto PRIMA di scrivere: a disco pieno la scrittura svuota il file e poi fallisce.
+      fatti.push({ percorso, prima: cera ? readFileSync(percorso) : undefined });
+      scrivi(percorso, testo);
     } catch (e) {
       for (const f of fatti) {
         if (f.prima === undefined) rmSync(f.percorso, { force: true });

@@ -22,7 +22,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Finzione } from "./finzione-tauri";
-import { apriEsempio, apriVuota, costruisciFinzione, voceDelMenu } from "./pagina";
+import { apriEsempio, apriVuota, costruisciFinzione, rispondiAllAutore, voceDelMenu } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 test.use({ viewport: { width: 1093, height: 614 }, locale: "it-IT" });
@@ -51,6 +51,7 @@ const MEDIA = { "1 media.algo": corpus("tappa-1/riferimento-media-voti.algo") };
 test("SCENARIO salvare e chiudere: il nome del file, la riga di stato, il riscontro di «Chiudi»", async ({ page }) => {
   await apriVuota(page, { lingua: "it" }, { daSalvare: String.raw`C:\Utenti\prova\scuola\media.algo` });
   await page.keyboard.press("Control+s");
+  await rispondiAllAutore(page);
   await expect(avviso(page)).toContainText("Salvato");
   await passo("il progetto «Senza nome» prende il nome del file", () => page.getByRole("table", { name: "Dati: media", exact: true }).isVisible());
   await passo("il nome scritto anche nel file", async () => /"name":\s*"media"/.test((await finzione(page)).file[String.raw`C:\Utenti\prova\scuola\media.algo`] ?? ""));
@@ -62,11 +63,45 @@ test("SCENARIO salvare e chiudere: il nome del file, la riga di stato, il riscon
   await passo("nessun riscontro per un progetto mai salvato", async () => (await testoDellAvviso(page)) === "");
 });
 
+test("SCENARIO l'autore al primo salvataggio: obbligatorio, ricordato, una conferma con Invio la volta dopo; un file salvato non lo chiede", async ({ page }) => {
+  const file = String.raw`C:\Utenti\prova\scuola\media.algo`;
+  await apriVuota(page, { lingua: "it" }, { daSalvare: file });
+  await page.keyboard.press("Control+s");
+  const domanda = page.getByRole("dialog", { name: "Chi è l'autore?", exact: true });
+  await passo("la domanda «Chi è l'autore?» prima della finestra del sistema", () => domanda.isVisible());
+  const campo = domanda.getByRole("textbox", { name: "Autore", exact: true });
+  const salva = domanda.getByRole("button", { name: "Salva", exact: true });
+  await passo("il campo vuoto la prima volta, col fuoco", async () => (await campo.inputValue()) === "" && (await campo.evaluate((c) => c === document.activeElement)));
+  await passo("«Salva» spento col campo vuoto, e la frase che dice che cosa manca", async () => (await salva.getAttribute("aria-disabled")) === "true" && (await domanda.textContent())?.includes("Scrivi il nome dell'autore per salvare.") === true);
+  await passo("i suggerimenti dei due pulsanti", async () =>
+    (await salva.getAttribute("title")) === "Mette l'autore nel progetto, poi apre la finestra per scegliere dove salvarlo" &&
+    (await domanda.getByRole("button", { name: "Annulla (Esc)", exact: true }).getAttribute("title")) === "Torna al progetto senza salvare");
+  await campo.press("Enter");
+  await passo("Invio col campo vuoto non salva", async () => (await domanda.isVisible()) && (await finzione(page)).file[file] === undefined);
+  await campo.fill("Anna Bianchi");
+  await campo.press("Enter");
+  await expect(avviso(page)).toContainText("Salvato");
+  await passo("l'autore scritto nel file", async () => /"author":\s*"Anna Bianchi"/.test((await finzione(page)).file[file] ?? ""));
+  await passo("l'autore ricordato nelle preferenze", async () => JSON.stringify((await finzione(page)).scritte.at(-1)).includes('"autore":"Anna Bianchi"'));
+  await passo("nessuna modifica da salvare dopo il salvataggio", async () => (await finzione(page)).segnato === false);
+  // Salvato una volta, il file non chiede più l'autore.
+  await page.keyboard.press("Control+s");
+  await expect(avviso(page)).toContainText("Salvato");
+  await passo("un file già salvato non chiede l'autore", async () => !(await domanda.isVisible()));
+  // Un progetto nuovo: il nome ricordato è proposto, e Invio conferma.
+  await (await voceDelMenu(page, "Chiudi")).click();
+  await page.keyboard.press("Control+s");
+  await passo("il nome ricordato proposto nel campo", async () => (await domanda.isVisible()) && (await campo.inputValue()) === "Anna Bianchi");
+  await campo.press("Enter");
+  await passo("Invio conferma il nome ricordato", async () => !(await domanda.isVisible()));
+});
+
 test("SCENARIO i riscontri di un file: si chiudono da soli dopo 10 secondi, e all'apertura di una finestra", async ({ page }) => {
   test.slow();
   await apriVuota(page, { lingua: "it" }, { daSalvare: String.raw`C:\Utenti\prova\scuola\media.algo` });
   await page.mouse.move(5, 5);
   await page.keyboard.press("Control+s");
+  await rispondiAllAutore(page);
   await expect(avviso(page)).toContainText("Salvato");
   await page.waitForTimeout(7_000);
   await passo("il riscontro ancora lì dopo 7 secondi", async () => (await testoDellAvviso(page)).startsWith("Salvato"), 1_000);

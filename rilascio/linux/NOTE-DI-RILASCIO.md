@@ -53,4 +53,3 @@ I difetti già conosciuti e non ancora corretti in questa versione. Se ne trovi 
 
 - **La stampa su Linux.** I fogli si stampano tutti nel verso scelto nella finestra di stampa del sistema, anche il flowchart e il codice affiancati, che su Windows vanno su fogli orizzontali, e senza l'intestazione e senza il piè di pagina. Per avere un PDF, in quella finestra si sceglie «Stampa su file». L'avviso nella finestra «Stampa» di AlgoDesign lo ricorda.
 - **Node.js all'uscita.** Raramente, dopo aver eseguito il TypeScript generato, Node.js scrive una riga d'errore in più dopo il risultato, che è giusto (visto due volte in alcune centinaia di esecuzioni).
-- **La selezione nella pagina di prova.** Nella pagina di prova dello strumento a riga di comando, una selezione col mouse che parte nel riquadro del codice e finisce fuori prende anche i titoli della colonna accanto; dentro il riquadro la selezione è giusta.

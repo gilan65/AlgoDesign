@@ -10,7 +10,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
 import type { Finzione } from "./finzione-tauri";
-import { apriEsempio, apriVuota, costruisciFinzione, voceDelMenu, voceDellAiuto } from "./pagina";
+import { apriEsempio, apriVuota, AUTORE_DELLE_PROVE, costruisciFinzione, domandaDellAutore, rispondiAllAutore, voceDelMenu, voceDellAiuto } from "./pagina";
 
 test.beforeAll(async () => {
   await costruisciFinzione();
@@ -282,6 +282,7 @@ test("la domanda: Annulla lascia tutto com'è; Salva su un progetto mai salvato 
   await imposta(page, { daSalvare: null });
   await page.keyboard.press("F5");
   await domanda(page).getByRole("button", { name: it.modificheSalva, exact: true }).click();
+  await rispondiAllAutore(page);
   await expect.poll(async () => (await finzione(page)).finestre.salva).toBe(1);
   await page.waitForTimeout(100);
   await expect(scritte(page)).toHaveText(["1", "3"]);
@@ -289,6 +290,9 @@ test("la domanda: Annulla lascia tutto com'è; Salva su un progetto mai salvato 
   await imposta(page, { daSalvare: "somma.algo" });
   await page.keyboard.press("F5");
   await domanda(page).getByRole("button", { name: it.modificheSalva, exact: true }).click();
+  // Rinunciato al file, la domanda dell'autore torna, col nome scritto la volta prima: basta Invio.
+  await expect(domandaDellAutore(page).getByRole("textbox")).toHaveValue(AUTORE_DELLE_PROVE);
+  await domandaDellAutore(page).getByRole("textbox").press("Enter");
   await expect(scritte(page)).toHaveText(["101", "103"]);
   expect((await finzione(page)).finestre.salva).toBe(2);
 });
@@ -298,6 +302,7 @@ test("con le modifiche già salvate non chiede", async ({ page }) => {
   await cambiaIlValore(page, "100");
   await imposta(page, { daSalvare: "somma.algo" });
   await page.keyboard.press("Control+s");
+  await rispondiAllAutore(page);
   await expect.poll(async () => (await finzione(page)).finestre.salva).toBe(1);
   await page.keyboard.press("F5");
   await expect(scritte(page)).toHaveText(["101", "103"]);

@@ -136,6 +136,8 @@ export interface Scelte {
   /** «Apri recenti»: i percorsi degli ultimi progetti aperti o salvati, il più recente per primo, al più
    * `MASSIMO_DEI_RECENTI`. */
   readonly recenti: readonly string[];
+  /** L'autore scritto l'ultima volta nella domanda del primo salvataggio, proposto la volta dopo; `null`, nessuno. */
+  readonly autore: string | null;
 }
 
 /** Quanti progetti ricorda «Apri recenti». */
@@ -194,6 +196,7 @@ export const scelteIniziali: Scelte = {
   puntiDiInserimento: "grandi",
   riquadroUltimoPasso: false,
   recenti: [],
+  autore: null,
 };
 
 export const voci = {
@@ -364,11 +367,12 @@ export function preferenzeDa(file: unknown): { lingua: Lingua | undefined; scelt
       puntiDiInserimento: uno(voci.puntiDiInserimento, f.puntiDiInserimento) ?? scelteIniziali.puntiDiInserimento,
       riquadroUltimoPasso: typeof f.riquadroUltimoPasso === "boolean" ? f.riquadroUltimoPasso : scelteIniziali.riquadroUltimoPasso,
       recenti: recentiDa(f.recenti),
+      autore: typeof f.autore === "string" && f.autore.trim() !== "" ? f.autore : null,
     },
   };
 }
 
-/** L'oggetto da scrivere: la lingua e ogni scelta (le cartelle solo se scelte). */
+/** L'oggetto da scrivere: la lingua e ogni scelta (le cartelle e l'autore solo se ci sono). */
 export function fileDa(lingua: Lingua, s: Scelte): Record<string, unknown> {
   return {
     lingua,
@@ -413,6 +417,7 @@ export function fileDa(lingua: Lingua, s: Scelte): Record<string, unknown> {
     puntiDiInserimento: s.puntiDiInserimento,
     riquadroUltimoPasso: s.riquadroUltimoPasso,
     recenti: [...s.recenti],
+    ...(s.autore !== null ? { autore: s.autore } : {}),
   };
 }
 

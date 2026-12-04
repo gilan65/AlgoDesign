@@ -41,6 +41,7 @@ import {
   sceltePredefinite,
   sezioniDellaStampa,
   SPAZIO,
+  stringaCss,
   type CodiceDellaStampa,
   type ScelteDiStampa,
   type Sezione,
@@ -323,4 +324,17 @@ test("i record: la parte «Dati» piena anche coi soli record; la loro tabella n
   // Controllo positivo: senza record e senza dati la parte è vuota; un progetto senza record non ha la tabella.
   expect(partiPiene({ ...soliRecord, records: [] }, soliRecord.functions).dati).toBe(false);
   expect(sezioniDellaStampa(P, P.functions, soloDati, fogliDi, it, PY).some((x) => x.record === true)).toBe(false);
+});
+
+// Il nome del progetto va nell'intestazione dei fogli come stringa CSS, e un file scritto a mano può avere un a capo nel
+// nome: per il CSS sono a capo `\n`, `\r\n`, `\r` e il salto di pagina, e uno solo dentro la stringa la rompe (la regola
+// dell'intestazione si perde). Ognuno diventa uno spazio; l'a capo di Windows uno solo.
+test("una stringa CSS non ha a capo: ognuno diventa uno spazio", () => {
+  const [salto] = [String.fromCharCode(12)];
+  expect(stringaCss("uno\ndue")).toBe('"uno due"');
+  expect(stringaCss("uno\r\ndue")).toBe('"uno due"');
+  expect(stringaCss("uno\rdue")).toBe('"uno due"');
+  expect(stringaCss(`uno${salto}due`)).toBe('"uno due"');
+  // Controllo positivo: le virgolette e la barra hanno ancora la loro fuga.
+  expect(stringaCss('a "b" \\ c')).toBe('"a \\"b\\" \\\\ c"');
 });

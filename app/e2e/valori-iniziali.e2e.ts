@@ -28,7 +28,7 @@ import { testiDeiCodici } from "../i18n/codici";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
 import { riferimento } from "./albero";
-import { apri, costruisciFinzione } from "./pagina";
+import { apri, costruisciFinzione, rispondiAllAutoreSeChiede } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 test.use({ viewport: { width: 1920, height: 1080 } });
@@ -70,7 +70,7 @@ async function leggi(page: Page, percorso: string): Promise<{ blocchi: string[];
     delete window.__finzione__.file[p];
   }, percorso);
   await page.keyboard.press("Control+s");
-  await page.waitForFunction((p) => window.__finzione__.file[p] !== undefined, percorso, { polling: "raf" });
+  await rispondiAllAutoreSeChiede(page, () => page.waitForFunction((p) => window.__finzione__.file[p] !== undefined, percorso, { polling: "raf" }));
   const testo = await page.evaluate((p) => window.__finzione__.file[p]!, percorso);
   const dati = (JSON.parse(testo).functions[0].data as Dato[]).filter((d) => ["somma", "i", "j", "v", "MAX", "contati"].includes(d.name));
   return { blocchi, voci, righe, file: Object.fromEntries(dati.map((d) => [d.name, d.initial ?? null])) };

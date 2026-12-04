@@ -232,6 +232,7 @@ pre { margin: 0; font: 13.5px/1.45 ${CARATTERI_DEL_CODICE}; }
 .riga { display: block; }
 .riga::before { content: attr(data-riga); display: inline-block; width: 4ch; margin-right: 1.5ch; text-align: right; color: var(--tenue); }
 .riga.segnata { background: var(--segno); }
+h1, h2, .nota, .comandi, #stato { -webkit-user-select: none; user-select: none; }
 .colonne { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 .destra { display: grid; gap: 14px; align-content: start; min-width: 0; }
 @media (min-width: 900px) { .colonne { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } .codice { max-height: calc(100vh - 90px); } }

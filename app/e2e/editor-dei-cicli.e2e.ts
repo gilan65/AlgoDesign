@@ -35,7 +35,7 @@ import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
 import { nomiDegliOperatori } from "../i18n/operatori";
 import { albero, bloccoDiNome, doveSta, stato } from "./albero";
-import { apri, costruisciFinzione, voceDelMenu } from "./pagina";
+import { apri, costruisciFinzione, rispondiAllAutoreSeChiede, voceDelMenu } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 test.use({ viewport: { width: 1920, height: 1080 } });
@@ -74,7 +74,7 @@ async function apriParola(page: Page): Promise<Locator> {
 async function salvato(page: Page, percorso: string): Promise<{ functions: { body: Record<string, unknown>[] }[] }> {
   await page.evaluate((p) => Object.assign(window.__finzione__, { daSalvare: p }), percorso);
   await (await voceDelMenu(page, it.salvaConNome)).click();
-  await page.waitForFunction((p) => window.__finzione__.file[p] !== undefined, percorso, { polling: "raf" });
+  await rispondiAllAutoreSeChiede(page, () => page.waitForFunction((p) => window.__finzione__.file[p] !== undefined, percorso, { polling: "raf" }));
   return JSON.parse(await page.evaluate((p) => window.__finzione__.file[p]!, percorso));
 }
 

@@ -13,7 +13,7 @@ import { linguaggi } from "../core/genera/linguaggi";
 import { apri } from "../core/progetto/formato";
 import { testiDeiCodici } from "../i18n/codici";
 import { codiceDi } from "../ui/genera/codice";
-import { nomeDellaPagina, paginaDelProgetto, scegliColonne } from "./stampa";
+import { nomeDellaPagina, paginaDelProgetto, scegliColonne, scriviInsieme } from "./stampa";
 
 const app = join(import.meta.dir, "..");
 /** Le uscite del comando: 1 si ferma senza scrivere, 2 un'opzione sbagliata, col modo d'uso. */
@@ -81,6 +81,31 @@ test("il secondo file che non si scrive: esce 1, e il primo torna com'era, o non
   // Controllo positivo: tolto l'ostacolo, gli stessi due file si scrivono.
   rmSync(prova, { recursive: true });
   expect(lancia("stampa", file).righe).toEqual([`SOSTITUITO ${prima}`, `SCRITTO ${prova}`]);
+});
+
+// A disco pieno la scrittura svuota il file e poi fallisce a metà: anche quel file torna com'era, o non c'è. La scrittura è
+// data dalla prova: svuota davvero il file, poi lancia l'errore del disco pieno.
+test("una scrittura che fallisce dopo aver svuotato il file: quel file e il primo tornano com'erano, o non ci sono", () => {
+  const dove = join(cartella, `prova ${++contatore}`);
+  mkdirSync(dove);
+  const [a, b] = [join(dove, "a.html"), join(dove, "b.html")];
+  const discoPienoSu = (chi: string) => (percorso: string, testo: string) => {
+    if (percorso !== chi) return writeFileSync(percorso, testo, "utf8");
+    writeFileSync(percorso, "");
+    throw new Error("ENOSPC: no space left on device, write");
+  };
+  writeFileSync(a, "A di prima");
+  writeFileSync(b, "B di prima");
+  const r = scriviInsieme([{ percorso: a, testo: "A nuovo" }, { percorso: b, testo: "B nuovo" }], discoPienoSu(b));
+  expect(r).toEqual({ motivo: `${b} non si scrive: ENOSPC: no space left on device, write` });
+  expect([readFileSync(a, "utf8"), readFileSync(b, "utf8")]).toEqual(["A di prima", "B di prima"]);
+  // Il file che non c'era non resta vuoto.
+  rmSync(b);
+  expect(scriviInsieme([{ percorso: a, testo: "A nuovo" }, { percorso: b, testo: "B nuovo" }], discoPienoSu(b))).toHaveProperty("motivo");
+  expect([readFileSync(a, "utf8"), existsSync(b)]).toEqual(["A di prima", false]);
+  // Controllo positivo: con la scrittura vera i due file si scrivono.
+  expect(scriviInsieme([{ percorso: a, testo: "A nuovo" }, { percorso: b, testo: "B nuovo" }])).toEqual({ righe: [`SOSTITUITO ${a}`, `SCRITTO ${b}`] });
+  expect([readFileSync(a, "utf8"), readFileSync(b, "utf8")]).toEqual(["A nuovo", "B nuovo"]);
 });
 
 test("--linguaggi: il primo a sinistra; l'ordine cambia il file e le colonne; le maiuscole non contano", () => {

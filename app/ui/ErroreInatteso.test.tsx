@@ -18,7 +18,7 @@ import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
 import { doveSta } from "./file";
 import { erroriDellApp } from "./errori-dell-app";
-import { ErroreInatteso, ricordaIlLavoro } from "./ErroreInatteso";
+import { ErroreInatteso, opzioniDellaRadice, ricordaIlLavoro } from "./ErroreInatteso";
 
 afterEach(() => cleanup());
 // Il lavoro ricordato è del modulo e sopravvive al file che l'ha lasciato: un'altra prova che monta l'app (su APFS
@@ -70,6 +70,38 @@ test("senza modifiche il guscio non aspetta più la domanda: segna «nessuna mod
     expect(segnati).toEqual([false]);
   } finally {
     clearMocks();
+  }
+});
+
+// Il riparo che cade a sua volta (un errore nel suo disegno): la radice di React toglie tutto. Le opzioni della radice
+// (`avvio.tsx`) lasciano la frase del riparo, scritta senza React, e dicono al guscio «nessuna modifica»: senza, la X non
+// chiuderebbe più con modifiche (il guscio aspetterebbe una domanda che nessuno fa). L'errore forzato: i testi del riparo
+// che lanciano alla lettura della sua frase.
+test("un errore nel disegno del riparo: la frase resta, senza React, e la X chiude; con e senza modifiche", async () => {
+  const { segnati } = guscio(null);
+  const { createRoot } = await import("react-dom/client");
+  for (const [l, frase] of [
+    [null, "erroreInatteso"],
+    [conModifiche, "erroreInattesoConModifiche"],
+  ] as const) {
+    segnati.length = 0;
+    ricordaIlLavoro(l);
+    const testiCheCadono = { ...it, get [frase]() { throw new Error("il riparo che lancia"); } } as typeof it;
+    const radice = document.body.appendChild(document.createElement("div"));
+    const scrivi = console.error;
+    console.error = () => {};
+    try {
+      const r = createRoot(radice, opzioniDellaRadice(radice, it));
+      // Fuori da `act`, come nell'app: dentro, React rilancia l'errore alla prova anche con le opzioni della radice.
+      r.render(<ErroreInatteso testi={testiCheCadono}><Lancia /></ErroreInatteso>);
+      for (let i = 0; i < 5; i++) await new Promise((fatto) => setTimeout(fatto, 10));
+    } finally {
+      console.error = scrivi;
+    }
+    expect(radice.querySelector('[role="alert"][data-errore-inatteso]')?.textContent ?? null, `${frase}`).toBe(it.erroreInatteso);
+    expect(segnati, `${frase}`).toEqual([false]);
+    expect(erroriDellApp().voci.some((v) => v.text.includes("il riparo che lancia")), `${frase}: l'errore nell'elenco`).toBe(true);
+    radice.remove();
   }
 });
 

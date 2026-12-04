@@ -127,7 +127,7 @@ import { riempi } from "../i18n/lingue";
 import { eventoDiChiusura } from "../ui/file";
 import { RIFERIMENTO, stato } from "./albero";
 import type { Finzione } from "./finzione-tauri";
-import { apri, apriVuota, costruisciFinzione, eliminaLEsempio, sulMacOspite, TASTI_DI_WINDOWS_E_LINUX, voceDelMenu, voceDellAiuto } from "./pagina";
+import { apri, apriVuota, costruisciFinzione, eliminaLEsempio, rispondiAllAutore, sulMacOspite, TASTI_DI_WINDOWS_E_LINUX, voceDelMenu, voceDellAiuto } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 test.use({ viewport: { width: 1920, height: 1080 } });
@@ -573,6 +573,8 @@ test("«Salva con nome»: il nome senza «.algo» lo riceve; se così si arriva 
   const sostituire = page.getByRole("alertdialog").filter({ hasText: "media.algo" });
   const scritti = async () => Object.keys((await finzione(page)).file).sort();
 
+  // Il progetto ha l'autore, o il primo salvataggio lo chiederebbe prima della finestra del sistema.
+  await cambiaAutore(page, "Prima");
   // Il sistema restituisce «media» (l'estensione tolta a mano) e «media.algo» c'è: l'app chiede.
   await imposta(page, { daSalvare: "C:\\miei\\media" });
   await (await voceDelMenu(page, it.salvaConNome)).click();
@@ -676,6 +678,7 @@ test("le finestre dell'app non si chiudono col clic fuori: solo coi loro comandi
       async () => {
         await imposta(page, { daSalvare: "C:\\miei\\media" });
         await (await voceDelMenu(page, it.salvaConNome)).click();
+        await rispondiAllAutore(page);
       },
       () => page.getByRole("alertdialog").filter({ hasText: "media.algo" }),
     ],
@@ -1272,6 +1275,7 @@ test("con del testo scritto nei campi e il fuoco fuori dal campo di testo, Nuovo
       fai: async (p) => {
         await imposta(p, { daSalvare: "C:\\miei\\uno.algo" });
         await p.keyboard.press("Control+s");
+        await rispondiAllAutore(p);
       },
       atteso: salvato("C:\\miei\\uno.algo"),
     },
@@ -1280,6 +1284,7 @@ test("con del testo scritto nei campi e il fuoco fuori dal campo di testo, Nuovo
       fai: async (p) => {
         await imposta(p, { daSalvare: "C:\\miei\\due.algo" });
         await p.keyboard.press("Control+Shift+s");
+        await rispondiAllAutore(p);
       },
       atteso: salvato("C:\\miei\\due.algo"),
     },
