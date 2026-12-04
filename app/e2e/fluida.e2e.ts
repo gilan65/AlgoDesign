@@ -14,7 +14,7 @@
 //
 // La soglia dei tempi si giudica solo sul build (`*-anteprima`), cioè su ciò che arriva allo studente; sul server di
 // sviluppo (React di sviluppo, più lento di natura) la prova gira lo stesso, conta i disegni e stampa i tempi senza
-// giudicarli. Misurato sui log conservati del collaudo fino al 04/12/2026: sul server di sviluppo 168 corse, tipico
+// giudicarli. Misurato sui log conservati del collaudo: sul server di sviluppo 168 corse, tipico
 // 433 ms, sette sopra la soglia sotto carico (da 1083 a 1317 ms); sul build 154 corse, tipico 200 ms, il peggiore 533.
 // Un bersaglio con un altro nome è rosso: non si salta il giudizio in silenzio.
 //
