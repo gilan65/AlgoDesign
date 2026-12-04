@@ -1080,9 +1080,11 @@ function leggi(testoDaLeggere: string, opzioni: OpzioniDellaLettura, libreria: P
     // Il return a metà.
     let valore: Espressione | undefined;
     let rigaDelValore: number | undefined;
-    const ultimo = corpo.at(-1);
+    // L'ultimo è l'ultima istruzione che non è un commento: un commento conservato dopo il return resta un commento in fondo.
+    const posto = corpo.findLastIndex((x) => x.k !== "commento");
+    const ultimo = corpo[posto];
     const finale = ultimo?.k === "restituisci" ? ultimo : undefined;
-    const prima = finale !== undefined ? corpo.slice(0, -1) : corpo;
+    const prima = finale !== undefined ? corpo.filter((_, i) => i !== posto) : corpo;
     if (f?.risultato === undefined && tutte(corpo).some((x) => x.k === "restituisci" && x.valore !== undefined)) {
       const r = tutte(corpo).find((x) => x.k === "restituisci" && x.valore !== undefined)!;
       throw new Fermo(r.riga, f === undefined ? "«return» col valore fuori da una funzione" : `${f.nome} non dichiara il tipo del risultato («→ integer»)`);
@@ -1123,7 +1125,9 @@ function leggi(testoDaLeggere: string, opzioni: OpzioniDellaLettura, libreria: P
     let k = 0;
     while (k < corpo.length) {
       const x = corpo[k]!;
-      if (x.k === "variabile") {
+      // Il commento della forma `procedure` sta in testa al corpo, con la riga dell'intestazione: con `function` non c'è, e
+      // non deve cambiare il flowchart.
+      if (x.k === "variabile" || (x.k === "commento" && f !== undefined && x.riga === f.riga)) {
         k++;
         continue;
       }

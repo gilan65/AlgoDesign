@@ -48,7 +48,7 @@ import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
 import { fileDa, scelteIniziali } from "../ui/preferenze";
 import { dataConPreposizione } from "../ui/prodotto";
-import { aggiungiStile, apri, apriVuota, costruisciFinzione, voceDellAiuto } from "./pagina";
+import { aggiungiStile, apri, apriVuota, costruisciFinzione, daiLAutore, voceDellAiuto } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 test.describe.configure({ mode: "parallel" });
@@ -237,7 +237,9 @@ test("il menu «Progetto» si apre col clic e dalla tastiera, Esc lo chiude e il
 
   // Una voce che non apre nulla nella pagina («Salva» senza file: la finestra del sistema, qui finta, e l'utente
   // rinuncia): il menu si chiude lo stesso, col clic e con Invio. Una finestra della pagina lo chiuderebbe da sé,
-  // prendendo il fuoco: con «Proprietà» la voce che non chiude il menu non si vedrebbe.
+  // prendendo il fuoco: con «Proprietà» la voce che non chiude il menu non si vedrebbe. Il progetto ha l'autore, o il
+  // primo salvataggio lo chiederebbe in una finestra della pagina.
+  await daiLAutore(page);
   for (const gesto of ["clic", "Invio"]) {
     const salvaPrima = await page.evaluate(() => window.__finzione__.finestre.salva);
     if (gesto === "clic") await pulsante.click();
@@ -262,6 +264,8 @@ test("il menu «Progetto» si apre col clic e dalla tastiera, Esc lo chiude e il
     await expect(pulsante).toBeFocused();
   }
 
+  // L'autore dato sopra si annulla: senza modifiche «Nuovo», più sotto, apre la sua finestra senza chiedere.
+  await page.locator('header [data-comando="annulla"]').click();
   // Una voce che apre una finestra: il menu si chiude e il comando si fa (la finestra Proprietà); chiusa la
   // finestra, il fuoco torna al pulsante del menu.
   await pulsante.click();

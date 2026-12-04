@@ -305,6 +305,30 @@ test("il nome del progetto con i caratteri dell'HTML e dello script non rompe la
   expect(n.err).toBe(testiDellaPagina.it.nonParte);
 });
 
+// La selezione col mouse che parte nel codice e scivola nella colonna accanto (chi copia il codice e trascina oltre il
+// riquadro): prende il codice e mai i titoli, la nota o i pulsanti della pagina, che con il codice incollato altrove
+// diventerebbero righe estranee.
+test("la selezione col mouse che parte nel codice ed esce nella colonna accanto non prende i titoli della pagina", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 700 });
+  const q = delCorpus("tipi/stringa-per-valore-da-un-campo");
+  const g = javascript.genera(q.progetto, tetti, "it", paroleDelloPseudocodice("it"));
+  if (!g.generato) throw new Error(q.nome);
+  await apriLaPagina(page, paginaDiProva(g.righe, { lingua: "it", titolo: q.nome }));
+  const t = testiDellaPagina.it;
+  const riga = page.locator('#codice .riga[data-riga="3"]');
+  const partenza = (await riga.boundingBox())!;
+  const arrivo = (await page.locator("#output").boundingBox())!;
+  await page.mouse.move(partenza.x + 2, partenza.y + partenza.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(arrivo.x + arrivo.width / 2, arrivo.y + arrivo.height + 4, { steps: 12 });
+  await page.mouse.up();
+  const presa = await page.evaluate(() => window.getSelection()?.toString() ?? "");
+  // Premessa: la selezione è uscita dal codice (il riquadro dell'output è nella colonna a destra) e ha preso il codice.
+  expect(arrivo.x).toBeGreaterThan((await page.locator(".codice").boundingBox())!.x + (await page.locator(".codice").boundingBox())!.width);
+  expect(presa).toContain(g.righe[2]!.testo.trim());
+  for (const titolo of [t.codice, t.input, t.suggerimento, t.output, t.esegui, t.ferma]) expect(presa, `la selezione prende «${titolo}»`).not.toContain(titolo);
+});
+
 test("la forma: la riga dell'errore segnata e in vista, il numero è quello del file; due colonne, una sola se è stretta; la lingua della pagina", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 500 });
   const q = delCorpus("tipi/stringa-per-valore-da-un-campo");

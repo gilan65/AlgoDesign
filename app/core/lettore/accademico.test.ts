@@ -303,6 +303,28 @@ describe("le forme di prima", () => {
     expect(forme(letto(testo("variable procedure: integer", "procedure ← 1", "output(procedure)")))).toEqual([]);
   });
 
+  test("procedure e function danno lo stesso flowchart: il commento della forma non toglie i valori iniziali", () => {
+    const corpo = ["    variable d: integer", "    d ← 5", "    output(d + n)"];
+    const conProcedure = letto(testo("procedure p(n: integer)", ...corpo, "end procedure"));
+    const conFunction = letto(testo("function p(n: integer)", ...corpo, "end function"));
+    const iniziali = (l: Letto) => l.progetto.functions.find((f) => f.name === "p")!.data.map((d) => `${d.name}=${JSON.stringify(d.initial)}`);
+    // Controllo positivo: con «function» d ha il valore iniziale 5.
+    expect(iniziali(conFunction)).toEqual(["n=undefined", 'd="5"']);
+    expect(iniziali(conProcedure)).toEqual(iniziali(conFunction));
+    expect(commenti(conProcedure, "p")).toEqual(["Nel testo: procedure p(n: integer)"]);
+    expect(chiama(conProcedure.progetto, "p", ["n", "2"]).output).toBe("7\n");
+  });
+
+  test("un commento conservato dopo l'ultimo return: il return resta l'ultimo, senza trasformazioni né dati in più", () => {
+    const righe = (dopo: string[]) => testo("function doppio(n: integer) → integer", "    return n × 2", ...dopo, "end function");
+    const senza = letto(righe([]));
+    const con = letto(righe(["    // Nel testo: una nota scritta a mano"]));
+    const dati = (l: Letto) => l.progetto.functions.find((f) => f.name === "doppio")!.data.map((d) => d.name);
+    expect([trasformazioni(con), dati(con)]).toEqual([trasformazioni(senza), dati(senza)]);
+    expect(commenti(con, "doppio")).toEqual(["Nel testo: una nota scritta a mano"]);
+    expect(chiama(con.progetto, "doppio", ["n", "4"]).output).toBe("→ 8\n");
+  });
+
   test("la lunghezza scritta nel tipo: letta dal testo, anche per un parametro, e senza la nota sulla lunghezza predefinita", () => {
     const l = letto(testo("variable v: integer[14]", "v[0] ← 1", "output(v[0])"));
     expect(l.progetto.functions[0]!.data.find((d) => d.name === "v")!.size).toBe(14);

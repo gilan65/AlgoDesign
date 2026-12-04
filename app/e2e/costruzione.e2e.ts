@@ -41,7 +41,7 @@ import { fileURLToPath } from "node:url";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
 import { costruisci, differenze, programmaDeiRecord, programmaDelleMatrici, programmaDelleTabelle, riferimentoDellaTappa1, riferimentoDellaTappa2, riferimentoDellaTappa3, type DaCostruire, type Modi } from "./costruzione";
-import { apriVuota, costruisciFinzione, sulMacOspite, voceDelMenu } from "./pagina";
+import { apriVuota, costruisciFinzione, rispondiAllAutoreSeChiede, sulMacOspite, voceDelMenu } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 test.use({ viewport: { width: 1920, height: 1080 } });
@@ -53,7 +53,8 @@ const app = fileURLToPath(new URL("..", import.meta.url));
 async function salvaConNome(page: Page, percorso: string): Promise<string> {
   await page.evaluate((p) => Object.assign(window.__finzione__, { daSalvare: p }), percorso);
   await (await voceDelMenu(page, it.salvaConNome)).click();
-  await page.waitForFunction((p) => window.__finzione__.file[p] !== undefined, percorso, { polling: "raf" });
+  // Il primo salvataggio chiede l'autore: l'atteso ha quello delle prove (`e2e/costruzione.ts`).
+  await rispondiAllAutoreSeChiede(page, () => page.waitForFunction((p) => window.__finzione__.file[p] !== undefined, percorso, { polling: "raf" }));
   return page.evaluate((p) => window.__finzione__.file[p]!, percorso);
 }
 

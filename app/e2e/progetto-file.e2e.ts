@@ -72,7 +72,7 @@ import { testiDeiMotivi } from "../i18n/motivi";
 import { misuraIlCorpus } from "../strumenti/corpus";
 import { eventoDiChiusura } from "../ui/file";
 import type { Finzione } from "./finzione-tauri";
-import { apriEsempio, apriVuota, costruisciFinzione, eliminaLEsempio, esempiDelCorpus, voceDelMenu, voceDellAiuto } from "./pagina";
+import { apriEsempio, apriVuota, AUTORE_DELLE_PROVE, costruisciFinzione, eliminaLEsempio, esempiDelCorpus, rispondiAllAutore, rispondiAllAutoreSeChiede, voceDelMenu, voceDellAiuto } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 test.use({ viewport: { width: 1920, height: 1080 } });
@@ -122,7 +122,7 @@ async function apriIl(page: Page, percorso: string): Promise<void> {
 async function salvaConNome(page: Page, percorso: string): Promise<string> {
   await imposta(page, { daSalvare: percorso });
   await (await voceDelMenu(page, it.salvaConNome)).click();
-  await page.waitForFunction((p) => window.__finzione__.file[p] !== undefined, percorso, { polling: "raf" });
+  await rispondiAllAutoreSeChiede(page, () => page.waitForFunction((p) => window.__finzione__.file[p] !== undefined, percorso, { polling: "raf" }));
   return (await finzione(page)).file[percorso]!;
 }
 
@@ -371,7 +371,7 @@ test("salva → apri: «Salva» va al file del primo «Salva con nome»; la riga
   const scritto = JSON.parse(await salvaConNome(page, "D:\\altrove\\nuovo.algo"));
   // Il progetto nuovo non ha file: la finestra parte dalla cartella dell'ultimo file usato.
   expect((await finzione(page)).finestre.cartella).toBe("C:\\miei");
-  expect({ metadata: scritto.metadata, options: scritto.options }).toEqual({ metadata: { name: "Prova nuova" }, options: { real_decimals: 3, call_stack_limit: 10 } });
+  expect({ metadata: scritto.metadata, options: scritto.options }).toEqual({ metadata: { name: "Prova nuova", author: AUTORE_DELLE_PROVE }, options: { real_decimals: 3, call_stack_limit: 10 } });
 });
 
 // -------------------------------------------------------------------- chiudere il progetto e uscire
@@ -393,6 +393,7 @@ test("«Chiudi» riporta al progetto senza nome dell'avvio e l'app resta aperta,
   expect(await siChiude(), "«Chiudi» ha chiuso l'app").toBe(false);
   await imposta(page, { daSalvare: "D:\\altrove\\dopo.algo" });
   await (await voceDelMenu(page, it.salva)).click();
+  await rispondiAllAutore(page);
   await page.waitForFunction(() => window.__finzione__.file["D:\\altrove\\dopo.algo"] !== undefined, null, { polling: "raf" });
   expect(JSON.parse((await finzione(page)).file[RIFERIMENTO.percorso]!).metadata.name).toBe("riferimento-media-voti");
 
@@ -836,7 +837,7 @@ async function fuoriDalla(page: Page, f: Locator, tasto: string, volte: number, 
 // Anche sul build di produzione: lì, sotto carico, una finestra aperta da una voce del menu «Progetto» vedeva a intermittenza il fuoco entrare per un istante nel menu che si
 // chiudeva (un `focusin` sul suo contenuto pochi millisecondi dopo che la finestra l'aveva preso: il fotogramma in cui il menu dà il fuoco al contenuto arrivava dopo la
 // finestra). Il contenuto del menu chiuso ora è `inert` (`ui/Barra.tsx`): la prova di nuovo sui due bersagli, 0 entrate fuori in 1560 finestre, 1 in 260 prima.
-test("ogni finestra (Proprietà, Impostazioni, Esempi, errori, Nuovo progetto, conferma delle modifiche, procedura o funzione nuova, «Procedure e funzioni…», «Importa procedure e funzioni…», «Esporta il flowchart…», «Stampa…», Informazioni, conferma prima di togliere un esempio) trattiene il fuoco e si chiude con Esc; i giri appaiati coi componenti della finestra", async ({ page }, info) => {
+test("ogni finestra (Proprietà, Impostazioni, Esempi, errori, Nuovo progetto, domanda dell'autore, conferma delle modifiche, procedura o funzione nuova, «Procedure e funzioni…», «Importa procedure e funzioni…», «Esporta il flowchart…», «Stampa…», Informazioni, conferma prima di togliere un esempio) trattiene il fuoco e si chiude con Esc; i giri appaiati coi componenti della finestra", async ({ page }, info) => {
   test.setTimeout(150_000);
   await apriVuota(page, { lingua: "it" }, { file: { "C:\\rotto.algo": "{" } });
   const giri: [string, () => Promise<void>, () => Locator][] = [
@@ -845,6 +846,8 @@ test("ogni finestra (Proprietà, Impostazioni, Esempi, errori, Nuovo progetto, c
     ["Esempi", async () => (await voceDellAiuto(page, it.esempi)).click(), () => finestra(page, it.esempiTitolo)],
     ["errori", () => apriIl(page, "C:\\rotto.algo"), () => allerta(page, riempi(it.apriErroreTitolo, { file: "rotto.algo" }))],
     ["Nuovo progetto", async () => (await voceDelMenu(page, it.nuovo)).click(), () => finestra(page, it.progettoNuovoTitolo)],
+    // Il progetto nuovo non ha autore né file: «Salva» chiede l'autore (prima di «modifiche», che gliene dà uno).
+    ["autore", async () => (await voceDelMenu(page, it.salva)).click(), () => finestra(page, it.autoreTitolo)],
     [
       "modifiche",
       async () => {
@@ -900,7 +903,7 @@ test("ogni finestra (Proprietà, Impostazioni, Esempi, errori, Nuovo progetto, c
     await expect(f, `la finestra ${nome} non si chiude con Esc`).toBeHidden();
   }
   await chiudiConEsc(page, finestra(page, it.esempiTitolo));
-  expect(giri.length).toBe(13);
+  expect(giri.length).toBe(14);
 
   // I giri appaiati coi componenti che usano la finestra comune (`<Finestra`), nei due versi: un componente nuovo senza
   // giro, o un giro senza componente, è un rosso. Quattro conferme si aprono dal lavoro su un dato, un valore iniziale, un
@@ -918,6 +921,7 @@ test("ogni finestra (Proprietà, Impostazioni, Esempi, errori, Nuovo progetto, c
     FinestraImporta: ["importa"],
     FinestraEsporta: ["esporta"],
     FinestraStampa: ["stampa"],
+    DomandaDellAutore: ["autore"],
   };
   const altrove: Record<string, readonly [string, keyof Dizionario]> = {
     ConfermaEliminazione: ["modifica-dati.e2e.ts", "eliminaDatoTitolo"],

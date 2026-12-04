@@ -306,8 +306,10 @@ export const areeDellaStampa: AreeDelFoglio = {
 const mezzo = { larghezza: px(LATO), altezza: px(AREA_ORIZZONTALE.altezza) };
 export const areeAccanto: AreeDelFoglio = { orizzontale: mezzo, verticale: mezzo };
 
-/** Un testo come stringa CSS. */
-export const stringaCss = (t: string) => `"${t.replaceAll("\\", "\\\\").replaceAll('"', '\\"').replaceAll("\n", " ")}"`;
+/** Gli a capo del CSS: `\r\n`, `\n`, `\r` e il salto di pagina; dentro una stringa la rompono. */
+const aCapoDelCss = new RegExp(`\\r\\n|[\\n\\r${String.fromCharCode(12)}]`, "g");
+/** Un testo come stringa CSS, su una riga: ogni a capo diventa uno spazio. */
+export const stringaCss = (t: string) => `"${t.replaceAll("\\", "\\\\").replaceAll('"', '\\"').replace(aCapoDelCss, " ")}"`;
 /** Uno spazio che non si vede: occupa un margine. */
 export const SPAZIO = stringaCss(String.fromCharCode(0xa0));
 const CARATTERE = "font: 8.5pt system-ui, -apple-system, \"Segoe UI\", sans-serif; color: #444444;";

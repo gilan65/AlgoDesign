@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { dizionari, linguaDelSistema } from "../i18n/lingue";
 import { Applicazione } from "./Applicazione";
 import { annotaErrore, ascoltaGliErrori } from "./errori-dell-app";
-import { ErroreInatteso } from "./ErroreInatteso";
+import { ErroreInatteso, opzioniDellaRadice } from "./ErroreInatteso";
 import { fuocoAlClic } from "./fuoco-al-clic";
 import { leggiPreferenze, preferenzeDa } from "./preferenze";
 import { stampaDelMac } from "./stampa/stampa-del-mac";
@@ -38,7 +38,8 @@ document.documentElement.dataset.colori = salvate.scelte.colori;
 // La misura del testo del disegno si fa col carattere vero: prima che sia pronto il canvas userebbe un altro.
 await document.fonts.ready;
 
-createRoot(radice).render(
+// Se cade anche il riparo, la radice lascia la sua frase e libera la X (`opzioniDellaRadice`).
+createRoot(radice, opzioniDellaRadice(radice, dizionari[linguaIniziale])).render(
   <StrictMode>
     <ErroreInatteso testi={dizionari[linguaIniziale]}>
       <Applicazione linguaIniziale={linguaIniziale} scelteIniziali={salvate.scelte} />

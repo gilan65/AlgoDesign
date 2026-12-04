@@ -266,6 +266,28 @@ function DaSalvare({ testi, lavoro: l }: { testi: Dizionario; lavoro: LavoroDaSa
   );
 }
 
+/** Le opzioni della radice di React per un errore che nemmeno il riparo prende (un errore nel disegno del riparo): React
+ * toglie tutto l'albero, e la finestra resterebbe bianca; con modifiche il guscio aspetterebbe alla X una domanda che
+ * nessuno fa più. Qui l'errore va nell'elenco, il guscio sa che non c'è più nulla da chiedere (la X chiude: il lavoro non
+ * si può più salvare da nessuna parte) e la frase del riparo si scrive senza React, dopo che React ha tolto il suo. */
+export function opzioniDellaRadice(radice: HTMLElement, testi: Dizionario): { onUncaughtError: (errore: unknown, info: { componentStack?: string }) => void } {
+  return {
+    onUncaughtError: (errore, info) => {
+      console.error("anche il riparo è caduto:", errore, info.componentStack);
+      annota("drawing", "", errore, info.componentStack ?? "");
+      void segnaSenzaModifiche();
+      setTimeout(() => {
+        const frase = document.createElement("p");
+        frase.setAttribute("role", "alert");
+        frase.setAttribute("data-errore-inatteso", "");
+        frase.className = stili.frase ?? "";
+        frase.textContent = testi.erroreInatteso;
+        radice.replaceChildren(frase);
+      }, 0);
+    },
+  };
+}
+
 export class ErroreInatteso extends Component<{ testi: Dizionario; children: ReactNode }, { errore: boolean }> {
   override state = { errore: false };
 

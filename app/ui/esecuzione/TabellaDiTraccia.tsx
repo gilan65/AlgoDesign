@@ -216,12 +216,15 @@ function CampoDellaCella({
   annulla,
   trattieni,
   tenuto,
+  disegnato,
 }: {
   campo: CampoAperto;
   testi: Dizionario;
   conferma: (testo: string, torna: boolean) => boolean;
   annulla: () => void;
   trattieni: GestoDellaCella["trattieni"];
+  /** Il campo è nella pagina (`true`) o non più (`false`): in una tabella lunga la sua riga esce dalla parte disegnata. */
+  disegnato: (si: boolean) => void;
   /** Il testo scritto nel campo, tenuto dalla tabella: in una tabella lunga la riga corrente che esce dalla parte disegnata smonta il campo, e quando ci torna il testo è
    * ancora quello (`null` finché non si scrive). */
   tenuto: { current: string | null };
@@ -231,6 +234,10 @@ function CampoDellaCella({
   const chiuso = useRef(false);
   // Ciò che il campo ha davvero alla nascita: un campo di testo toglie gli a capo, e il valore senza a capo non è un valore scritto da chi guarda.
   const allaNascita = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    disegnato(true);
+    return () => disegnato(false);
+  }, []);
   useLayoutEffect(() => {
     const i = input.current;
     // Una volta sola: al secondo giro dell'effetto (React in sviluppo) il campo può avere già il testo ripreso.
@@ -322,6 +329,7 @@ const Riga = memo(function Riga({
   annulla,
   trattieni,
   tenuto,
+  disegnato,
 }: {
   riga: RigaMostrata;
   corrente: boolean;
@@ -339,12 +347,13 @@ const Riga = memo(function Riga({
   annulla?: () => void;
   trattieni?: GestoDellaCella["trattieni"] | undefined;
   tenuto?: { current: string | null };
+  disegnato?: (si: boolean) => void;
 }): ReactElement {
   const n = riga.valori.length;
   /** Ciò che la cella `i` ha per il gesto. */
   const delGesto = (i: number) => (gesto === undefined ? {} : { "data-cella": i, tabIndex: i === cellaNelGiro ? 0 : -1 });
   const conCampo = (i: number) => campo?.cella === i;
-  const ilCampo = (i: number) => <CampoDellaCella key={`#campo ${i} ${campo!.elemento.elemento}`} campo={campo!} testi={testi!} conferma={conferma!} annulla={annulla!} trattieni={trattieni!} tenuto={tenuto!} />;
+  const ilCampo = (i: number) => <CampoDellaCella key={`#campo ${i} ${campo!.elemento.elemento}`} campo={campo!} testi={testi!} conferma={conferma!} annulla={annulla!} trattieni={trattieni!} tenuto={tenuto!} disegnato={disegnato!} />;
   return (
     <tr
       data-riga={riga.numero}
@@ -724,12 +733,34 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
     delCampo.current = t;
   }).current;
   const rifiutato = campo?.rifiutato === true;
+  // Il campo aperto c'è nella pagina, o la sua riga è fuori dalla parte disegnata: lo dice il campo, nascendo e sparendo.
+  const [campoNonDisegnato, setCampoNonDisegnato] = useState(false);
+  const disegnato = useRef((si: boolean) => setCampoNonDisegnato(!si)).current;
   useLayoutEffect(() => {
-    if (!gesto || !rifiutato || campo === null) return;
+    if (!gesto || campo === null) return;
     const { elemento } = campo;
-    gesto.trattieni(() => (delCampo.current ? delCampo.current() : !gesto.scrivi(elemento, testoNelCampo.current ?? elemento.testo)));
+    if (rifiutato) {
+      gesto.trattieni(() => (delCampo.current ? delCampo.current() : !gesto.scrivi(elemento, testoNelCampo.current ?? elemento.testo)));
+      return () => gesto.trattieni(null);
+    }
+    // Un testo valido nel campo che non è disegnato (la riga corrente fuori dalla parte disegnata, in una tabella lunga): nessun
+    // tasto e nessun clic fuori lo conferma, e il comando che prosegue lo scriverebbe via. Lo scrive prima; rifiutato, trattiene come
+    // sopra. Col campo disegnato nessun trattenimento: lo confermano già il suo tasto e il clic fuori, e chi prosegue con un
+    // trattenimento registrato mostra prima la tabella e chiude il codice.
+    if (!campoNonDisegnato) return;
+    gesto.trattieni(() => {
+      const testo = testoNelCampo.current;
+      if (testo === null || testo === elemento.testo) return false;
+      if (gesto.scrivi(elemento, testo)) {
+        testoNelCampo.current = null;
+        setCampo(null);
+        return false;
+      }
+      setCampo({ ...campo, rifiutato: true });
+      return true;
+    });
     return () => gesto.trattieni(null);
-  }, [gesto, rifiutato, campo]);
+  }, [gesto, rifiutato, campo, campoNonDisegnato]);
   const [elencoDi, setElencoDi] = useState<{ cella: number; colonna: string; elementi: readonly ElementoDellaCella[]; x: number; y: number } | null>(null);
   // Un campo vale per la riga in cui è nato, e per un gesto che c'è ancora.
   const campoDellaRiga = useRef(ultima);
@@ -1108,6 +1139,7 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
                   conferma={confermaIlCampo}
                   trattieni={registraIlCampo}
                   tenuto={testoNelCampo}
+                  disegnato={disegnato}
                   annulla={annullaIlCampo}
                 />
               ) : (

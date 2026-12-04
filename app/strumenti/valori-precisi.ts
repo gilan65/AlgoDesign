@@ -600,7 +600,7 @@ export const valoriPrecisi: readonly ValoriPrecisi[] = [
       ["1", "for (const nome of [it.apri, it.salvaConNome]) expect(await (await voceDelMenu(page, nome)).count(), `non c'è il comando «${nome}» nel menu`).toBe(1);"],
       ["1", "expect({ finestre: f.finestre.salva, proposto: f.finestre.proposto, cartella: f.finestre.cartella }).toEqual({ finestre: 1, proposto: \"riferimento-media-voti.algo\", cartella: null });"],
       ["1", "expect(f.finestre.salva).toBe(1);"],
-      ["3 10", "expect({ metadata: scritto.metadata, options: scritto.options }).toEqual({ metadata: { name: \"Prova nuova\" }, options: { real_decimals: 3, call_stack_limit: 10 } });"],
+      ["3 10", "expect({ metadata: scritto.metadata, options: scritto.options }).toEqual({ metadata: { name: \"Prova nuova\", author: AUTORE_DELLE_PROVE }, options: { real_decimals: 3, call_stack_limit: 10 } });"],
       ["1", "await expect.poll(async () => (await finzione(page)).finestre.salva, { message: \"la finestra del file non si è aperta\" }).toBe(finestreDiPrima + 1);"],
     ],
   },
@@ -609,7 +609,7 @@ export const valoriPrecisi: readonly ValoriPrecisi[] = [
     perche: catalogo,
     righe: [
       ["14", "expect(motivi.length).toBe(14);"],
-      ["13", "expect(giri.length).toBe(13);"],
+      ["14", "expect(giri.length).toBe(14);"],
     ],
   },
 ];

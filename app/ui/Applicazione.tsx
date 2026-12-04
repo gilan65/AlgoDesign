@@ -173,6 +173,7 @@ import {
 } from "./file";
 import { baseProposta, motivoDelCambio, nomeCambiato, senzaVietati } from "./nomi";
 import { AvvisoDelNome, type NomeDaChiedere } from "./finestre/AvvisoDelNome";
+import { DomandaDellAutore } from "./finestre/DomandaDellAutore";
 import { EliminaFunzione, type DaEliminare as FunzioneDaEliminare } from "./funzioni/EliminaFunzione";
 import { FinestraFunzione, type BozzaDellaFunzione, type ErroriDellaFunzione, type ModoDellaFinestra } from "./funzioni/FinestraFunzione";
 import { FinestraFunzioni } from "./funzioni/FinestraFunzioni";
@@ -256,6 +257,7 @@ const DURATA_DEL_RISCONTRO = 10_000;
 const NOMI_DEL_PROGETTO_NUOVO: ReadonlySet<string> = new Set(Object.values(dizionari).map((d) => d.progettoSenzaNome));
 /** Il progetto col nome cambiato. */
 const conIlNome = (p: Progetto, nome: string): Progetto => ({ ...p, metadata: { ...p.metadata, name: nome } });
+const conLAutore = (p: Progetto, autore: string): Progetto => ({ ...p, metadata: { ...p.metadata, author: autore } });
 /** La riga della ripresa nella tabella di traccia dice anche il valore che la funzione chiamata ha restituito. */
 const RESTITUITO_NELLA_RIPRESA = true;
 /** Nessun blocco disegnato come scelto: la selezione di prima di «Esegui», durante l'esecuzione. */
@@ -329,6 +331,8 @@ type Aperta =
   | { readonly genere: "sostituire"; readonly percorso: string; readonly risposta: (sostituisci: boolean) => void }
   /** L'avviso del nome del file, prima della finestra del sistema per salvare. */
   | { readonly genere: "nome"; readonly chiesto: NomeDaChiedere; readonly risposta: (nome: string | null) => void }
+  /** La domanda dell'autore, al primo salvataggio di un progetto senza autore: `proposto` è il nome ricordato. */
+  | { readonly genere: "autore"; readonly proposto: string; readonly risposta: (autore: string | null) => void }
   | { readonly genere: "impostazioni" }
   | { readonly genere: "informazioni" }
   /** La finestra prima di salvare il file per una segnalazione, col testo fotografato all'apertura. */
@@ -3377,6 +3381,19 @@ export function Applicazione({
    * finestra del sistema non l'ha confermato, se sostituirlo). Vero se ha salvato. `p` è il progetto da
    * salvare: quello mostrato, o quello appena uscito dalla conferma dei campi. */
   async function salvaIl(conNome: boolean, p: Progetto = progetto, da: string | null = partenza): Promise<boolean> {
+    // Il primo salvataggio (il progetto non ha ancora un file) di un progetto senza autore: prima la domanda dell'autore,
+    // obbligatoria, col nome scritto l'ultima volta. Un file già salvato, anche con «Salva con nome», non la fa.
+    let autore: string | null = null;
+    if (documento.percorso === null && (p.metadata.author ?? "").trim() === "") {
+      autore = await new Promise<string | null>((risposta) => setFinestra({ genere: "autore", proposto: scelte.autore ?? "", risposta }));
+      if (autore === null) return false;
+      // Ricordato subito: se poi la finestra del sistema si chiude senza scegliere, la volta dopo il nome è già scritto.
+      if (autore !== scelte.autore) {
+        const nuove = { ...scelte, autore };
+        setScelte(nuove);
+        salvaPreferenze(lingua, nuove);
+      }
+    }
     let percorso = !conNome ? documento.percorso : null;
     if (percorso === null) {
       // Il nome del file legato al progetto, o quello del progetto (l'avviso, se cambia).
@@ -3389,7 +3406,8 @@ export function Applicazione({
     // Un progetto che si chiama ancora come quello nuovo («Senza nome», in una delle lingue) prende il nome del file:
     // il titolo dei dati e il file dicono «media», non «Senza nome». Un nome scritto da chi lo usa non cambia mai.
     const senzaNome = NOMI_DEL_PROGETTO_NUOVO.has(p.metadata.name);
-    const daScrivere = senzaNome ? conIlNome(p, nomeDelFile(percorso).replace(/\.[^.]*$/, "")) : p;
+    const conNomeGiusto = senzaNome ? conIlNome(p, nomeDelFile(percorso).replace(/\.[^.]*$/, "")) : p;
+    const daScrivere = autore !== null ? conLAutore(conNomeGiusto, autore) : conNomeGiusto;
     const testo = testoCompleto(daScrivere);
     try {
       await scriviProgetto(percorso, testo);
@@ -3397,19 +3415,21 @@ export function Applicazione({
       erroreDiUnFile(testi.salvaErroreTitolo, percorso, e);
       return false;
     }
-    setDocumento((d) => ({
-      ...d,
-      cronologia: daScrivere !== p && NOMI_DEL_PROGETTO_NUOVO.has(d.cronologia.presente.metadata.name) ? { ...d.cronologia, presente: conIlNome(d.cronologia.presente, daScrivere.metadata.name) } : d.cronologia,
-      percorso,
-      riferimento: testo,
-    }));
+    setDocumento((d) => {
+      // Il nome preso dal file e l'autore detto entrano nel progetto aperto come nel file: nessuna modifica da salvare.
+      let presente = d.cronologia.presente;
+      if (senzaNome && NOMI_DEL_PROGETTO_NUOVO.has(presente.metadata.name)) presente = conIlNome(presente, daScrivere.metadata.name);
+      if (autore !== null) presente = conLAutore(presente, autore);
+      return { ...d, cronologia: presente === d.cronologia.presente ? d.cronologia : { ...d.cronologia, presente }, percorso, riferimento: testo };
+    });
     setUltimaCartella(cartellaDi(percorso));
     // Dopo la conferma dei campi aperti, l'avviso della rinomina resta, dopo quello del salvataggio.
     const salvato = riempi(testi.salvatoIl, doveSta(percorso));
     const dellaConferma = avvisoDellaConferma.current;
     avvisoDellaConferma.current = null;
     riscontroDelFile(dellaConferma === null ? salvato : `${salvato} ${dellaConferma}`, percorso);
-    ricordaIlRecente(percorso);
+    // L'autore detto si ricorda per la prossima volta, nella stessa scrittura delle preferenze dei recenti.
+    ricordaIlRecente(percorso, autore !== null && autore !== scelte.autore ? { ...scelte, autore } : scelte);
     return true;
   }
 
@@ -3481,10 +3501,11 @@ export function Applicazione({
   }
 
   /** «Apri recenti»: il progetto aperto o salvato va in cima all'elenco, scritto nelle preferenze. */
-  function ricordaIlRecente(percorso: string): void {
-    const recenti = conIlRecente(scelte.recenti, percorso);
-    if (recenti.join("\n") === scelte.recenti.join("\n")) return;
-    const nuove = { ...scelte, recenti };
+  /** Il progetto in cima ai recenti; `s`, le scelte da cui partire (con l'autore appena detto, al primo salvataggio). */
+  function ricordaIlRecente(percorso: string, s: Scelte = scelte): void {
+    const recenti = conIlRecente(s.recenti, percorso);
+    if (s === scelte && recenti.join("\n") === scelte.recenti.join("\n")) return;
+    const nuove = { ...s, recenti };
     setScelte(nuove);
     salvaPreferenze(lingua, nuove);
   }
@@ -3694,7 +3715,7 @@ export function Applicazione({
   useEffect(() => {
     const prima = finestraPrima.current;
     if (prima?.genere === "sostituire" && prima !== finestra) prima.risposta(false);
-    if (prima?.genere === "nome" && prima !== finestra) prima.risposta(null);
+    if ((prima?.genere === "nome" || prima?.genere === "autore") && prima !== finestra) prima.risposta(null);
     finestraPrima.current = finestra;
   }, [finestra]);
 
@@ -4670,6 +4691,15 @@ export function Applicazione({
           poi?.();
         }}
         rinuncia={() => setFinestra(null)}
+      />
+      <DomandaDellAutore
+        proposto={finestra?.genere === "autore" ? finestra.proposto : null}
+        testi={testi}
+        rispondi={(autore) => {
+          if (finestra?.genere !== "autore") return;
+          setFinestra(null);
+          finestra.risposta(autore);
+        }}
       />
       <AvvisoDelNome
         chiesto={finestra?.genere === "nome" ? finestra.chiesto : null}
