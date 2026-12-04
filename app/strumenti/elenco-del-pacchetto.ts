@@ -39,9 +39,16 @@ export const guidePerCominciare: readonly string[] = ["PER-COMINCIARE.md", "GETT
  * valgono uguali nel repository e nel pacchetto. */
 export const cartellaDelleFigure = "img";
 
-/** Le figure che un testo Markdown cita (`![…](img/…)`), coi percorsi relativi alla cartella del testo. */
+/** Le figure che un testo Markdown cita, in Markdown (`![…](img/…)`) o in HTML (`<img src="img/…">`, dove serve la
+ * larghezza), coi percorsi relativi alla cartella del testo, nell'ordine in cui compaiono. */
 export function figureCitate(testo: string): string[] {
-  return [...testo.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)].map((m) => m[1]!);
+  return [...testo.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)|<img\s[^>]*?src="([^"]+)"/g)].map((m) => (m[1] ?? m[2])!);
+}
+
+/** Un README della radice come va nel pacchetto: lì le guide e la cartella delle figure stanno accanto a lui, non in
+ * `docs/`. Si riscrivono i soli collegamenti (`](docs/…)`) e le figure (`src="docs/…"`); il testo resta quello di GitHub. */
+export function readmeNelPacchetto(testo: string): string {
+  return testo.replaceAll("](docs/", "](").replaceAll('src="docs/', 'src="');
 }
 
 /** Il file delle licenze di terze parti: con l'estensione, perché Windows lo apra con un doppio clic. */

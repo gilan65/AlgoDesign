@@ -30,8 +30,11 @@ export interface ScelteDellEsportazione {
   readonly formato: FormatoDellImmagine;
   readonly colori: ModoDiColore;
   readonly trasparente: boolean;
+  /** Solo col PDF: in cima al foglio il nome del progetto e l'autore. */
+  readonly conIlNome: boolean;
 }
-export const sceltePredefinite: ScelteDellEsportazione = { formato: "png", colori: "colori", trasparente: false };
+// Di partenza il PDF, la consegna al docente, col nome e l'autore in cima al foglio.
+export const sceltePredefinite: ScelteDellEsportazione = { formato: "pdf", colori: "colori", trasparente: false, conIlNome: true };
 
 /** Il PNG è il disegno al doppio della sua misura. */
 export const FATTORE_DEL_PNG = 2;
@@ -162,6 +165,23 @@ export async function primoFattore<T>(fattori: readonly number[], prova: (fattor
   return null;
 }
 
+/** Un canvas della misura data col suo contesto, per `usa`; `null` se il motore non tiene la misura o non dà il contesto
+ * (oltre il suo limite). Il canvas si azzera sempre alla fine, anche in quei rami: la sua memoria si libera subito. */
+async function conUnCanvas<T>(misura: { readonly larghezza: number; readonly altezza: number }, usa: (canvas: HTMLCanvasElement, contesto: CanvasRenderingContext2D) => Promise<T | null>): Promise<T | null> {
+  const canvas = document.createElement("canvas");
+  try {
+    canvas.width = misura.larghezza;
+    canvas.height = misura.altezza;
+    if (canvas.width !== misura.larghezza || canvas.height !== misura.altezza) return null;
+    const contesto = canvas.getContext("2d");
+    if (!contesto) return null;
+    return await usa(canvas, contesto);
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}
+
 /** Il PNG dell'SVG e la misura in pixel con cui è uscito. */
 export interface PngDellSvg {
   byte: Uint8Array;
@@ -181,21 +201,14 @@ export async function pngDallSvg(svg: string, larghezza: number, altezza: number
     await immagine.decode();
     const trovato = await primoFattore(fattori, async (fattore) => {
       const misura = misuraDelPng(larghezza, altezza, fattore);
-      const canvas = document.createElement("canvas");
-      canvas.width = misura.larghezza;
-      canvas.height = misura.altezza;
-      // Oltre il limite il motore può non tenere la misura, non dare il contesto o non dare il PNG.
-      if (canvas.width !== misura.larghezza || canvas.height !== misura.altezza) return null;
-      const contesto = canvas.getContext("2d");
-      if (!contesto) return null;
-      if (sfondo !== null) {
-        contesto.fillStyle = sfondo;
-        contesto.fillRect(0, 0, misura.larghezza, misura.altezza);
-      }
-      contesto.drawImage(immagine, 0, 0, larghezza * fattore, altezza * fattore);
-      const png = await new Promise<Blob | null>((fatto) => canvas.toBlob(fatto, "image/png"));
-      canvas.width = 0;
-      canvas.height = 0;
+      const png = await conUnCanvas(misura, async (canvas, contesto) => {
+        if (sfondo !== null) {
+          contesto.fillStyle = sfondo;
+          contesto.fillRect(0, 0, misura.larghezza, misura.altezza);
+        }
+        contesto.drawImage(immagine, 0, 0, larghezza * fattore, altezza * fattore);
+        return new Promise<Blob | null>((fatto) => canvas.toBlob(fatto, "image/png"));
+      });
       return png && png.size > 0 ? { byte: new Uint8Array(await png.arrayBuffer()), ...misura } : null;
     });
     if (!trovato) throw new Error(`il canvas non dà il PNG nemmeno a ${fattori.at(-1)} volte la misura del disegno`);
@@ -210,8 +223,8 @@ export const PIXEL_PER_PUNTO_DEL_PDF = 300 / 72;
 
 /** I byte del PDF dell'SVG: una pagina A4 (`paginaDelDisegno`) con l'immagine del disegno a 300 pixel per pollice della
  * sua misura sulla carta, su fondo bianco; se il canvas del motore non la dà, a metà, a un quarto, a un ottavo. */
-export async function pdfDallSvg(svg: string, larghezza: number, altezza: number, titolo: string): Promise<Uint8Array> {
-  const pagina = paginaDelDisegno(larghezza, altezza);
+export async function pdfDallSvg(svg: string, larghezza: number, altezza: number, titolo: string, riga: string | null = null): Promise<Uint8Array> {
+  const pagina = paginaDelDisegno(larghezza, altezza, riga !== null);
   const fattore = (pagina.w / larghezza) * PIXEL_PER_PUNTO_DEL_PDF;
   const indirizzo = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
   try {
@@ -220,28 +233,21 @@ export async function pdfDallSvg(svg: string, larghezza: number, altezza: number
     await immagine.decode();
     const trovato = await primoFattore([fattore, fattore / 2, fattore / 4, fattore / 8], async (f) => {
       const misura = misuraDelPng(larghezza, altezza, f);
-      const canvas = document.createElement("canvas");
-      canvas.width = misura.larghezza;
-      canvas.height = misura.altezza;
-      if (canvas.width !== misura.larghezza || canvas.height !== misura.altezza) return null;
-      const contesto = canvas.getContext("2d");
-      if (!contesto) return null;
-      contesto.fillStyle = SFONDO_DELLA_CARTA;
-      contesto.fillRect(0, 0, misura.larghezza, misura.altezza);
-      contesto.drawImage(immagine, 0, 0, larghezza * f, altezza * f);
-      let pixel: ImageData;
-      try {
-        pixel = contesto.getImageData(0, 0, misura.larghezza, misura.altezza);
-      } catch {
-        return null;
-      } finally {
-        canvas.width = 0;
-        canvas.height = 0;
-      }
+      const pixel = await conUnCanvas(misura, async (_canvas, contesto) => {
+        contesto.fillStyle = SFONDO_DELLA_CARTA;
+        contesto.fillRect(0, 0, misura.larghezza, misura.altezza);
+        contesto.drawImage(immagine, 0, 0, larghezza * f, altezza * f);
+        try {
+          return contesto.getImageData(0, 0, misura.larghezza, misura.altezza);
+        } catch {
+          return null;
+        }
+      });
+      if (pixel === null) return null;
       return { pixelLarghi: misura.larghezza, pixelAlti: misura.altezza, compressa: await comprimi(rgbDaRgba(pixel.data)) };
     });
     if (!trovato) throw new Error(`il canvas non dà i pixel del PDF nemmeno a ${fattore / 8} volte la misura del disegno`);
-    return pdfDellImmagine(trovato.risultato, pagina, titolo);
+    return pdfDellImmagine(trovato.risultato, pagina, titolo, riga);
   } finally {
     URL.revokeObjectURL(indirizzo);
   }

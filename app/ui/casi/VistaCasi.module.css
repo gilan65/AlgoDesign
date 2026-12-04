@@ -125,8 +125,8 @@
   cursor: pointer;
 }
 
-/* Il pallino dell'esito: vuoto (mai eseguito, o raggiunto prima dell'ultima modifica), verde con ✓, rosso con ✗, giallo
-   con ✗ (non raggiunto prima dell'ultima modifica). */
+/* Il pallino dell'esito: verde con ✓, rosso con ✗, giallo con ✗ (non raggiunto prima dell'ultima modifica); senza cerchio
+   per un test mai eseguito (nessun segno) o raggiunto prima dell'ultima modifica (la ✓ grigia). */
 .segno {
   width: 1.4em;
   text-align: center;
@@ -163,6 +163,17 @@
 [data-esito="fuori-tappa"] > .pallino {
   color: var(--colore-testo);
   opacity: 0.5;
+}
+
+/* Mai eseguito: nessun segno, solo il suggerimento; come atteso prima dell'ultima modifica: la ✓ grigia, senza cerchio. */
+[data-esito="mai"] > .pallino {
+  border: none;
+}
+
+[data-esito="raggiunto-prima"] > .pallino {
+  border: none;
+  color: var(--colore-testo);
+  opacity: 0.55;
 }
 
 .voci {

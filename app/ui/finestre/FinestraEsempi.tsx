@@ -7,7 +7,8 @@
 // esempi e la sottocartella), tranne che sui gruppi degli esempi forniti. Cercando, restano gli esempi che hanno il testo
 // nel nome, nella descrizione o nel nome del file, coi loro gruppi aperti. Un file che non si apre resta nell'elenco col motivo, e il
 // suo «Apri» è spento. In fondo il gruppo dove aggiungere il progetto aperto (uno che c'è, «I miei esempi» o uno
-// nuovo), «Aggiungi il progetto aperto» e «Ripristina gli esempi forniti» (spento se non ne manca nessuno).
+// nuovo), «Copia fra gli esempi il progetto aperto» (il suggerimento dice che il file di chi lo usa resta dov'è) e
+// «Ripristina gli esempi forniti» (spento se non ne manca nessuno).
 import { useRef, useState, type ReactElement, type RefObject } from "react";
 import type { Dizionario } from "../../i18n/it";
 import { riempi, type Lingua } from "../../i18n/lingue";
@@ -209,7 +210,7 @@ function Contenuto({
             onChange={(e) => setNuovo(e.currentTarget.value)}
           />
         )}
-        <button type="button" className={stili.comando} aria-disabled={!valido} onClick={
+        <button type="button" className={stili.comando} aria-disabled={!valido} title={testi.esempiAggiungiSuggerimento} onClick={
             valido
               ? () => {
                   aggiungi(gruppo);

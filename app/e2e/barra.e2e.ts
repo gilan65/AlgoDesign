@@ -210,9 +210,9 @@ test("il menu «Progetto» si apre col clic e dalla tastiera, Esc lo chiude e il
   const voci = await menu(page)
     .getByRole("menuitem")
     .evaluateAll((v) => v.map((x) => `${x.querySelector("[data-testo]")?.textContent} ${x.getAttribute("aria-keyshortcuts") ?? "-"} ${x.querySelector("[data-tasto]")?.textContent ?? "-"}`));
-  expect(voci).toEqual(["Nuovo Control+N Ctrl+N", "Apri Control+O Ctrl+O", `${it.apriRecenti} - -`, `${it.esempi} - -`, "Salva Control+S Ctrl+S", "Salva con nome Control+Shift+S Ctrl+Maiusc+S", `${it.salvaComeLibreria} - -`, "Proprietà - -", `${it.aggiungiRecord} - -`, `${it.nuovaProceduraOFunzione} - -`, `${it.gestisciFunzioni} - -`, `${it.importaFunzioni} - -`, `${it.esportaFlowchart} - -`, `${it.esportaTabella} - -`, `${it.stampa} Control+P Ctrl+P`, `${it.chiudiProgetto} - -`, `${it.esciDallApp} - -`]);
-  // Senza un'esecuzione non c'è una tabella da esportare; il flowchart sì.
-  await expect(menu(page).getByRole("menuitem", { name: it.esportaTabella, exact: true })).toHaveAttribute("aria-disabled", "true");
+  expect(voci).toEqual(["Nuovo Control+N Ctrl+N", "Apri Control+O Ctrl+O", `${it.apriRecenti} - -`, `${it.esempi} - -`, "Salva Control+S Ctrl+S", "Salva con nome Control+Shift+S Ctrl+Maiusc+S", `${it.salvaComeLibreria} - -`, "Proprietà - -", `${it.aggiungiRecord} - -`, `${it.nuovaProceduraOFunzione} - -`, `${it.gestisciFunzioni} - -`, `${it.importaFunzioni} - -`, `${it.esportaFlowchart} - -`, `${it.esportaTabellaSpenta} - -`, `${it.stampa} Control+P Ctrl+P`, `${it.chiudiProgetto} - -`, `${it.esciDallApp} - -`]);
+  // Senza un'esecuzione non c'è una tabella da esportare, e la voce dice perché; il flowchart sì.
+  await expect(menu(page).getByRole("menuitem", { name: it.esportaTabellaSpenta, exact: true })).toHaveAttribute("aria-disabled", "true");
   await expect(menu(page).getByRole("menuitem", { name: it.esportaFlowchart, exact: true })).not.toHaveAttribute("aria-disabled", "true");
   await page.keyboard.press("Escape");
   await expect(menu(page)).toHaveCount(0);

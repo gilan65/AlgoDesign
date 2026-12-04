@@ -394,7 +394,8 @@ test("durante «tutto insieme» «Esporta la tabella» non è disponibile: il fi
   await page.getByRole("region", { name: it.vistaFlowchart, exact: true }).click({ position: { x: 5, y: 5 } });
   await page.keyboard.press("F5");
   await expect(statoDi(page)).toHaveText(it.statoInCorso);
-  const voce = await voceDelMenu(page, it.esportaTabella);
+  // Spenta, la voce dice perché.
+  const voce = await voceDelMenu(page, it.esportaTabellaSpenta);
   await expect(voce).toHaveAttribute("aria-disabled", "true");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu", { name: it.menuProgetto, exact: true })).toHaveCount(0);

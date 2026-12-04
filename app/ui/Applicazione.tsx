@@ -148,6 +148,7 @@ import {
   elencaEsempi,
   elencaLibrerie,
   erroreDelFile,
+  eventoDiApertura,
   eventoDiChiusura,
   fileDatoAllAvvio,
   leggiProgetto,
@@ -249,6 +250,12 @@ const IN_CORSO: Esecuzione<CasoDiUnaFunzione>["stato"] = { genere: "in corso" };
 
 /** Quanto dura una fetta dell'esecuzione: una per fotogramma, poi la finestra torna a rispondere. */
 const DURATA_DELLA_FETTA = 8;
+/** Quanto resta il riscontro di un file scritto, aperto o chiuso, se nessuno lo trattiene (in millisecondi). */
+const DURATA_DEL_RISCONTRO = 10_000;
+/** Il nome del progetto nuovo nelle lingue dell'app: un progetto che lo porta ancora, al salvataggio, prende quello del file. */
+const NOMI_DEL_PROGETTO_NUOVO: ReadonlySet<string> = new Set(Object.values(dizionari).map((d) => d.progettoSenzaNome));
+/** Il progetto col nome cambiato. */
+const conIlNome = (p: Progetto, nome: string): Progetto => ({ ...p, metadata: { ...p.metadata, name: nome } });
 /** La riga della ripresa nella tabella di traccia dice anche il valore che la funzione chiamata ha restituito. */
 const RESTITUITO_NELLA_RIPRESA = true;
 /** Nessun blocco disegnato come scelto: la selezione di prima di «Esegui», durante l'esecuzione. */
@@ -564,11 +571,25 @@ export function Applicazione({
   // Il file dell'ultimo riscontro di un salvataggio o di un'esportazione: accanto all'avviso, «Mostra nella cartella»,
   // finché l'avviso è ancora quel riscontro (un avviso nuovo lo toglie senza toccare questo stato).
   const [fileDellAvviso, setFileDellAvviso] = useState<{ avviso: string; percorso: string } | null>(null);
+  // Il riscontro di un file scritto, aperto o chiuso si chiude da solo dopo `DURATA_DEL_RISCONTRO`, col conto fermo
+  // finché il puntatore del mouse è sopra l'avviso o il fuoco è dentro; gli errori e gli avvisi restano finché la ×.
+  const [avvisoATempo, setAvvisoATempo] = useState<string | null>(null);
+  const [avvisoTrattenuto, setAvvisoTrattenuto] = useState({ puntatore: false, fuoco: false });
+  /** Il riscontro di un file aperto o chiuso: l'avviso, che si chiude da solo. */
+  const riscontro = (testo: string) => {
+    setAvviso(testo);
+    setAvvisoATempo(testo);
+  };
   /** Il riscontro di un file scritto: l'avviso, col pulsante che mostra il file nella sua cartella. */
   const riscontroDelFile = (testo: string, percorso: string) => {
-    setAvviso(testo);
+    riscontro(testo);
     setFileDellAvviso({ avviso: testo, percorso });
   };
+  useEffect(() => {
+    if (avviso === null || avviso !== avvisoATempo || avvisoTrattenuto.puntatore || avvisoTrattenuto.fuoco) return;
+    const t = setTimeout(() => setAvviso((a) => (a === avviso ? null : a)), DURATA_DEL_RISCONTRO);
+    return () => clearTimeout(t);
+  }, [avviso, avvisoATempo, avvisoTrattenuto]);
   /** Il testo dell'ultima pausa annunciata: finché l'avviso dice quello, agli occhi lo dice la striscia in cima al
    * flowchart e l'avviso resta solo agli ausili. */
   const [annuncioDellaPausa, setAnnuncioDellaPausa] = useState<string | null>(null);
@@ -817,6 +838,10 @@ export function Applicazione({
         : riempi(testi.strisciaDellaPausa, { blocco: regolaProssima, n: String(esecuzione.passi) });
   // L'avviso dice la pausa che la striscia mostra: agli occhi resta nascosto (lo legge solo chi usa gli ausili).
   const pausaNellaStriscia = strisciaDellaPausa !== null && avviso !== null && avviso === annuncioDellaPausa;
+  // Una finestra che si apre chiude l'avviso, che resterebbe dietro di lei; non quello della pausa, che la striscia mostra.
+  useEffect(() => {
+    if (finestra !== null) setAvviso((a) => (a !== null && a === annuncioDellaPausa ? a : null));
+  }, [finestra]);
   // Il passo passo: l'esecuzione ferma a una pausa o in attesa di un valore. Lì c'è il pulsante tondo del riquadro
   // «Ultimo passo», e il riquadro (se acceso) sta accanto alla regola dell'ultima azione, coi valori della tabella.
   const nelPassoPasso = esecuzione !== null && (situazione === "in pausa" || situazione === "chiede");
@@ -2305,7 +2330,12 @@ export function Applicazione({
     let ridotto: { larghezza: number; altezza: number } | null = null;
     try {
       if (s.formato === "svg") await scriviProgetto(scelto.percorso, svg);
-      else if (s.formato === "pdf") await scriviByte(scelto.percorso, inBase64(await pdfDallSvg(svg, larghezza, altezza, nomeDellImmagine(progetto.metadata.name, funzione))));
+      else if (s.formato === "pdf") {
+        // La riga in cima al foglio: il nome del progetto e, se c'è, l'autore.
+        const autore = progetto.metadata.author?.trim() ?? "";
+        const riga = s.conIlNome ? (autore === "" ? progetto.metadata.name : `${progetto.metadata.name} — ${autore}`) : null;
+        await scriviByte(scelto.percorso, inBase64(await pdfDallSvg(svg, larghezza, altezza, nomeDellImmagine(progetto.metadata.name, funzione), riga)));
+      }
       else {
         const png = await pngDallSvg(svg, larghezza, altezza, s.trasparente ? null : SFONDO_DELLA_CARTA);
         await scriviByte(scelto.percorso, inBase64(png.byte));
@@ -3347,7 +3377,6 @@ export function Applicazione({
    * finestra del sistema non l'ha confermato, se sostituirlo). Vero se ha salvato. `p` è il progetto da
    * salvare: quello mostrato, o quello appena uscito dalla conferma dei campi. */
   async function salvaIl(conNome: boolean, p: Progetto = progetto, da: string | null = partenza): Promise<boolean> {
-    const testo = testoCompleto(p);
     let percorso = !conNome ? documento.percorso : null;
     if (percorso === null) {
       // Il nome del file legato al progetto, o quello del progetto (l'avviso, se cambia).
@@ -3357,13 +3386,23 @@ export function Applicazione({
       if (scelto === null || (scelto.sostituire && !(await sostituire(scelto.percorso)))) return false;
       percorso = scelto.percorso;
     }
+    // Un progetto che si chiama ancora come quello nuovo («Senza nome», in una delle lingue) prende il nome del file:
+    // il titolo dei dati e il file dicono «media», non «Senza nome». Un nome scritto da chi lo usa non cambia mai.
+    const senzaNome = NOMI_DEL_PROGETTO_NUOVO.has(p.metadata.name);
+    const daScrivere = senzaNome ? conIlNome(p, nomeDelFile(percorso).replace(/\.[^.]*$/, "")) : p;
+    const testo = testoCompleto(daScrivere);
     try {
       await scriviProgetto(percorso, testo);
     } catch (e) {
       erroreDiUnFile(testi.salvaErroreTitolo, percorso, e);
       return false;
     }
-    setDocumento((d) => ({ ...d, percorso, riferimento: testo }));
+    setDocumento((d) => ({
+      ...d,
+      cronologia: daScrivere !== p && NOMI_DEL_PROGETTO_NUOVO.has(d.cronologia.presente.metadata.name) ? { ...d.cronologia, presente: conIlNome(d.cronologia.presente, daScrivere.metadata.name) } : d.cronologia,
+      percorso,
+      riferimento: testo,
+    }));
     setUltimaCartella(cartellaDi(percorso));
     // Dopo la conferma dei campi aperti, l'avviso della rinomina resta, dopo quello del salvataggio.
     const salvato = riempi(testi.salvatoIl, doveSta(percorso));
@@ -3399,7 +3438,7 @@ export function Applicazione({
     }
     carica(esito.progetto, percorso);
     setUltimaCartella(cartellaDi(percorso));
-    setAvviso(riempi(testi.apertoIl, { file: nomeDelFile(percorso) }));
+    riscontro(riempi(testi.apertoIl, { file: nomeDelFile(percorso) }));
     ricordaIlRecente(percorso);
   }
 
@@ -3491,7 +3530,14 @@ export function Applicazione({
     nuovo: confermatiPoi((p) => seNonSiPerdeNulla(() => setFinestra({ genere: "progetto", nuovo: true }), p)),
     apri: confermatiPoi((p) => seNonSiPerdeNulla(() => void apriUnFile(), p)),
     // Non c'è un'app senza progetto: chiuso, torna quello senza nome dell'avvio, senza file.
-    chiudiProgetto: confermatiPoi((p) => seNonSiPerdeNulla(() => carica(progettoVuoto(testi.progettoSenzaNome, scelte.pilaDeiProgettiNuovi), null), p)),
+    // Il riscontro dice il file chiuso e dove ritrovarlo; un progetto mai salvato si chiude senza.
+    chiudiProgetto: confermatiPoi((p) =>
+      seNonSiPerdeNulla(() => {
+        const chiuso = documento.percorso;
+        carica(progettoVuoto(testi.progettoSenzaNome, scelte.pilaDeiProgettiNuovi), null);
+        if (chiuso !== null) riscontro(riempi(testi.chiusoIl, { file: nomeDelFile(chiuso) }));
+      }, p),
+    ),
     esciDallApp,
     salva: confermatiPoi((p) => void salvaIl(false, p)),
     salvaConNome: confermatiPoi((p) => void salvaIl(true, p)),
@@ -3616,6 +3662,16 @@ export function Applicazione({
   useEffect(() => {
     window.addEventListener(eventoDiChiusura, esciDallApp);
     return () => window.removeEventListener(eventoDiChiusura, esciDallApp);
+  });
+
+  // Un file aperto dal sistema con l'app già aperta (sul Mac dal Finder): come «Apri», dopo aver chiesto delle modifiche.
+  useEffect(() => {
+    const apri = (e: Event) => {
+      const percorso: unknown = (e as CustomEvent).detail;
+      if (typeof percorso === "string") confermatiPoi((p) => seNonSiPerdeNulla(() => void apriIl(percorso), p))();
+    };
+    window.addEventListener(eventoDiApertura, apri);
+    return () => window.removeEventListener(eventoDiApertura, apri);
   });
 
   // Sul Mac il menu in cima allo schermo, nella lingua dell'interfaccia. Le sue voci Informazioni e Impostazioni
@@ -4764,6 +4820,10 @@ export function Applicazione({
       <div
         ref={riquadroDellAvviso}
         className={stili.avviso}
+        onPointerEnter={() => setAvvisoTrattenuto((t) => ({ ...t, puntatore: true }))}
+        onPointerLeave={() => setAvvisoTrattenuto((t) => ({ ...t, puntatore: false }))}
+        onFocus={() => setAvvisoTrattenuto((t) => ({ ...t, fuoco: true }))}
+        onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setAvvisoTrattenuto((t) => ({ ...t, fuoco: false }))}
         data-vuoto={avviso === null ? "" : undefined}
         data-solo-ausili={pausaNellaStriscia ? "" : undefined}
         style={{

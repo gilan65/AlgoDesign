@@ -1,7 +1,8 @@
 // La finestra «Stampa»: in cima di quali procedure e funzioni (tutte, o solo quella mostrata) e, con tutte, la casella
 // «Ogni procedura e funzione in un foglio nuovo»; poi le parti nell'ordine in cui escono, ognuna con la sua casella (una
-// parte vuota è spenta e non scelta); sotto il flowchart «Adatta al foglio» e il testo minimo in punti (il campo e il
-// cursore, legati), la nota dei flowchart che a quei punti non stanno in larghezza ed escono più piccoli e, in pausa, la
+// parte vuota è spenta e non scelta); sotto il flowchart, dietro «Altre opzioni ▸», «Adatta al foglio» e la grandezza minima
+// del testo in punti (il campo e il cursore, legati), poi la nota dei flowchart che a quei punti non stanno in larghezza ed
+// escono più piccoli e, in pausa, la
 // casella dei segni dell'esecuzione; accanto a «Codice in» il menu dei linguaggi accesi nelle Impostazioni (vale anche per
 // gli affiancati) e sotto il verso dei fogli del codice (spento con gli affiancati, sempre orizzontali), con la nota di un
 // linguaggio che sul progetto non dà il codice; «Flowchart e codice affiancati», che si sceglie solo col flowchart e il
@@ -17,6 +18,7 @@ import type { Sistema } from "../../core/registrazione/formato";
 import type { Dizionario } from "../../i18n/it";
 import { riempi } from "../../i18n/lingue";
 import { modiDiColore } from "../disegno/esporta";
+import { AltreOpzioni } from "../finestre/AltreOpzioni";
 import { sistemaDelMotore } from "../piattaforma";
 import { Descrizione, Finestra, Rinuncia, stili as finestra } from "../finestre/Finestra";
 import { Opzioni } from "../finestre/FinestraImpostazioni";
@@ -78,6 +80,8 @@ function Scelte({ cosa, iniziali, testi, stampa }: { cosa: DaStampare; iniziali:
   // Il testo del campo dei punti mentre si scrive: un numero fuori dai limiti (o nessuno) non cambia la scelta, e andando
   // altrove il campo torna alla scelta.
   const [scritti, setScritti] = useState(String(iniziali.punti));
+  // «Adatta al foglio» e la grandezza minima del testo, chiuse a ogni apertura.
+  const [altre, setAltre] = useState(false);
   const piene = cosa.piene(s.tutte);
   const parte = (p: ParteDellaStampa, si: boolean) => setS((x) => ({ ...x, parti: { ...x.parti, [p]: si } }));
   const punti = (n: number) => {
@@ -152,6 +156,11 @@ function Scelte({ cosa, iniziali, testi, stampa }: { cosa: DaStampare; iniziali:
             )}
             {p === "flowchart" && (
               <div className={stili.rientro}>
+                {/* «Adatta al foglio» e la grandezza minima del testo di solito non servono: dietro «Altre opzioni ▸», così
+                    la finestra sta meglio nello schermo del portatile; la nota dei flowchart rimpiccioliti resta in vista. */}
+                <AltreOpzioni aperte={altre} cambia={setAltre} testi={testi} />
+                {altre && (
+                  <>
                 <Casella testo={testi.stampaAdatta} nota={testi.stampaNotaAdatta} scelta={s.adatta} spenta={!flowchart} cambia={(si) => setS((x) => ({ ...x, adatta: si }))} />
                 <div className={stili.voce}>
                   <span />
@@ -190,6 +199,8 @@ function Scelte({ cosa, iniziali, testi, stampa }: { cosa: DaStampare; iniziali:
                     onBlur={() => setScritti(String(s.punti))}
                   />
                 </div>
+                  </>
+                )}
                 {nota !== "" && (
                   <p className={stili.ristretto} data-ristretti="">
                     {nota}

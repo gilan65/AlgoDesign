@@ -59,7 +59,7 @@ test("SCENARIO che cos'è un caso d'uso: la frase sotto il titolo, «Come atteso
   await page.getByRole("button", { name: "Esegui tutti", exact: true }).click();
   await expect(page.locator("[data-riassunto]")).toBeVisible({ timeout: 15_000 });
   await passo("l'esito di un caso «Come atteso», mai «Raggiunto»", async () => (await page.locator('td[data-esito="raggiunto"]').first().getAttribute("title")) === "Come atteso");
-  await passo("il conteggio «… test su 2 danno l'output atteso»", async () => /^\d test su 2 d(anno|à) l'output atteso$/.test((await page.locator("[data-riassunto]").textContent()) ?? ""));
+  await passo("il conteggio «… test su 2 danno l'output atteso»", async () => /^\d test su 2 d(anno|à) l'output atteso\. Un clic su un test mostra l'output ottenuto\.$/.test((await page.locator("[data-riassunto]").textContent()) ?? ""));
   // Il cancello: la frase in più non spinge fuori dalla vista la tabella dei casi.
   await passo("la prima riga dei casi in vista senza scorrere", async () => {
     const r = (await page.locator("tr[data-caso]").first().boundingBox())!;
@@ -186,9 +186,11 @@ test("SCENARIO l'output atteso: l'a capo finale si vede sotto il campo", async (
   const campo = page.getByRole("textbox", { name: /^Output atteso/ });
   await expect(campo).toBeVisible();
   const fine = page.locator("[data-fine-output]");
-  await passo("sotto l'output atteso «L'ultima riga va a capo ↵»", async () => (await campo.inputValue()).endsWith("\n") && (await fine.textContent()) === "L'ultima riga va a capo ↵");
+  await passo("sotto l'output atteso la riga dell'a capo finale", async () =>
+    (await campo.inputValue()).endsWith("\n") && (await fine.textContent()) === "Dopo l'ultima riga il programma va a capo ↵: il test lo controlla.",
+  );
   await campo.fill("42");
-  await passo("tolto l'a capo, «L'ultima riga non va a capo»", async () => (await fine.textContent()) === "L'ultima riga non va a capo");
+  await passo("tolto l'a capo, la riga lo dice", async () => (await fine.textContent()) === "Dopo l'ultima riga il programma non va a capo: il test lo controlla.");
 });
 
 test("SCENARIO un programma che legge: «Pari o dispari» legge n, e «non legge nessun valore» solo quando è vero", async ({ page }) => {

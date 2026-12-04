@@ -229,15 +229,24 @@ function Tabella({
 
   return (
     <>
-      <table className={stili.tabella}>
+      <table className={`${stili.tabella} ${stili.tabellaDeiDati}`}>
         <caption className={stili.didascalia}>{titolo}</caption>
         <thead>
           <tr>
             {parametri && <th scope="col">{testi.datiPosizione}</th>}
-            <th scope="col">{testi.datiNome}</th>
+            <th scope="col" className={stili.colonnaDelNome}>
+              {testi.datiNome}
+            </th>
             <th scope="col">{testi.datiTipo}</th>
-            <th scope="col">{testi.datiNatura}</th>
-            {!parametri && <th scope="col">{testi.datiIniziale}</th>}
+            <th scope="col" title={testi.datiNaturaSuggerimento}>
+              {testi.datiNatura}
+            </th>
+            {/* «Valore iniziale» va su due righe: i valori sono corti, e lo spazio passa al nome, che resta intero. */}
+            {!parametri && (
+              <th scope="col" className={stili.aDueRighe}>
+                {testi.datiIniziale}
+              </th>
+            )}
             {!parametri && <th scope="col">{testi.datiRuolo}</th>}
             {modifica && (
               <th scope="col">

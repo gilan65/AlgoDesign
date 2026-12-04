@@ -96,7 +96,9 @@ export function riassunto(segni: readonly SegnoDelCaso[], testi: Dizionario): st
   return n === 1 ? riempi(testi.casiRaggiuntoUno, { totale: String(segni.length) }) : riempi(testi.casiRaggiunti, { n: String(n), totale: String(segni.length) });
 }
 
-const glifo: Record<StatoDelCaso, string> = { mai: "", raggiunto: "✓", "non-raggiunto": "✗", "da-rieseguire": "✗", "raggiunto-prima": "", "fuori-tappa": "–" };
+// Un test mai eseguito non ha segno (un cerchio vuoto sembrava un pulsante di scelta): lo dice il suggerimento; uno come
+// atteso prima dell'ultima modifica ha la ✓ grigia.
+const glifo: Record<StatoDelCaso, string> = { mai: "", raggiunto: "✓", "non-raggiunto": "✗", "da-rieseguire": "✗", "raggiunto-prima": "✓", "fuori-tappa": "–" };
 
 function Segno({ stato, testi }: { stato: StatoDelCaso; testi: Dizionario }): ReactElement {
   const testo = {
@@ -238,7 +240,7 @@ export function VistaCasi({
         {testi.casiTitolo}
         {segni.some((s) => s.esito !== undefined) && !tutti && (
           <small data-riassunto="" className={stili.riassunto}>
-            {riassunto(segni, testi)}
+            {riassunto(segni, testi)}. {testi.casiUnClic}
           </small>
         )}
       </h2>

@@ -18,7 +18,8 @@
 //   e `sola_lettura` (il nome dell'esempio). I generi sono in `GENERI`, appaiati con `ui/file.ts` da una prova;
 // - `mostra_nella_cartella` con `percorso` → la cartella del file aperta nel gestore dei file del sistema, col file
 //   selezionato (errore `sistema` se il programma non parte);
-// - `file_dato_all_avvio` → il percorso assoluto del primo argomento della riga di comando, o `null`;
+// - `file_dato_all_avvio` → il percorso assoluto del primo argomento della riga di comando (sul Mac quello aperto dal
+//   Finder prima che la pagina chieda), o `null`; un file aperto dal Finder dopo arriva con l'evento `algodesign-apri`;
 // - gli esempi sono i file `.algo` di una cartella: quella scelta nelle Impostazioni (`scelta`,
 //   un percorso, che ogni comando degli esempi riceve) se c'è ancora, altrimenti la predefinita, `esempi`
 //   accanto alle preferenze (in `data` nella versione portabile). Ogni sottocartella è un gruppo di esempi, coi
@@ -169,7 +170,43 @@ fn stesso_file(a: &Path, b: &Path) -> bool {
     matches!((fs::canonicalize(a), fs::canonicalize(b)), (Ok(x), Ok(y)) if x == y)
 }
 
-pub struct FileDatoAllAvvio(pub Option<PathBuf>);
+/// Il file da aprire all'avvio e se l'interfaccia l'ha già chiesto. Il file viene dalla riga di comando (Windows e
+/// Linux) o, sul Mac, dall'evento di apertura del sistema (doppio clic o «Apri con» nel Finder), che arriva dopo l'avvio:
+/// prima che la pagina chieda diventa il file dell'avvio, dopo va alla pagina con l'evento `algodesign-apri`.
+pub struct FileDatoAllAvvio(pub std::sync::Mutex<(Option<PathBuf>, bool)>);
+
+impl FileDatoAllAvvio {
+    pub fn nuovo(file: Option<PathBuf>) -> Self {
+        Self(std::sync::Mutex::new((file, false)))
+    }
+}
+
+/// L'evento della pagina che apre un file dato dal sistema con l'app già aperta (`eventoDiApertura` in `ui/file.ts`).
+pub const EVENTO_DI_APERTURA: &str = "algodesign-apri";
+
+/// Il primo file di un'apertura del sistema, come percorso (gli indirizzi che non sono file si saltano).
+pub fn file_aperto(indirizzi: &[tauri::Url]) -> Option<PathBuf> {
+    indirizzi.iter().filter(|u| u.scheme() == "file").find_map(|u| u.to_file_path().ok())
+}
+
+/// Il file aperto dal sistema: se la pagina non ha ancora chiesto quello dell'avvio, lo diventa (`None`); altrimenti lo
+/// script che lo dà alla pagina.
+pub fn consegna_file_aperto(stato: &FileDatoAllAvvio, percorso: PathBuf) -> Option<String> {
+    let mut s = stato.0.lock().unwrap_or_else(|e| e.into_inner());
+    if !s.1 {
+        s.0 = Some(percorso);
+        return None;
+    }
+    let dettaglio = serde_json::to_string(&percorso.to_string_lossy()).unwrap_or_else(|_| "null".into());
+    Some(format!("window.dispatchEvent(new CustomEvent('{EVENTO_DI_APERTURA}', {{ detail: {dettaglio} }}))"))
+}
+
+/// La risposta alla pagina che chiede il file dell'avvio: da qui un file aperto dal sistema le arriva con l'evento.
+pub fn chiedi_file_dato_all_avvio(stato: &FileDatoAllAvvio) -> Option<String> {
+    let mut s = stato.0.lock().unwrap_or_else(|e| e.into_inner());
+    s.1 = true;
+    s.0.as_ref().map(|p| p.to_string_lossy().into_owned())
+}
 /// La cartella dell'eseguibile nella versione portabile (dove sta `data`), da cui partono le finestre del
 /// file quando l'interfaccia non ne dà una che esiste.
 pub struct CartellaPortabile(pub Option<PathBuf>);
@@ -563,7 +600,7 @@ pub fn scrivi_progetto(percorso: String, testo: String) -> Result<(), ErroreDelF
 
 #[tauri::command]
 pub fn file_dato_all_avvio(file: tauri::State<'_, FileDatoAllAvvio>) -> Option<String> {
-    file.0.as_ref().map(|p| p.to_string_lossy().into_owned())
+    chiedi_file_dato_all_avvio(&file)
 }
 
 #[tauri::command]
@@ -643,6 +680,23 @@ pub fn alla_chiusura(finestra: &tauri::Window, evento: &tauri::WindowEvent) {
 mod prove {
     use super::*;
     use crate::cartella_di_prova;
+
+    #[test]
+    fn il_file_aperto_dal_sistema_prima_della_pagina_e_quello_dell_avvio_dopo_va_alla_pagina_con_l_evento() {
+        let percorso = cartella_di_prova("aperto").join("media voti.algo");
+        let indirizzi = [tauri::Url::parse("https://esempio.org/x.algo").unwrap(), tauri::Url::from_file_path(&percorso).unwrap()];
+        let aperto = file_aperto(&indirizzi).unwrap();
+        assert_eq!(aperto, percorso);
+        assert_eq!(file_aperto(&indirizzi[..1]), None);
+        // Prima che la pagina chieda: diventa il file dell'avvio, al posto di quello della riga di comando.
+        let stato = FileDatoAllAvvio::nuovo(None);
+        assert_eq!(consegna_file_aperto(&stato, aperto.clone()), None);
+        assert_eq!(chiedi_file_dato_all_avvio(&stato), Some(percorso.to_string_lossy().into_owned()));
+        // Dopo: lo script che lo dà alla pagina, col percorso scritto come stringa JSON.
+        let script = consegna_file_aperto(&stato, aperto).unwrap();
+        let atteso = format!("window.dispatchEvent(new CustomEvent('algodesign-apri', {{ detail: {} }}))", serde_json::to_string(&percorso.to_string_lossy()).unwrap());
+        assert_eq!(script, atteso);
+    }
 
     #[test]
     fn l_estensione_del_filtro_ha_le_due_forme_di_ogni_lettera() {

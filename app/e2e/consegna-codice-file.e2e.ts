@@ -87,7 +87,7 @@ test("SCENARIO i file: il riscontro con la cartella, «Mostra nella cartella», 
   await mostra.click();
   await passo("la cartella chiesta al sistema col file", async () => (await finzione(page)).mostrate?.at(-1) === String.raw`C:\Utenti\prova\scuola\media.algo`);
   await (await voceDelMenu(page, "Chiudi")).click();
-  await expect(page.locator("[data-riga-di-stato]")).toContainText("Non ancora salvato");
+  await expect(page.locator("[data-riga-di-stato]")).toContainText("Progetto nuovo, non ancora salvato");
   // I tre gesti: il menu, «Apri recenti», la voce.
   await barra(page).getByRole("button", { name: "Progetto", exact: true }).click();
   const recenti = page.getByRole("menuitem", { name: "Apri recenti", exact: true });
@@ -138,12 +138,14 @@ test("SCENARIO gli esempi: «Esempi…» nel menu «Progetto», il «⋯» di un
 test("SCENARIO la consegna: il PDF del flowchart su un foglio A4, la stampa col solo flowchart", async ({ page }) => {
   await apriVuota(page, { lingua: "it" }, { esempi: { "1 media.algo": corpus("tappa-1/riferimento-media-voti.algo") }, daEsportareLImmagine: String.raw`C:\Utenti\prova\media.pdf` });
   await apriEsempio(page, 0);
-  await (await voceDelMenu(page, "Esporta il flowchart…")).click();
+  await (await voceDelMenu(page, "Esporta il flowchart (immagine o PDF)…")).click();
   const finestra = page.getByRole("dialog", { name: "Esporta il flowchart", exact: true });
   const pdf = finestra.getByRole("radio", { name: "PDF (documento)", exact: true });
   await passo("«PDF (documento)» fra i formati", () => pdf.isVisible());
   await pdf.check();
-  await passo("la nota del foglio A4", () => finestra.getByText("Il flowchart intero su un foglio A4, verticale o orizzontale secondo la sua forma.", { exact: true }).isVisible());
+  await passo("la nota del foglio A4", () =>
+    finestra.getByText("Il flowchart intero su un foglio A4, verticale o orizzontale secondo la sua forma. Per un PDF con anche i dati, i test o il codice usa «Stampa…».", { exact: true }).isVisible(),
+  );
   await passo("«Sfondo trasparente» spento", () => finestra.getByRole("checkbox", { name: "Sfondo trasparente", exact: true }).isDisabled());
   await finestra.getByRole("button", { name: "Esporta…", exact: true }).click();
   await passo("il file PDF di una pagina A4", async () => {

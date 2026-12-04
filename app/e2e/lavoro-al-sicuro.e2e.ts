@@ -588,7 +588,8 @@ test("«Salva con nome»: il nome senza «.algo» lo riceve; se così si arriva 
   await (await voceDelMenu(page, it.salvaConNome)).click();
   await sostituire.getByRole("button", { name: it.sostituireConferma, exact: true }).click();
   await expect(page.getByRole("region", { name: it.rigaDiStato, exact: true })).toContainText("media.algo");
-  expect(JSON.parse((await finzione(page)).file["C:\\miei\\media.algo"]!).metadata.name).toBe(it.progettoSenzaNome);
+  // Il progetto ancora «Senza nome» prende il nome del file.
+  expect(JSON.parse((await finzione(page)).file["C:\\miei\\media.algo"]!).metadata.name).toBe("media");
 
   // Il sistema restituisce già «media.algo» (l'ha confermato lui): nessuna domanda in più.
   await cambiaAutore(page, "Seconda");

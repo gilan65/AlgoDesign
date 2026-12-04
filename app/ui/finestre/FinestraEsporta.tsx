@@ -1,6 +1,8 @@
 // «Esporta il flowchart…»: la finestra prima della finestra del sistema. Dice di quale scheda è il flowchart (e, durante
 // l'esecuzione, che l'immagine ha i segni dell'esecuzione), e fa scegliere il formato (PNG, SVG o PDF, con la nota del
-// foglio A4), i colori (i tre modi) e lo sfondo trasparente (spento col PDF). Si apre con le scelte dell'ultima esportazione della sessione; «Esporta…» (o Invio) le
+// foglio A4 e, col solo PDF, la casella del nome del progetto e dell'autore in cima al foglio), i colori (i tre modi) e lo
+// sfondo trasparente (spento col PDF). La prima volta parte dal PDF, la consegna al docente; poi si apre con le scelte
+// dell'ultima esportazione della sessione; «Esporta…» (o Invio) le
 // conferma e passa alla finestra del sistema; «Annulla» ed Esc non esportano e non le cambiano.
 import { useState, type FormEvent, type ReactElement } from "react";
 import type { ModoDiColore } from "../../core/disegno/tavolozza";
@@ -52,7 +54,15 @@ function Campi({ cosa, scelte, testi, conferma }: { cosa: DaEsportare; scelte: S
         {cosa.inEsecuzione && ` ${testi.esportaConISegni}`}
       </Descrizione>
       <Opzioni legenda={testi.esportaFormato} nome="formato" valore={s.formato} ammessi={formatiDellImmagine} testo={(f) => testi[testoDelFormato[f]]} cambia={(formato) => setS({ ...s, formato })}>
-        {s.formato === "pdf" && <p className={stili.spiegazione}>{testi.esportaNotaPdf}</p>}
+        {s.formato === "pdf" && (
+          <>
+            <p className={stili.spiegazione}>{testi.esportaNotaPdf}</p>
+            <label className={stili.opzione}>
+              <input type="checkbox" checked={s.conIlNome} onChange={(e) => setS({ ...s, conIlNome: e.target.checked })} />
+              {testi.esportaConIlNome}
+            </label>
+          </>
+        )}
       </Opzioni>
       <Opzioni legenda={testi.esportaColori} nome="colori" valore={s.colori} ammessi={modiDiColore} testo={(c) => testi[testoDeiColori[c]]} cambia={(colori) => setS({ ...s, colori })}>
         {/* Il PDF ha il fondo bianco del foglio: la trasparenza non c'è, e la casella si spegne. */}
