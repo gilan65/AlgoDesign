@@ -92,7 +92,7 @@
 .conElenco {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: auto;
 }
 
 .conElenco > * {
@@ -112,6 +112,27 @@
   margin: 0px;
   padding: 0px;
   border-top: none;
+}
+
+/* Su una finestra bassa (l'interfaccia ingrandita: a 1093 × 614 dal 150%) l'elenco che scorre da solo resterebbe alto
+   una riga, senza un esempio intero col suo «Apri»: lì scorre la finestra intera, coll'elenco disteso. */
+@media (max-height: 450px) {
+  .conElenco > .elencoCheScorre {
+    flex: none;
+    overflow: visible;
+  }
+}
+
+/* Quando nemmeno l'elenco ridotto al minimo lascia il posto (l'interfaccia ingrandita: a 1093 × 614 col 200%), scorre la
+   finestra intera e l'ultima fila di comandi resta in fondo, in vista, come il piede delle altre finestre; col posto
+   che basta si vede come prima (lo stesso fondo, nessuna linea). */
+.finestra.conElenco > .comandi:last-child {
+  position: sticky;
+  bottom: -1rem;
+  z-index: 1;
+  margin: 0px -1.1rem -1rem;
+  padding: 0px 1.1rem 1rem;
+  background: var(--colore-sfondo);
 }
 
 .aSinistra {

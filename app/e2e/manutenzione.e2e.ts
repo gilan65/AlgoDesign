@@ -90,6 +90,10 @@ test("SCENARIO l'autore al primo salvataggio: obbligatorio, ricordato, una confe
   await passo("un file già salvato non chiede l'autore", async () => !(await domanda.isVisible()));
   // Un progetto nuovo: il nome ricordato è proposto, e Invio conferma.
   await (await voceDelMenu(page, "Chiudi")).click();
+  // Il menu tolto dal documento prima di Ctrl+S: finché un menu c'è, anche mentre si chiude, i tasti globali tacciono per
+  // scelta (`conUnaFinestra` in `ui/Applicazione.tsx`), e un Ctrl+S premuto nello stesso istante si perdeva (misurato
+  // sulla build di produzione: 1 volta su 5; aspettare la riga di stato non bastava, 9 su 20).
+  await expect(page.getByRole("menu")).toHaveCount(0);
   await page.keyboard.press("Control+s");
   await passo("il nome ricordato proposto nel campo", async () => (await domanda.isVisible()) && (await campo.inputValue()) === "Anna Bianchi");
   await campo.press("Enter");
