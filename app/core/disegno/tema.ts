@@ -80,3 +80,11 @@ export const geometriaPredefinita: GeometriaDelTema = {
   luceIntestazione: 5,
   latiDellaChiamata: 8,
 };
+
+/** La geometria col testo dei blocchi più grande del fattore dato (solo sullo schermo: immagini, stampa e file usano
+ * sempre `geometriaPredefinita`): la dimensione del carattere e l'altezza della riga moltiplicate, il resto (linee,
+ * margini, distanze) com'è, così il disegno cresce quanto il testo e non di più. Col fattore 1, la geometria stessa. */
+export function geometriaColTesto(fattore: number): GeometriaDelTema {
+  if (fattore === 1) return geometriaPredefinita;
+  return { ...geometriaPredefinita, carattere: geometriaPredefinita.carattere * fattore, altezzaRiga: Math.round(geometriaPredefinita.altezzaRiga * fattore) };
+}

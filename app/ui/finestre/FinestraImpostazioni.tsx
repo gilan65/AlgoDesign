@@ -1,6 +1,7 @@
 // La finestra delle Impostazioni: le preferenze che valgono per l'app (non per il progetto), su sei schede
 // (Generale, Aspetto, Modifica, Limiti, Tabella di traccia, Console), su una riga anche nella finestra larga 640 pixel.
-// «Generale», la prima, è la casa della configurazione: la lingua in cima, il separatore dei decimali (per tutti i valori
+// «Generale», la prima, è la casa della configurazione: la lingua in cima, sotto la dimensione dell'interfaccia e del
+// testo dei blocchi, il separatore dei decimali (per tutti i valori
 // che il programma mostra), la LIM, i comandi della barra, i «+» e le due cartelle, delle librerie e degli esempi.
 // «Aspetto» dice solo come si vede il flowchart, sotto due titoli: i colori (anche quelli dei singoli generi di blocco,
 // `ColoriDeiBlocchi.tsx`) e il disegno delle regole (i cicli `per` e `per ogni`, il fondo del loro riquadro…). Le scelte si fanno su una copia: valgono, e
@@ -22,6 +23,7 @@ import { nomiLingue, riempi, type Lingua } from "../../i18n/lingue";
 import { limitiDellaPila } from "../../core/progetto/modello";
 import { paroleDeiLinguaggi, type Linguaggio } from "../genera/codice";
 import { caratteriPerRiga, caratteriValidi, intervalli, limiteValido, minimoDel, pilaValida, righeDelMenu, scelteIniziali, voci, type Scelte } from "../preferenze";
+import { sulMac } from "../piattaforma";
 import { ColoriDeiBlocchi } from "./ColoriDeiBlocchi";
 import { Finestra, Rinuncia, stili } from "./Finestra";
 
@@ -372,7 +374,35 @@ function Contenuto({
             lang={(l) => l}
             cambia={(lingua) => setBozza((b) => ({ ...b, lingua }))}
           />
-          {/* Subito sotto la lingua, in vista senza scorrere: chi cerca quali linguaggi vede nel codice li trova qui. */}
+          {/* Subito sotto la lingua: la dimensione di tutta l'interfaccia (sei passi, anche coi tasti) e del testo dei
+              blocchi del flowchart (solo sullo schermo). Il titolo dice che cosa fa, non a chi serve. */}
+          <fieldset className={stili.scelta} data-dimensione-del-testo="">
+            <legend>{testi.dimensioneTitolo}</legend>
+            {/* La frase dei tasti dentro il riquadro dei passi, sotto di loro: vale per loro soli. */}
+            <fieldset className={stili.scelta} aria-describedby={`${id}-tasti`}>
+              <legend>{testi.dimensioneTuttaLInterfaccia}</legend>
+              <div className={stili.passi}>
+                {voci.zoomDellInterfaccia.map((z) => (
+                  <label key={z} className={stili.opzione}>
+                    <input type="radio" name="zoomDellInterfaccia" value={z} checked={s.zoomDellInterfaccia === z} onChange={() => cambia({ zoomDellInterfaccia: z })} />
+                    {`${z}%`}
+                  </label>
+                ))}
+              </div>
+              <p id={`${id}-tasti`} className={stili.spiegazione}>
+                {riempi(testi.dimensioneTasti, { tasto: sulMac() ? "⌘" : "Ctrl" })}
+              </p>
+            </fieldset>
+            <Opzioni
+              legenda={testi.testoDeiBlocchi}
+              nome="testoDeiBlocchi"
+              valore={s.testoDeiBlocchi}
+              ammessi={voci.testoDeiBlocchi}
+              testo={(v) => ({ normale: testi.testoDeiBlocchiNormale, "125": testi.testoDeiBlocchi125, "150": testi.testoDeiBlocchi150 })[v]}
+              cambia={(testoDeiBlocchi) => cambia({ testoDeiBlocchi })}
+            />
+          </fieldset>
+          {/* Sotto la dimensione, in vista senza scorrere: chi cerca quali linguaggi vede nel codice li trova qui. */}
           {menuDeiLinguaggi}
           <Opzioni
             legenda={testi.decimaliCsv}

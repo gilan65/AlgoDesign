@@ -71,6 +71,8 @@ export interface Finzione {
   stampeDelMac?: { sopra: number; destra: number; sotto: number; sinistra: number }[];
   /** I file mostrati nella loro cartella (`mostra_nella_cartella`), in ordine. */
   mostrate?: string[];
+  /** Le dimensioni dell'interfaccia chieste al guscio (`imposta_zoom`), in ordine: il fattore, 1 … 2. */
+  zoom?: number[];
 }
 
 declare global {
@@ -227,6 +229,11 @@ mockIPC((comando, argomenti) => {
       return null;
     case "imposta_menu":
       (f.menu ??= []).push(a.voci as Record<string, string>);
+      return null;
+    case "imposta_zoom":
+      // Il guscio vero porta la pagina al fattore (uno dei sei passi, o rifiuta); qui si registra.
+      if (![1, 1.1, 1.25, 1.5, 1.75, 2].includes(a.fattore as number)) return Promise.reject(`dimensione dell'interfaccia non ammessa: ${String(a.fattore)}`);
+      (f.zoom ??= []).push(a.fattore as number);
       return null;
     case "stampa_del_mac":
       // Il guscio vero apre il pannello di macOS e il motore manda `afterprint` quando si chiude: qui subito.

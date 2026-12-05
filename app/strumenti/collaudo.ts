@@ -1260,6 +1260,8 @@ const proveAttesePerSpec: Record<string, number> = {
   "costruire.e2e.ts": 14,
   "costruzione.e2e.ts": 8,
   "dati.e2e.ts": 2,
+  "dimensione.e2e.ts": 5,
+  "dimensione-invariati.e2e.ts": 1,
   "disegno.e2e.ts": 9,
   "domanda.e2e.ts": 3,
   "editor-dei-cicli.e2e.ts": 7,

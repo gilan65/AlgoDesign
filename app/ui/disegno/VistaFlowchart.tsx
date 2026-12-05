@@ -4,7 +4,7 @@
 // con «riduci il movimento» del sistema (lo dice il CSS).
 import type { KeyboardEvent, ReactElement, ReactNode, Ref } from "react";
 import type { Disegno } from "../../core/disegno/impaginazione";
-import { geometriaPredefinita } from "../../core/disegno/tema";
+import { geometriaPredefinita, type GeometriaDelTema } from "../../core/disegno/tema";
 import type { PuntiDiInserimento } from "../preferenze";
 import { Flowchart, type Interazione } from "./Flowchart";
 import stili from "./VistaFlowchart.module.css";
@@ -50,6 +50,7 @@ export function VistaFlowchart({
   testoNero = false,
   sotto,
   punti = "grandi",
+  tema = geometriaPredefinita,
 }: {
   disegno: Disegno;
   /** Il nome accessibile del disegno. */
@@ -73,10 +74,13 @@ export function VistaFlowchart({
   punti?: PuntiDiInserimento;
   /** Sotto il disegno, nella stessa vista: le frasi del flowchart vuoto. */
   sotto?: ReactNode;
+  /** La geometria con cui il disegno è impaginato: col testo dei blocchi più grande, la dimensione del carattere e
+   * l'altezza della riga (`geometriaColTesto`). */
+  tema?: GeometriaDelTema;
 }): ReactElement {
   return (
     <section ref={tela} aria-label={etichetta} className={morbida ? `${stili.tela} ${stili.morbida}` : stili.tela} onKeyDown={tasto}>
-      <Flowchart disegno={disegno} nome={nome} scala={scala} fondoDeiCicli={fondoDeiCicli} spesse={spesse} testoNero={testoNero} punti={punti} {...(interazione ? { interazione } : {})} />
+      <Flowchart disegno={disegno} nome={nome} scala={scala} fondoDeiCicli={fondoDeiCicli} spesse={spesse} testoNero={testoNero} punti={punti} tema={tema} {...(interazione ? { interazione } : {})} />
       {sotto}
     </section>
   );

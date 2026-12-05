@@ -16,6 +16,10 @@
 //      l'indice coi capitoli del Markdown della lingua; Esc la chiude; F1, come messaggio alla finestra d'input, la
 //      riapre e il motore non apre altro; «Per cominciare» la apre sul primo progetto passo per passo, col fuoco sul
 //      titolo. Controlli positivi: prima del clic non c'è; su about:blank F1 arriva alla pagina e il motore non apre nulla;
+//    - DIMENSIONE: Ctrl + due volte (via CDP, alla pagina) porta tutta l'interfaccia al 125%: il rapporto dei pixel della
+//      pagina 1,25 volte quello d'avvio, il pulsantino della riga di stato e il file a 125; riaperta, nasce al 125%; Ctrl 0
+//      la riporta al rapporto d'avvio e il file a 100; riaperta, resta lì (la WebView2 non ricorda lo zoom da sé).
+//      Controllo positivo: prima dei tasti il pulsantino dice 100 e il rapporto non cambia da solo;
 //    - FILE: l'app parte col file di un progetto dato come argomento, FUORI da `data\` (accanto
 //      all'eseguibile, con spazi nel nome); dall'interfaccia si cambia l'autore (finestra Proprietà) e «Salva»
 //      riscrive quel file senza chiedere dove: sul disco ci sono esattamente i byte attesi (il progetto del
@@ -424,6 +428,7 @@ const clausole: [string, string][] = [
   ["LINGUA", "lingua"],
   ["PREFERENZE", "preferenze"],
   ["GUIDA", "guida dal menu «Aiuto», con F1 e «Per cominciare»"],
+  ["DIMENSIONE", "tutta l'interfaccia al 125% con Ctrl +, ricordata, e al 100% con Ctrl 0"],
   ["FILE", "file"],
   ["LIBRERIA", "libreria aggiunta"],
   ["COSTRUZIONE", "costruzione"],
@@ -1120,6 +1125,7 @@ async function giroPortabile(): Promise<Set<string>> {
     `colori «tenue» → «contrasto», condizioni lunghe su una riga, campi dei blocchi nel pannello e il menu dei linguaggi (lo pseudocodice spento, il C sopra il Python), ritrovati dopo la chiusura per PID (colori del documento, scelta nella finestra, linguette ${JSON.stringify(codiceDopo.linguette)} con «${codiceDopo.mostrata}» mostrata) e scritti nel file | controllo positivo acceso (senza il file tornano i colori «tenue» e le linguette ${JSON.stringify(codiceSenza.linguette)})`,
   );
   await giroDellaGuida();
+  await giroDellaDimensione();
 
   await giroDelFile(iniziale);
   await giroDellaLibreria(iniziale);
@@ -1911,6 +1917,62 @@ async function giroDellaGuida(): Promise<void> {
 /** La clausola RICARICA: con un progetto modificato, F5 mandato come messaggio alla finestra d'input (la via dei
  * tasti veri, che sul codice di prima ricaricava) non ricarica; una ricarica chiesta dalla pagina fa chiedere
  * conferma al motore. */
+/** La clausola DIMENSIONE: sulla WebView2 vera Ctrl + (via CDP, alla pagina, come F5 nell'ESECUZIONE: il tasto vero lo
+ * prova l'utente sulla sua tastiera) porta tutta l'interfaccia al 110% e poi al 125%: il rapporto dei pixel della pagina
+ * (`devicePixelRatio`, la scala di Windows per lo zoom della WebView2) diventa 1,25 volte quello d'avvio, il pulsantino
+ * della riga di stato dice 125, il file delle preferenze lo contiene; chiusa per PID e riaperta, la pagina nasce al
+ * 125% (l'app lo chiede al guscio all'avvio). Ctrl 0 la riporta al rapporto d'avvio e il file a 100; chiusa e riaperta,
+ * resta al rapporto d'avvio (la WebView2 non ricorda lo zoom da sé: l'app al 100% non chiede nulla). Controllo
+ * positivo: prima dei tasti il pulsantino dice 100 e il rapporto non cambia da solo. */
+async function giroDellaDimensione(): Promise<void> {
+  const preferenze = join(dati, "preferenze.json");
+  const rapporto = (p: Page) => p.evaluate(() => window.devicePixelRatio);
+  const passoMostrato = (p: Page) => p.locator("[data-riga-di-stato] [data-dimensione]").getAttribute("data-dimensione");
+  /** Aspetta il rapporto dei pixel atteso (al centesimo), fino a 5 secondi. */
+  const attendi = async (p: Page, atteso: number, quando: string): Promise<number> => {
+    let r = 0;
+    for (let i = 0; i < 20; i++) {
+      r = await rapporto(p);
+      if (Math.abs(r - atteso) < 0.01) return r;
+      await Bun.sleep(250);
+    }
+    rosso("DIMENSIONE", `${quando}: il rapporto dei pixel è ${r} invece di ${atteso}`);
+  };
+  /** Ctrl col tasto dato, alla pagina, col fuoco sul flowchart. */
+  const conCtrl = async (p: Page, tasto: string, lingua: Lingua) => {
+    await p.getByRole("region", { name: dizionari[lingua].vistaFlowchart, exact: true }).click({ position: { x: 5, y: 5 } });
+    await p.keyboard.down("Control");
+    await p.keyboard.press(tasto);
+    await p.keyboard.up("Control");
+  };
+  const a = await avvia();
+  const { lingua } = await linguaMostrata(a.pagina);
+  const base = await rapporto(a.pagina);
+  const passoPrima = await passoMostrato(a.pagina);
+  if (passoPrima !== "100") rosso("DIMENSIONE (controllo positivo)", `prima dei tasti il pulsantino dice «${passoPrima}» invece di 100`);
+  await Bun.sleep(500);
+  if ((await rapporto(a.pagina)) !== base) rosso("DIMENSIONE (controllo positivo)", "il rapporto dei pixel cambia da solo, senza tasti");
+  await conCtrl(a.pagina, "+", lingua);
+  const al110 = await attendi(a.pagina, base * 1.1, "dopo un Ctrl +");
+  await conCtrl(a.pagina, "+", lingua);
+  const al125 = await attendi(a.pagina, base * 1.25, "dopo due Ctrl +");
+  if ((await passoMostrato(a.pagina)) !== "125") rosso("DIMENSIONE", `dopo due Ctrl + il pulsantino dice «${await passoMostrato(a.pagina)}»`);
+  await attendiFile(preferenze, { zoomDellInterfaccia: "125" }, "DIMENSIONE");
+  await chiudi(a);
+  const b = await avvia();
+  const riaperta = await attendi(b.pagina, base * 1.25, "riaperta con 125 nelle preferenze");
+  await conCtrl(b.pagina, "0", lingua);
+  await attendi(b.pagina, base, "dopo Ctrl 0");
+  await attendiFile(preferenze, { zoomDellInterfaccia: "100" }, "DIMENSIONE");
+  await chiudi(b);
+  const c = await avvia();
+  await Bun.sleep(1000);
+  const terza = await rapporto(c.pagina);
+  if (Math.abs(terza - base) >= 0.01) rosso("DIMENSIONE", `riaperta con 100 nelle preferenze il rapporto dei pixel è ${terza} invece di ${base}: la WebView2 ricorda lo zoom da sé`);
+  await chiudi(c);
+  verde("DIMENSIONE", `rapporto dei pixel d'avvio ${base}; Ctrl + → ${al110}, Ctrl + → ${al125} (pulsantino 125, file 125); riaperta ${riaperta}; Ctrl 0 → ${base} (file 100); riaperta ${terza} | controllo positivo acceso (prima dei tasti 100, il rapporto fermo)`);
+}
+
 async function giroDellaRicarica(lingua: Lingua): Promise<void> {
   writeFileSync(progettoFuori, testoDiPartenza);
   const a = await avvia([progettoFuori]);

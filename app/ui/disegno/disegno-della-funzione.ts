@@ -17,7 +17,7 @@ import {
   type ValoreRipetuto,
   type ValoriIniziali,
 } from "../../core/disegno/impaginazione";
-import { geometriaPredefinita } from "../../core/disegno/tema";
+import { geometriaPredefinita, type GeometriaDelTema } from "../../core/disegno/tema";
 import type { Dato, DefinizioneDelRecord, Funzione, Progetto } from "../../core/progetto/modello";
 import type { Lingua } from "../../i18n/lingue";
 import { testiDelDisegno } from "./testi";
@@ -44,8 +44,9 @@ export const opzioniDelDisegnoDa = (s: ScelteDelDisegno): OpzioniDelDisegno => (
   domanda: s.domandaNellaLettura ? "nella-lettura" : "nella-scrittura",
 });
 
-/** Una funzione impaginata nella lingua data, con la geometria del tema: anche ciò che non è una funzione del progetto
- * (la copia di un tratto che si trascina, il disegno di una libreria). */
+/** Una funzione impaginata nella lingua data, con la geometria del tema (quella di partenza, o sullo schermo quella col
+ * testo dei blocchi più grande, `geometriaColTesto`): anche ciò che non è una funzione del progetto (la copia di un
+ * tratto che si trascina, il disegno di una libreria). */
 export function impaginaNellaLingua(
   funzione: Funzione,
   misura: MisuraDelTesto,
@@ -54,11 +55,19 @@ export function impaginaNellaLingua(
   comuni?: readonly Dato[],
   funzioni?: readonly Funzione[],
   records?: readonly DefinizioneDelRecord[],
+  geometria: GeometriaDelTema = geometriaPredefinita,
 ): Disegno {
-  return impagina(funzione, geometriaPredefinita, misura, testiDelDisegno(lingua), opzioni, comuni, funzioni, records);
+  return impagina(funzione, geometria, misura, testiDelDisegno(lingua), opzioni, comuni, funzioni, records);
 }
 
 /** Il disegno di una funzione del progetto: le costanti comuni solo nel programma principale. */
-export function disegnoDellaFunzione(progetto: Pick<Progetto, "shared_constants" | "functions" | "records">, funzione: Funzione, misura: MisuraDelTesto, lingua: Lingua, opzioni: OpzioniDelDisegno): Disegno {
-  return impaginaNellaLingua(funzione, misura, lingua, opzioni, funzione.kind === "main" ? progetto.shared_constants : undefined, progetto.functions, progetto.records);
+export function disegnoDellaFunzione(
+  progetto: Pick<Progetto, "shared_constants" | "functions" | "records">,
+  funzione: Funzione,
+  misura: MisuraDelTesto,
+  lingua: Lingua,
+  opzioni: OpzioniDelDisegno,
+  geometria: GeometriaDelTema = geometriaPredefinita,
+): Disegno {
+  return impaginaNellaLingua(funzione, misura, lingua, opzioni, funzione.kind === "main" ? progetto.shared_constants : undefined, progetto.functions, progetto.records, geometria);
 }

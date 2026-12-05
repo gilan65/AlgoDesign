@@ -120,7 +120,7 @@ On all three:
 
 ## The trace table in a spreadsheet
 
-“Export the table…” writes the trace table to a CSV file, which opens with a spreadsheet. The cell separator and the decimal separator are chosen in the Settings, “Trace table” tab; at first they follow the interface language: in English the comma and the point, which English Excel opens with a double click.
+“Export the table…” writes the trace table to a CSV file, which opens with a spreadsheet. The cell separator is chosen in the Settings, “Trace table” tab, the decimal separator in the “General” tab; at first they follow the interface language: in English the comma and the point, which English Excel opens with a double click.
 
 A cell that starts with `=`, `+`, `-` or `@` and is not a number (for example a text written by the program, such as `=1+2` or `-a`) is written in the file preceded by an apostrophe, so that the spreadsheet does not take it as a formula to compute. Microsoft Excel and LibreOffice Calc open it as text and show the apostrophe in front: `'=1+2`.
 

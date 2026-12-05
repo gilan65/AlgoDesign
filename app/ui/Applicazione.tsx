@@ -3,7 +3,7 @@ import { funzioneChiamata, partiDellaFine, partiDellIntestazione, risultatoDi, t
 import { coppie, perScrittura, stessaDomanda, type Coppia } from "../core/disegno/domanda";
 import { campiConLaDomanda, incollaDiSeguito, trattoDellaVista } from "../core/modifica/domanda";
 import { nomiDeiValoriIniziali, nomiDelDisegno } from "../core/disegno/nomi";
-import { geometriaPredefinita } from "../core/disegno/tema";
+import { geometriaColTesto, geometriaPredefinita } from "../core/disegno/tema";
 import { svgDelDisegno, svgDelFoglio } from "../core/disegno/svg";
 import { fogliDelDisegno } from "../core/disegno/fogli";
 import type { SegniDellEsecuzione } from "../core/disegno/segni";
@@ -224,7 +224,8 @@ import { codiceDi, nomeDelFileDelCodice, paroleDeiLinguaggi, type Linguaggio } f
 import { vociDelleMancanze } from "./genera/mancanze";
 import { PannelloDelCodice, type RigheEvidenziate } from "./genera/PannelloDelCodice";
 import { applicaIColori } from "./colori";
-import { conIlRecente, durataDelPasso, righeLungheDi, scelteIniziali as predefinite, scriviPreferenze, separatoriDelCsv, voci as vociDelleScelte, type Scelte, type VelocitaAnimata } from "./preferenze";
+import { conIlRecente, durataDelPasso, fattoreDelTesto, righeLungheDi, scelteIniziali as predefinite, scriviPreferenze, separatoriDelCsv, voci as vociDelleScelte, type Scelte, type VelocitaAnimata } from "./preferenze";
+import { comandoDelloZoom, impostaZoom, passoVicino, type ZoomDellInterfaccia } from "./zoom";
 
 /** Il progetto aperto: la cronologia delle modifiche, il file a cui è legato (nessuno per un progetto nuovo o
  * un esempio), il testo di riferimento, cioè quello del file sul disco o del progetto appena aperto, e i punti
@@ -441,10 +442,17 @@ export function Applicazione({
   const misuraDelTesto = useMemo(() => misura ?? misuraDelCanvas(), [misura]);
   // Lo schermo proiettato (la LIM) scrive il testo delle forme in grassetto: il disegno dello schermo si impagina con
   // la sua misura, stampa e immagini sempre con `misuraDelTesto` (uguali con la casella accesa e spenta).
-  const misuraDelloSchermo = useMemo(
-    () => (scelte.schermoProiettato && !misura ? misuraDelCanvas(geometriaPredefinita.carattere, true) : misuraDelTesto),
-    [scelte.schermoProiettato, misura, misuraDelTesto],
-  );
+  // Il testo dei blocchi più grande (le Impostazioni) cambia anche lui solo lo schermo: la geometria dello schermo ha la
+  // dimensione del carattere e l'altezza della riga moltiplicate, e la misura del testo la sua dimensione. Le due scelte
+  // si sommano (la LIM in grassetto, il testo più grande). Con una misura data da chi monta l'app (le prove sotto
+  // happy-dom) il testo più grande si misura moltiplicandola.
+  const fattoreDelloSchermo = fattoreDelTesto(scelte.testoDeiBlocchi);
+  const geometriaDelloSchermo = useMemo(() => geometriaColTesto(fattoreDelloSchermo), [fattoreDelloSchermo]);
+  const misuraDelloSchermo = useMemo((): MisuraDelTesto => {
+    if (misura) return fattoreDelloSchermo === 1 ? misuraDelTesto : (testo, stile) => misura(testo, stile) * fattoreDelloSchermo;
+    if (!scelte.schermoProiettato && fattoreDelloSchermo === 1) return misuraDelTesto;
+    return misuraDelCanvas(geometriaDelloSchermo.carattere, scelte.schermoProiettato);
+  }, [scelte.schermoProiettato, misura, misuraDelTesto, fattoreDelloSchermo, geometriaDelloSchermo]);
   const { valoriIniziali, valoreRipetuto, cicliPer, cicliPerOgni, copiaDeiVettori, domandaNellaLettura } = scelte;
   // La Lettura con la domanda: una vista, che il disegno e le modifiche leggono uguale.
   const domanda: DomandaDellaLettura = domandaNellaLettura ? "nella-lettura" : "nella-scrittura";
@@ -460,8 +468,8 @@ export function Applicazione({
   const disegna = useMemo(
     () =>
       (funzione: Funzione, comuni: readonly Dato[] = [], funzioni: readonly Funzione[] = [], records: readonly DefinizioneDelRecord[] = []) =>
-        impaginaNellaLingua(funzione, misuraDelloSchermo, lingua, opzioniDelDisegno, comuni, funzioni, records),
-    [misuraDelloSchermo, lingua, opzioniDelDisegno],
+        impaginaNellaLingua(funzione, misuraDelloSchermo, lingua, opzioniDelDisegno, comuni, funzioni, records, geometriaDelloSchermo),
+    [misuraDelloSchermo, lingua, opzioniDelDisegno, geometriaDelloSchermo],
   );
   // Come la vista dei dati mostra i valori iniziali: lo stesso testo del blocco, dal nucleo.
   const valoriMostrati = useMemo(() => ({ testi: testiDelDisegno(lingua), ripetuto: valoreRipetuto }), [lingua, valoreRipetuto]);
@@ -488,6 +496,19 @@ export function Applicazione({
     readonly quando: Date;
   } | null>(null);
   const [errori, setErrori] = useState<{ titolo: string; voci: readonly VoceDiErrore[] } | null>(null);
+  // La dimensione di tutta l'interfaccia: il guscio porta la pagina al passo scelto, all'avvio (la scelta ricordata) e a
+  // ogni cambio (Impostazioni, tasti, pulsantino). La pagina nasce al 100%: finché la scelta è quella, non si chiede
+  // nulla. Se il sistema rifiuta, la finestra degli errori lo dice.
+  const zoomChiesto = useRef<ZoomDellInterfaccia>("100");
+  useEffect(() => {
+    if (scelte.zoomDellInterfaccia === zoomChiesto.current) return;
+    zoomChiesto.current = scelte.zoomDellInterfaccia;
+    impostaZoom(scelte.zoomDellInterfaccia).catch((e: unknown) => {
+      const t = dizionari[lingua];
+      setErrori({ titolo: t.dimensioneErroreTitolo, voci: [{ testo: riempi(t.dimensioneErrore, { dettaglio: erroreDelFile(e).dettaglio }) }] });
+    });
+    // La lingua serve solo al testo dell'errore: cambiarla non richiede lo zoom.
+  }, [scelte.zoomDellInterfaccia]);
   const [cartella, setCartella] = useState<CartellaDegliEsempi>({ cartella: "", predefinita: "", mancante: false, esiste: false, file: [], gruppi: [] });
   // La cartella dell'ultimo file aperto o salvato in questa sessione: da lì partono le finestre del file
   // quando il progetto aperto non è legato a un file.
@@ -518,8 +539,8 @@ export function Applicazione({
   const comuniModificabili = true;
   const comuniNelDisegno = nelProgramma ? costantiComuni : undefined;
   const disegno = useMemo(
-    () => disegnoDellaFunzione({ shared_constants: costantiComuni, functions: progetto.functions, records: progetto.records }, mostrata, misuraDelloSchermo, lingua, opzioniDelDisegno),
-    [mostrata, costantiComuni, progetto.functions, progetto.records, misuraDelloSchermo, lingua, opzioniDelDisegno],
+    () => disegnoDellaFunzione({ shared_constants: costantiComuni, functions: progetto.functions, records: progetto.records }, mostrata, misuraDelloSchermo, lingua, opzioniDelDisegno, geometriaDelloSchermo),
+    [mostrata, costantiComuni, progetto.functions, progetto.records, misuraDelloSchermo, lingua, opzioniDelDisegno, geometriaDelloSchermo],
   );
   // Le Letture che mostrano la domanda in tutto il progetto, per `id` della Lettura e della Scrittura: ciò che il disegno
   // unisce, le modifiche e i punti di interruzione lo trattano insieme.
@@ -997,14 +1018,14 @@ export function Applicazione({
   const nomiNelDisegno = useMemo(
     () =>
       datiEseguiti && progettoEseguito
-        ? nomiDelDisegno(disegno, mostrata, geometriaPredefinita, misuraDelloSchermo, testiDelDisegno(lingua), formeDeiCicli, datiEseguiti, comuniNelDisegno ?? [], funzioniEseguite ?? undefined, progetto.records ?? [])
+        ? nomiDelDisegno(disegno, mostrata, geometriaDelloSchermo, misuraDelloSchermo, testiDelDisegno(lingua), formeDeiCicli, datiEseguiti, comuniNelDisegno ?? [], funzioniEseguite ?? undefined, progetto.records ?? [])
         : undefined,
     [disegno, mostrata, misuraDelloSchermo, lingua, formeDeiCicli, datiEseguiti, progettoEseguito, comuniNelDisegno, funzioniEseguite, progetto.records],
   );
   const nomiDeiValori = useMemo(
     () =>
       datiEseguiti && progettoEseguito
-        ? nomiDeiValoriIniziali(disegno, [...(comuniNelDisegno ?? []), ...mostrata.data], geometriaPredefinita, misuraDelloSchermo, testiDelDisegno(lingua), valoreRipetuto, datiEseguiti)
+        ? nomiDeiValoriIniziali(disegno, [...(comuniNelDisegno ?? []), ...mostrata.data], geometriaDelloSchermo, misuraDelloSchermo, testiDelDisegno(lingua), valoreRipetuto, datiEseguiti)
         : undefined,
     [disegno, comuniNelDisegno, mostrata, misuraDelloSchermo, lingua, valoreRipetuto, datiEseguiti, progettoEseguito],
   );
@@ -2312,7 +2333,7 @@ export function Applicazione({
     // Il disegno di adesso, prima delle finestre: ciò che si esporta è ciò che si vedeva quando si è scelto «Esporta…».
     const segni = inEsecuzione ? { corrente, faseCorrente, campoCorrente, internoCorrente, ripresa: pausa?.ripresa !== undefined, correnteValore, interruzioni } : undefined;
     // Con lo schermo proiettato lo schermo è impaginato col grassetto: l'immagine no, è uguale con la casella spenta.
-    const daEsportare = misuraDelloSchermo === misuraDelTesto ? disegno : disegnoPerLaStampa(mostrata);
+    const daEsportare = misuraDelloSchermo === misuraDelTesto && geometriaDelloSchermo === geometriaPredefinita ? disegno : disegnoPerLaStampa(mostrata);
     const svg = svgDelDisegno(daEsportare, {
       geometria: geometriaPredefinita,
       tavolozza: tavolozzaDellaPagina(),
@@ -2604,10 +2625,17 @@ export function Applicazione({
       const delFile = comandoDelFile(e);
       const tasto = tastoDellEsecuzione(e);
       const dellAiuto = comandoDellAiuto(e);
-      // Le scorciatoie dei file, i tasti dell'esecuzione e F1 non arrivano mai al motore (Ctrl+N aprirebbe una
-      // finestra del browser, Ctrl+P la sua stampa, F10 il menu della finestra).
-      if (delFile !== null || tasto !== null || dellAiuto !== null) e.preventDefault();
+      const delloZoom = comandoDelloZoom(e);
+      // Le scorciatoie dei file, i tasti dell'esecuzione, F1 e i tasti dello zoom non arrivano mai al motore (Ctrl+N
+      // aprirebbe una finestra del browser, Ctrl+P la sua stampa, F10 il menu della finestra, Ctrl + il suo zoom).
+      if (delFile !== null || tasto !== null || dellAiuto !== null || delloZoom !== null) e.preventDefault();
       if (conUnaFinestra()) return;
+      // Ctrl + e Ctrl − di un passo, Ctrl 0 al 100%: anche col fuoco in un campo e durante un'esecuzione. Con una
+      // finestra aperta no: le Impostazioni hanno la loro copia delle scelte, che «Conferma» rimetterebbe.
+      if (delloZoom !== null) {
+        scegliZoom(delloZoom === "cento" ? "100" : passoVicino(scelte.zoomDellInterfaccia, delloZoom === "ingrandisci" ? 1 : -1));
+        return;
+      }
       // F1 apre la guida (o le riporta il fuoco), come la voce del menu «Aiuto», anche durante un'esecuzione.
       if (dellAiuto !== null) {
         apriLaGuida(null);
@@ -3750,6 +3778,14 @@ export function Applicazione({
     setLingua(l);
     salvaPreferenze(l, scelte);
   }
+  /** La dimensione di tutta l'interfaccia scelta coi tasti o dal pulsantino della riga di stato: la stessa preferenza
+   * delle Impostazioni, scritta subito (lo zoom lo chiede al guscio l'effetto qui sotto). */
+  function scegliZoom(z: ZoomDellInterfaccia): void {
+    if (z === scelte.zoomDellInterfaccia) return;
+    const nuove = { ...scelte, zoomDellInterfaccia: z };
+    setScelte(nuove);
+    salvaPreferenze(lingua, nuove);
+  }
   /** «Adatta alla finestra»; adattata, lo stesso pulsante torna allo zoom di prima. */
   function adatta(): void {
     if (adattata) {
@@ -4066,7 +4102,7 @@ export function Applicazione({
           {diProva.map((d) => (
             <div key={d.nome} className={stili.affiancate}>
               <VistaDati nome={d.nome} dati={d.funzione.data} costantiComuni={d.costantiComuni} testi={testi} valori={valoriMostrati} />
-              <Flowchart disegno={disegna(d.funzione, d.costantiComuni, d.funzioni, d.records)} nome={nomeDelFlowchart(d.nome)} fondoDeiCicli={scelte.fondoDeiCicli} />
+              <Flowchart disegno={disegna(d.funzione, d.costantiComuni, d.funzioni, d.records)} nome={nomeDelFlowchart(d.nome)} fondoDeiCicli={scelte.fondoDeiCicli} tema={geometriaDelloSchermo} />
             </div>
           ))}
         </main>
@@ -4291,6 +4327,7 @@ export function Applicazione({
           spesse={scelte.schermoProiettato}
           testoNero={scelte.testoNeroProiettato}
           punti={scelte.puntiDiInserimento}
+          tema={geometriaDelloSchermo}
           // Il programma senza blocchi: da dove si comincia, finché non c'è il primo blocco.
           sotto={
             nelProgramma && mostrata.body.length === 0 && !inEsecuzione ? (
@@ -4512,6 +4549,7 @@ export function Applicazione({
         }
         zoom={{ scala, azioni, stati }}
         lingua={{ attuale: lingua, scegli: scegliLingua }}
+        dimensione={{ attuale: scelte.zoomDellInterfaccia, scegli: scegliZoom }}
         daiUnValore={soloLettura ? undefined : daiUnValore}
         sostituisciConOut={soloLettura ? undefined : sostituisciConOut}
         vai={(v) => {

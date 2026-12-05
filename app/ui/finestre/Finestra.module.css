@@ -319,6 +319,13 @@ textarea.campo {
   padding: 0px 0.3rem;
 }
 
+/* I sei passi della dimensione dell'interfaccia (100% … 200%) su una riga, che va a capo solo in una finestra stretta. */
+.passi {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.2rem;
+}
+
 /* Il riquadro di una cartella nella scheda «Generale»: la spiegazione, la cartella e i comandi più distanziati. */
 .cartella {
   row-gap: 0.5rem;

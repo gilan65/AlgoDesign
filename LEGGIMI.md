@@ -120,7 +120,7 @@ Su tutti e tre:
 
 ## La tabella di traccia in un foglio di calcolo
 
-«Esporta la tabella…» scrive la tabella di traccia in un file CSV, che si apre con un foglio di calcolo. Il separatore delle celle e quello dei decimali si scelgono nelle Impostazioni, scheda «Tabella di traccia»; di partenza seguono la lingua dell'interfaccia: in italiano il punto e virgola e la virgola, che Excel in italiano apre con un doppio clic.
+«Esporta la tabella…» scrive la tabella di traccia in un file CSV, che si apre con un foglio di calcolo. Il separatore delle celle si sceglie nelle Impostazioni, scheda «Tabella di traccia», quello dei decimali nella scheda «Generale»; di partenza seguono la lingua dell'interfaccia: in italiano il punto e virgola e la virgola, che Excel in italiano apre con un doppio clic.
 
 Una cella che comincia con `=`, `+`, `-` o `@` e non è un numero (per esempio un testo scritto dal programma, come `=1+2` o `-a`) si scrive nel file preceduta da un apostrofo, perché il foglio di calcolo non la prenda per una formula da calcolare. Microsoft Excel e LibreOffice Calc la aprono come testo e mostrano l'apostrofo davanti: `'=1+2`.
 
