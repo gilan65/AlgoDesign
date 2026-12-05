@@ -417,6 +417,8 @@ test("i valori iniziali nascosti spariscono dal flowchart; il valore iniziale di
 /** I gruppi di opzioni delle Impostazioni, scheda per scheda, con la loro domanda. */
 const GRUPPI_DELLE_IMPOSTAZIONI: readonly string[] = [
   "Generale · Lingua",
+  "Generale · Tutta l'interfaccia",
+  "Generale · Testo dei blocchi del flowchart",
   "Generale · Linguaggi del codice generato",
   "Generale · Separatore dei decimali",
   "Generale · LIM o proiettore",

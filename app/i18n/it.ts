@@ -119,6 +119,23 @@ export const it = {
   testoProiettato150: "Molto più grande (×1,5): si legge meglio dal fondo dell'aula",
   testoNeroProiettato: "Testo nero su fondo più chiaro",
   testoNeroProiettatoSpiegazione: "Nel flowchart il testo nero e il fondo delle forme più chiaro: si legge meglio, ma i generi di blocco si distinguono meno dal colore.",
+  // La dimensione dell'interfaccia e del testo (Impostazioni › Generale, sotto la lingua): lo zoom di tutta la pagina e il
+  // testo dei blocchi del flowchart sullo schermo. {tasto} è «Ctrl», sul Mac «⌘».
+  dimensioneTitolo: "Dimensione dell'interfaccia e del testo",
+  dimensioneTuttaLInterfaccia: "Tutta l'interfaccia",
+  dimensioneTasti: "Anche coi tasti: {tasto} + ingrandisce, {tasto} − rimpicciolisce, {tasto} 0 torna al 100%.",
+  testoDeiBlocchi: "Testo dei blocchi del flowchart",
+  testoDeiBlocchiNormale: "Normale",
+  testoDeiBlocchi125: "Più grande (×1,25)",
+  testoDeiBlocchi150: "Molto più grande (×1,5)",
+  // Il pulsantino della dimensione nella riga di stato, a sinistra della lingua: «Aa 125%», col menu dei sei passi.
+  // {percento} è «125%»; {tasto} come sopra.
+  dimensioneSigla: "Aa",
+  dimensioneMenuTitolo: "Dimensione di tutta l'interfaccia",
+  dimensioneDellInterfaccia: "Dimensione dell'interfaccia: {percento}",
+  dimensioneSuggerimento: "Dimensione dell'interfaccia: {percento}. Il clic mostra le altre dimensioni; {tasto} 0 torna al 100%",
+  dimensioneErroreTitolo: "Dimensione dell'interfaccia non cambiata",
+  dimensioneErrore: "L'interfaccia è rimasta alla dimensione di prima. Il sistema risponde: {dettaglio}",
   // I blocchi scelti insieme (Maiusc+clic): oltre al bordo di ognuno, un riquadro intorno a tutti.
   sceltaDiPiuBlocchi: "Blocchi selezionati",
   riquadroDellaScelta: "Con un riquadro intorno",

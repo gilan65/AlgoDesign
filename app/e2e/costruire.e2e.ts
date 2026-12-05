@@ -301,18 +301,23 @@ test("SCENARIO le Impostazioni: la stessa altezza per ogni linguetta e «Conferm
   });
   await f.getByRole("tab", { name: "Generale", exact: true }).click();
   await passo("la prima voce del separatore dei decimali con i due esempi", () => f.getByRole("radio", { name: "Come la lingua dell'interfaccia (in italiano 7,50, in inglese 7.50)", exact: true }).isVisible());
-  // I linguaggi del codice generato subito sotto la lingua: aperta «Generale», in vista senza scorrere la scheda.
+  // I linguaggi del codice generato sotto la lingua e la dimensione dell'interfaccia e del testo (il riquadro della
+  // dimensione sta subito sotto la lingua): aperta «Generale», il loro titolo in vista senza scorrere la scheda.
   const linguaggi = f.getByRole("group", { name: it.linguaggiDelCodice, exact: true });
-  await passo("i «Linguaggi del codice generato» in vista senza scorrere, aperta «Generale»", () =>
+  await passo("il titolo dei «Linguaggi del codice generato» in vista senza scorrere, aperta «Generale»", () =>
     linguaggi.evaluate((g) => {
       const scheda = g.closest('[role="tabpanel"]')!;
-      const r = g.getBoundingClientRect();
+      const r = g.querySelector(":scope > legend")!.getBoundingClientRect();
       const s = scheda.getBoundingClientRect();
       return scheda.scrollTop === 0 && r.top >= s.top && r.bottom <= s.bottom;
     }),
   );
-  await passo("i linguaggi subito dopo la lingua", () =>
-    linguaggi.evaluate((g) => g.previousElementSibling?.querySelector("legend")?.textContent === "Lingua"),
+  await passo("i linguaggi subito dopo la dimensione, e lei subito dopo la lingua", () =>
+    linguaggi.evaluate(
+      (g) =>
+        g.previousElementSibling?.querySelector(":scope > legend")?.textContent === "Dimensione dell'interfaccia e del testo" &&
+        g.previousElementSibling.previousElementSibling?.querySelector(":scope > legend")?.textContent === "Lingua",
+    ),
   );
 });
 

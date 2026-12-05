@@ -188,6 +188,18 @@
   min-width: 10rem;
 }
 
+/* La dimensione di tutta l'interfaccia: staccata dallo zoom del solo flowchart, che ha lo stesso numero («100%»), e col
+   titolo in cima al suo menu, che dice che cosa ingrandisce. */
+.dimensione {
+  margin-inline-start: 0.6rem;
+}
+
+.titoloDelMenu {
+  padding: 0.3rem 0.6rem 0.2rem;
+  font-size: var(--testo-nota);
+  color: var(--colore-testo-tenue);
+}
+
 .sigla {
   font-size: var(--testo-nota);
   opacity: 0.7;

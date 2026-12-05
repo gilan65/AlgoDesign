@@ -25,7 +25,8 @@
 //
 // All'estrema destra la lingua dell'interfaccia, come quella della tastiera nella barra di Windows: «ITA» o «ENG», e col
 // clic un menu con le due lingue, ognuna scritta nella sua. È una scorciatoia della lingua delle Impostazioni: la stessa
-// preferenza, scritta subito.
+// preferenza, scritta subito. Alla sua sinistra, allo stesso modo, la dimensione di tutta l'interfaccia: «Aa 100%» e il
+// menu dei sei passi.
 import { Menu } from "@ark-ui/react/menu";
 import { Portal } from "@ark-ui/react/portal";
 import { useId, useState, type ReactElement } from "react";
@@ -36,6 +37,8 @@ import { tastoDelComando, tastoMostrato } from "./comandi";
 import stiliDellaBarra from "./Barra.module.css";
 import stili from "./RigaDiStato.module.css";
 import type { VoceDelControllo } from "./segnalazioni";
+import { sulMac } from "./piattaforma";
+import { PASSI_DELLO_ZOOM, type ZoomDellInterfaccia } from "./zoom";
 
 /** Una voce dell'elenco: la compone `segnalazioni.ts`, la stessa del punto d'ingresso del nucleo. */
 export type { VoceDelControllo };
@@ -71,6 +74,44 @@ function LinguaDellInterfaccia({ lingua, scegli, testi }: { lingua: Lingua; sceg
   );
 }
 
+/** La dimensione di tutta l'interfaccia: «Aa» e il passo, e col clic (o con Invio) il menu dei sei passi, segnato quello
+ * scelto. È una scorciatoia della voce delle Impostazioni, come la lingua: la stessa preferenza, scritta subito. Si vede
+ * sempre, anche al 100%: chi ne ha bisogno lo scopre da qui, e chi trova l'interfaccia ingrandita da un altro sa
+ * perché e torna indietro con un clic. */
+function DimensioneDellInterfaccia({ attuale, scegli, testi }: { attuale: ZoomDellInterfaccia; scegli: (z: ZoomDellInterfaccia) => void; testi: Dizionario }): ReactElement {
+  const percento = `${attuale}%`;
+  const tasto = sulMac() ? "⌘" : "Ctrl";
+  return (
+    <Menu.Root lazyMount unmountOnExit positioning={{ placement: "top-end" }}>
+      <Menu.Trigger
+        className={`${stiliDellaBarra.pulsante} ${stili.lingua} ${stili.dimensione}`}
+        data-dimensione={attuale}
+        title={riempi(testi.dimensioneSuggerimento, { percento, tasto })}
+        aria-label={riempi(testi.dimensioneDellInterfaccia, { percento })}
+      >
+        {`${testi.dimensioneSigla} ${percento}`}
+      </Menu.Trigger>
+      <Portal>
+        <Menu.Positioner className={stiliDellaBarra.posizione}>
+          <Menu.Content className={`${stiliDellaBarra.tendina} ${stili.tendinaDelleLingue}`} onFocus={fuocoAChiLAveva}>
+            <Menu.RadioItemGroup value={attuale} onValueChange={(d) => scegli(d.value as ZoomDellInterfaccia)}>
+              <Menu.ItemGroupLabel className={stili.titoloDelMenu}>{testi.dimensioneMenuTitolo}</Menu.ItemGroupLabel>
+              {PASSI_DELLO_ZOOM.map((z) => (
+                <Menu.RadioItem key={z} value={z} className={stiliDellaBarra.voce} data-valore={z}>
+                  <span className={stiliDellaBarra.spunta} aria-hidden="true">
+                    {z === attuale ? "✓" : ""}
+                  </span>
+                  <Menu.ItemText className={stiliDellaBarra.testoDellaVoce}>{`${z}%`}</Menu.ItemText>
+                </Menu.RadioItem>
+              ))}
+            </Menu.RadioItemGroup>
+          </Menu.Content>
+        </Menu.Positioner>
+      </Portal>
+    </Menu.Root>
+  );
+}
+
 export function RigaDiStato({
   file,
   modificato,
@@ -85,6 +126,7 @@ export function RigaDiStato({
   inRegistrazione,
   zoom,
   lingua,
+  dimensione,
 }: {
   /** Il nome del file, senza la cartella; `null` se il progetto non è legato a un file. */
   file: string | null;
@@ -109,6 +151,8 @@ export function RigaDiStato({
   zoom: { readonly scala: number; readonly azioni: Azioni; readonly stati?: Stati };
   /** La lingua dell'interfaccia e la scelta di un'altra (la preferenza delle Impostazioni). */
   lingua: { readonly attuale: Lingua; readonly scegli: (l: Lingua) => void };
+  /** La dimensione di tutta l'interfaccia e la scelta di un'altra (la preferenza delle Impostazioni). */
+  dimensione: { readonly attuale: ZoomDellInterfaccia; readonly scegli: (z: ZoomDellInterfaccia) => void };
 }): ReactElement {
   const [aperto, setAperto] = useState(false);
   const [ricorsioniAperte, setRicorsioniAperte] = useState(false);
@@ -231,6 +275,7 @@ export function RigaDiStato({
           <PulsanteDelComando id="ingrandisci" testi={testi} azione={zoom.azioni.ingrandisci} soloIcona />
           <PulsanteDelComando id="adatta" testi={testi} azione={zoom.azioni.adatta} stato={zoom.stati?.adatta} />
         </span>
+        <DimensioneDellInterfaccia attuale={dimensione.attuale} scegli={dimensione.scegli} testi={testi} />
         <LinguaDellInterfaccia lingua={lingua.attuale} scegli={lingua.scegli} testi={testi} />
       </span>
     </section>

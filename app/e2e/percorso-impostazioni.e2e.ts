@@ -100,7 +100,9 @@ test("SCENARIO i decimali: il separatore in «Generale» sotto la Lingua e i lin
   const f = await apriLeImpostazioni(page);
   await passo("la linguetta «Generale»", async () => (await f.getByRole("tab", { name: "Generale", exact: true }).count()) === 1);
   const pannello = f.getByRole("tabpanel", { name: "Generale", exact: true });
-  await passo("«Separatore dei decimali» subito sotto la Lingua e i linguaggi", async () => (await gruppiDel(pannello))[2] === "Separatore dei decimali");
+  // Fra la Lingua e i linguaggi, la dimensione dell'interfaccia e del testo.
+  await passo("«Separatore dei decimali» subito sotto la Lingua, la dimensione e i linguaggi", async () =>
+    JSON.stringify((await gruppiDel(pannello)).slice(0, 4)) === JSON.stringify(["Lingua", "Dimensione dell'interfaccia e del testo", "Linguaggi del codice generato", "Separatore dei decimali"]));
   const voci = pannello.getByRole("group", { name: "Separatore dei decimali", exact: true }).getByRole("radio");
   await passo("le tre voci con l'esempio", async () =>
     JSON.stringify(await voci.evaluateAll((v) => v.map((x) => x.closest("label")?.textContent?.trim()))) ===

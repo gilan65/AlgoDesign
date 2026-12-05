@@ -18,6 +18,7 @@ import { linguaggi, type Linguaggio } from "../core/genera/linguaggi";
 import { limitiDellaPila, opzioniPredefinite } from "../core/progetto/modello";
 import { linguaValida, type Lingua } from "../i18n/lingue";
 import { coloriDa, type ColoriDeiBlocchi } from "./colori";
+import { PASSI_DELLO_ZOOM, type ZoomDellInterfaccia } from "./zoom";
 
 /** I tre insiemi di colori del disegno, ognuno in chiaro e in scuro secondo il sistema. */
 export type Colori = "tenue" | "contrasto" | "bianco-e-nero";
@@ -53,6 +54,12 @@ export type TestoProiettato = "125" | "150";
 /** Come si vedono i «+» che aggiungono un blocco: grandi (un cerchio di 20 pixel, pensato per il tablet), piccoli (12
  * pixel), o solo col puntatore del mouse sopra il flowchart. */
 export type PuntiDiInserimento = "grandi" | "piccoli" | "al-passaggio";
+/** Il testo dentro i blocchi del flowchart, solo sullo schermo: normale (15 px), ×1,25 o ×1,5; linee, margini e
+ * distanze del disegno restano come sono. Immagini, stampa e file non cambiano. */
+export type TestoDeiBlocchi = "normale" | "125" | "150";
+
+/** Il fattore del testo dei blocchi. */
+export const fattoreDelTesto = (t: TestoDeiBlocchi): number => (t === "normale" ? 1 : Number(t) / 100);
 
 /** Le preferenze, tutte con un valore (quelle assenti dal file prendono il predefinito). La lingua
  * no: senza preferenza la decide il sistema, all'avvio. */
@@ -130,6 +137,10 @@ export interface Scelte {
   /** Con lo schermo proiettato, nel flowchart il testo nero e il fondo delle forme schiarito. */
   readonly testoNeroProiettato: boolean;
   readonly puntiDiInserimento: PuntiDiInserimento;
+  /** La dimensione di tutta l'interfaccia (lo zoom della pagina, `ui/zoom.ts`), anche coi tasti e dal pulsantino. */
+  readonly zoomDellInterfaccia: ZoomDellInterfaccia;
+  /** Il testo dei blocchi del flowchart sullo schermo. */
+  readonly testoDeiBlocchi: TestoDeiBlocchi;
   /** Nel passo passo, il riquadro «Ultimo passo» accanto alla regola appena eseguita (anche dal pulsante tondo sul
    * flowchart). */
   readonly riquadroUltimoPasso: boolean;
@@ -194,6 +205,8 @@ export const scelteIniziali: Scelte = {
   testoProiettato: "125",
   testoNeroProiettato: false,
   puntiDiInserimento: "grandi",
+  zoomDellInterfaccia: "100",
+  testoDeiBlocchi: "normale",
   riquadroUltimoPasso: false,
   recenti: [],
   autore: null,
@@ -222,6 +235,8 @@ export const voci = {
   copiaDeiVettori: ["compatta", "espansa"],
   testoProiettato: ["125", "150"],
   puntiDiInserimento: ["grandi", "piccoli", "al-passaggio"],
+  zoomDellInterfaccia: PASSI_DELLO_ZOOM,
+  testoDeiBlocchi: ["normale", "125", "150"],
 } as const satisfies {
   [K in
     | "colori"
@@ -245,7 +260,9 @@ export const voci = {
     | "cicliPerOgni"
     | "copiaDeiVettori"
     | "testoProiettato"
-    | "puntiDiInserimento"]: readonly Scelte[K][];
+    | "puntiDiInserimento"
+    | "zoomDellInterfaccia"
+    | "testoDeiBlocchi"]: readonly Scelte[K][];
 };
 
 /** I separatori del CSV in uso: quelli scelti, o quelli della lingua. */
@@ -365,6 +382,8 @@ export function preferenzeDa(file: unknown): { lingua: Lingua | undefined; scelt
       testoProiettato: uno(voci.testoProiettato, f.testoProiettato) ?? scelteIniziali.testoProiettato,
       testoNeroProiettato: typeof f.testoNeroProiettato === "boolean" ? f.testoNeroProiettato : scelteIniziali.testoNeroProiettato,
       puntiDiInserimento: uno(voci.puntiDiInserimento, f.puntiDiInserimento) ?? scelteIniziali.puntiDiInserimento,
+      zoomDellInterfaccia: uno(voci.zoomDellInterfaccia, f.zoomDellInterfaccia) ?? scelteIniziali.zoomDellInterfaccia,
+      testoDeiBlocchi: uno(voci.testoDeiBlocchi, f.testoDeiBlocchi) ?? scelteIniziali.testoDeiBlocchi,
       riquadroUltimoPasso: typeof f.riquadroUltimoPasso === "boolean" ? f.riquadroUltimoPasso : scelteIniziali.riquadroUltimoPasso,
       recenti: recentiDa(f.recenti),
       autore: typeof f.autore === "string" && f.autore.trim() !== "" ? f.autore : null,
@@ -415,6 +434,8 @@ export function fileDa(lingua: Lingua, s: Scelte): Record<string, unknown> {
     testoProiettato: s.testoProiettato,
     testoNeroProiettato: s.testoNeroProiettato,
     puntiDiInserimento: s.puntiDiInserimento,
+    zoomDellInterfaccia: s.zoomDellInterfaccia,
+    testoDeiBlocchi: s.testoDeiBlocchi,
     riquadroUltimoPasso: s.riquadroUltimoPasso,
     recenti: [...s.recenti],
     ...(s.autore !== null ? { autore: s.autore } : {}),

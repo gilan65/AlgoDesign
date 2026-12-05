@@ -3,7 +3,8 @@
 // velocità dell'esecuzione animata, la forma dei vettori nella tabella e quella del CSV, le righe lunghe della console
 // e i suoi caratteri per riga (da 50 a 1000), le forme dei cicli nel flowchart e il fondo del loro riquadro, i colori dei
 // generi di blocco, i linguaggi del codice generato accesi e il loro ordine; un file di prima con le due caselle della
-// guida, tolte, si legge con gli altri valori uguali; un file senza il riquadro «Ultimo passo» lo legge spento.
+// guida, tolte, si legge con gli altri valori uguali; un file senza il riquadro «Ultimo passo» lo legge spento; un file
+// senza la dimensione dell'interfaccia e del testo la legge al 100% e normale.
 //
 // CHE COSA NON GUARDA: le Impostazioni a schermo (i campi e i messaggi: `e2e/impostazioni.e2e.ts`)
 // né il file sul disco (lo scrive il guscio: `cargo test`).
@@ -58,6 +59,9 @@ const tutte = {
   // Il testo nero su fondo più chiaro acceso e i «+» piccoli (i predefiniti sono spento e grandi).
   testoNeroProiettato: true,
   puntiDiInserimento: "piccoli",
+  // Tutta l'interfaccia al 150% e il testo dei blocchi a ×1,25 (i predefiniti sono 100% e normale).
+  zoomDellInterfaccia: "150",
+  testoDeiBlocchi: "125",
   // Il riquadro «Ultimo passo» acceso (il predefinito è spento).
   riquadroUltimoPasso: true,
   // Due progetti recenti (il predefinito è nessuno).
@@ -141,6 +145,8 @@ const rotti: Record<string, readonly unknown[]> = {
   testoNeroProiettato: ["sì", 1, null],
   // I «+»: tre voci scritte come stringhe; una misura in pixel non è una voce.
   puntiDiInserimento: ["medi", "grande", 20, null],
+  zoomDellInterfaccia: ["120", "300", 150, 1.5, null],
+  testoDeiBlocchi: ["grande", "100", 125, true, null],
   riquadroUltimoPasso: ["sì", 1, null],
   // I recenti: un elenco; un percorso solo, fuori da un elenco, non lo è.
   recenti: ["D:\\x.algo", 5, null, {}],
@@ -188,6 +194,26 @@ test("lo schermo proiettato: spento e a ×1,25 di partenza; un file di prima, se
   expect(letto.scelte).toEqual({ ...preferenzeDa(tutte).scelte, schermoProiettato: false, testoProiettato: "125" });
   // Il controllo positivo: il file di prima ha davvero due campi in meno.
   expect(Object.keys(tutte).length - Object.keys(diPrima).length).toBe(2);
+});
+
+test("la dimensione dell'interfaccia e del testo: 100% e normale di partenza; un file di prima, senza i due campi, si legge con gli stessi valori e nessuna chiave si perde; ogni passo torna uguale, un valore che non è un passo scarta lui solo", () => {
+  expect([scelteIniziali.zoomDellInterfaccia, scelteIniziali.testoDeiBlocchi]).toEqual(["100", "normale"]);
+  const { zoomDellInterfaccia: _a, testoDeiBlocchi: _b, ...diPrima } = tutte;
+  const letto = preferenzeDa(diPrima).scelte;
+  expect(letto).toEqual({ ...preferenzeDa(tutte).scelte, zoomDellInterfaccia: "100", testoDeiBlocchi: "normale" });
+  // Ogni chiave del file di prima torna uguale nel file riscritto (nessuna si perde).
+  const riscritto = fileDa("en", letto);
+  for (const k of Object.keys(diPrima)) expect([k, riscritto[k]]).toEqual([k, diPrima[k as keyof typeof diPrima]]);
+  // Il controllo positivo: il file di prima ha davvero i due campi in meno, e coi campi si leggono.
+  expect(Object.keys(tutte).filter((k) => !(k in diPrima))).toEqual(["zoomDellInterfaccia", "testoDeiBlocchi"]);
+  expect([preferenzeDa(tutte).scelte.zoomDellInterfaccia, preferenzeDa(tutte).scelte.testoDeiBlocchi]).toEqual(["150", "125"]);
+  // Ogni passo e ogni testo tornano uguali; un valore che non è un passo (anche il numero, non la stringa) vale come assente.
+  for (const z of ["100", "110", "125", "150", "175", "200"] as const) expect(fileDa("it", preferenzeDa({ zoomDellInterfaccia: z }).scelte).zoomDellInterfaccia).toBe(z);
+  for (const t of ["normale", "125", "150"] as const) expect(fileDa("it", preferenzeDa({ testoDeiBlocchi: t }).scelte).testoDeiBlocchi).toBe(t);
+  for (const sbagliato of ["120", "300", 125, "", null]) {
+    const s = preferenzeDa({ ...tutte, zoomDellInterfaccia: sbagliato, testoDeiBlocchi: sbagliato }).scelte;
+    expect(s).toEqual({ ...preferenzeDa(tutte).scelte, zoomDellInterfaccia: "100", testoDeiBlocchi: "normale" });
+  }
 });
 
 test("«Apri recenti»: nessuno di partenza; si leggono le voci valide senza doppioni, al più cinque; il progetto aperto va in cima", () => {
