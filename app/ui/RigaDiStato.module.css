@@ -1,9 +1,13 @@
 /* La riga di stato: una riga bassa in fondo alla finestra. L'elenco si apre sopra di lei, senza spostare le
    viste (l'area del disegno non cambia). Non si allarga oltre la finestra, e i suoi pezzi non vanno a capo: quando
-   manca posto si stringe la frase delle ricorsioni. */
+   manca posto si stringe la frase delle ricorsioni, e se nemmeno così il nome del progetto ci sta intero, la riga va su
+   due righe (l'interfaccia ingrandita: a 1093 × 614 dal 125%), con lo stato dell'esecuzione e i comandi sotto, a destra.
+   Se nemmeno la seconda riga basta, «Adatta alla finestra» resta con la sola icona (la forma compatta). */
 .riga {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
+  row-gap: 0.15rem;
   column-gap: 0.75rem;
   place-items: center;
   min-width: 0;
@@ -22,14 +26,27 @@
    del file, che ha i suoi puntini). */
 .riga > .ricorsioni {
   display: inline-flex;
+  /* Non fa mai andare a capo la riga (per andare a capo conta come larga zero): si allarga fino alla frase intera nel posto
+     che resta, e si stringe prima di ogni altro. Con una base più larga, a 1280 px la riga andava a capo per pochi pixel. */
+  flex: 1 1000 0px;
   min-width: 0;
-  flex-shrink: 1000;
+  max-width: max-content;
 }
 
+/* Il nome intero, fino a 30rem: piuttosto che stringerlo, la riga va a capo. */
 .riga > .file {
-  min-width: 0;
-  flex-shrink: 1;
+  flex-shrink: 0;
   white-space: pre;
+}
+
+/* La forma compatta: il testo di «Adatta alla finestra» fuori dalla vista, ma resta il nome del pulsante. */
+.riga[data-compatta] .zoom [data-testo] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .frase {
@@ -47,7 +64,7 @@
    sugli spazi). */
 .file {
   white-space: pre;
-  max-width: 30rem;
+  max-width: min(30rem, 100%);
   text-overflow: ellipsis;
   overflow: hidden;
 }

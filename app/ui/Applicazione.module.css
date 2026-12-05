@@ -170,7 +170,8 @@
 }
 
 /* La striscia della pausa: in cima al flowchart, larga quanto lui, alta una riga (30 pixel), gialla col bordo arancione
-   come il blocco corrente; il disegno comincia sotto. Un testo lungo si tronca coi puntini. */
+   come il blocco corrente; il disegno comincia sotto. Un testo lungo va a capo, intero (l'interfaccia ingrandita: a
+   1093 × 614 dal 150% la frase non sta più in una riga). */
 .strisciaDellaPausa {
   flex: none;
   display: flex;
@@ -189,9 +190,7 @@
 .testoDellaStriscia {
   flex: 1;
   min-width: 0px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 /* L'interruttore del riquadro «Ultimo passo» a destra nella striscia: l'icona e la scritta; acceso, pieno. */
@@ -311,9 +310,11 @@
   padding-left: 0.5rem;
 }
 
-/* La tabella nella colonna: due terzi dell'altezza finché l'utente non sposta il bordo, e scorre nei due versi. */
+/* La tabella nella colonna: due terzi dell'altezza finché l'utente non sposta il bordo, e scorre nei due versi. Con
+   l'interfaccia ingrandita (a 1093 × 614 dal 175%) la console si riduce fino al suo minimo (`Console.module.css`: il
+   titolo, una riga e, quando chiede un valore, la casella); sotto quel minimo cede la tabella. */
 .tracciaNellaColonna {
-  flex: none;
+  flex: 0 1 auto;
   height: 65%;
   min-height: 0px;
   display: flex;
@@ -334,7 +335,7 @@
 }
 
 .codiceNellaColonna {
-  flex: none;
+  flex: 0 1 auto;
   height: 65%;
 }
 

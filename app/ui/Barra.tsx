@@ -9,13 +9,15 @@
 // Come si presentano i pulsanti è una scelta delle Impostazioni: icona e testo, solo l'icona (il testo resta il
 // nome del pulsante), o il testo piccolo sotto l'icona (il predefinito); il nome e il tasto compaiono sempre al
 // passaggio del puntatore. La scelta tocca i soli pulsanti della barra, non le voci del menu. Nella pagina di
-// prova dei disegni c'è solo il gruppo dell'applicazione.
+// prova dei disegni c'è solo il gruppo dell'applicazione. Se la presentazione scelta non sta in due righe (l'interfaccia
+// ingrandita: a 1093 × 614 dal 150%), la barra mostra le sole icone, più fitte, finché non torna il posto.
 import { Menu } from "@ark-ui/react/menu";
 import { Portal } from "@ark-ui/react/portal";
 import { useRef, useState, type FocusEvent, type ReactElement, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import type { Dizionario } from "../i18n/it";
 import stili from "./Barra.module.css";
+import { righeDeiPulsanti, useFormaCompatta } from "./compatta";
 import { catalogo, delGruppo, RECENTI, suggerimento, tastoDelComando, tastoMostrato, VOCI_DEL_MENU, VOCI_DELL_AIUTO, type Comando, type IdComando } from "./comandi";
 import { icone } from "./icone";
 import type { ComandiDellaBarra } from "./preferenze";
@@ -153,6 +155,11 @@ function MenuDiUnaScelta({ id, nome, scelta }: { id: IdComando; nome: string; sc
     </Menu.Root>
   );
 }
+
+/** Le righe che una presentazione può occupare prima che la barra diventi compatta: due col testo sotto e con le sole
+ * icone; tre con icona e testo, le cui righe sono basse (tre sono alte quanto due col testo sotto: 88 pixel contro 82 a
+ * 1093 × 614), e che a 1280 × 800 in italiano ne occupa già tre al 100%. */
+const RIGHE_MASSIME: Readonly<Record<ComandiDellaBarra, number>> = { "testo-sotto": 2, icone: 2, "icone-e-testo": 3 };
 
 /** I menu della barra: il pulsante (testo e icona) e le voci. */
 const MENU = {
@@ -324,8 +331,13 @@ export function Barra({
   const pulsante = (id: IdComando, conTasto = false) => <PulsanteDelComando key={id} id={id} testi={testi} azione={azioni[id]} stato={stati[id]} conTasto={conTasto} />;
   const esecuzione = comandiDellEsecuzione(conChiamate).filter((id) => !flottante || id !== "ferma");
   const applicazione = delGruppo("applicazione", "barra").filter((id) => completa || azioni[id] !== undefined);
+  // Quando la presentazione scelta non sta nelle sue righe (l'interfaccia ingrandita, la finestra stretta), la barra mostra
+  // le sole icone, più fitte: il nome e il tasto restano nel suggerimento e per gli ausili, e la scelta delle Impostazioni
+  // non cambia. Anche le sole icone scelte si stringono, se non stanno in due righe.
+  const barra = useRef<HTMLElement>(null);
+  const compatta = useFormaCompatta(barra, { "data-presentazione": presentazione, "data-compatta": null }, (e) => righeDeiPulsanti(e) > RIGHE_MASSIME[presentazione], [presentazione, testi, completa, flottante, conChiamate]);
   return (
-    <header className={stili.barra} data-presentazione={presentazione}>
+    <header ref={barra} className={stili.barra} data-presentazione={compatta ? "icone" : presentazione} data-compatta={compatta ? "" : undefined}>
       {completa && (
         <div className={stili.gruppi} data-gruppi>
           <div role="group" aria-label={testi.menuProgetto} className={stili.gruppo} data-gruppo="progetto">

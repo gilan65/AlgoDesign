@@ -29,13 +29,14 @@
 // menu dei sei passi.
 import { Menu } from "@ark-ui/react/menu";
 import { Portal } from "@ark-ui/react/portal";
-import { useId, useState, type ReactElement } from "react";
+import { useId, useRef, useState, type ReactElement } from "react";
 import type { Dizionario } from "../i18n/it";
 import { nomiLingue, riempi, sigleLingue, type Lingua } from "../i18n/lingue";
 import { attributi, fuocoAChiLAveva, PulsanteDelComando, type Azioni, type Stati } from "./Barra";
 import { tastoDelComando, tastoMostrato } from "./comandi";
 import stiliDellaBarra from "./Barra.module.css";
 import stili from "./RigaDiStato.module.css";
+import { useFormaCompatta } from "./compatta";
 import type { VoceDelControllo } from "./segnalazioni";
 import { sulMac } from "./piattaforma";
 import { PASSI_DELLO_ZOOM, type ZoomDellInterfaccia } from "./zoom";
@@ -156,6 +157,14 @@ export function RigaDiStato({
 }): ReactElement {
   const [aperto, setAperto] = useState(false);
   const [ricorsioniAperte, setRicorsioniAperte] = useState(false);
+  // La forma compatta: lo stato dell'esecuzione e i comandi a destra non stanno nemmeno da soli su una riga.
+  const riga = useRef<HTMLElement>(null);
+  const compatta = useFormaCompatta(
+    riga,
+    { "data-compatta": null },
+    (e) => (e.querySelector<HTMLElement>("[data-destra]")?.getBoundingClientRect().width ?? 0) > e.clientWidth + 1,
+    [testi, esecuzione, inRegistrazione, dimensione.attuale, lingua.attuale, zoom.stati?.adatta?.testo],
+  );
   const idElenco = useId();
   const idDelleRicorsioni = useId();
   const altre = (ricorsioni?.length ?? 0) - 1;
@@ -175,7 +184,7 @@ export function RigaDiStato({
   const mostrato = aperto && voci.length > 0;
 
   return (
-    <section aria-label={testi.rigaDiStato} className={stili.riga} data-riga-di-stato="">
+    <section ref={riga} aria-label={testi.rigaDiStato} className={stili.riga} data-riga-di-stato="" data-compatta={compatta ? "" : undefined}>
       <span className={stili.file} data-file>
         {file ?? `${testi.statoNessunFile} (${tastoMostrato(tastoDelComando("salva") ?? "Control+S", testi)})`}
         {modificato && <span className={stili.modificato}> · {testi.statoModificato}</span>}
@@ -257,7 +266,7 @@ export function RigaDiStato({
           );
         })}
       </ul>
-      <span className={stili.destra}>
+      <span className={stili.destra} data-destra="">
         {inRegistrazione !== undefined && (
           <span className={stili.inRegistrazione} data-in-registrazione="">
             <span className={stili.pallino} aria-hidden="true" />

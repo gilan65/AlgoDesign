@@ -1305,6 +1305,8 @@ const proveAttesePerSpec: Record<string, number> = {
   "valore-a-mano.e2e.ts": 36,
   "valori-modificati.e2e.ts": 8,
   "watch.e2e.ts": 7,
+  "zoom-alto.e2e.ts": 4,
+  "zoom-fino-al-200.e2e.ts": 23,
 };
 
 /** Le prove che un bersaglio (`sviluppo`, `anteprima`: la fine del nome del progetto) non corre, per spec: quelle con

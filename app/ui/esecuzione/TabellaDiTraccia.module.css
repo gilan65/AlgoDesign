@@ -230,6 +230,18 @@
 
 /* La colonna del passo: un bordo ai lati per tutta l'altezza (un riquadro solo, sopra le celle che scorrono e sotto le
    colonne ferme e l'intestazione) e sotto il nome. */
+/* Lo spazio in coda: un segno invisibile dopo la tabella, che allunga lo scorrimento quanto serve a fermarsi a colonne
+   intere (`left` lo scrive la tabella). */
+.coda {
+  position: absolute;
+  top: 0px;
+  left: 0px;
+  width: 1px;
+  height: 1px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .segnoDellaColonna {
   position: absolute;
   top: 0px;

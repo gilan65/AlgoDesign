@@ -672,22 +672,34 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
   // Dopo un passo, la colonna del passo in vista, se non si vede già intera: al bordo destro, così a sinistra restano in
   // vista più colonne possibile (i dati che la regola ha letto stanno di solito prima); se è più larga del posto, accanto
   // alle colonne ferme. Poi a colonne intere: una colonna a metà sotto le ferme (i valori senza il nome) esce di vista.
+  // A colonne intere anche quando la tabella è già in fondo e non può scorrere oltre: uno spazio vuoto in coda (`coda`, un
+  // segno posato dopo la tabella, che allunga lo scorrimento) lascia nascondere la colonna a metà; si toglie al passo dopo.
+  // Lo stesso quando cambia la misura della tabella (la finestra, lo zoom dell'interfaccia).
+  const coda = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const c = contenitore.current;
-    if (!c || !visibile || colonnaDelPasso === null) return;
-    const th = c.querySelector<HTMLElement>(`thead th[data-colonna="${CSS.escape(colonnaDelPasso)}"]`);
-    if (!th) return;
-    const intestazioni = [...c.querySelectorAll<HTMLElement>("thead tr:last-child th")];
-    const fermaDi = (h: HTMLElement) => getComputedStyle(h).position === "sticky" && getComputedStyle(h).left !== "auto";
-    const q = c.getBoundingClientRect();
-    const ferme = intestazioni.filter((h) => h !== th && fermaDi(h)).reduce((x, h) => Math.max(x, h.getBoundingClientRect().right), q.left);
-    const destra = q.left + c.clientWidth;
-    const r = th.getBoundingClientRect();
-    if (r.left >= ferme - 1 && r.right <= destra + 1) return;
-    c.scrollLeft += Math.min(r.right - destra, r.left - ferme);
-    const aMeta = intestazioni.find((h) => !fermaDi(h) && h.getBoundingClientRect().left < ferme - 1 && h.getBoundingClientRect().right > ferme + 1);
-    if (aMeta && aMeta !== th) c.scrollLeft += aMeta.getBoundingClientRect().right - ferme;
+    const k = coda.current;
+    if (!c || !k || !visibile) return;
+    const x = c.scrollLeft;
+    k.style.left = "0px";
+    c.scrollLeft = x;
+    const th = colonnaDelPasso === null ? null : c.querySelector<HTMLElement>(`thead th[data-colonna="${CSS.escape(colonnaDelPasso)}"]`);
+    if (th) {
+      const ferme = bordoDelleFerme(c, th);
+      const destra = c.getBoundingClientRect().left + c.clientWidth;
+      const r = th.getBoundingClientRect();
+      if (r.left < ferme - 1 || r.right > destra + 1) c.scrollLeft += Math.min(r.right - destra, r.left - ferme);
+    }
+    aColonneIntere(c, k);
   }, [ultima, versione, visibile, colonnaDelPasso]);
+  useLayoutEffect(() => {
+    const c = contenitore.current;
+    const k = coda.current;
+    if (!c || !k || !visibile) return;
+    const osservatore = new ResizeObserver(() => aColonneIntere(c, k));
+    osservatore.observe(c);
+    return () => osservatore.disconnect();
+  }, [visibile]);
   /** I gruppi della regione di `gruppo` e quelli che si vedono (non in un gruppo chiuso). */
   const regioneDi = (gruppo: string) => {
     const regione = gruppiDellaRegione(mostrate, gruppo);
@@ -1072,6 +1084,7 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
         }}
       >
         <div ref={segnoDellaColonna} className={stili.segnoDellaColonna} data-segno-della-colonna="" aria-hidden="true" hidden />
+        <div ref={coda} className={stili.coda} aria-hidden="true" />
         <table aria-label={testi.tabellaDiTraccia} aria-rowcount={inParte ? righe.length + 1 : undefined} data-traccia>
           <thead>
             {conGruppi && (
@@ -1212,3 +1225,27 @@ function gruppiInFila(voci: readonly Voce[]): { blocco: string | undefined; voci
 
 /** La classe dell'intestazione di una colonna dopo la regola: un valore, la condizione, lo scritto. */
 const classeDell = (cella: number, n: number) => (cella < n ? stili.valore : cella === n ? stili.condizione : stili.scrive);
+
+/** Un'intestazione delle colonne ferme a sinistra («#», «Regola» e quelle scelte). */
+const ferma = (h: HTMLElement) => getComputedStyle(h).position === "sticky" && getComputedStyle(h).left !== "auto";
+const intestazioni = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>("thead tr:last-child th")];
+
+/** Il bordo destro delle colonne ferme, nella finestra (senza contare `tranne`). */
+function bordoDelleFerme(c: HTMLElement, tranne: HTMLElement | null): number {
+  return intestazioni(c)
+    .filter((h) => h !== tranne && ferma(h))
+    .reduce((x, h) => Math.max(x, h.getBoundingClientRect().right), c.getBoundingClientRect().left);
+}
+
+/** Se una colonna comincia sotto le colonne ferme e finisce dopo di loro (i valori senza il nome), la tabella scorre fino
+ * a nasconderla; se è già in fondo, lo spazio in coda (`coda`) si allunga quanto serve. */
+function aColonneIntere(c: HTMLElement, coda: HTMLElement): void {
+  const ferme = bordoDelleFerme(c, null);
+  const aMeta = intestazioni(c).find((h) => !ferma(h) && h.getBoundingClientRect().left < ferme - 1 && h.getBoundingClientRect().right > ferme + 1);
+  if (!aMeta) return;
+  const avanti = aMeta.getBoundingClientRect().right - ferme;
+  const resta = c.scrollWidth - c.clientWidth - c.scrollLeft;
+  const t = c.querySelector("table");
+  if (t && avanti > resta + 0.5) coda.style.left = `${t.offsetLeft + t.offsetWidth + Math.ceil(avanti - resta)}px`;
+  c.scrollLeft += avanti;
+}

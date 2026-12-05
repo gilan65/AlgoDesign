@@ -33,6 +33,24 @@
   border-left: none;
 }
 
+/* La barra compatta (la presentazione scelta non sta in due righe): le sole icone, coi gruppi più vicini, così che a
+   1093 × 614 col 200% stiano in due righe. */
+.barra[data-compatta] {
+  column-gap: 0.75rem;
+}
+
+.barra[data-compatta] .gruppo {
+  padding: 0px 0.35rem;
+}
+
+.barra[data-compatta] .gruppi > .gruppo:first-child {
+  padding-left: 0px;
+}
+
+.barra[data-compatta] .applicazione {
+  padding-right: 0px;
+}
+
 /* Le viste a destra dei gruppi di sinistra. */
 .spinta {
   margin-left: auto;
@@ -174,9 +192,15 @@
   --z-index: 50 !important;
 }
 
+/* Un menu più alto del posto sotto (o sopra) il suo pulsante scorre: l'altezza che resta la scrive Ark sul posizionatore
+   (`--available-height`). A 1093 × 614 il menu «Progetto» esce già col 110%. */
 .tendina {
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
+  max-height: var(--available-height, none);
+  overflow-y: auto;
+  scrollbar-color: var(--colore-barra-di-scorrimento) transparent;
   min-width: 15rem;
   padding: 4px;
   font-size: var(--testo);
