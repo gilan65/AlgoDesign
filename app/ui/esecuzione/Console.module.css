@@ -9,12 +9,12 @@
   min-height: 0px;
   flex: 1;
   /* Il testo del programma eredita da qui: con lo schermo proiettato più grande (`tema.css`, `--testo-proiettato`). */
-  font-size: calc(1rem * var(--testo-proiettato, 1));
+  font-size: calc(var(--testo) * var(--testo-proiettato, 1));
 }
 
 .titolo {
   margin: 0px;
-  font-size: calc(1rem * var(--testo-proiettato, 1));
+  font-size: calc(var(--testo) * var(--testo-proiettato, 1));
 }
 
 .registro {
@@ -65,7 +65,7 @@
 
 /* Il dato di chi chiama che riceve il valore, accanto al nome chiesto: piccolo e attenuato, come nel watch. */
 .riferimento {
-  font-size: 0.85em;
+  font-size: var(--testo);
   opacity: 0.75;
   white-space: nowrap;
 }
@@ -90,7 +90,7 @@
 /* Sopra la console, quante righe il nucleo non tiene più (come la tabella). */
 .tolte {
   margin: 0px;
-  font-size: calc(0.85rem * var(--testo-proiettato, 1));
+  font-size: calc(var(--testo) * var(--testo-proiettato, 1));
   font-style: italic;
 }
 
@@ -130,7 +130,7 @@
 }
 
 .spiegazione:focus-visible {
-  outline: 2px solid var(--colore-accento);
+  outline: 3px solid var(--colore-accento);
   outline-offset: 2px;
 }
 

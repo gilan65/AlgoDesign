@@ -54,7 +54,7 @@
 
 .linguetta {
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--testo);
   padding: 0.25rem 0.7rem;
   color: var(--colore-testo);
   background: var(--colore-sopra);
@@ -74,8 +74,8 @@
 }
 
 .linguetta:focus-visible {
-  outline: 2px solid var(--colore-accento);
-  outline-offset: -2px;
+  outline: 3px solid var(--colore-accento);
+  outline-offset: -3px;
 }
 
 /* La scheda nascosta: l'attributo vince sulla classe. */
@@ -179,7 +179,7 @@
   box-sizing: border-box;
   min-height: 30px;
   padding: 2px 4px 2px 12px;
-  font-size: 14px;
+  font-size: var(--testo);
   line-height: 19px;
   color: var(--esecuzione-testo);
   background: var(--esecuzione-corrente);
@@ -205,7 +205,7 @@
   border: 1px solid var(--esecuzione-bordo-schermo);
   border-radius: 12px;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--testo-nota);
   color: var(--esecuzione-testo);
   background: #ffffff;
   cursor: pointer;
@@ -219,8 +219,8 @@
 }
 
 .interruttoreDellaStriscia:focus-visible {
-  outline: 2px solid var(--colore-accento);
-  outline-offset: 1px;
+  outline: 3px solid var(--colore-accento);
+  outline-offset: 2px;
 }
 
 /* «Mostra nella cartella» sotto il riscontro di un file scritto: un pulsante vero, che il clic sull'avviso non tocca. */
@@ -229,7 +229,7 @@
   margin-block-start: 0.35rem;
   padding: 0.15rem 0.6rem;
   font: inherit;
-  font-size: 0.9em;
+  font-size: var(--testo);
   color: var(--colore-testo);
   background: var(--colore-sopra);
   border: 1px solid var(--colore-riga);
@@ -242,8 +242,8 @@
 }
 
 .mostraNellaCartella:focus-visible {
-  outline: 2px solid var(--colore-accento);
-  outline-offset: 1px;
+  outline: 3px solid var(--colore-accento);
+  outline-offset: 2px;
 }
 
 /* La × in alto a destra dell'avviso, che lo chiude. */
@@ -259,7 +259,7 @@
   background: transparent;
   color: var(--colore-testo);
   font: inherit;
-  font-size: 1.1rem;
+  font-size: var(--testo-titolo);
   line-height: 1;
   cursor: pointer;
 }
@@ -280,7 +280,7 @@
 }
 
 .chiudiAvviso:focus-visible {
-  outline: 2px solid var(--colore-accento);
+  outline: 3px solid var(--colore-accento);
 }
 
 /* Il flowchart con le schede delle procedure e delle funzioni sopra: prende lo spazio che resta accanto alla vista dei

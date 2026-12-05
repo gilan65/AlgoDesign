@@ -72,7 +72,7 @@ function Campi({ cosa, scelte, testi, conferma }: { cosa: DaEsportare; scelte: S
         </label>
       </Opzioni>
       <div className={stili.comandi}>
-        <button type="submit" className={stili.comando}>
+        <button type="submit" className={`${stili.comando} ${stili.principale}`}>
           {testi.esportaConferma}
         </button>
         <Rinuncia type="button" className={stili.comando}>

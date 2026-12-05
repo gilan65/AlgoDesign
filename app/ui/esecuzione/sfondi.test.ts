@@ -54,7 +54,8 @@ for (const [nome, blocco] of [
   describe(`gli sfondi dei livelli, tema ${nome}`, () => {
     const delTema = (v: string) => variabile(blocco, v, chiaro);
     const livelli = Array.from({ length: SFONDI_DEI_LIVELLI }, (_, k) => delTema(`--traccia-livello-${k + 1}`));
-    const sfondo = delTema("--colore-sfondo");
+    // Lo sfondo della tabella: l'area di lavoro del tema (le tabelle ridefiniscono lì `--colore-sfondo`).
+    const sfondo = delTema("--colore-superficie");
     const testo = delTema("--colore-testo");
     const ambra = delTema("--esecuzione-cambiata");
     const testoDellAmbra = delTema("--esecuzione-testo");
@@ -84,7 +85,7 @@ for (const [nome, blocco] of [
 }
 
 /** Ogni colore che una cella della tabella o ciò che le sta accanto può avere, per nome: la cella modificata si confronta con ognuno, in ogni tema. */
-const COLORI_DELLA_TABELLA = ["--colore-sfondo", "--colore-riga", "--colore-sopra", "--colore-premuto", "--colore-accento", "--colore-avviso", "--colore-errore", "--colore-riuscito", "--colore-differenza", "--esecuzione-corrente", "--esecuzione-bordo", "--esecuzione-bordo-schermo", "--esecuzione-punto", "--esecuzione-cambiata", "--esecuzione-cambiata-corrente", "--traccia-livello-1", "--traccia-livello-2", "--traccia-livello-3", "--traccia-livello-4"] as const;
+const COLORI_DELLA_TABELLA = ["--colore-sfondo", "--colore-superficie", "--colore-testa", "--colore-riga", "--colore-sopra", "--colore-premuto", "--colore-accento", "--colore-avviso", "--colore-errore", "--colore-riuscito", "--colore-differenza", "--esecuzione-corrente", "--esecuzione-bordo", "--esecuzione-bordo-schermo", "--esecuzione-punto", "--esecuzione-cambiata", "--esecuzione-cambiata-corrente", "--traccia-livello-1", "--traccia-livello-2", "--traccia-livello-3", "--traccia-livello-4"] as const;
 /** Sotto questa distanza la cella modificata si confonderebbe: il minimo misurato sul colore scelto (70, dal giallo della riga corrente) con un margine. */
 const DISTANZA_DELLA_MODIFICATA = 40;
 

@@ -71,7 +71,7 @@ function Campi({ chiesto, testi, rispondi }: { chiesto: NomeDaChiedere; testi: D
         </ul>
       </details>
       <div className={stili.comandi}>
-        <button type="submit" className={stili.comando} aria-disabled={buono ? undefined : true}>
+        <button type="submit" className={`${stili.comando} ${stili.principale}`} aria-disabled={buono ? undefined : true}>
           {testi.nomeCambiaContinua}
         </button>
         <Rinuncia type="button" className={stili.comando}>

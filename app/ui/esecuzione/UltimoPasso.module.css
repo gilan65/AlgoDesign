@@ -7,7 +7,7 @@
   z-index: 14;
   max-width: 24rem;
   padding: 0.35rem 0.6rem;
-  font-size: calc(14px * var(--testo-proiettato, 1));
+  font-size: calc(var(--testo) * var(--testo-proiettato, 1));
   line-height: 1.45;
   white-space: nowrap;
   color: var(--colore-testo);
@@ -20,7 +20,7 @@
 
 .titolo {
   margin-bottom: 0.1rem;
-  font-size: 0.85em;
+  font-size: var(--testo);
   opacity: 0.75;
 }
 
@@ -43,7 +43,7 @@
   border: 2px solid var(--colore-accento);
   border-radius: 50%;
   font: inherit;
-  font-size: 18px;
+  font-size: var(--testo-titolo);
   color: var(--colore-accento);
   background: var(--colore-sfondo);
   box-shadow: 0 1px 4px rgb(0 0 0 / 35%);
@@ -56,11 +56,11 @@
 }
 
 .tondo[aria-pressed="true"] {
-  color: var(--colore-sfondo);
+  color: var(--colore-su-accento);
   background: var(--colore-accento);
 }
 
 .tondo:focus-visible {
-  outline: 2px solid var(--colore-accento);
+  outline: 3px solid var(--colore-accento);
   outline-offset: 2px;
 }

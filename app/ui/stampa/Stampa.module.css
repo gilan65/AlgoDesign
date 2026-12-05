@@ -27,7 +27,7 @@
 
 .nota {
   display: block;
-  font-size: 0.85em;
+  font-size: var(--testo);
   color: var(--colore-testo);
 }
 
@@ -68,7 +68,7 @@
   margin: 0px;
   padding-left: 0.4rem;
   border-left: 3px solid var(--colore-avviso);
-  font-size: 0.85em;
+  font-size: var(--testo);
 }
 
 /* Il consiglio per il PDF: la destinazione si sceglie nella finestra del motore, non qui. */
@@ -76,7 +76,7 @@
 .consiglio {
   flex-basis: 100%;
   margin: 0px;
-  font-size: 0.85em;
+  font-size: var(--testo);
   color: var(--colore-testo);
 }
 

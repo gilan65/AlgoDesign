@@ -27,7 +27,7 @@
 
 .titolo {
   margin: 0px;
-  font-size: 1.05rem;
+  font-size: var(--testo-titolo);
 }
 
 /* L'indice stretto e il testo largo: alla larghezza minima (34 em) il testo è largo almeno una volta e mezza l'indice. */
@@ -54,7 +54,7 @@
   display: block;
   width: 100%;
   font: inherit;
-  font-size: 0.82rem;
+  font-size: var(--testo);
   text-align: left;
   color: var(--colore-testo);
   background: transparent;
@@ -70,7 +70,7 @@
 
 .voce:focus-visible,
 .testo:focus-visible {
-  outline: 2px solid var(--colore-accento);
+  outline: 3px solid var(--colore-accento);
 }
 
 /* La ricerca, se c'è, sopra il testo. */
@@ -93,17 +93,19 @@
 }
 
 .trovate {
-  font-size: 0.88rem;
+  font-size: var(--testo);
   white-space: nowrap;
 }
 
-/* Il testo della guida: righe di lettura comoda, titoli che separano, tabelle col bordo. */
+/* Il testo della guida: righe di lettura comoda, titoli che separano, tabelle col bordo. È il solo testo da leggere a
+   lungo dell'app: la misura e l'interlinea del testo lungo (16 px, 1,5), non quelle dell'interfaccia. */
 .testo {
   flex: 1;
   min-block-size: 0px;
   overflow: auto;
   padding: 0px 0.6rem 1rem 0.2rem;
-  line-height: 1.5;
+  font-size: var(--testo-lungo);
+  line-height: var(--interlinea-lunga);
 }
 
 .testo > :first-child {
@@ -112,13 +114,13 @@
 
 .testo h2 {
   margin: 1.6rem 0px 0.6rem;
-  font-size: 1.2rem;
+  font-size: var(--testo-titolo);
   scroll-margin-top: 0.5rem;
 }
 
 .testo h3 {
   margin: 1.2rem 0px 0.4rem;
-  font-size: 1.02rem;
+  font-size: var(--testo-lungo);
 }
 
 .testo p,
@@ -133,7 +135,7 @@
 
 .testo code {
   font-family: var(--carattere-codice);
-  font-size: 0.92em;
+  font-size: var(--testo);
   padding: 0px 0.2rem;
   border-radius: 3px;
   background: var(--colore-sopra);
@@ -142,7 +144,7 @@
 .testo table {
   border-collapse: collapse;
   margin: 0.6rem 0px;
-  font-size: 0.92rem;
+  font-size: var(--testo-lungo);
 }
 
 .testo th,

@@ -1,40 +1,71 @@
 /* Token del tema: i componenti usano solo queste variabili, così un tema è un insieme di valori. Un tema
    diverso ridefinisce le stesse variabili, senza toccare i componenti. Nel flowchart il contrasto del
    testo sulle sue superfici è almeno 4,5:1, in chiaro e in scuro, per ognuno dei tre insiemi di colori:
-   lo misura una prova nel browser. Il contrasto dei testi fuori dal flowchart (barra,
-   intestazioni, tabella dei dati) non lo misura nessuna prova. */
+   lo misura una prova nel browser.
+   I colori dell'interfaccia sono l'«Ardesia»: un fondo grigio-azzurro, niente bianco su fondi, tabelle e pulsanti; l'area di lavoro (il disegno, le tabelle, i
+   campi) più chiara del fondo in chiaro e più scura in scuro; ogni testo almeno 4,5:1 sul suo fondo. */
 :root {
-  --colore-sfondo: #f7f7f5;
-  --colore-testo: #1d1d1b;
-  --colore-accento: #2f5d8a;
+  --colore-sfondo: #dce3eb;
+  --colore-testo: #16202c;
+  /* Il testo secondario (i «⋯», i segnaposto delle ricerche): almeno 4,5:1 anche sull'area di lavoro. */
+  --colore-testo-tenue: #465265;
+  --colore-accento: #1d4c9a;
+  /* Il testo sopra il colore d'accento (il comando principale di una finestra, la voce scelta). */
+  --colore-su-accento: #ffffff;
+  /* L'area di lavoro: il disegno, le tabelle, i campi. Le intestazioni delle tabelle, un gradino più scure. */
+  --colore-superficie: #e9eef4;
+  --colore-testa: #cdd6e2;
+  /* I pulsanti delle finestre, pieni; quelli della barra hanno il solo bordo. */
+  --colore-pulsante: #bfd0e8;
+  --colore-pulsante-testo: #112644;
+  --colore-pulsante-bordo: #4b6488;
   /* Il carattere dell'interfaccia e del flowchart: la misura del testo del disegno lo legge da qui. */
   --carattere: system-ui, -apple-system, "Segoe UI", sans-serif;
   /* I letterali del file (valori iniziali nella vista dei dati). */
   --carattere-codice: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  /* La scala del carattere, una per tutta l'app (finestre comprese): 14 px il testo, 16 il solo testo da leggere a
+     lungo (la guida), 12 le etichette della barra e i tasti dei menu, 13 le note sotto un nome, 18 e 22 i titoli.
+     L'interlinea dell'interfaccia e quella del testo lungo. Il testo del flowchart è della geometria del disegno
+     (`core/disegno/tema.ts`) e non la segue. */
+  --testo-piccolo: 12px;
+  --testo-nota: 13px;
+  --testo: 14px;
+  --testo-lungo: 16px;
+  --testo-titolo: 18px;
+  --testo-titolo-grande: 22px;
+  --interlinea: 1.3;
+  --interlinea-lunga: 1.5;
   --spaziatura: 1rem;
   /* I separatori delle righe di una tabella: decorativi, nessun testo sopra. */
-  --colore-riga: #dcdbd6;
+  --colore-riga: #c2ccd9;
   /* I pulsanti della barra: sotto il puntatore, e premuto (il pannello dei dati aperto). */
-  --colore-sopra: #e9e8e3;
-  --colore-premuto: #dfe8f1;
+  --colore-sopra: #cdd6e2;
+  --colore-premuto: #a9bfdf;
   /* Errori e avvisi del controllo: il segno nel disegno, la riga di stato, i campi di un blocco. */
-  --colore-errore: #b42318;
-  --colore-avviso: #9a6700;
+  --colore-errore: #9a2118;
+  --colore-avviso: #6a4400;
   /* L'esito di un caso d'uso: raggiunto (il segno e il bordo delle differenze); la prima differenza dell'output. */
-  --colore-riuscito: #1f7a3a;
+  --colore-riuscito: #1a6430;
   --colore-differenza: #ffd6d6;
-  /* I controlli nativi (barre di scorrimento) seguono il tema chiaro o scuro. */
+  /* La carta (PNG, SVG, PDF, stampa) ha i suoi colori, ripetuti dalla tavolozza del nucleo
+     (`core/disegno/tavolozze-della-carta.ts`): l'esportazione legge questi, e i file non cambiano col tema. */
+  --carta-testo: #1d1d1b;
+  --carta-errore: #b42318;
+  --carta-avviso: #9a6700;
+  /* I controlli nativi (barre di scorrimento) seguono il tema chiaro o scuro; caselle e scelte nel colore d'accento. */
   color-scheme: light dark;
+  accent-color: var(--colore-accento);
   /* La barra di scorrimento sempre visibile (il codice generato): il cursore, contro il fondo del riquadro (3:1 almeno,
      un segno non testuale). */
-  --colore-barra-di-scorrimento: #7a7974;
+  --colore-barra-di-scorrimento: #7a8799;
 
   /* L'esecuzione: il blocco corrente (interno, bordo, testo) e il pallino del punto di interruzione. Il
      giallo e il testo scuro restano gli stessi in scuro: il blocco corrente deve accendersi. */
   --esecuzione-corrente: #fff59d;
   --esecuzione-bordo: #d97706;
-  /* Lo stesso bordo sullo SCHERMO, un poco più scuro: sul fondo della finestra (#f7f7f5) l'arancione della carta fa
-     2,97:1, sotto la soglia di 3:1 dei segni non testuali; questo fa 3,45:1 (e 3,31:1 sul giallo del blocco). La carta
+  /* Lo stesso bordo sullo SCHERMO, un poco più scuro: l'arancione della carta sta sotto la soglia di 3:1 dei segni non
+     testuali sui fondi chiari; questo fa 3,17:1 sull'area del disegno (#e9eef4), 4,43:1 su quella scura e 3,31:1 sul
+     giallo del blocco. La carta
      resta col suo (#d97706 su bianco, 3,19:1): l'esportazione legge `--esecuzione-bordo` e la tavolozza del nucleo lo
      ripete (`core/disegno/tavolozze-della-carta.ts`). */
   --esecuzione-bordo-schermo: #c96d05;
@@ -56,16 +87,24 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --colore-sfondo: #1b1c1e;
-    --colore-testo: #e8e8e6;
-    --colore-accento: #8ab4dc;
-    --colore-riga: #34363a;
-    --colore-barra-di-scorrimento: #85878c;
-    --colore-sopra: #2a2c30;
-    --colore-premuto: #23303d;
-    --colore-errore: #f97066;
-    --colore-avviso: #e3b341;
-    --colore-riuscito: #6cc79a;
+    /* L'«Ardesia scura»: l'area di lavoro più scura del fondo. */
+    --colore-sfondo: #252e3a;
+    --colore-testo: #e4e9f0;
+    --colore-testo-tenue: #a9b4c3;
+    --colore-accento: #8fb4ec;
+    --colore-su-accento: #0f1a2b;
+    --colore-superficie: #19202a;
+    --colore-testa: #2e3947;
+    --colore-pulsante: #2f4566;
+    --colore-pulsante-testo: #e8eef8;
+    --colore-pulsante-bordo: #7f9cc6;
+    --colore-riga: #3a4554;
+    --colore-barra-di-scorrimento: #8b97a8;
+    --colore-sopra: #2e3947;
+    --colore-premuto: #34486a;
+    --colore-errore: #f19a91;
+    --colore-avviso: #e3b65c;
+    --colore-riuscito: #7fcf98;
     --colore-differenza: #7a2e2a;
 
     --traccia-livello-1: #1f2a38;
@@ -97,6 +136,10 @@
   --disegno-commento: #ffffff;
   --disegno-vero: #1f7a4d;
   --disegno-falso: #b4462f;
+  /* Le etichette Vero e Falso sullo schermo: un gradino più scure, perché sull'area di lavoro velata da un ciclo restino
+     sopra 4,5:1 (4,80; quelle della carta 4,20 e 4,30). Negli altri insiemi e in scuro sono quelle della carta. */
+  --disegno-vero-schermo: #1c7046;
+  --disegno-falso-schermo: #a8412b;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -115,6 +158,8 @@
     --disegno-commento: #23272d;
     --disegno-vero: #6cc79a;
     --disegno-falso: #ee8a72;
+    --disegno-vero-schermo: #6cc79a;
+    --disegno-falso-schermo: #ee8a72;
   }
 }
 
@@ -132,6 +177,8 @@
   --disegno-commento: #ffffff;
   --disegno-vero: #0b5733;
   --disegno-falso: #8f2410;
+  --disegno-vero-schermo: #0b5733;
+  --disegno-falso-schermo: #8f2410;
 }
 
 [data-colori="bianco-e-nero"] {
@@ -148,6 +195,8 @@
   --disegno-commento: #ffffff;
   --disegno-vero: #000000;
   --disegno-falso: #000000;
+  --disegno-vero-schermo: #000000;
+  --disegno-falso-schermo: #000000;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -165,6 +214,8 @@
     --disegno-commento: #0d0f12;
     --disegno-vero: #86eab4;
     --disegno-falso: #ffab96;
+    --disegno-vero-schermo: #86eab4;
+    --disegno-falso-schermo: #ffab96;
   }
 
   [data-colori="bianco-e-nero"] {
@@ -181,6 +232,8 @@
     --disegno-commento: #000000;
     --disegno-vero: #ffffff;
     --disegno-falso: #ffffff;
+    --disegno-vero-schermo: #ffffff;
+    --disegno-falso-schermo: #ffffff;
   }
 }
 
@@ -269,6 +322,44 @@ body {
   background: var(--colore-sfondo);
   color: var(--colore-testo);
   font-family: var(--carattere);
+}
+
+/* La misura del testo sul corpo, MAI sulla radice: `rem` (margini, larghezze, spazi di tutti i fogli) resta 16 px. */
+body {
+  font-size: var(--testo);
+  line-height: var(--interlinea);
+}
+
+/* L'area di lavoro: le tabelle (le celle prendono il fondo dalla variabile, anche dove la ridefiniscono le righe dei
+   livelli di chiamata), le loro intestazioni, i campi. */
+table {
+  --colore-sfondo: var(--colore-superficie);
+}
+
+thead,
+thead th {
+  --colore-sfondo: var(--colore-testa);
+  background-color: var(--colore-testa);
+}
+
+input:not([type="checkbox"], [type="radio"], [type="range"]),
+select,
+textarea {
+  background-color: var(--colore-superficie);
+  color: var(--colore-testo);
+  border-color: var(--colore-barra-di-scorrimento);
+}
+
+::placeholder {
+  color: var(--colore-testo-tenue);
+  opacity: 1;
+}
+
+/* Il fuoco della tastiera, uguale in tutta l'app: 3 px del colore d'accento, staccati di 2 px (almeno 4,58:1 su ogni
+   fondo dei due temi). */
+:focus-visible {
+  outline: 3px solid var(--colore-accento);
+  outline-offset: 2px;
 }
 
 /* Lo schermo proiettato (la LIM, le Impostazioni): il testo di tabella di traccia e console moltiplicato per questo

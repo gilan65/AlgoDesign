@@ -17,7 +17,7 @@
 
 .tabella {
   border-collapse: collapse;
-  font-size: 15px;
+  font-size: var(--testo);
 }
 
 .didascalia {
@@ -52,7 +52,7 @@
 }
 
 .tabella thead th {
-  font-size: 0.85rem;
+  font-size: var(--testo);
   font-weight: 600;
 }
 
@@ -77,13 +77,13 @@
 /* Il valore iniziale è un letterale del file: nel carattere del codice. */
 .codice {
   font-family: var(--carattere-codice);
-  font-size: 14px;
+  font-size: var(--testo);
 }
 
 /* La riga scelta (col Tab, o col clic: è lei che Canc cancella) ha il contorno del colore d'accento. */
 .riga:focus {
-  outline: 2px solid var(--colore-accento);
-  outline-offset: -2px;
+  outline: 3px solid var(--colore-accento);
+  outline-offset: -3px;
 }
 
 .riga[aria-invalid] {
@@ -106,7 +106,7 @@
   margin-right: 0.35em;
   border-radius: 50%;
   font-weight: bold;
-  color: var(--colore-sfondo);
+  color: var(--colore-su-accento);
   background: var(--colore-errore);
 }
 
@@ -157,13 +157,13 @@
 }
 
 .etichetta {
-  font-size: 0.85rem;
+  font-size: var(--testo);
 }
 
 .campo {
   min-width: 0px;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--testo);
   padding: 0.25rem 0.35rem;
   color: var(--colore-testo);
   background: var(--disegno-forma);
@@ -176,7 +176,7 @@
 }
 
 .campo:focus {
-  outline: 2px solid var(--colore-accento);
+  outline: 3px solid var(--colore-accento);
   outline-offset: 0px;
 }
 
@@ -184,7 +184,7 @@
 .altre {
   display: grid;
   margin-top: 0.35rem;
-  font-size: 0.9rem;
+  font-size: var(--testo);
 }
 
 /* La frase sotto il Ruolo, che dice che cosa vuol dire ogni ruolo. */
@@ -192,7 +192,7 @@
   display: block;
   max-width: 18rem;
   margin-top: 0.15rem;
-  font-size: 0.8rem;
+  font-size: var(--testo-nota);
   white-space: normal;
   opacity: 0.85;
 }
@@ -254,29 +254,29 @@
   font: inherit;
   font-weight: bold;
   line-height: 1;
-  color: var(--colore-testo);
+  /* Tenue ma leggibile: il testo secondario del tema (almeno 4,5:1), non una trasparenza (era 3,74:1). */
+  color: var(--colore-testo-tenue);
   background: transparent;
   border: 1px solid transparent;
   border-radius: 4px;
-  opacity: 0.55;
   cursor: pointer;
 }
 
 .riga:hover .puntini,
 .riga:focus-within .puntini,
 .puntini[aria-expanded="true"] {
-  opacity: 1;
+  color: var(--colore-testo);
   border-color: var(--colore-riga);
 }
 
 .puntini:focus-visible {
   opacity: 1;
-  outline: 2px solid var(--colore-accento);
+  outline: 3px solid var(--colore-accento);
 }
 
 .comando:focus-visible,
 .togli:focus-visible {
-  outline: 2px solid var(--colore-accento);
+  outline: 3px solid var(--colore-accento);
 }
 
 /* Errori e avvisi del dato in modifica: vuoto, l'elenco non occupa posto. */
@@ -286,7 +286,7 @@
   list-style: none;
   display: grid;
   row-gap: 0.3rem;
-  font-size: 0.9rem;
+  font-size: var(--testo);
   max-width: 34rem;
   white-space: normal;
 }
@@ -339,7 +339,7 @@
   display: inline-flex;
   align-self: end;
   column-gap: 0.3rem;
-  font-size: 0.9rem;
+  font-size: var(--testo);
   padding-block: 0.25rem;
 }
 
@@ -349,7 +349,7 @@
 }
 
 .campiDelRecord th {
-  font-size: 0.85rem;
+  font-size: var(--testo);
   font-weight: 600;
   text-align: left;
   padding: 0px 0.4rem 0.15rem 0px;

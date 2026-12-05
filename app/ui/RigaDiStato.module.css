@@ -7,7 +7,7 @@
   column-gap: 0.75rem;
   place-items: center;
   min-width: 0;
-  font-size: 0.85rem;
+  font-size: var(--testo);
   line-height: 1.2;
   border-top: 1px solid var(--colore-riga);
   padding-top: 0.15rem;
@@ -104,7 +104,7 @@
 .comando:focus-visible,
 .daiUnValore:focus-visible,
 .voce:focus-visible {
-  outline: 2px solid var(--colore-accento);
+  outline: 3px solid var(--colore-accento);
 }
 
 .elenco {
@@ -168,7 +168,7 @@
 
 .zoom > button {
   padding: 0px 0.3rem;
-  font-size: 0.95em;
+  font-size: var(--testo);
 }
 
 .livello {
@@ -180,7 +180,7 @@
 /* La lingua dell'interfaccia, all'estrema destra: la sigla, bassa come i pulsanti dello zoom. */
 .lingua {
   padding: 0px 0.4rem;
-  font-size: 0.95em;
+  font-size: var(--testo);
   letter-spacing: 0.04em;
 }
 
@@ -189,7 +189,7 @@
 }
 
 .sigla {
-  font-size: 0.8em;
+  font-size: var(--testo-nota);
   opacity: 0.7;
 }
 
