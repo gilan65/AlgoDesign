@@ -102,12 +102,14 @@
   dominant-baseline: central;
 }
 
+/* Sullo schermo le etichette hanno la loro variabile (come il bordo del blocco corrente): sull'area di lavoro dell'«Ardesia»,
+   velata dai riquadri dei cicli, il colore della carta dei «Tenui» chiari scendeva a 4,20:1. La carta resta col suo. */
 .vero {
-  fill: var(--disegno-vero);
+  fill: var(--disegno-vero-schermo);
 }
 
 .falso {
-  fill: var(--disegno-falso);
+  fill: var(--disegno-falso-schermo);
 }
 
 .linea {
@@ -348,6 +350,7 @@
 
 /* La pausa sulla ripresa dopo un ritorno: il segno della riga della ripresa nella tabella, del colore del bordo. */
 .segnoDellaRipresa {
+  /* Un segno del disegno, non testo dell'interfaccia: la misura del nucleo (20 px), fuori dalla scala del tema. */
   font-size: 1.25rem;
   fill: var(--esecuzione-bordo-schermo);
   font-weight: 700;

@@ -154,8 +154,9 @@ test("[Esegui] il testo di tabella di traccia e console: ×1 senza la casella, �
     { cella: 1.25, console: 1.25, regola: 1.25, atteso: 1.25 },
     { cella: 1.5, console: 1.5, regola: 1.5, atteso: 1.5 },
   ]);
-  // Il controllo positivo della misura: senza la casella il corpo è quello del foglio di stile (0,85rem e 1rem).
-  expect([base.cella, base.console]).toEqual([13.6, 16]);
+  // Il controllo positivo della misura: senza la casella il corpo è quello del foglio di stile, il testo della scala del
+  // tema (`--testo` di `tema.css`, 14 px) nelle due.
+  expect([base.cella, base.console]).toEqual([14, 14]);
   // La colonna dell'esecuzione: un terzo della finestra (34vw), con la casella più larga dello stesso fattore, fino a
   // metà finestra: le colonne dei valori restano in vista.
   expect([base.colonna, misurati["×1,25"]!.colonna, misurati["×1,5"]!.colonna]).toEqual([0.34, 0.425, 0.5]);

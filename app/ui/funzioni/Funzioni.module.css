@@ -32,7 +32,7 @@
 .nuova {
   flex: none;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--testo);
   font-weight: 600;
   padding: 0.25rem 0.6rem;
   margin-bottom: 2px;
@@ -63,7 +63,7 @@
 
 .scheda {
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--testo);
   padding: 0.25rem 0.5rem 0.25rem 0.7rem;
   color: var(--colore-testo);
   background: transparent;
@@ -77,7 +77,7 @@
 }
 
 .genere {
-  font-size: 0.8rem;
+  font-size: var(--testo-nota);
   font-weight: 400;
   opacity: 0.75;
 }
@@ -99,8 +99,8 @@
 .chiudi:focus-visible,
 .elencoComando:focus-visible,
 .nuova:focus-visible {
-  outline: 2px solid var(--colore-accento);
-  outline-offset: -2px;
+  outline: 3px solid var(--colore-accento);
+  outline-offset: -3px;
 }
 
 /* L'elenco di tutte le procedure e funzioni, sotto il suo pulsante. La posizione la scrive il componente. Allo stesso
@@ -138,7 +138,7 @@
 
 .titoloDelGruppo {
   margin: 0.3rem 0px 0.15rem;
-  font-size: 0.9rem;
+  font-size: var(--testo);
   font-weight: 600;
 }
 
@@ -163,12 +163,12 @@
 .voce:focus-visible,
 .nuovaDallElenco:focus-visible,
 .cerca:focus-visible {
-  outline: 2px solid var(--colore-accento);
-  outline-offset: -2px;
+  outline: 3px solid var(--colore-accento);
+  outline-offset: -3px;
 }
 
 .chiamataDa {
-  font-size: 0.85rem;
+  font-size: var(--testo);
   opacity: 0.8;
 }
 
@@ -210,7 +210,7 @@
 
 .puntini {
   padding: 0px 0.6rem;
-  font-size: 1.1rem;
+  font-size: var(--testo-titolo);
   line-height: 1.4;
 }
 
@@ -243,7 +243,7 @@
    dati. */
 .avanzate > summary {
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: var(--testo);
 }
 
 .avanzate > div {

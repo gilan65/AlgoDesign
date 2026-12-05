@@ -15,12 +15,12 @@
 
 .titolo {
   margin: 0px;
-  font-size: calc(1rem * var(--testo-proiettato, 1));
+  font-size: calc(var(--testo) * var(--testo-proiettato, 1));
 }
 
 .tolte {
   margin: 0px;
-  font-size: calc(0.85rem * var(--testo-proiettato, 1));
+  font-size: calc(var(--testo) * var(--testo-proiettato, 1));
   font-style: italic;
 }
 
@@ -31,7 +31,7 @@
   overflow: auto;
   /* Il contorno come ombra interna: non occupa spazio, e non tocca la misura delle colonne ferme. */
   box-shadow: inset 0px 0px 0px 1px var(--colore-riga);
-  font-size: calc(0.85rem * var(--testo-proiettato, 1));
+  font-size: calc(var(--testo) * var(--testo-proiettato, 1));
 }
 
 /* Le cifre di larghezza uguale su una regola a parte. */
@@ -46,7 +46,8 @@
   box-sizing: border-box;
   border-right: 1px solid var(--colore-riga);
   border-bottom: 1px solid var(--colore-riga);
-  padding: 1px 6px;
+  /* 3 px sopra e sotto il testo: righe di 25 px, che si separano a colpo d'occhio (erano 21). */
+  padding: 3px 6px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -110,8 +111,8 @@
 }
 
 .nomeDelGruppo:focus-visible {
-  outline: 2px solid var(--colore-accento);
-  outline-offset: -2px;
+  outline: 3px solid var(--colore-accento);
+  outline-offset: -3px;
 }
 
 /* Un gruppo chiuso: una colonna stretta, «⋯» quando la sua funzione è attiva. */
@@ -167,8 +168,8 @@
 }
 
 .scorre th:focus-visible {
-  outline: 2px solid var(--colore-accento);
-  outline-offset: -2px;
+  outline: 3px solid var(--colore-accento);
+  outline-offset: -3px;
 }
 
 /* Il posto dove andrebbe la colonna trascinata, e la colonna che si trascina. */
@@ -198,7 +199,7 @@
 .tipo {
   display: block;
   font-weight: normal;
-  font-size: calc(0.75rem * var(--testo-proiettato, 1));
+  font-size: calc(var(--testo-piccolo) * var(--testo-proiettato, 1));
   opacity: 0.7;
 }
 
@@ -256,13 +257,13 @@
 
 .era {
   font-weight: 400;
-  font-size: calc(0.75rem * var(--testo-proiettato, 1));
+  font-size: calc(var(--testo-piccolo) * var(--testo-proiettato, 1));
 }
 
 /* Il gesto sulla riga corrente: il fuoco si vede, e il campo sta nella cella. */
 .scorre td[data-cella]:focus-visible {
-  outline: 2px solid var(--colore-accento);
-  outline-offset: -2px;
+  outline: 3px solid var(--colore-accento);
+  outline-offset: -3px;
 }
 
 .campo {
@@ -336,5 +337,5 @@
   padding: 0.15rem 0.5rem;
   border-left: 4px solid var(--colore-avviso);
   background: color-mix(in srgb, var(--colore-avviso) 15%, transparent);
-  font-size: calc(0.85rem * var(--testo-proiettato, 1));
+  font-size: calc(var(--testo) * var(--testo-proiettato, 1));
 }

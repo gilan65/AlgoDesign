@@ -100,7 +100,8 @@ export function tavolozzaDellaCarta(regole: readonly RegolaDelTema[], insieme: s
   const c = (nome: string) => normalizza(risolvi(v, nome));
   return {
     sfondo: SFONDO_DELLA_CARTA,
-    testo: c("--colore-testo"),
+    // Il testo, l'errore e l'avviso della carta: i colori suoi, non quelli dello schermo (che segue il tema).
+    testo: c("--carta-testo"),
     bordo: c("--disegno-bordo"),
     linea: c("--disegno-linea"),
     riquadro: c("--blocco-riquadro"),
@@ -120,8 +121,8 @@ export function tavolozzaDellaCarta(regole: readonly RegolaDelTema[], insieme: s
     bordoCorrente: c("--esecuzione-bordo"),
     testoCorrente: c("--esecuzione-testo"),
     punto: c("--esecuzione-punto"),
-    errore: c("--colore-errore"),
-    avviso: c("--colore-avviso"),
+    errore: c("--carta-errore"),
+    avviso: c("--carta-avviso"),
   };
 }
 

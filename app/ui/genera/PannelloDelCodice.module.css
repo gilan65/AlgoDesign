@@ -25,7 +25,7 @@
 
 .linguetta {
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--testo);
   color: var(--colore-testo);
   background: var(--colore-sfondo);
   border: 0px;
@@ -38,17 +38,19 @@
   border-right: 0px;
 }
 
+/* La linguetta scelta: il fondo premuto e il grassetto; il testo del colore del testo (l'accento sul fondo premuto
+   dell'«Ardesia» faceva 4,39:1). */
 .linguetta[aria-selected="true"] {
   background: var(--colore-premuto);
-  color: var(--colore-accento);
+  color: var(--colore-testo);
   font-weight: 600;
 }
 
 .linguetta:focus-visible,
 .comando:focus-visible,
 .codice:focus-visible {
-  outline: 2px solid var(--colore-accento);
-  outline-offset: -2px;
+  outline: 3px solid var(--colore-accento);
+  outline-offset: -3px;
 }
 
 .spazio {
@@ -57,7 +59,7 @@
 
 .comando {
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--testo);
   color: var(--colore-testo);
   background: var(--colore-sopra);
   border: 1px solid var(--colore-riga);
@@ -177,7 +179,7 @@
   flex: 1 1 0px;
   min-height: 0px;
   overflow: auto;
-  font-size: 0.9rem;
+  font-size: var(--testo);
   background: var(--colore-sopra);
   border: 1px solid var(--colore-riga);
   border-radius: 6px;
@@ -212,13 +214,13 @@
 }
 
 .mancanza:focus-visible {
-  outline: 2px solid var(--colore-accento);
-  outline-offset: -2px;
+  outline: 3px solid var(--colore-accento);
+  outline-offset: -3px;
 }
 
 .posto {
   display: block;
-  font-size: 0.82rem;
+  font-size: var(--testo-nota);
   color: var(--colore-accento);
 }
 

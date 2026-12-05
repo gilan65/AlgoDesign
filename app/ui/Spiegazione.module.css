@@ -11,7 +11,7 @@
 }
 
 .apri:focus-visible {
-  outline: 2px solid var(--colore-accento);
+  outline: 3px solid var(--colore-accento);
   outline-offset: 2px;
 }
 
@@ -22,7 +22,7 @@
 
 .nellaGuida {
   margin: 0.2rem 0px 0px;
-  font-size: 0.9em;
+  font-size: var(--testo);
 }
 
 /* L'icona del segno, alta come il testo: il fondo del colore del segno, il punto esclamativo del colore dello sfondo. */
@@ -64,7 +64,7 @@
 }
 
 .segno:focus-visible {
-  outline: 2px solid var(--colore-accento);
+  outline: 3px solid var(--colore-accento);
 }
 
 /* Il riquadro di un segno (⚠ o «!»): sotto il segno, sopra il disegno e la vista dei dati (come l'elenco dei blocchi),
@@ -75,7 +75,7 @@
   box-sizing: border-box;
   max-inline-size: min(26rem, calc(100vw - 12px));
   padding: 0.5rem 0.7rem;
-  font-size: 0.9rem;
+  font-size: var(--testo);
   line-height: 1.45;
   white-space: normal;
   color: var(--colore-testo);

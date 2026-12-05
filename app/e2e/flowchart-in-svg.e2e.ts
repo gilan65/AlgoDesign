@@ -55,8 +55,9 @@ const tavolozzaDellaTela = (page: Page, selettore: string) =>
       bordo: v("--disegno-bordo"),
       linea: v("--disegno-linea"),
       riquadro: v("--blocco-riquadro"),
-      vero: v("--disegno-vero"),
-      falso: v("--disegno-falso"),
+      // Sullo schermo le etichette Vero e Falso hanno la loro variabile, come il bordo del blocco corrente (`tema.css`).
+      vero: v("--disegno-vero-schermo"),
+      falso: v("--disegno-falso-schermo"),
       forme: {
         inizioEFine: v("--blocco-inizio-e-fine"),
         assegnazione: v("--blocco-assegnazione"),

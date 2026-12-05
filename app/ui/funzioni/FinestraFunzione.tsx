@@ -249,7 +249,7 @@ function Campi({
       )}
       {conPredefinito && aVista && campoDiTesto("predefinito", testi.funzionePredefinito, testi.funzionePredefinitoAiuto)}
       <div className={stili.comandi}>
-        <button type="submit" className={stili.comando}>
+        <button type="submit" className={`${stili.comando} ${stili.principale}`}>
           {modo.modo === "nuova" ? testi.funzioneCrea : modo.modo === "rinomina" ? testi.funzioneRinomina : testi.funzioneConferma}
         </button>
         <Rinuncia type="button" className={stili.comando}>

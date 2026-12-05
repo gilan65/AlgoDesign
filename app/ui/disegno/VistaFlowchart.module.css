@@ -9,6 +9,9 @@
   min-block-size: 0px;
   padding: 0.25rem;
   min-width: 0px;
+  /* L'area di lavoro, più chiara del fondo in chiaro e più scura in scuro: anche le etichette Vero e Falso e i punti di
+     unione la prendono come loro sfondo. */
+  --colore-sfondo: var(--colore-superficie);
   background: var(--colore-sfondo);
   border: 1px solid var(--disegno-linea);
 }
@@ -23,13 +26,13 @@
 
 .fraseDelVuoto {
   margin: 0px;
-  font-size: 0.95rem;
+  font-size: var(--testo);
   line-height: 1.6;
 }
 
 .notaDelVuoto {
   margin: 0.25rem 0px 0px;
-  font-size: 0.82rem;
+  font-size: var(--testo-nota);
 }
 
 .collegamento {
@@ -43,7 +46,7 @@
 }
 
 .collegamento:focus-visible {
-  outline: 2px solid var(--colore-accento);
+  outline: 3px solid var(--colore-accento);
   outline-offset: 2px;
 }
 

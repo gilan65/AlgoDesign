@@ -45,7 +45,7 @@
 
 .titolo {
   margin: 0px;
-  font-size: 1.05rem;
+  font-size: var(--testo-titolo);
 }
 
 .spiegazione {
@@ -120,18 +120,18 @@
 
 .comando {
   font: inherit;
-  color: var(--colore-testo);
-  background: var(--colore-sopra);
-  border: 1px solid var(--colore-riga);
+  color: var(--colore-pulsante-testo);
+  background: var(--colore-pulsante);
+  border: 1px solid var(--colore-pulsante-bordo);
   border-radius: 4px;
   padding: 0.3rem 0.8rem;
   cursor: pointer;
 }
 
 /* Il comando principale di una finestra («Crea», «Conferma»): il fondo del colore d'accento, così non ha il peso di
-   «Annulla». Il testo è il colore dello sfondo (chiaro nel tema chiaro, scuro nello scuro). */
+   «Annulla». Il testo è quello sopra l'accento (bianco nel tema chiaro, scuro nello scuro). */
 .principale {
-  color: var(--colore-sfondo);
+  color: var(--colore-su-accento);
   background: var(--colore-accento);
   border-color: var(--colore-accento);
 }
@@ -141,14 +141,15 @@
 }
 
 /* Spento (nulla da stampare): si vede che non risponde. */
-.principale:disabled {
+.principale:disabled,
+.principale[aria-disabled="true"] {
   opacity: 0.55;
   cursor: default;
 }
 
 .comando:focus-visible,
 .campo:focus-visible {
-  outline: 2px solid var(--colore-accento);
+  outline: 3px solid var(--colore-accento);
 }
 
 .comando[aria-disabled="true"] {
@@ -170,7 +171,7 @@
 }
 
 .altreOpzioni:focus-visible {
-  outline: 2px solid var(--colore-accento);
+  outline: 3px solid var(--colore-accento);
   outline-offset: 2px;
 }
 
@@ -204,12 +205,12 @@ textarea.campo {
 }
 
 .aiuto {
-  font-size: 0.85rem;
+  font-size: var(--testo);
   color: var(--colore-testo);
 }
 
 .errore {
-  font-size: 0.85rem;
+  font-size: var(--testo);
   color: var(--colore-errore);
 }
 
@@ -255,12 +256,13 @@ textarea.campo {
 }
 
 .linguetta:focus-visible {
-  outline: 2px solid var(--colore-accento);
+  outline: 3px solid var(--colore-accento);
 }
 
+/* I riquadri di una scheda a 16 px l'uno dall'altro: più del doppio della distanza fra le voci di un riquadro. */
 .scheda {
   display: grid;
-  row-gap: 0.75rem;
+  row-gap: 1rem;
   align-content: start;
   min-block-size: 20rem;
 }
@@ -282,7 +284,7 @@ textarea.campo {
 /* Un titolo dentro una scheda, sopra i suoi gruppi (in «Aspetto»: i colori, il disegno delle regole). */
 .titoloDellaScheda {
   margin: 0.25rem 0px 0px;
-  font-size: 1rem;
+  font-size: var(--testo);
   font-weight: 600;
 }
 
@@ -302,10 +304,11 @@ textarea.campo {
   accent-color: var(--colore-accento);
 }
 
-/* Un gruppo di opzioni: la domanda e le sue risposte in un riquadro con una linea sottile. */
+/* Un gruppo di opzioni: la domanda e le sue risposte in un riquadro con una linea sottile; le risposte a 8 px l'una
+   dall'altra (erano 3), perché ogni etichetta stia più vicina al suo pallino che a quello accanto. */
 .scelta {
   display: grid;
-  row-gap: 0.2rem;
+  row-gap: 0.5rem;
   margin: 0px;
   padding: 0.3rem 0.6rem 0.5rem;
   border: 1px solid var(--colore-riga);
@@ -342,13 +345,13 @@ textarea.campo {
 .motivoDellOpzione {
   flex-basis: 100%;
   padding-left: 1.4rem;
-  font-size: 0.85rem;
+  font-size: var(--testo);
   color: var(--colore-testo);
 }
 
 .avvisoDelCampo {
   margin: 0px;
-  font-size: 0.85rem;
+  font-size: var(--testo);
   color: var(--colore-avviso);
 }
 
@@ -410,11 +413,11 @@ textarea.campo {
 }
 
 .descrizione {
-  font-size: 0.9rem;
+  font-size: var(--testo);
 }
 
 .etichetta {
-  font-size: 0.8rem;
+  font-size: var(--testo-nota);
   color: var(--colore-testo);
 }
 
@@ -467,7 +470,7 @@ textarea.campo {
 }
 
 .nomeDelGruppo:focus-visible {
-  outline: 2px solid var(--colore-accento);
+  outline: 3px solid var(--colore-accento);
 }
 
 .freccia {
@@ -515,7 +518,7 @@ textarea.campo {
 /* La finestra delle informazioni del prodotto: il nome grande, la versione in evidenza, i file in piccolo. */
 .prodotto {
   margin: 0px;
-  font-size: 1.6rem;
+  font-size: var(--testo-titolo-grande);
   font-weight: 700;
 }
 
@@ -530,7 +533,7 @@ textarea.campo {
 }
 
 .nota {
-  font-size: 0.9rem;
+  font-size: var(--testo);
 }
 
 /* L'elenco dentro una nota (che cosa contiene il file per segnalare): rientrato poco, senza spazio sopra e sotto. */
@@ -546,14 +549,14 @@ textarea.campo {
   overflow: auto;
   padding: 0.4rem 0.5rem;
   font-family: var(--carattere-codice);
-  font-size: 0.8rem;
+  font-size: var(--testo-nota);
   background: var(--colore-sopra);
   border: 1px solid var(--colore-riga);
   border-radius: 4px;
 }
 
 .testoEsatto:focus-visible {
-  outline: 2px solid var(--colore-accento);
+  outline: 3px solid var(--colore-accento);
 }
 
 /* Nel riepilogo dell'importazione, le scelte di un conflitto: l'elenco e il nome nuovo, sulla stessa riga se c'è posto. */

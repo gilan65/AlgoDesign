@@ -10,7 +10,7 @@
 
 .titolo {
   margin: 0px;
-  font-size: 1rem;
+  font-size: var(--testo);
   display: flex;
   align-items: baseline;
   column-gap: 0.6rem;
@@ -18,7 +18,7 @@
 
 .riassunto {
   font-weight: normal;
-  font-size: 0.9rem;
+  font-size: var(--testo);
 }
 
 .premessa {
@@ -33,12 +33,12 @@
 }
 
 .avanzamento {
-  font-size: 0.9rem;
+  font-size: var(--testo);
 }
 
 .nota {
   margin: 0px;
-  font-size: 0.9rem;
+  font-size: var(--testo);
   opacity: 0.8;
 }
 
@@ -97,7 +97,7 @@
 .casella:checked::after,
 .casella:indeterminate::after {
   content: "✓";
-  color: var(--colore-sfondo);
+  color: var(--colore-su-accento);
   font: bold 0.8rem var(--carattere);
   line-height: 1;
 }
@@ -107,8 +107,8 @@
 }
 
 .casella:focus-visible {
-  outline: 2px solid var(--colore-accento);
-  outline-offset: 1px;
+  outline: 3px solid var(--colore-accento);
+  outline-offset: 2px;
 }
 
 /* In testa all'elenco: la casella che seleziona o toglie tutti, con la sua scritta. */
@@ -121,7 +121,7 @@
   grid-template: none / auto 1fr;
   place-items: center start;
   column-gap: 0.45rem;
-  font-size: 0.85rem;
+  font-size: var(--testo);
   cursor: pointer;
 }
 
@@ -142,7 +142,7 @@
   border-radius: 50%;
   border: 1.5px solid var(--disegno-linea);
   font: bold 0.85rem/1 var(--carattere);
-  color: var(--colore-sfondo);
+  color: var(--colore-su-accento);
 }
 
 [data-esito="raggiunto"] > .pallino {
@@ -179,7 +179,7 @@
 .voci {
   display: block;
   font-weight: normal;
-  font-size: 0.85rem;
+  font-size: var(--testo);
   opacity: 0.75;
   font-family: var(--carattere-codice);
 }
@@ -195,7 +195,7 @@
   padding: 0.4rem 0.6rem;
   border-left: 4px solid var(--colore-errore);
   background: var(--colore-sopra);
-  font-size: 0.9rem;
+  font-size: var(--testo);
 }
 
 .differenze[data-esito="raggiunto"] {
@@ -221,7 +221,7 @@
   padding: 0.2rem 0.35rem;
   white-space: pre-wrap;
   font-family: var(--carattere-codice);
-  font-size: 13px;
+  font-size: var(--testo-nota);
   overflow-wrap: anywhere;
   background: var(--colore-sfondo);
   border: 1px solid var(--colore-riga);
@@ -275,7 +275,7 @@
   display: flex;
   column-gap: 0.25rem;
   place-items: center;
-  font-size: 0.85rem;
+  font-size: var(--testo);
 }
 
 .numero {
@@ -331,15 +331,15 @@
 }
 
 .comandoSullaRiga:focus-visible {
-  outline: 2px solid var(--colore-accento);
-  outline-offset: -2px;
+  outline: 3px solid var(--colore-accento);
+  outline-offset: -3px;
 }
 
 /* Accanto a un campo diverso, il comando che scrive nell'atteso ciò che è stato ottenuto. */
 .comandoDallEsito {
   margin-inline-start: 0.4rem;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--testo);
 }
 
 /* Il pallino, dopo la linea che chiude il gruppo dei comandi. */

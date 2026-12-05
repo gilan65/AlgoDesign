@@ -25,7 +25,7 @@
 
 .voce {
   font: inherit;
-  font-size: 15px;
+  font-size: var(--testo);
   text-align: left;
   color: var(--colore-testo);
   background: transparent;
@@ -39,7 +39,7 @@
 .voce:focus {
   outline: none;
   background: var(--colore-accento);
-  color: var(--colore-sfondo);
+  color: var(--colore-su-accento);
 }
 
 /* La forma piccola del blocco accanto al nome (`IconaDelBlocco.tsx`): del colore del testo, che col fuoco cambia con lui. */

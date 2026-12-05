@@ -11,7 +11,7 @@
   max-height: calc(var(--altezza-massima) * 1vh);
   overflow: hidden;
   padding: 0.35rem 0.55rem;
-  font-size: 14px;
+  font-size: var(--testo);
   color: var(--colore-testo);
   background: var(--colore-sfondo);
   border: 1px solid var(--disegno-bordo);
@@ -36,7 +36,7 @@
 
 /* Aperto dalla tastiera, il riquadro ha il fuoco: un secondo contorno fuori dal bordo. */
 .fermo:focus-visible {
-  outline: 2px solid var(--colore-accento);
+  outline: 3px solid var(--colore-accento);
   outline-offset: 2px;
 }
 
@@ -57,7 +57,7 @@
   justify-self: end;
   padding: 0 0.35rem;
   font: inherit;
-  font-size: 1.1rem;
+  font-size: var(--testo-titolo);
   line-height: 1.2;
   color: inherit;
   background: none;
@@ -91,7 +91,7 @@
 }
 
 .era {
-  font-size: 0.8em;
+  font-size: var(--testo-nota);
 }
 
 /* «non inizializzata»: come nella tabella di traccia, in corsivo e attenuato. */
@@ -128,7 +128,7 @@
 /* Il dato di chi chiama, per un parametro per riferimento: sotto il valore, piccolo e attenuato come il tipo. */
 .riferimento {
   margin-top: 0.2rem;
-  font-size: 0.85em;
+  font-size: var(--testo);
   opacity: 0.75;
 }
 

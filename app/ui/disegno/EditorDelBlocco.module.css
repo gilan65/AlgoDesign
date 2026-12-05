@@ -36,12 +36,12 @@
 }
 
 .etichetta {
-  font-size: 0.85rem;
+  font-size: var(--testo);
 }
 
 .testo {
   font-family: var(--carattere-codice);
-  font-size: 15px;
+  font-size: var(--testo);
   padding: 0.3rem 0.4rem;
   color: var(--colore-testo);
   background: var(--disegno-forma);
@@ -50,7 +50,7 @@
 }
 
 .testo:focus {
-  outline: 2px solid var(--colore-accento);
+  outline: 3px solid var(--colore-accento);
   outline-offset: 0px;
 }
 
@@ -94,7 +94,7 @@
 
 .comando:focus-visible,
 .togli:focus-visible {
-  outline: 2px solid var(--colore-accento);
+  outline: 3px solid var(--colore-accento);
 }
 
 /* Il «?» dei suggerimenti, prima di Conferma: un cerchio grande quanto il bollino di un errore sul blocco (20 px),
@@ -102,7 +102,7 @@
    dell'accento. Li usa anche la scheda di un dato. */
 .aiuto {
   font: inherit;
-  font-size: 0.75rem;
+  font-size: var(--testo-piccolo);
   font-weight: 700;
   line-height: 16px;
   box-sizing: border-box;
@@ -120,19 +120,19 @@
 }
 
 .aiuto[aria-expanded="true"] {
-  color: var(--colore-sfondo);
+  color: var(--colore-su-accento);
   background: var(--colore-accento);
 }
 
 .aiuto:focus-visible {
-  outline: 2px solid var(--colore-accento);
+  outline: 3px solid var(--colore-accento);
   outline-offset: 2px;
 }
 
 /* Una riga di testo fra i campi: la procedura di un salto che non riceve dati. */
 .nota {
   margin: 0px;
-  font-size: 0.9rem;
+  font-size: var(--testo);
 }
 
 .guida {
@@ -140,7 +140,7 @@
   padding: 0.3rem 0.5rem;
   border-left: 4px solid var(--colore-accento);
   background: var(--colore-sopra);
-  font-size: 0.9rem;
+  font-size: var(--testo);
 }
 
 /* Errori e avvisi del blocco: vuoto, l'elenco non occupa posto. */
@@ -150,7 +150,7 @@
   list-style: none;
   display: grid;
   row-gap: 0.3rem;
-  font-size: 0.9rem;
+  font-size: var(--testo);
 }
 
 .segnalazioni:empty {
