@@ -1,13 +1,13 @@
 # AlgoDesign {{versione}}: note di rilascio
 
-Versione {{delData}}, per Windows 10 e 11 a 64 bit, nella forma portabile: si estrae lo zip e si avvia `AlgoDesign.exe`, senza installarlo. Dalla stessa pagina si scaricano anche le versioni per Linux e, da questa versione, per macOS. Come si avvia l'applicazione, i suoi requisiti e l'avviso di Windows al primo avvio sono nel file `LEGGIMI.md` (in inglese `README.md`); la scrittura del primo algoritmo, passo per passo, è nella guida «per cominciare», `PER-COMINCIARE.md` (in inglese `GETTING-STARTED.md`); come si usa l'applicazione è nella guida per lo studente, `GUIDA-PER-LO-STUDENTE.md` (in inglese `STUDENT-GUIDE.md`).
+Versione {{delData}}, per Windows 10 e 11 a 64 bit, nella forma portabile: si estrae lo zip e si avvia `AlgoDesign.exe`, senza installarlo. Dalla stessa pagina si scaricano anche le versioni per Linux e, da questa versione, per macOS. Come si avvia l'applicazione, i suoi requisiti e l'avviso di Windows al primo avvio sono nel file `LEGGIMI.md` (in inglese `README.md`); la scrittura del primo algoritmo, passo per passo, è nella guida «per cominciare», `guide/PER-COMINCIARE.md` (in inglese `guide/GETTING-STARTED.md`); come si usa l'applicazione è nella guida per lo studente, `guide/GUIDA-PER-LO-STUDENTE.md` (in inglese `guide/STUDENT-GUIDE.md`).
 
 ## Che cosa c'è di nuovo
 
 Rispetto alla versione 1.0.0:
 
 - **La versione per macOS**, dalla stessa pagina: un'app universale, per i Mac con chip Apple e per quelli con processore Intel, da macOS 13.3 in poi. I progetti sono gli stessi: uno fatto su Windows si apre sul Mac senza cambiamenti, e il contrario.
-- **Lo strumento a riga di comando converte i file di Flowgorithm.** Il comando nuovo `flowgorithm` legge i file di Flowgorithm (`.fprg`) e ne fa progetti di AlgoDesign, che si aprono e si eseguono passo passo: un file, più file o una cartella intera. Che cosa si converte e che cosa no lo dice la guida ai file di Flowgorithm, `GUIDA-AI-FILE-DI-FLOWGORITHM.md`.
+- **Lo strumento a riga di comando converte i file di Flowgorithm.** Il comando nuovo `flowgorithm` legge i file di Flowgorithm (`.fprg`) e ne fa progetti di AlgoDesign, che si aprono e si eseguono passo passo: un file, più file o una cartella intera. Che cosa si converte e che cosa no lo dice la guida ai file di Flowgorithm, `guide/GUIDA-AI-FILE-DI-FLOWGORITHM.md`.
 - **Aprire un progetto all'avvio**: la guida per lo studente dice come dare il file ad AlgoDesign su ogni sistema; su Windows anche trascinando il file sopra `AlgoDesign.exe`, o col tasto destro e «Apri con».
 
 ## Che cosa c'è
@@ -49,6 +49,6 @@ Ciò che è previsto per le prossime versioni e che oggi non c'è. Non sono dife
 
 ## Difetti noti
 
-I difetti già conosciuti e non ancora corretti in questa versione. Se ne trovi un altro, la guida per segnalare un malfunzionamento, `GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md`, dice come farlo sapere.
+I difetti già conosciuti e non ancora corretti in questa versione. Se ne trovi un altro, la guida per segnalare un malfunzionamento, `guide/GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md`, dice come farlo sapere.
 
 - **Node.js all'uscita.** Raramente, dopo aver eseguito il TypeScript generato, Node.js scrive una riga d'errore in più dopo il risultato, che è giusto (visto due volte in alcune centinaia di esecuzioni).

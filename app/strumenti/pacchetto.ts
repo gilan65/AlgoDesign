@@ -24,9 +24,9 @@
 //    dalla cartella di `--testi`, tracciati dal repository (una cartella fuori, come le note di una versione di prima
 //    rimaste fra i documenti di lavoro, è rossa), con `{{versione}}`, `{{delData}}` e `{{date}}` sostituiti (un segnaposto rimasto, un nome
 //    fra due graffe doppie, è rosso; il valore di una matrice come `{{1, 2}, {3, 4}}` no, con le sue sonde); le guide per lo
-//    studente, le tre guide dello strumento (ad «Accademico», ad `algodesign-tools`, ai file di Flowgorithm) da `docs/` del repository, così come sono (valgono per la versione del prodotto; un segnaposto è rosso), salvo le àncore in fondo ai titoli delle guide per lo studente, che si tolgono (un'àncora rimasta fuori posto è rossa); `README.md` e
+//    studente, le tre guide dello strumento (ad «Accademico», ad `algodesign-tools`, ai file di Flowgorithm) da `docs/` del repository, nella cartella `guide/` con le loro figure (le sue voci confrontate con `contenutoDelleGuide`), così come sono (valgono per la versione del prodotto; un segnaposto è rosso), salvo le àncore in fondo ai titoli delle guide per lo studente, che si tolgono (un'àncora rimasta fuori posto è rossa); `README.md` e
 //    `LEGGIMI.md` dalla radice, rossi se non dicono la cartella della versione (`AlgoDesign-<versione>`), coi collegamenti
-//    e le figure riscritti senza `docs/` (`readmeNelPacchetto`: nel pacchetto guide e figure stanno accanto a loro);
+//    e le figure riscritti con `guide/` al posto di `docs/` (`readmeNelPacchetto`);
 //    `CHANGELOG.md`
 //    dalla radice del repository, così com'è: senza la voce della versione («## <versione>, »), o con un
 //    `SEGNAPOSTO` rimasto, è rosso. Le voci
@@ -97,6 +97,9 @@ import { costruisciIlNucleo, esportazioniAttese, fileDelNucleo, latoAtteso, lato
 import { dataConPreposizione, dataMostrata } from "../ui/prodotto";
 import { copiaLeFigure, fileDi } from "./figure-delle-guide";
 import {
+  cartellaDelleGuide,
+  contenutoDelleGuide,
+  contenutoDelleGuideDelloStrumento,
   differenzeDallElenco,
   documentiDellaRadice,
   documentiDelPacchetto,
@@ -398,7 +401,9 @@ async function componi(rilascio: string): Promise<void> {
   if (registro.includes("SEGNAPOSTO")) rosso("CARTELLA", "CHANGELOG.md ha un SEGNAPOSTO rimasto");
   writeFileSync(join(cartella, "CHANGELOG.md"), registro);
   for (const t of testiDelPacchetto) writeFileSync(join(cartella, t), testoConISegnaposto("CARTELLA", t));
-  for (const d of [...documentiDelPacchetto, ...guidePerCominciare, ...guideDelloStrumento, ...guidePerSegnalare]) writeFileSync(join(cartella, d), documento("CARTELLA", d));
+  mkdirSync(join(cartella, cartellaDelleGuide));
+  for (const d of [...documentiDelPacchetto, ...guidePerCominciare, ...guideDelloStrumento, ...guidePerSegnalare])
+    writeFileSync(join(cartella, cartellaDelleGuide, d), documento("CARTELLA", d));
   for (const d of documentiDellaRadice) {
     const testo = readFileSync(join(repository, d), "utf8");
     const rimasto = segnapostoRimasto(testo);
@@ -413,9 +418,12 @@ async function componi(rilascio: string): Promise<void> {
 
   const trovate = voci(cartella);
   const sonda = confrontoConLElenco("CARTELLA", trovate, elencoDelPacchetto);
+  const nelleGuide = voci(join(cartella, cartellaDelleGuide));
+  const differenzeGuide = differenzeDallElenco(nelleGuide, contenutoDelleGuide);
+  if (differenzeGuide.length > 0) rosso("CARTELLA", `le voci di ${cartellaDelleGuide}/ non sono quelle dell'elenco: ${differenzeGuide.join(", ")}`);
   if (readdirSync(join(cartella, "data")).length > 0) rosso("CARTELLA", "data non è vuota");
   riga(
-    `CARTELLA: VERDE | ${relative(repository, cartella)} con le ${trovate.length} voci dell'elenco (${trovate.join(", ")}) | testi ${delData} | figure delle guide: ${figure.copiate} copiate, ${figure.citate} citate | licenze di terze parti: ${l.js} librerie JavaScript, ${l.rust} Rust, ${l.testi} testi, ${Buffer.byteLength(l.testo)} byte | controllo positivo acceso (${sonda})`,
+    `CARTELLA: VERDE | ${relative(repository, cartella)} con le ${trovate.length} voci dell'elenco (${trovate.join(", ")}) e ${nelleGuide.length} in ${cartellaDelleGuide}/ | testi ${delData} | figure delle guide: ${figure.copiate} copiate, ${figure.citate} citate | licenze di terze parti: ${l.js} librerie JavaScript, ${l.rust} Rust, ${l.testi} testi, ${Buffer.byteLength(l.testo)} byte | controllo positivo acceso (${sonda})`,
   );
 }
 
@@ -553,15 +561,18 @@ function componiLoStrumento(exe: string, moduli: readonly string[]): void {
   cpSync(join(repository, "LICENSE-DOCS"), join(cartellaDelloStrumento, "LICENSE-DOCS"));
   for (const [sorgente, destinazione] of Object.entries(testiDelloStrumento))
     writeFileSync(join(cartellaDelloStrumento, destinazione), testoConISegnaposto("CARTELLA DELLO STRUMENTO", sorgente));
+  mkdirSync(join(cartellaDelloStrumento, cartellaDelleGuide));
   for (const g of guideDelloStrumento) {
     const guida = documento("CARTELLA DELLO STRUMENTO", g);
     if (!guida.includes(nomiS.zip)) rosso("CARTELLA DELLO STRUMENTO", `${g} non dice il nome del pacchetto dello strumento, «${nomiS.zip}»`);
-    writeFileSync(join(cartellaDelloStrumento, g), guida);
+    writeFileSync(join(cartellaDelloStrumento, cartellaDelleGuide, g), guida);
   }
   const l = licenzeDelloStrumento(nomiS.versione, moduli, rosso);
   writeFileSync(join(cartellaDelloStrumento, fileDelleLicenze), l.testo);
   const trovate = voci(cartellaDelloStrumento);
   const sonda = confrontoConLElenco("CARTELLA DELLO STRUMENTO", trovate, elencoDelloStrumento);
+  const nelleGuide = differenzeDallElenco(voci(join(cartellaDelloStrumento, cartellaDelleGuide)), contenutoDelleGuideDelloStrumento);
+  if (nelleGuide.length > 0) rosso("CARTELLA DELLO STRUMENTO", `le voci di ${cartellaDelleGuide}/ non sono quelle dell'elenco: ${nelleGuide.join(", ")}`);
   riga(
     `CARTELLA DELLO STRUMENTO: VERDE | ${relative(repository, cartellaDelloStrumento)} con le ${trovate.length} voci dell'elenco (${trovate.join(", ")}) | licenze di terze parti: Bun ${l.bun}, ${l.testi} testi, ${Buffer.byteLength(l.testo)} byte | controllo positivo acceso (${sonda})`,
   );

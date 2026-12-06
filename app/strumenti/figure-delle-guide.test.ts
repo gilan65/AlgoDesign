@@ -8,7 +8,20 @@ import { expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { cartellaDelleFigure, documentiDellaRadice, elencoDelloStrumento, elencoDelPacchetto, elencoDiLinux, figureCitate, guidePerCominciare, readmeNelPacchetto } from "./elenco-del-pacchetto";
+import {
+  cartellaDelleFigure,
+  cartellaDelleGuide,
+  contenutoDelleGuide,
+  contenutoDelleGuideDelloStrumento,
+  documentiDellaRadice,
+  elencoDelloStrumento,
+  elencoDelMac,
+  elencoDelPacchetto,
+  elencoDiLinux,
+  figureCitate,
+  guidePerCominciare,
+  readmeNelPacchetto,
+} from "./elenco-del-pacchetto";
 import { citateNellaCartella, copiaLeFigure, differenzeDelleFigure, fileDi } from "./figure-delle-guide";
 
 const docs = join(import.meta.dir, "..", "..", "docs");
@@ -47,24 +60,33 @@ test("il confronto vede una figura citata e assente e una presente e non citata"
   expect(figureCitate('<p><img src="img/it/w.png" width="320" alt="la finestra"> <img alt="due" src="img/it/m.png"></p>')).toEqual(["img/it/w.png", "img/it/m.png"]);
 });
 
-test("i due README nel pacchetto: nessun percorso docs/, le figure da img/ che il repository ha, ogni guida collegata nel pacchetto", () => {
+test("i due README nel pacchetto: nessun percorso docs/, le figure da guide/img/ che il repository ha, ogni guida collegata nel pacchetto", () => {
   for (const f of documentiDellaRadice) {
     const copiato = readmeNelPacchetto(readFileSync(join(docs, "..", f), "utf8"));
     expect({ f, docs: [...copiato.matchAll(/(?:\]\(|src=")docs\//g)].length }).toEqual({ f, docs: 0 });
     const figure = figureCitate(copiato);
     console.log(`${f} nel pacchetto: ${figure.length} figure`);
     expect(figure.length).toBeGreaterThan(0);
-    expect(figure.filter((c) => !c.startsWith(`${cartellaDelleFigure}/`) || !existsSync(join(docs, c)))).toEqual([]);
-    // I collegamenti a un documento (non a una pagina web né a un titolo dello stesso file): ognuno è un file del pacchetto.
+    const inGuide = `${cartellaDelleGuide}/`;
+    expect(figure.filter((c) => !c.startsWith(`${inGuide}${cartellaDelleFigure}/`) || !existsSync(join(docs, c.slice(inGuide.length))))).toEqual([]);
+    // I collegamenti a un documento (non a una pagina web né a un titolo dello stesso file): ognuno è un file del pacchetto,
+    // nella radice o in `guide/`.
     const collegati = [...copiato.matchAll(/\]\(([^)#\s]+\.md)\)/g)].map((m) => m[1]!);
     expect(collegati.length).toBeGreaterThan(0);
-    expect(collegati.filter((c) => !elencoDelPacchetto.includes(c))).toEqual([]);
+    expect(collegati.filter((c) => (c.startsWith(inGuide) ? !contenutoDelleGuide.includes(c.slice(inGuide.length)) : !elencoDelPacchetto.includes(c)))).toEqual([]);
+    expect(collegati.filter((c) => c.startsWith(inGuide)).length).toBeGreaterThan(0);
   }
 });
 
-test("la guida per cominciare e la cartella delle figure sono nel pacchetto dell'app e nell'archivio di Linux, non in quello dello strumento", () => {
-  for (const elenco of [elencoDelPacchetto, elencoDiLinux]) for (const v of [...guidePerCominciare, `${cartellaDelleFigure}/`]) expect(elenco).toContain(v);
-  for (const v of [...guidePerCominciare, `${cartellaDelleFigure}/`]) expect(elencoDelloStrumento).not.toContain(v);
+test("la guida per cominciare e la cartella delle figure sono nella cartella guide del pacchetto dell'app (Windows, Linux, Mac), non in quello dello strumento", () => {
+  for (const elenco of [elencoDelPacchetto, elencoDiLinux, elencoDelMac]) {
+    expect(elenco).toContain(`${cartellaDelleGuide}/`);
+    for (const v of [...guidePerCominciare, `${cartellaDelleFigure}/`]) expect(elenco).not.toContain(v);
+  }
+  for (const v of [...guidePerCominciare, `${cartellaDelleFigure}/`]) expect(contenutoDelleGuide).toContain(v);
+  for (const v of [...guidePerCominciare, `${cartellaDelleFigure}/`]) expect([...elencoDelloStrumento, ...contenutoDelleGuideDelloStrumento]).not.toContain(v);
+  // Nella radice nessuna guida: i soli testi da leggere prima, il registro e le licenze.
+  for (const elenco of [elencoDelPacchetto, elencoDiLinux, elencoDelMac, elencoDelloStrumento]) expect(elenco.filter((v) => /^(GUIDA|GUIDE|STUDENT|PER-COMINCIARE|GETTING)/.test(v))).toEqual([]);
 });
 
 test("la copia delle figure nel pacchetto: solo le citate; verde se coincidono, e vede la citata che manca e la figura in più", () => {
@@ -72,21 +94,27 @@ test("la copia delle figure nel pacchetto: solo le citate; verde se coincidono, 
   try {
     const repository = join(radice, "repository");
     const pacchetto = join(radice, "pacchetto");
+    const guide = join(pacchetto, cartellaDelleGuide);
     mkdirSync(join(repository, "docs", "img", "it"), { recursive: true });
-    mkdirSync(pacchetto);
+    mkdirSync(guide, { recursive: true });
     writeFileSync(join(repository, "docs", "img", "it", "a.png"), "a");
-    writeFileSync(join(pacchetto, "GUIDA.md"), "![a](img/it/a.png)\n");
+    writeFileSync(join(guide, "GUIDA.md"), "![a](img/it/a.png)\n");
     expect(copiaLeFigure(repository, pacchetto)).toEqual({ copiate: 1, citate: 1, differenze: [] });
-    rmSync(join(pacchetto, "img"), { recursive: true });
+    expect(existsSync(join(guide, "img", "it", "a.png"))).toBe(true);
+    rmSync(join(guide, "img"), { recursive: true });
     // Una figura del repository che il pacchetto non cita (come quelle dei soli README) non si copia.
     writeFileSync(join(repository, "docs", "img", "it", "b.png"), "b");
     expect(copiaLeFigure(repository, pacchetto)).toEqual({ copiate: 1, citate: 1, differenze: [] });
-    rmSync(join(pacchetto, "img"), { recursive: true });
-    // I due versi: una citata che nel repository non c'è, e un file in più già nella cartella del pacchetto.
-    mkdirSync(join(pacchetto, "img", "it"), { recursive: true });
-    writeFileSync(join(pacchetto, "img", "it", "z.png"), "z");
-    writeFileSync(join(pacchetto, "ALTRA.md"), "![c](img/it/c.png)\n");
-    expect(copiaLeFigure(repository, pacchetto).differenze).toEqual(["citata e assente img/it/c.png", "presente e non citata img/it/z.png"]);
+    rmSync(join(guide, "img"), { recursive: true });
+    // Un README nella radice cita la stessa figura in `guide/img/`: una citazione sola.
+    writeFileSync(join(pacchetto, "README.md"), '<img src="guide/img/it/a.png" width="10">\n');
+    expect(copiaLeFigure(repository, pacchetto)).toEqual({ copiate: 1, citate: 1, differenze: [] });
+    rmSync(join(guide, "img"), { recursive: true });
+    // I due versi: una citata che nel repository non c'è, e un file in più già nella cartella delle figure.
+    mkdirSync(join(guide, "img", "it"), { recursive: true });
+    writeFileSync(join(guide, "img", "it", "z.png"), "z");
+    writeFileSync(join(guide, "ALTRA.md"), "![c](img/it/c.png)\n");
+    expect(copiaLeFigure(repository, pacchetto).differenze).toEqual(["citata e assente guide/img/it/c.png", "presente e non citata guide/img/it/z.png"]);
   } finally {
     rmSync(radice, { recursive: true, force: true });
   }

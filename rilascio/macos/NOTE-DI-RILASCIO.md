@@ -1,13 +1,13 @@
 # AlgoDesign {{versione}}: note di rilascio
 
-Versione {{delData}}. È la **prima versione di AlgoDesign per macOS**, sui Mac con chip Apple e su quelli con processore Intel, da macOS 13.3 in poi: si estrae lo zip e si avvia l'app `AlgoDesign`, senza installarla. Dalla stessa pagina si scaricano anche le versioni per Windows e per Linux. Come si avvia l'applicazione sul Mac, i suoi requisiti e ciò che sul Mac è diverso da Windows sono nel file `ALGODESIGN-PER-MAC.md`; la scrittura del primo algoritmo, passo per passo, è nella guida «per cominciare», `PER-COMINCIARE.md` (in inglese `GETTING-STARTED.md`); come si usa l'applicazione è nella guida per lo studente, `GUIDA-PER-LO-STUDENTE.md` (in inglese `STUDENT-GUIDE.md`), che vale anche qui, coi tasti del Mac del capitolo «Sul Mac».
+Versione {{delData}}. È la **prima versione di AlgoDesign per macOS**, sui Mac con chip Apple e su quelli con processore Intel, da macOS 13.3 in poi: si estrae lo zip e si avvia l'app `AlgoDesign`, senza installarla. Dalla stessa pagina si scaricano anche le versioni per Windows e per Linux. Come si avvia l'applicazione sul Mac, i suoi requisiti e ciò che sul Mac è diverso da Windows sono nel file `ALGODESIGN-PER-MAC.md`; la scrittura del primo algoritmo, passo per passo, è nella guida «per cominciare», `guide/PER-COMINCIARE.md` (in inglese `guide/GETTING-STARTED.md`); come si usa l'applicazione è nella guida per lo studente, `guide/GUIDA-PER-LO-STUDENTE.md` (in inglese `guide/STUDENT-GUIDE.md`), che vale anche qui, coi tasti del Mac del capitolo «Sul Mac».
 
 ## Che cosa c'è di nuovo
 
 Rispetto alla versione 1.0.0, che era per Windows e per Linux:
 
 - **La versione per macOS**: un'app universale, per i Mac con chip Apple e per quelli con processore Intel, in uno zip, con lo strumento a riga di comando in un altro zip, `AlgoDesign-Tools-{{versione}}-macos-universal.zip`.
-- **Lo strumento a riga di comando converte i file di Flowgorithm.** Il comando nuovo `flowgorithm` legge i file di Flowgorithm (`.fprg`) e ne fa progetti di AlgoDesign, che si aprono e si eseguono passo passo: un file, più file o una cartella intera. Che cosa si converte e che cosa no lo dice la guida ai file di Flowgorithm, `GUIDA-AI-FILE-DI-FLOWGORITHM.md`.
+- **Lo strumento a riga di comando converte i file di Flowgorithm.** Il comando nuovo `flowgorithm` legge i file di Flowgorithm (`.fprg`) e ne fa progetti di AlgoDesign, che si aprono e si eseguono passo passo: un file, più file o una cartella intera. Che cosa si converte e che cosa no lo dice la guida ai file di Flowgorithm, `guide/GUIDA-AI-FILE-DI-FLOWGORITHM.md`.
 - **Aprire un progetto all'avvio**: la guida per lo studente dice come dare il file ad AlgoDesign su ogni sistema; sul Mac, dal Terminale.
 
 ## Che cosa c'è
@@ -48,7 +48,7 @@ Ciò che è previsto per le prossime versioni e che oggi non c'è. Non sono dife
 
 ## Difetti noti
 
-I difetti già conosciuti e non ancora corretti in questa versione. Se ne trovi un altro, la guida per segnalare un malfunzionamento, `GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md`, dice come farlo sapere.
+I difetti già conosciuti e non ancora corretti in questa versione. Se ne trovi un altro, la guida per segnalare un malfunzionamento, `guide/GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md`, dice come farlo sapere.
 
 - **La stampa sul Mac.** I fogli si stampano tutti in verticale, anche il flowchart e il codice affiancati, che su Windows vanno su fogli orizzontali, e senza l'intestazione e senza il piè di pagina. Per avere un PDF, in quella finestra si fa clic su «PDF»: il nome proposto è «AlgoDesign», non quello del progetto. L'avviso nella finestra «Stampa» di AlgoDesign lo ricorda.
 - **Node.js all'uscita.** Raramente, dopo aver eseguito il TypeScript generato, Node.js scrive una riga d'errore in più dopo il risultato, che è giusto (visto due volte in alcune centinaia di esecuzioni).

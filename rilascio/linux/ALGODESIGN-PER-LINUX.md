@@ -4,7 +4,7 @@
 
 Versione {{versione}} {{delData}}, **per Linux** a 64 bit.
 
-È la stessa AlgoDesign della versione per Windows: questo file dice come si avvia su Linux, che cosa le serve e che cosa su Linux è diverso. La scrittura del primo algoritmo, passo per passo, è nella guida «per cominciare», `PER-COMINCIARE.md`; come si usa l'applicazione è nella guida per lo studente, `GUIDA-PER-LO-STUDENTE.md`, con gli stessi tasti di Windows; i difetti già conosciuti sono nelle note di rilascio, `NOTE-DI-RILASCIO.md`, nella parte «Difetti noti».
+È la stessa AlgoDesign della versione per Windows: questo file dice come si avvia su Linux, che cosa le serve e che cosa su Linux è diverso. La scrittura del primo algoritmo, passo per passo, è nella guida «per cominciare», `guide/PER-COMINCIARE.md`; come si usa l'applicazione è nella guida per lo studente, `guide/GUIDA-PER-LO-STUDENTE.md`, con gli stessi tasti di Windows; i difetti già conosciuti sono nelle note di rilascio, `NOTE-DI-RILASCIO.md`, nella parte «Difetti noti».
 
 AlgoDesign è un ambiente didattico per chi impara a programmare: prima si progetta e si prova l'algoritmo come flowchart, poi si guarda come lo stesso ragionamento diventa codice.
 
@@ -43,7 +43,7 @@ AlgoDesign separa i due compiti: prima si **progetta** l'algoritmo come flowchar
 
 **Se la finestra si apre bianca o vuota**, succede con alcune schede grafiche (soprattutto NVIDIA): avvialo dal terminale con `WEBKIT_DISABLE_DMABUF_RENDERER=1 ./AlgoDesign.AppImage`.
 
-**Lo strumento a riga di comando** è in un archivio a parte, `AlgoDesign-Tools-{{versione}}-linux-x64.tar.gz`: come si usa lo dicono il suo `LEGGIMI.md` e la guida ad `algodesign-tools`, `GUIDA-AD-ALGODESIGN-TOOLS.md`.
+**Lo strumento a riga di comando** è in un archivio a parte, `AlgoDesign-Tools-{{versione}}-linux-x64.tar.gz`: come si usa lo dicono il suo `LEGGIMI.md` e la guida ad `algodesign-tools`, `guide/GUIDA-AD-ALGODESIGN-TOOLS.md`.
 
 ## Requisiti
 
@@ -86,7 +86,7 @@ Con la cartella `data`, AlgoDesign non scrive nulla di suo fuori da lì. Il sist
 
 ### Se qualcosa non va
 
-Guarda prima la parte «Difetti noti» delle note di rilascio: se il difetto è lì, è già conosciuto. Altrimenti la guida per segnalare un malfunzionamento, `GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md`, dice come farlo sapere. Se AlgoDesign non parte, avvialo dal terminale e copia nella segnalazione i messaggi che scrive.
+Guarda prima la parte «Difetti noti» delle note di rilascio: se il difetto è lì, è già conosciuto. Altrimenti la guida per segnalare un malfunzionamento, `guide/GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md`, dice come farlo sapere. Se AlgoDesign non parte, avvialo dal terminale e copia nella segnalazione i messaggi che scrive.
 
 ## Come è stato sviluppato
 

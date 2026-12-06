@@ -6,14 +6,30 @@
 // (`informazioniFile`, `informazioniDocumenti`): `ui/prodotto.test.ts` li appaia nei due versi, e un nome diverso qui
 // la fa rossa finché non cambiano anche loro.
 
-/** Le voci al primo livello della cartella del pacchetto; `data/` è una cartella (vuota: l'avvio portabile), `img/` quella
- * delle figure delle guide. */
+/** La cartella delle guide nel pacchetto (dalla `1.1.0`: le guide sono molte, e nella radice del pacchetto si perdevano
+ * fra i testi da leggere per primi): le guide e la cartella delle loro figure stanno lì, una accanto all'altra come in `docs/`, così i collegamenti fra le guide e verso `img/` valgono uguali nel
+ * repository e nel pacchetto. Nella radice restano il programma, i testi da leggere prima (README, LEGGIMI, note, come
+ * si avvia sul sistema), il registro delle modifiche e le licenze. */
+export const cartellaDelleGuide = "guide";
+
+/** Le voci al primo livello della cartella del pacchetto; `data/` è una cartella (vuota: l'avvio portabile), `guide/`
+ * quella delle guide (`contenutoDelleGuide`). */
 export const elencoDelPacchetto: readonly string[] = [
   "AlgoDesign.exe",
   "data/",
   "README.md",
   "LEGGIMI.md",
   "NOTE-DI-RILASCIO.md",
+  `${cartellaDelleGuide}/`,
+  "CHANGELOG.md",
+  "LICENSE",
+  "LICENSE-DOCS",
+  "LICENZE-DI-TERZE-PARTI.txt",
+];
+
+/** Le voci al primo livello della cartella `guide/` del pacchetto dell'app (Windows, Linux e il Mac): le nove guide e la
+ * cartella delle figure. */
+export const contenutoDelleGuide: readonly string[] = [
   "GUIDA-PER-LO-STUDENTE.md",
   "STUDENT-GUIDE.md",
   "PER-COMINCIARE.md",
@@ -24,10 +40,6 @@ export const elencoDelPacchetto: readonly string[] = [
   "GUIDA-AI-FILE-DI-FLOWGORITHM.md",
   "GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md",
   "GUIDE-TO-REPORTING-A-MALFUNCTION.md",
-  "CHANGELOG.md",
-  "LICENSE",
-  "LICENSE-DOCS",
-  "LICENZE-DI-TERZE-PARTI.txt",
 ];
 
 /** La guida «per cominciare», nelle due lingue, da `docs/` così com'è, con le sue figure: nel pacchetto dell'app e
@@ -45,10 +57,10 @@ export function figureCitate(testo: string): string[] {
   return [...testo.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)|<img\s[^>]*?src="([^"]+)"/g)].map((m) => (m[1] ?? m[2])!);
 }
 
-/** Un README della radice come va nel pacchetto: lì le guide e la cartella delle figure stanno accanto a lui, non in
+/** Un README della radice come va nel pacchetto: lì le guide e la cartella delle figure stanno in `guide/`, non in
  * `docs/`. Si riscrivono i soli collegamenti (`](docs/…)`) e le figure (`src="docs/…"`); il testo resta quello di GitHub. */
 export function readmeNelPacchetto(testo: string): string {
-  return testo.replaceAll("](docs/", "](").replaceAll('src="docs/', 'src="');
+  return testo.replaceAll("](docs/", `](${cartellaDelleGuide}/`).replaceAll('src="docs/', `src="${cartellaDelleGuide}/`);
 }
 
 /** Il file delle licenze di terze parti: con l'estensione, perché Windows lo apra con un doppio clic. */
@@ -116,16 +128,7 @@ export const elencoDiLinux: readonly string[] = [
   "LEGGIMI.md",
   "ALGODESIGN-PER-LINUX.md",
   "NOTE-DI-RILASCIO.md",
-  "GUIDA-PER-LO-STUDENTE.md",
-  "STUDENT-GUIDE.md",
-  "PER-COMINCIARE.md",
-  "GETTING-STARTED.md",
-  "img/",
-  "GUIDA-AD-ACCADEMICO.md",
-  "GUIDA-AD-ALGODESIGN-TOOLS.md",
-  "GUIDA-AI-FILE-DI-FLOWGORITHM.md",
-  "GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md",
-  "GUIDE-TO-REPORTING-A-MALFUNCTION.md",
+  `${cartellaDelleGuide}/`,
   "CHANGELOG.md",
   "LICENSE",
   "LICENSE-DOCS",
@@ -154,13 +157,14 @@ export const elencoDelloStrumento: readonly string[] = [
   "algodesign-tools.exe",
   "LEGGIMI.md",
   "README.md",
-  guidaDelloStrumento,
-  guidaAdAccademico,
-  guidaAiFileDiFlowgorithm,
+  `${cartellaDelleGuide}/`,
   "LICENSE",
   "LICENSE-DOCS",
   fileDelleLicenze,
 ];
+
+/** Le voci della cartella `guide/` del pacchetto dello strumento: le sue tre guide (niente figure). */
+export const contenutoDelleGuideDelloStrumento: readonly string[] = [guidaDelloStrumento, guidaAdAccademico, guidaAiFileDiFlowgorithm];
 
 /** I testi brevi del pacchetto dello strumento, letti dalla cartella di `--testi` coi segnaposto sostituiti: il nome
  * nella cartella e quello dentro il pacchetto. */

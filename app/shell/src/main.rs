@@ -2,6 +2,7 @@
 // file del progetto, degli esempi e delle librerie. In release niente finestra di console accanto a quella dell'app.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod contrasto;
 mod menu;
 mod preferenze;
 mod progetto;
@@ -21,6 +22,9 @@ fn cartella_portabile(eseguibile: &Path, appimage: Option<&Path>) -> Option<Path
 }
 
 fn main() {
+    // Su Linux il contrasto elevato del sistema passa a GTK prima che parta (`contrasto.rs`).
+    #[cfg(target_os = "linux")]
+    contrasto::segui_il_contrasto_del_sistema();
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             preferenze::leggi_preferenze,

@@ -4,7 +4,7 @@
 
 Versione {{versione}} {{delData}}, **per macOS** 13.3 o successivo, sui Mac con chip Apple e su quelli con processore Intel.
 
-È la stessa AlgoDesign delle versioni per Windows e per Linux: questo file dice come si avvia sul Mac, che cosa le serve e che cosa sul Mac è diverso. La scrittura del primo algoritmo, passo per passo, è nella guida «per cominciare», `PER-COMINCIARE.md`; come si usa l'applicazione è nella guida per lo studente, `GUIDA-PER-LO-STUDENTE.md`, che nel capitolo «Sul Mac» dice i tasti del Mac; i difetti già conosciuti sono nelle note di rilascio, `NOTE-DI-RILASCIO.md`, nella parte «Difetti noti».
+È la stessa AlgoDesign delle versioni per Windows e per Linux: questo file dice come si avvia sul Mac, che cosa le serve e che cosa sul Mac è diverso. La scrittura del primo algoritmo, passo per passo, è nella guida «per cominciare», `guide/PER-COMINCIARE.md`; come si usa l'applicazione è nella guida per lo studente, `guide/GUIDA-PER-LO-STUDENTE.md`, che nel capitolo «Sul Mac» dice i tasti del Mac; i difetti già conosciuti sono nelle note di rilascio, `NOTE-DI-RILASCIO.md`, nella parte «Difetti noti».
 
 AlgoDesign è un ambiente didattico per chi impara a programmare: prima si progetta e si prova l'algoritmo come flowchart, poi si guarda come lo stesso ragionamento diventa codice.
 
@@ -43,7 +43,7 @@ AlgoDesign separa i due compiti: prima si **progetta** l'algoritmo come flowchar
 
 Il comando `open -a`, invece, apre AlgoDesign senza il file. La prima volta che il Terminale legge un file nella cartella Documenti, o in Download, macOS chiede il permesso («"Terminale" vorrebbe accedere ai file nella cartella Documenti»): scegli «Consenti», o «OK».
 
-**Lo strumento a riga di comando** è in uno zip a parte, `AlgoDesign-Tools-{{versione}}-macos-universal.zip`: come si usa lo dicono il suo `LEGGIMI.md` e la guida ad `algodesign-tools`, `GUIDA-AD-ALGODESIGN-TOOLS.md`.
+**Lo strumento a riga di comando** è in uno zip a parte, `AlgoDesign-Tools-{{versione}}-macos-universal.zip`: come si usa lo dicono il suo `LEGGIMI.md` e la guida ad `algodesign-tools`, `guide/GUIDA-AD-ALGODESIGN-TOOLS.md`.
 
 ## Requisiti
 
@@ -89,7 +89,7 @@ I file che salvi stanno dove li metti tu. **Per togliere AlgoDesign** dal Mac: s
 
 ### Se qualcosa non va
 
-Guarda prima la parte «Difetti noti» delle note di rilascio: se il difetto è lì, è già conosciuto. Altrimenti la guida per segnalare un malfunzionamento, `GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md`, dice come farlo sapere. Se AlgoDesign non parte, avvialo dal Terminale col percorso del programma (sopra, «Aprire un progetto all'avvio», senza il file) e copia nella segnalazione i messaggi che scrive.
+Guarda prima la parte «Difetti noti» delle note di rilascio: se il difetto è lì, è già conosciuto. Altrimenti la guida per segnalare un malfunzionamento, `guide/GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md`, dice come farlo sapere. Se AlgoDesign non parte, avvialo dal Terminale col percorso del programma (sopra, «Aprire un progetto all'avvio», senza il file) e copia nella segnalazione i messaggi che scrive.
 
 ## Come è stato sviluppato
 

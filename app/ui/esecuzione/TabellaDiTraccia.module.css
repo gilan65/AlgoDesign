@@ -208,6 +208,14 @@
   opacity: 0.7;
 }
 
+/* Con «più contrasto» del sistema il tipo e la cella vuota a piena opacità: ogni testo almeno 7:1 (`tema.css`). */
+@media (prefers-contrast: more) {
+  .tipo,
+  .vuota {
+    opacity: 1;
+  }
+}
+
 .scorre td[data-cambiata] {
   background: var(--esecuzione-cambiata);
   color: var(--esecuzione-testo);
