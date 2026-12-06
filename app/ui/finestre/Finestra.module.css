@@ -125,6 +125,16 @@
     flex: none;
     overflow: visible;
   }
+
+  /* La spiegazione e la cartella (che al 200% prendevano la prima schermata) dopo l'elenco: appena aperta la finestra si
+     vede un esempio col suo «Apri». Solo l'ordine sullo schermo: il documento, il Tab e la lettura restano come prima. */
+  .conElenco > .spiegazione {
+    order: 1;
+  }
+
+  .conElenco > .comandi:last-child {
+    order: 2;
+  }
 }
 
 /* Quando nemmeno l'elenco ridotto al minimo lascia il posto (l'interfaccia ingrandita: a 1093 × 614 col 200%), scorre la
@@ -214,6 +224,7 @@
 
 .voce {
   display: grid;
+  grid-template-columns: minmax(0px, 1fr);
   row-gap: 0.2rem;
 }
 
@@ -245,8 +256,12 @@ textarea.campo {
   color: var(--colore-errore);
 }
 
+/* Una colonna che si stringe con la finestra (la barra di scorrimento verticale toglie larghezza): senza, la colonna
+   implicita della griglia prendeva la larghezza dei campi e i campi uscivano dal riquadro. */
 .gruppo {
   display: grid;
+  grid-template-columns: minmax(0px, 1fr);
+  min-inline-size: 0px;
   row-gap: 0.6rem;
   margin: 0px;
   padding: 0.5rem 0.7rem 0.7rem;

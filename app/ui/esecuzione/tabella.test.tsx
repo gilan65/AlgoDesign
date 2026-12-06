@@ -280,16 +280,16 @@ async function esporta(testi: typeof it, nelMezzo: () => Promise<void> = async (
   await aspetta("il menu aperto", () => document.querySelector('[data-comando="esportaTabella"]') !== null);
   const voce = document.querySelector<HTMLElement>('[data-comando="esportaTabella"]')!;
   expect(voce.textContent).toContain(testi.esportaTabella);
-  // Dalla tastiera: Fine porta all'ultima voce («Esci»), tre volte la freccia in su a questa (da «Chiudi» e «Stampa…»),
-  // Invio la sceglie (sotto happy-dom il clic su una voce, anche coi gesti del puntatore, chiude il menu senza sceglierla:
-  // misurato).
+  // Dalla tastiera: Fine porta all'ultima voce («Esci»), la freccia in su fino a questa (quante volte lo dice l'ordine del
+  // menu, non un numero scritto qui), Invio la sceglie (sotto happy-dom il clic su una voce, anche coi gesti del puntatore,
+  // chiude il menu senza sceglierla: misurato).
   await giro();
   const contenuto = document.querySelector<HTMLElement>('[role="menu"]')!;
   await act(async () => {
     fireEvent.keyDown(contenuto, { key: "End" });
   });
   await giro();
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 30 && document.querySelector("[data-highlighted]")?.getAttribute("data-comando") !== "esportaTabella"; i++) {
     await act(async () => {
       fireEvent.keyDown(contenuto, { key: "ArrowUp" });
     });

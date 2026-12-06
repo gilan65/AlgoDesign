@@ -1,5 +1,5 @@
 // Il bordo fra la vista dei dati e quella del flowchart (e fra il flowchart e la colonna dell'esecuzione, e
-// dentro la colonna fra la tabella di traccia e la console): si trascina col puntatore, o si sposta con le frecce
+// dentro la colonna fra la tabella di traccia e la console; e il bordo sinistro della guida, coi suoi limiti): si trascina col puntatore, o si sposta con le frecce
 // della tastiera (16 px a pressione; Inizio e Fine portano agli estremi). È un separatore con il suo valore, come
 // lo legge un lettore di schermo. La misura scelta vale fino alla chiusura dell'app. Il pannello che allarga sta a
 // sinistra del bordo, o a destra (`aDestra`): lì il bordo che va a sinistra lo allarga. Un bordo `orizzontale`
@@ -24,6 +24,8 @@ export function Divisore({
   controlla,
   aDestra = false,
   orizzontale = false,
+  limiti,
+  classe,
 }: {
   /** Il pannello che il bordo allarga: da lì si legge la misura finché l'utente non ne ha scelta una. */
   pannello: RefObject<HTMLElement | null>;
@@ -34,9 +36,13 @@ export function Divisore({
   controlla: string;
   aDestra?: boolean;
   orizzontale?: boolean;
+  /** Limiti propri del pannello, al posto di quelli comuni (la guida: da 34 em fino a quasi tutta la finestra). */
+  limiti?: { minima: number; massima: () => number };
+  /** Una classe in più (la guida mette il bordo sul suo lato sinistro). */
+  classe?: string;
 }): ReactElement {
   const verso = aDestra ? -1 : 1;
-  const minima = orizzontale ? ALTEZZA_MINIMA : LARGHEZZA_MINIMA;
+  const minima = limiti?.minima ?? (orizzontale ? ALTEZZA_MINIMA : LARGHEZZA_MINIMA);
   const presa = useRef<{ da: number; misura: number } | null>(null);
   const misuraDi = (e: HTMLElement | null | undefined) => {
     const r = e?.getBoundingClientRect();
@@ -51,7 +57,7 @@ export function Divisore({
   });
   const attuale = () => larghezza ?? misuraDi(pannello.current) ?? naturale ?? minima;
   // In orizzontale, il massimo è l'altezza del contenitore meno quella minima di ciò che sta sotto.
-  const massima = () => (orizzontale ? Math.max(minima, (misuraDi(pannello.current?.parentElement) ?? 2 * minima) - minima) : larghezzaMassima());
+  const massima = () => limiti ? Math.max(minima, limiti.massima()) : (orizzontale ?Math.max(minima, (misuraDi(pannello.current?.parentElement) ?? 2 * minima) - minima) : larghezzaMassima());
   const limita = (w: number) => Math.round(Math.min(Math.max(w, minima), massima()));
   const posizione = (e: PointerEvent) => (orizzontale ? e.clientY : e.clientX);
 
@@ -83,7 +89,7 @@ export function Divisore({
       aria-valuemax={massima()}
       aria-valuenow={limita(larghezza ?? naturale ?? minima)}
       tabIndex={0}
-      className={orizzontale ? stili.divisoreOrizzontale : stili.divisore}
+      className={[orizzontale ? stili.divisoreOrizzontale : stili.divisore, classe].filter(Boolean).join(" ")}
       onPointerDown={premi}
       onPointerMove={muovi}
       onPointerUp={lascia}

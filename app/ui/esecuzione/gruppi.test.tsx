@@ -126,10 +126,11 @@ async function esporta(): Promise<string> {
   await aspetta("il menu aperto", () => document.querySelector('[data-comando="esportaTabella"]') !== null);
   await giro();
   const contenuto = document.querySelector<HTMLElement>('[role="menu"]')!;
-  // Fine porta all'ultima voce («Esci»), tre volte la freccia in su a «Esporta la tabella…» (da «Chiudi» e «Stampa…»).
+  // Fine porta all'ultima voce («Esci»), la freccia in su fino a «Esporta la tabella…» (quante volte lo dice l'ordine del
+  // menu, non un numero scritto qui).
   await act(async () => void fireEvent.keyDown(contenuto, { key: "End" }));
   await giro();
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 30 && document.querySelector("[data-highlighted]")?.getAttribute("data-comando") !== "esportaTabella"; i++) {
     await act(async () => void fireEvent.keyDown(contenuto, { key: "ArrowUp" }));
     await giro();
   }

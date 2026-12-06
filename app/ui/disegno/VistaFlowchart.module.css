@@ -24,6 +24,15 @@
   color: var(--colore-testo);
 }
 
+/* Su uno schermo basso (l'interfaccia ingrandita: a 1093 × 614 al 200%) l'invito finiva sotto il bordo della vista: sale
+   nel margine vuoto in fondo al disegno, così la frase che dice da dove cominciare si legge senza scorrere. */
+@media (max-height: 450px) {
+  .vuoto {
+    margin-block-start: -1.75rem;
+    padding-block-start: 0px;
+  }
+}
+
 .fraseDelVuoto {
   margin: 0px;
   font-size: var(--testo);

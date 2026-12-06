@@ -1077,6 +1077,7 @@ export const en: Dizionario = {
   tabellaDiTraccia: "Trace table",
   pannelloTabella: "Table",
   altezzaTabella: "Height of the trace table",
+  larghezzaDellaGuida: "Width of the guide",
   tracciaNumero: "#",
   tracciaLivello: "Level",
   tracciaRegola: "Rule",

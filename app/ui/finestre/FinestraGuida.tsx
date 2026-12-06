@@ -22,6 +22,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type R
 import { createPortal } from "react-dom";
 import type { Dizionario } from "../../i18n/it";
 import { riempi, type Lingua } from "../../i18n/lingue";
+import { Divisore } from "../Divisore";
 import { idDellAncora } from "../guida/guida";
 import { guide } from "../guida/guide" with { type: "macro" };
 import stiliDellaFinestra from "./Finestra.module.css";
@@ -37,6 +38,8 @@ export interface MemoriaDellaGuida {
   scorrimento: { lingua: Lingua; alto: number } | null;
   /** Il capitolo in cima al testo, contato da 0 (-1 prima del primo): dopo un cambio di lingua si torna lì. */
   capitolo: number;
+  /** La larghezza scelta trascinando il bordo sinistro: vale fino alla chiusura dell'app, come gli altri divisori. */
+  larghezza?: number;
 }
 
 export const memoriaNuova = (): MemoriaDellaGuida => ({ scorrimento: null, capitolo: -1 });
@@ -63,6 +66,8 @@ function postoDellaGuida(): Posto {
  * anche sul portatile del laboratorio (1093 pixel: col solo 46% le righe erano di circa 30 caratteri), al più 44 em, e
  * mai oltre la finestra. */
 export const larghezzaDellaGuida = (finestra: number): number => Math.min(44 * 16, Math.max(34 * 16, Math.round(finestra * 0.46)), finestra - 16);
+/** I limiti del bordo che la allarga: da 34 em fino a quasi tutta la finestra (mai oltre). */
+const LIMITI_DELLA_GUIDA = { minima: 34 * 16, massima: () => window.innerWidth - 16 };
 
 export function FinestraGuida({
   aperta,
@@ -92,6 +97,12 @@ function Guida({ testi, lingua, memoria, vaiA, chiudi }: { testi: Dizionario; li
   const richiestaFatta = useRef<number | null>(null);
   const [posto, setPosto] = useState<Posto>(postoDellaGuida);
   const [larga, setLarga] = useState(() => larghezzaDellaGuida(window.innerWidth));
+  const [scelta, setScelta] = useState<number | null>(memoria.larghezza ?? null);
+  const scegli = (w: number) => {
+    memoria.larghezza = w;
+    setScelta(w);
+  };
+  const larghezza = scelta === null ? larga : Math.min(Math.max(scelta, LIMITI_DELLA_GUIDA.minima), LIMITI_DELLA_GUIDA.massima());
   // Il capitolo che si sta leggendo, segnato nell'indice (-1 prima del primo): si aggiorna mentre il testo scorre.
   const [corrente, setCorrente] = useState(memoria.capitolo);
   const indice = useRef<HTMLElement>(null);
@@ -187,7 +198,8 @@ function Guida({ testi, lingua, memoria, vaiA, chiudi }: { testi: Dizionario; li
       aria-labelledby="titolo-della-guida"
       aria-modal="false"
       className={stili.guida}
-      style={{ right: 8, top: posto.alto, bottom: posto.basso, width: larga }}
+      id="finestra-della-guida"
+      style={{ right: 8, top: posto.alto, bottom: posto.basso, width: larghezza }}
       onKeyDown={(tasto) => {
         if (tasto.key !== "Escape" || tasto.nativeEvent.isComposing) return;
         // Un menu aperto sopra la guida (il menu «Aiuto») è lo strato più in alto: Esc è suo, anche se il fuoco non ci è
@@ -198,6 +210,8 @@ function Guida({ testi, lingua, memoria, vaiA, chiudi }: { testi: Dizionario; li
         chiudi();
       }}
     >
+      {/* Il bordo sinistro si trascina (e col fuoco le frecce lo spostano): la guida si allarga verso sinistra. */}
+      <Divisore pannello={finestra} larghezza={scelta} cambia={scegli} nome={testi.larghezzaDellaGuida} controlla="finestra-della-guida" aDestra limiti={LIMITI_DELLA_GUIDA} classe={stili.bordo} />
       {/* «Chiudi» nella riga del titolo: una riga in più per il testo. */}
       <div className={stili.testata}>
         <h2 id="titolo-della-guida" className={stili.titolo}>
