@@ -211,6 +211,25 @@
   margin-inline-start: 0.6rem;
 }
 
+/* Il segno della spaziatura accesa, dopo il passo: due frecce piene, alte quanto il testo. */
+.segnoDellaSpaziatura {
+  inline-size: 1.15em;
+  block-size: 1.15em;
+  margin-inline-start: 0.3em;
+  vertical-align: -0.2em;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  fill: none;
+}
+
+/* Fra i passi della dimensione e i livelli della spaziatura. */
+.separatoreDelMenu {
+  margin: 4px 0px;
+  border: none;
+  border-top: 1px solid var(--colore-riga);
+}
+
 .titoloDelMenu {
   padding: 0.3rem 0.6rem 0.2rem;
   font-size: var(--testo-nota);

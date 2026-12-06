@@ -16,6 +16,10 @@
 
 .finestra {
   display: grid;
+  /* Una colonna larga quanto la finestra, mai di più: un contenuto che non ci sta (una riga col cursore e il numero) si
+     stringe o va a capo, invece di allargare la colonna e far uscire a destra tutti i campi sopra di lui (misurato in
+     «Proprietà» a 1093 × 614: 25 px in più, i campi sotto la barra e la finestra che scorreva di lato). */
+  grid-template-columns: minmax(0px, 1fr);
   row-gap: 0.75rem;
   box-sizing: border-box;
   width: min(30rem, calc(100vw - 2rem));
@@ -199,7 +203,13 @@
 /* I campi della finestra Progetto: etichetta sopra, aiuto ed errore sotto. */
 .campi {
   display: grid;
+  grid-template-columns: minmax(0px, 1fr);
   row-gap: 0.6rem;
+}
+
+/* Un riquadro di gruppo dentro una finestra si stringe con lei (di suo un `fieldset` non scende sotto il suo contenuto). */
+.finestra fieldset {
+  min-inline-size: 0px;
 }
 
 .voce {
@@ -302,6 +312,17 @@ textarea.campo {
   padding-right: 0.3rem;
 }
 
+/* Su uno schermo basso (l'interfaccia ingrandita: a 1093 × 614 dal 150%) la scheda non scorre dentro una finestra che
+   scorre a sua volta: due barre, e nella parte in vista solo «Lingua». Scorre la finestra intera, una volta sola, col
+   piede fisso in fondo. */
+@media (max-height: 450px) {
+  .schedaFissa {
+    block-size: auto;
+    min-block-size: 0px;
+    overflow: visible;
+  }
+}
+
 /* Un titolo dentro una scheda, sopra i suoi gruppi (in «Aspetto»: i colori, il disegno delle regole). */
 .titoloDellaScheda {
   margin: 0.25rem 0px 0px;
@@ -320,8 +341,11 @@ textarea.campo {
   align-items: center;
 }
 
+/* Largo 16rem dove c'è posto; accanto al numero, in una finestra stretta, si stringe. */
 .cursore {
   inline-size: 16rem;
+  min-inline-size: 4rem;
+  flex: 0 1 16rem;
   accent-color: var(--colore-accento);
 }
 

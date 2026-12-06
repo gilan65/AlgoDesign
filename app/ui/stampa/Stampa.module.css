@@ -28,6 +28,8 @@
 .nota {
   display: block;
   font-size: var(--testo);
+  /* Dentro l'etichetta della casella, che è il nome della scelta (in seminegretto): la nota resta normale. */
+  font-weight: 400;
   color: var(--colore-testo);
 }
 

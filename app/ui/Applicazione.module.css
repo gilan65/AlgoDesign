@@ -44,6 +44,13 @@
   max-width: 24rem;
 }
 
+/* Su uno schermo basso, meno spazio sotto la frase (con la vista dei dati più fitta: «Aggiungi un dato» intero). */
+@media (max-height: 450px) {
+  .premessa {
+    margin-bottom: 0.25rem;
+  }
+}
+
 /* Le due schede del pannello, «Dati» e «Casi d'uso»: linguette sopra, unite da una riga. */
 .linguette {
   display: flex;
@@ -185,6 +192,14 @@
   color: var(--esecuzione-testo);
   background: var(--esecuzione-corrente);
   border-bottom: 1px solid var(--esecuzione-bordo-schermo);
+}
+
+/* Col contrasto elevato di Windows il giallo sparisce: la striscia ha un bordo tutto intorno, del colore del testo che
+   sceglie il sistema, e si stacca dal flowchart. */
+@media (forced-colors: active) {
+  .strisciaDellaPausa {
+    border: 2px solid CanvasText;
+  }
 }
 
 .testoDellaStriscia {

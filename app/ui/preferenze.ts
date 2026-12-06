@@ -57,6 +57,9 @@ export type PuntiDiInserimento = "grandi" | "piccoli" | "al-passaggio";
 /** Il testo dentro i blocchi del flowchart, solo sullo schermo: normale (15 px), ×1,25 o ×1,5; linee, margini e
  * distanze del disegno restano come sono. Immagini, stampa e file non cambiano. */
 export type TestoDeiBlocchi = "normale" | "125" | "150";
+/** La spaziatura del testo da leggere (la guida, la tabella di traccia, la console): normale, più spaziato (lettere,
+ * parole e righe un poco più distanti) o molto spaziato (le misure di WCAG 1.4.12). Solo sullo schermo. */
+export type SpaziaturaDelTesto = "normale" | "piu" | "molto";
 
 /** Il fattore del testo dei blocchi. */
 export const fattoreDelTesto = (t: TestoDeiBlocchi): number => (t === "normale" ? 1 : Number(t) / 100);
@@ -141,6 +144,8 @@ export interface Scelte {
   readonly zoomDellInterfaccia: ZoomDellInterfaccia;
   /** Il testo dei blocchi del flowchart sullo schermo. */
   readonly testoDeiBlocchi: TestoDeiBlocchi;
+  /** La spaziatura del testo da leggere, anche dal pulsantino della dimensione. */
+  readonly spaziatura: SpaziaturaDelTesto;
   /** Nel passo passo, il riquadro «Ultimo passo» accanto alla regola appena eseguita (anche dal pulsante tondo sul
    * flowchart). */
   readonly riquadroUltimoPasso: boolean;
@@ -207,6 +212,7 @@ export const scelteIniziali: Scelte = {
   puntiDiInserimento: "grandi",
   zoomDellInterfaccia: "100",
   testoDeiBlocchi: "normale",
+  spaziatura: "normale",
   riquadroUltimoPasso: false,
   recenti: [],
   autore: null,
@@ -237,6 +243,7 @@ export const voci = {
   puntiDiInserimento: ["grandi", "piccoli", "al-passaggio"],
   zoomDellInterfaccia: PASSI_DELLO_ZOOM,
   testoDeiBlocchi: ["normale", "125", "150"],
+  spaziatura: ["normale", "piu", "molto"],
 } as const satisfies {
   [K in
     | "colori"
@@ -262,7 +269,8 @@ export const voci = {
     | "testoProiettato"
     | "puntiDiInserimento"
     | "zoomDellInterfaccia"
-    | "testoDeiBlocchi"]: readonly Scelte[K][];
+    | "testoDeiBlocchi"
+    | "spaziatura"]: readonly Scelte[K][];
 };
 
 /** I separatori del CSV in uso: quelli scelti, o quelli della lingua. */
@@ -384,6 +392,7 @@ export function preferenzeDa(file: unknown): { lingua: Lingua | undefined; scelt
       puntiDiInserimento: uno(voci.puntiDiInserimento, f.puntiDiInserimento) ?? scelteIniziali.puntiDiInserimento,
       zoomDellInterfaccia: uno(voci.zoomDellInterfaccia, f.zoomDellInterfaccia) ?? scelteIniziali.zoomDellInterfaccia,
       testoDeiBlocchi: uno(voci.testoDeiBlocchi, f.testoDeiBlocchi) ?? scelteIniziali.testoDeiBlocchi,
+      spaziatura: uno(voci.spaziatura, f.spaziatura) ?? scelteIniziali.spaziatura,
       riquadroUltimoPasso: typeof f.riquadroUltimoPasso === "boolean" ? f.riquadroUltimoPasso : scelteIniziali.riquadroUltimoPasso,
       recenti: recentiDa(f.recenti),
       autore: typeof f.autore === "string" && f.autore.trim() !== "" ? f.autore : null,
@@ -436,6 +445,7 @@ export function fileDa(lingua: Lingua, s: Scelte): Record<string, unknown> {
     puntiDiInserimento: s.puntiDiInserimento,
     zoomDellInterfaccia: s.zoomDellInterfaccia,
     testoDeiBlocchi: s.testoDeiBlocchi,
+    spaziatura: s.spaziatura,
     riquadroUltimoPasso: s.riquadroUltimoPasso,
     recenti: [...s.recenti],
     ...(s.autore !== null ? { autore: s.autore } : {}),

@@ -68,6 +68,22 @@
   background: var(--colore-sopra);
 }
 
+/* Il capitolo che si sta leggendo: segnato mentre il testo scorre, non col solo colore (il seminegretto e una barra a
+   sinistra del colore d'accento, al posto del bordo arrotondato). */
+.voce[aria-current="location"] {
+  font-weight: 600;
+  background: var(--colore-sopra);
+  border-inline-start: 4px solid var(--colore-accento);
+  border-radius: 0px 4px 4px 0px;
+  padding-inline-start: calc(0.4rem - 4px);
+}
+
+@media (forced-colors: active) {
+  .voce[aria-current="location"] {
+    border-inline-start-color: Highlight;
+  }
+}
+
 .voce:focus-visible,
 .testo:focus-visible {
   outline: 3px solid var(--colore-accento);
@@ -110,6 +126,18 @@
 
 .testo > :first-child {
   margin-top: 0px;
+}
+
+/* Il testo della guida scorre di lato solo per una tabella più larga della colonna, con la barra in fondo al riquadro,
+   sempre in vista (una tabella che scorre dentro di sé ha la barra in fondo a lei, fuori vista: l'utente ai cinque
+   minuti). Una parola più lunga della riga (un indirizzo web, un percorso scritto come codice) va a capo dove serve
+   (misurato a 1093 × 614: un percorso del Mac e un indirizzo di GitHub allargavano la colonna). */
+/* `break-word`, non `anywhere`: spezza solo la parola che da sola non sta nella riga, e non cambia la larghezza minima
+   delle colonne di una tabella (con `anywhere` le celle si stringevano spezzando «Tipo» e «intero» a metà: visto
+   dall'utente sull'eseguibile). */
+.testo,
+.testo code {
+  overflow-wrap: break-word;
 }
 
 .testo h2 {

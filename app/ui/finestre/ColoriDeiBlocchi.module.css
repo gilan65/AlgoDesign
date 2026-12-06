@@ -6,7 +6,9 @@
 
 .genere {
   display: grid;
-  grid-template-columns: 8.5rem 7.5rem 1fr;
+  /* L'ultima colonna, quella dei quadratini, si stringe con la finestra (l'interfaccia ingrandita): i quadratini vanno a
+     capo invece di far scorrere di lato la finestra. */
+  grid-template-columns: 8.5rem 7.5rem minmax(0px, 1fr);
   column-gap: 0.5rem;
   align-items: center;
   padding-block: 0.15rem;
@@ -23,7 +25,8 @@
 }
 
 .tinte {
-  width: calc(10 * 1.6rem + 0.5rem);
+  max-inline-size: calc(10 * 1.6rem + 0.5rem);
+  min-inline-size: 0px;
   display: flex;
   row-gap: 0.2rem;
   flex-wrap: wrap;

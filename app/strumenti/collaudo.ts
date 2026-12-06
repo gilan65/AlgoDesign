@@ -1257,6 +1257,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "colonne.e2e.ts": 4,
   "consegna-codice-file.e2e.ts": 6,
   "colori.e2e.ts": 3,
+  "contrasto-dei-testi.e2e.ts": 44,
   "costruire.e2e.ts": 14,
   "costruzione.e2e.ts": 8,
   "dati.e2e.ts": 2,
@@ -1289,6 +1290,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "pagina-di-prova.e2e.ts": 11,
   "parametri.e2e.ts": 3,
   "percorso-impostazioni.e2e.ts": 8,
+  "per-tutti.e2e.ts": 4,
   "pila-lunga.e2e.ts": 2,
   "punti.e2e.ts": 1,
   "programmi-pesanti.e2e.ts": 20,
@@ -1306,7 +1308,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "valori-modificati.e2e.ts": 8,
   "watch.e2e.ts": 7,
   "zoom-alto.e2e.ts": 4,
-  "zoom-fino-al-200.e2e.ts": 23,
+  "zoom-fino-al-200.e2e.ts": 24,
 };
 
 /** Le prove che un bersaglio (`sviluppo`, `anteprima`: la fine del nome del progetto) non corre, per spec: quelle con

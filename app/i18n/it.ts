@@ -128,12 +128,20 @@ export const it = {
   testoDeiBlocchiNormale: "Normale",
   testoDeiBlocchi125: "Più grande (×1,25)",
   testoDeiBlocchi150: "Molto più grande (×1,5)",
-  // Il pulsantino della dimensione nella riga di stato, a sinistra della lingua: «Aa 125%», col menu dei sei passi.
-  // {percento} è «125%»; {tasto} come sopra.
+  // La spaziatura del testo da leggere (guida, tabella di traccia, console), nello stesso riquadro e nel menu del
+  // pulsantino.
+  spaziaturaTitolo: "Spaziatura del testo",
+  spaziaturaNormale: "Normale",
+  spaziaturaPiu: "Più spaziato",
+  spaziaturaMolto: "Molto spaziato",
+  spaziaturaLegenda: "Spaziatura del testo (guida, tabella di traccia, console)",
+  // Il pulsantino della dimensione nella riga di stato, a sinistra della lingua: «Aa 125%», col menu dei sei passi e dei
+  // tre livelli della spaziatura. {percento} è «125%»; {spaziatura} il livello in minuscolo; {tasto} come sopra.
   dimensioneSigla: "Aa",
   dimensioneMenuTitolo: "Dimensione di tutta l'interfaccia",
   dimensioneDellInterfaccia: "Dimensione dell'interfaccia: {percento}",
-  dimensioneSuggerimento: "Dimensione dell'interfaccia: {percento}. Il clic mostra le altre dimensioni; {tasto} 0 torna al 100%",
+  dimensioneESpaziatura: "Dimensione dell'interfaccia: {percento}; spaziatura del testo: {spaziatura}",
+  dimensioneSuggerimento: "Dimensione e spaziatura del testo: {percento}, {spaziatura}. Il clic mostra le altre scelte; {tasto} 0 torna al 100%",
   dimensioneErroreTitolo: "Dimensione dell'interfaccia non cambiata",
   dimensioneErrore: "L'interfaccia è rimasta alla dimensione di prima. Il sistema risponde: {dettaglio}",
   // I blocchi scelti insieme (Maiusc+clic): oltre al bordo di ognuno, un riquadro intorno a tutti.
@@ -1313,6 +1321,7 @@ export const it = {
   esportaAGrigi: "A toni di grigio",
   esportaInBiancoENero: "In bianco e nero",
   esportaSfondoTrasparente: "Sfondo trasparente",
+  esportaTrasparenteSoloImmagini: "Solo per PNG e SVG: il PDF ha il fondo bianco del foglio.",
   /** Solo col PDF: in cima al foglio il nome del progetto e l'autore. */
   esportaConIlNome: "Con il nome del progetto e l'autore",
   esportaConferma: "Esporta…",
@@ -1372,6 +1381,9 @@ export const it = {
   stampaOrizzontale: "Su fogli orizzontali",
   stampaAffiancati: "Flowchart e codice affiancati",
   stampaNotaAffiancati: "al posto del flowchart e del codice: su fogli orizzontali, il flowchart a sinistra e il codice a destra",
+  // Il perché accanto a una scelta spenta della «Stampa».
+  stampaPercheAffiancati: "Si sceglie con «Flowchart» e «Codice in» spuntati.",
+  stampaPercheVerso: "Si sceglie con «Codice in» spuntato.",
   stampaNotaNonCiSta: "Il programma non si scrive in {linguaggio} ({quante} da cambiare): al posto del codice si stampa l'elenco.",
   stampaNotaConErrori: "Il progetto ha errori: al posto del codice si stampa il loro elenco.",
   stampaTestaCodice: "Codice in {linguaggio}",

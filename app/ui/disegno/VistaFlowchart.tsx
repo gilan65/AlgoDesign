@@ -2,7 +2,7 @@
 // scorre quando è più grande. I comandi dello zoom stanno nella barra; qui la scala si applica, e si misura
 // l'area per «Adatta alla finestra». Durante l'esecuzione lo scorrimento verso il blocco corrente è morbido, tranne
 // con «riduci il movimento» del sistema (lo dice il CSS).
-import type { KeyboardEvent, ReactElement, ReactNode, Ref } from "react";
+import type { FocusEvent, KeyboardEvent, ReactElement, ReactNode, Ref } from "react";
 import type { Disegno } from "../../core/disegno/impaginazione";
 import { geometriaPredefinita, type GeometriaDelTema } from "../../core/disegno/tema";
 import type { PuntiDiInserimento } from "../preferenze";
@@ -34,6 +34,26 @@ export function areaDelDisegno(tela: HTMLElement): { larghezza: number; altezza:
     larghezza: tela.offsetWidth - n(s.borderLeftWidth) - n(s.borderRightWidth) - n(s.paddingLeft) - n(s.paddingRight),
     altezza: tela.offsetHeight - n(s.borderTopWidth) - n(s.borderBottomWidth) - n(s.paddingTop) - n(s.paddingBottom),
   };
+}
+
+/** Il fuoco che arriva su un elemento del disegno coperto dalla guida (che sta ferma a destra e non è modale): l'area
+ * scorre di lato finché l'elemento sta a sinistra della guida (WCAG 2.4.11, il fuoco non coperto). Se l'area non ha
+ * abbastanza spazio per scorrere, si dà a destra uno spazio largo quanto la parte coperta, finché la guida resta aperta
+ * (al primo fuoco con la guida chiusa lo spazio si toglie). */
+function scansaLaGuida(e: FocusEvent<HTMLElement>): void {
+  const area = e.currentTarget;
+  const guida = document.querySelector("[data-finestra-guida]");
+  if (guida === null) {
+    if (area.style.paddingInlineEnd !== "") area.style.paddingInlineEnd = "";
+    return;
+  }
+  const t = e.target as Element;
+  const [q, g, a] = [t.getBoundingClientRect(), guida.getBoundingClientRect(), area.getBoundingClientRect()];
+  const STACCO = 16;
+  if (q.width === 0 || q.right <= g.left - STACCO || q.left >= g.right || q.bottom <= g.top || q.top >= g.bottom) return;
+  const coperta = Math.ceil(a.right - g.left + STACCO);
+  if (coperta > 0 && area.scrollWidth - area.clientWidth - area.scrollLeft < q.right - g.left + STACCO) area.style.paddingInlineEnd = `${coperta}px`;
+  area.scrollLeft += Math.ceil(q.right - g.left + STACCO);
 }
 
 export function VistaFlowchart({
@@ -79,7 +99,7 @@ export function VistaFlowchart({
   tema?: GeometriaDelTema;
 }): ReactElement {
   return (
-    <section ref={tela} aria-label={etichetta} className={morbida ? `${stili.tela} ${stili.morbida}` : stili.tela} onKeyDown={tasto}>
+    <section ref={tela} aria-label={etichetta} className={morbida ? `${stili.tela} ${stili.morbida}` : stili.tela} onKeyDown={tasto} onFocus={scansaLaGuida}>
       <Flowchart disegno={disegno} nome={nome} scala={scala} fondoDeiCicli={fondoDeiCicli} spesse={spesse} testoNero={testoNero} punti={punti} tema={tema} {...(interazione ? { interazione } : {})} />
       {sotto}
     </section>

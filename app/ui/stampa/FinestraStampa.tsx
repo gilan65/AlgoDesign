@@ -10,7 +10,7 @@
 // destinazione si sceglie nella finestra del motore, che l'app non comanda). «Stampa…» manda le scelte a chi stampa;
 // senza una parte che esca è spento. «Annulla» o Esc chiudono senza stampare. Le scelte partono da quelle date
 // (l'ultima stampa della sessione, col linguaggio già fra quelli accesi).
-import { useState, type ReactElement } from "react";
+import { useId, useState, type ReactElement } from "react";
 import { puntiMassimi, puntiMinimi } from "../../core/disegno/fogli";
 import type { Linguaggio } from "../../core/genera/linguaggi";
 import type { ModoDiColore } from "../../core/disegno/tavolozza";
@@ -42,15 +42,25 @@ export interface DaStampare {
   readonly senzaCodice: (l: Linguaggio) => string;
 }
 
-function Casella({ testo, nota, scelta, spenta = false, cambia }: { testo: string; nota?: string; scelta: boolean; spenta?: boolean; cambia: (si: boolean) => void }): ReactElement {
+/** Una casella; spenta, con accanto il perché (se c'è), fuori dall'etichetta perché il nome della casella resti quello. */
+function Casella({ testo, nota, scelta, spenta = false, perche, cambia }: { testo: string; nota?: string; scelta: boolean; spenta?: boolean; perche?: string; cambia: (si: boolean) => void }): ReactElement {
+  const id = useId();
+  const conPerche = spenta && perche !== undefined;
   return (
-    <label className={stili.voce}>
-      <input type="checkbox" checked={scelta && !spenta} disabled={spenta} onChange={(e) => cambia(e.currentTarget.checked)} />
-      <span>
-        <span>{testo}</span>
-        {nota !== undefined && <span className={stili.nota}>{nota}</span>}
-      </span>
-    </label>
+    <>
+      <label className={stili.voce}>
+        <input type="checkbox" checked={scelta && !spenta} disabled={spenta} aria-describedby={conPerche ? id : undefined} onChange={(e) => cambia(e.currentTarget.checked)} />
+        <span>
+          <span>{testo}</span>
+          {nota !== undefined && <span className={stili.nota}>{nota}</span>}
+        </span>
+      </label>
+      {conPerche && (
+        <span id={id} className={finestra.motivoDellOpzione} data-perche="">
+          {perche}
+        </span>
+      )}
+    </>
   );
 }
 
@@ -137,7 +147,15 @@ function Scelte({ cosa, iniziali, testi, stampa }: { cosa: DaStampare; iniziali:
                 </select>
               </div>
             ) : (
-              <Casella testo={testi[testoDellaParte[p]]} {...(note[p] !== undefined ? { nota: note[p] } : {})} scelta={s.parti[p]} spenta={spenta(p)} cambia={(si) => parte(p, si)} />
+              <Casella
+                testo={testi[testoDellaParte[p]]}
+                {...(note[p] !== undefined ? { nota: note[p] } : {})}
+                // Gli affiancati, col progetto che li ha: spenti finché non sono spuntati il flowchart e il codice.
+                {...(p === "affiancati" && piene.affiancati ? { perche: testi.stampaPercheAffiancati } : {})}
+                scelta={s.parti[p]}
+                spenta={spenta(p)}
+                cambia={(si) => parte(p, si)}
+              />
             )}
             {p === "codice" && (
               <div className={stili.rientro}>
@@ -147,6 +165,11 @@ function Scelte({ cosa, iniziali, testi, stampa }: { cosa: DaStampare; iniziali:
                     {o ? testi.stampaOrizzontale : testi.stampaVerticale}
                   </label>
                 ))}
+                {!stampate.codice && piene.codice && (
+                  <span className={finestra.motivoDellOpzione} data-perche="">
+                    {testi.stampaPercheVerso}
+                  </span>
+                )}
                 {senzaCodice !== "" && (
                   <p className={stili.ristretto} data-senza-codice="">
                     {senzaCodice}
@@ -223,12 +246,13 @@ function Scelte({ cosa, iniziali, testi, stampa }: { cosa: DaStampare; iniziali:
       {/* Il consiglio sul PDF nel piede, accanto a «Stampa»: resta in vista con lui quando le scelte scorrono. */}
       <div className={finestra.comandi}>
         <Descrizione className={stili.consiglio}>{testi[consiglioDelSistema[sistemaDelMotore()]]}</Descrizione>
-        <Rinuncia type="button" className={finestra.comando}>
-          {testi.annullaEsc}
-        </Rinuncia>
+        {/* Il comando principale prima di «Annulla», come in tutte le altre finestre. */}
         <button type="button" className={`${finestra.comando} ${finestra.principale}`} title={testi.stampaSuggerimento} disabled={!qualcosa} onClick={() => stampa(s)}>
           {testi.stampa}
         </button>
+        <Rinuncia type="button" className={finestra.comando}>
+          {testi.annullaEsc}
+        </Rinuncia>
       </div>
     </>
   );

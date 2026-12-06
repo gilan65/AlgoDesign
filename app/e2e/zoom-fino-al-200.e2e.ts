@@ -1,7 +1,7 @@
 // Tutto raggiungibile fino al 200% nel portatile del laboratorio (1093 × 614): per ogni stato dell'app (`stati-dell-app.ts`)
 // e per ogni passo della dimensione dell'interfaccia (`PASSI_DELLO_ZOOM` di `ui/zoom.ts`), nessun comando fuori dalla
-// finestra che non si raggiunga scorrendo, nessun testo tagliato in più rispetto al 100%, nessuna finestra che esce né
-// coi pulsanti in fondo nascosti, la barra al più su due righe, la finestra principale che non scorre, la tabella di
+// finestra che non si raggiunga scorrendo, nessun testo tagliato in più rispetto al 100%, nessuna finestra che esce, coi
+// pulsanti in fondo nascosti o che scorre di lato (un contenuto più largo di lei), la barra al più su due righe, la finestra principale che non scorre, la tabella di
 // traccia senza una colonna a metà sotto le colonne ferme, e nessun testo della finestra principale disegnato sopra la
 // riga di stato (una parte che trabocca dal suo posto).
 // Lo zoom della pagina (quello del guscio, `SetZoomFactor`) fa vedere alla pagina una finestra più piccola in pixel CSS:
@@ -25,19 +25,21 @@ test.describe.configure({ mode: "parallel" });
 
 const PORTATILE = { width: 1093, height: 614 };
 
-interface Misura {
+export interface Misura {
   tagliati: string[];
   fuori: string[];
-  finestra: { esce: boolean; pulsantiInFondoVisibili: boolean | null } | null;
+  finestra: { esce: boolean; pulsantiInFondoVisibili: boolean | null; scorreDiLato: boolean } | null;
   righeDellaBarra: number;
   paginaScorre: boolean;
   colonnaAMeta: string | null;
   sopraLaRiga: string[];
+  /** Il testo della guida, aperta, più largo della sua colonna (una parola lunga, una tabella): scorre di lato. */
+  guidaDiLato: boolean;
   testi: number;
 }
 
 /** Le misure nella pagina (radice: la finestra o il menu dello stato, o la pagina intera). */
-function misura(radice: Element | null): Misura {
+export function misura(radice: Element | null): Misura {
   const r = radice ?? document.body;
   const visibile = (e: Element) =>
     (e as HTMLElement).checkVisibility({
@@ -91,6 +93,8 @@ function misura(radice: Element | null): Misura {
     finestra = {
       esce: q.right > innerWidth + 1 || q.bottom > innerHeight + 1 || q.left < -1 || q.top < -1,
       pulsantiInFondoVisibili: qf ? qf.bottom <= innerHeight + 1 && qf.top >= -1 : null,
+      // Una finestra che scorre di lato: un contenuto più largo di lei, e i campi che escono a destra sotto la barra.
+      scorreDiLato: radice.scrollWidth > radice.clientWidth + 1,
     };
   }
   // La tabella di traccia: nessuna colonna che comincia sotto le colonne ferme e finisce dopo di loro.
@@ -140,6 +144,21 @@ function misura(radice: Element | null): Misura {
     paginaScorre: d.scrollHeight > innerHeight + 1 || d.scrollWidth > innerWidth + 1,
     colonnaAMeta,
     sopraLaRiga,
+    // Fuori dalle tabelle (una tabella larga fa scorrere il testo di proposito, con la barra in vista): un elemento o un
+    // testo (una parola lunga) che esce dal bordo destro della colonna.
+    guidaDiLato: ((t) => {
+      if (t === null) return false;
+      const destra = t.getBoundingClientRect().left + t.clientWidth + 1;
+      if ([...t.querySelectorAll("*")].some((e) => !e.closest("table") && e.getBoundingClientRect().right > destra)) return true;
+      const w = document.createTreeWalker(t, NodeFilter.SHOW_TEXT);
+      for (let n = w.nextNode(); n; n = w.nextNode()) {
+        if (n.parentElement?.closest("table")) continue;
+        const r = document.createRange();
+        r.selectNodeContents(n);
+        if (r.getBoundingClientRect().right > destra) return true;
+      }
+      return false;
+    })(document.querySelector<HTMLElement>("[data-finestra-guida] article")),
     testi,
   };
 }
@@ -169,9 +188,11 @@ for (const stato of STATI_DELL_APP)
       if (m.fuori.length) rotture.push(`${qui} comandi fuori: «${m.fuori.join("», «")}»`);
       if (m.finestra?.esce) rotture.push(`${qui} la finestra esce`);
       if (m.finestra?.pulsantiInFondoVisibili === false) rotture.push(`${qui} i pulsanti in fondo nascosti`);
+      if (m.finestra?.scorreDiLato) rotture.push(`${qui} la finestra scorre di lato`);
       if (m.righeDellaBarra > 2) rotture.push(`${qui} la barra su ${m.righeDellaBarra} righe`);
       if (m.paginaScorre) rotture.push(`${qui} la finestra principale scorre`);
       if (m.colonnaAMeta) rotture.push(`${qui} una colonna a metà sotto le ferme: ${m.colonnaAMeta}`);
+      if (m.guidaDiLato) rotture.push(`${qui} il testo della guida scorre di lato`);
       if (m.sopraLaRiga.length) rotture.push(`${qui} testi sopra la riga di stato: «${m.sopraLaRiga.join("», «")}»`);
       console.log(
         `[zoom ${qui}] ${stato.nome}: ${m.testi} testi, tagliati in più ${nuovi.length}, fuori ${m.fuori.length}, barra ${m.righeDellaBarra} righe${m.paginaScorre ? ", la pagina scorre" : ""}${m.colonnaAMeta ? `, colonna a metà ${m.colonnaAMeta}` : ""}`,
@@ -180,6 +201,25 @@ for (const stato of STATI_DELL_APP)
     if (base.tagliati.length) console.log(`[zoom] ${stato.nome}: già tagliati al 100% (non giudicati) «${base.tagliati.join("», «")}»`);
     expect(rotture, `a 1093 × 614, ${stato.nome}`).toEqual([]);
   });
+
+test("il controllo positivo del rilevatore della finestra che scorre di lato: un contenuto più largo dentro «Proprietà»", async ({ page }) => {
+  const stato = STATI_DELL_APP.find((s) => s.nome === "Proprietà")!;
+  await carica(page, stato.base);
+  const radice = (await stato.apri(page))!;
+  await quiete(page);
+  const prima = await page.evaluate(misura, await radice.elementHandle());
+  await radice.evaluate((f) => {
+    const largo = document.createElement("div");
+    largo.textContent = "SONDA LARGA";
+    largo.style.inlineSize = "3000px";
+    f.append(largo);
+  });
+  await quiete(page);
+  const dopo = await page.evaluate(misura, await radice.elementHandle());
+  console.log(`[zoom] controllo positivo della finestra che scorre di lato: ${prima.finestra?.scorreDiLato} → ${dopo.finestra?.scorreDiLato}`);
+  expect(prima.finestra?.scorreDiLato, "«Proprietà» scorre già di lato al 100%: il controllo non dice nulla").toBe(false);
+  expect(dopo.finestra?.scorreDiLato, "il rilevatore della finestra che scorre di lato non si accende").toBe(true);
+});
 
 test("il controllo positivo dei quattro rilevatori: un testo stretto, un pulsante fuori, una colonna a metà, un testo sopra la riga di stato", async ({ page }) => {
   await carica(page, "pausa");
