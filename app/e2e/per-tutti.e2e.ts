@@ -25,7 +25,7 @@
 // del contrasto elevato diversi da quello che Chromium emula; WebKit; l'inglese.
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { it } from "../i18n/it";
-import { apriVuota, costruisciFinzione } from "./pagina";
+import { apriVuota, costruisciFinzione, suLinuxAl200SiScorre } from "./pagina";
 import { apriLaMedia, finoA, quiete } from "./stati-dell-app";
 
 test.beforeAll(costruisciFinzione);
@@ -207,8 +207,9 @@ test.describe("al 200%", () => {
   test("SCENARIO al 200% nel progetto nuovo aggiungo un dato e apro le Impostazioni", async ({ page }) => {
     await apriLApp(page);
     const aggiungi = page.getByRole("button", { name: it.aggiungiDato, exact: true });
+    const scorrendo = await suLinuxAl200SiScorre(page, aggiungi, "«Aggiungi un dato»");
     await passo(
-      "«Aggiungi un dato» intero, senza scorrere",
+      scorrendo ? "«Aggiungi un dato» intero, raggiunto scorrendo (il limite di Linux al 200%)" : "«Aggiungi un dato» intero, senza scorrere",
       () =>
         aggiungi.evaluate((b) => {
           const q = b.getBoundingClientRect();

@@ -1,4 +1,5 @@
-# La verifica degli archivi di Linux, come li riceve chi li usa: scarica, controlla le impronte, estrae con gli
+# La verifica degli archivi di Linux, come li riceve chi li usa: scarica, controlla le impronte e l'attestazione di
+# provenienza (ogni archivio nato dal workflow `release` di questo repository), estrae con gli
 # strumenti del sistema, controlla i permessi, guarda quali librerie l'AppImage chiede al sistema, la avvia per 20 s con
 # FUSE, come un doppio clic, con una fotografia dello schermo; avvia lo strumento a riga di comando. Su Ubuntu 22.04 e
 # 24.04 appena installate, senza WebKit nel sistema: la macchina della build ha i pacchetti di sviluppo, e una libreria
@@ -6,7 +7,8 @@
 #
 # Gli archivi vengono da una release (`tag`) o, finché una release per Linux non c'è, dall'artefatto `linux` di una corsa
 # di `release` (`corsa`, il suo numero): uno dei due, non entrambi. Con `sonda` la verifica guasta ciò che ha scaricato
-# (un byte in più nell'archivio dell'app, o l'archivio dello strumento tolto) e deve dire rosso: è il suo controllo positivo.
+# (un byte in più nell'archivio dell'app; lo stesso con l'impronta rifatta, che solo l'attestazione vede; o l'archivio dello
+# strumento tolto) e deve dire rosso: è il suo controllo positivo.
 #
 # Che cosa NON guarda: l'interfaccia (nessuna prova la comanda: lo fa la prova sul prodotto del workflow `release`); un
 # desktop vero (niente gestore di finestre, niente GPU); dello strumento, più del suo aiuto e di un testo letto (lo prova
@@ -31,13 +33,15 @@ on:
         description: "Piattaforme da verificare, separate da virgole (linux, macos); senza, il solo linux"
         default: "linux"
       sonda:
-        description: "Il controllo positivo: impronta (un byte in più nell'archivio dell'app) o archivio (quello dello strumento tolto); vuoto per la verifica vera"
+        description: "Il controllo positivo: impronta (un byte in più nell'archivio dell'app), attestazione (lo stesso byte con l'impronta rifatta) o archivio (quello dello strumento tolto); vuoto per la verifica vera"
         default: ""
 
 permissions:
   contents: read
   # Per scaricare l'artefatto di una corsa.
   actions: read
+  # Per leggere le attestazioni di provenienza degli archivi.
+  attestations: read
 
 jobs:
   linux:
@@ -73,6 +77,9 @@ jobs:
             "") ;;
             impronta)
               for f in AlgoDesign-*-linux-x64.tar.gz; do case "$f" in AlgoDesign-Tools-*) ;; *) printf 'x' >> "$f"; echo "SONDA: un byte in più in $f";; esac; done ;;
+            attestazione)
+              # Un archivio che nessuna corsa ha attestato, con l'impronta rifatta: solo l'attestazione può dire rosso.
+              for f in AlgoDesign-*-linux-x64.tar.gz; do case "$f" in AlgoDesign-Tools-*) ;; *) printf 'x' >> "$f"; sha256sum "$f" > "$f.sha256"; echo "SONDA: un byte in più in $f, con l'impronta rifatta";; esac; done ;;
             archivio)
               rm -v AlgoDesign-Tools-*-linux-x64.tar.gz; echo "SONDA: tolto l'archivio dello strumento" ;;
             *)
@@ -88,6 +95,11 @@ jobs:
           test "${strumento}" = "AlgoDesign-Tools-${versione}-linux-x64.tar.gz" || { echo "ROSSO: lo strumento «${strumento}» non è della versione ${versione}"; exit 1; }
           if [ -n "${TAG}" ]; then test "${versione}" = "${TAG#v}" || { echo "ROSSO: l'etichetta ${TAG} ha gli archivi della versione ${versione}"; exit 1; }; fi
           sha256sum -c "${app}.sha256" "${strumento}.sha256"
+          # La provenienza: ogni archivio attestato dal workflow `release` di questo repository.
+          for f in "${app}" "${strumento}"; do
+            gh attestation verify "${f}" -R "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" || { echo "ROSSO: ${f} senza un'attestazione di provenienza valida"; exit 1; }
+          done
+          echo "VERDE: i due archivi hanno l'attestazione di provenienza del workflow release"
           echo "VERSIONE=${versione}" >> "$GITHUB_ENV"
 
       - name: Estrai come chi lo usa
@@ -166,7 +178,7 @@ jobs:
           test "${codice}" -eq 0 && test -s "una libreria.algo" || { echo "ROSSO: accademico esce ${codice} senza la libreria"; exit 1; }
           echo "VERDE: lo strumento parte senza Bun, mostra l'aiuto e scrive una libreria"
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: always()
         with:
           name: verifica-${{ matrix.os }}
@@ -198,6 +210,9 @@ jobs:
             "") ;;
             impronta)
               for f in AlgoDesign-*-macos-universal.zip; do case "$f" in AlgoDesign-Tools-*) ;; *) printf 'x' >> "$f"; echo "SONDA: un byte in più in $f";; esac; done ;;
+            attestazione)
+              # Un archivio che nessuna corsa ha attestato, con l'impronta rifatta: solo l'attestazione può dire rosso.
+              for f in AlgoDesign-*-macos-universal.zip; do case "$f" in AlgoDesign-Tools-*) ;; *) printf 'x' >> "$f"; shasum -a 256 "$f" > "$f.sha256"; echo "SONDA: un byte in più in $f, con l'impronta rifatta";; esac; done ;;
             archivio)
               rm -v AlgoDesign-Tools-*-macos-universal.zip; echo "SONDA: tolto l'archivio dello strumento" ;;
             *)
@@ -213,6 +228,11 @@ jobs:
           test "${strumento}" = "AlgoDesign-Tools-${versione}-macos-universal.zip" || { echo "ROSSO: lo strumento «${strumento}» non è della versione ${versione}"; exit 1; }
           if [ -n "${TAG}" ]; then test "${versione}" = "${TAG#v}" || { echo "ROSSO: l'etichetta ${TAG} ha gli archivi della versione ${versione}"; exit 1; }; fi
           shasum -a 256 -c "${app}.sha256" "${strumento}.sha256"
+          # La provenienza: ogni archivio attestato dal workflow `release` di questo repository.
+          for f in "${app}" "${strumento}"; do
+            gh attestation verify "${f}" -R "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" || { echo "ROSSO: ${f} senza un'attestazione di provenienza valida"; exit 1; }
+          done
+          echo "VERDE: i due archivi hanno l'attestazione di provenienza del workflow release"
           echo "VERSIONE=${versione}" >> "$GITHUB_ENV"
 
       - name: Estrai come chi lo usa e controlla la firma
@@ -271,7 +291,7 @@ jobs:
           test "${codice}" -eq 0 && test -s "una libreria.algo" || { echo "ROSSO: accademico esce ${codice} senza la libreria"; exit 1; }
           echo "VERDE: lo strumento parte senza Bun nelle due architetture, mostra l'aiuto e scrive una libreria"
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: always()
         with:
           name: verifica-macos

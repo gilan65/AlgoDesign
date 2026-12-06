@@ -323,6 +323,9 @@
   min-height: 0px;
   box-sizing: border-box;
   padding-left: 0.5rem;
+  /* Se nemmeno il minimo della console ci sta (al 200% su Linux col carattere DejaVu, la riga di stato più alta), la
+     colonna scorre invece di finire sotto la riga di stato: la casella del valore chiesto si raggiunge scorrendo. */
+  overflow-y: auto;
 }
 
 /* La tabella nella colonna: due terzi dell'altezza finché l'utente non sposta il bordo, e scorre nei due versi. Con

@@ -84,7 +84,15 @@ test("SCENARIO i file: il riscontro con la cartella, «Mostra nella cartella», 
   await rispondiAllAutore(page);
   await passo("il riscontro col nome e la cartella", async () => (await avviso(page).textContent()) === "Salvato «media.algo» nella cartella «C:\\Utenti\\prova\\scuola».");
   const mostra = page.getByRole("button", { name: "Mostra nella cartella", exact: true });
-  await passo("«Mostra nella cartella» accanto al riscontro, col suggerimento", async () => (await mostra.getAttribute("title")) === "Apre la cartella in Esplora file, col file già selezionato");
+  // Il suggerimento nomina il gestore dei file del sistema, che l'app riconosce dal `userAgent` (`ui/piattaforma.ts`): il
+  // progetto WebKit si presenta come un WebKit per Linux anche sul PC e sul Mac (`playwright.config.ts`).
+  const ua = await page.evaluate(() => navigator.userAgent);
+  const suggerimento = ua.includes("Macintosh")
+    ? "Apre la cartella nel Finder, col file già selezionato"
+    : ua.includes("Windows")
+      ? "Apre la cartella in Esplora file, col file già selezionato"
+      : "Apre la cartella nel gestore dei file";
+  await passo("«Mostra nella cartella» accanto al riscontro, col suggerimento", async () => (await mostra.getAttribute("title")) === suggerimento);
   await mostra.click();
   await passo("la cartella chiesta al sistema col file", async () => (await finzione(page)).mostrate?.at(-1) === String.raw`C:\Utenti\prova\scuola\media.algo`);
   await (await voceDelMenu(page, "Chiudi")).click();

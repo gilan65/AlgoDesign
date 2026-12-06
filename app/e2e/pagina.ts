@@ -179,6 +179,60 @@ export const sulMacOspite = process.platform === "darwin";
 /** Il WebKit di Playwright fuori da Linux (per Windows e per macOS): lì ⌫ fuori dai campi torna indietro nella cronologia
  * (misurato sui due; il WebKit per Linux no). */
 export const webkitFuoriDaLinux = (motore: string) => motore === "webkit" && process.platform !== "linux";
+/** Lo scorrimento morbido del disegno verso il blocco corrente finito. Sotto carico l'animazione si ferma per qualche
+ * fotogramma, e il clic cadeva dove il nome era prima (misurato nel WebKit per Linux col carattere DejaVu Sans: 20 px più a
+ * sinistra, e il clic prendeva il disegno). La condizione è l'evento `scrollend` del disegno, che Chromium e il WebKit di
+ * Playwright danno alla fine dello scorrimento morbido (misurato): se il disegno ha cominciato a scorrere, si aspetta
+ * lui. Se per cinque fotogrammi di fila non scorre, lo scorrimento non c'è stato (il blocco era già in vista). */
+export const scorrimentoFinito = (page: Page): Promise<void> =>
+  page.getByRole("region", { name: it.vistaFlowchart, exact: true }).evaluate(
+    (tela) =>
+      new Promise<void>((fatto) => {
+        let scorre = false;
+        let finito = false;
+        const fine = () => {
+          finito = true;
+          tela.removeEventListener("scroll", inizio);
+          tela.removeEventListener("scrollend", fine);
+          fatto();
+        };
+        const inizio = () => {
+          scorre = true;
+        };
+        tela.addEventListener("scroll", inizio);
+        tela.addEventListener("scrollend", fine);
+        let fermi = 0;
+        const giro = () => {
+          if (finito) return;
+          fermi = scorre ? 0 : fermi + 1;
+          if (fermi >= 5) fine();
+          else requestAnimationFrame(giro);
+        };
+        requestAnimationFrame(giro);
+      }),
+  );
+/** Il doppio clic su un blocco del disegno, a scorrimento finito: un passo dell'esecuzione fa scorrere il disegno verso
+ * il blocco corrente, e il secondo clic cadeva altrove (misurato nel WebKit per Linux: 7 cadute su 210 prove di
+ * «Riesegui» e dei valori modificati, i campi del blocco mai aperti). */
+export async function doppioClicSulBlocco(page: Page, blocco: Locator): Promise<void> {
+  await scorrimentoFinito(page);
+  await blocco.dblclick();
+}
+/** La pagina dice di girare su Linux (il motore lo legge da `navigator.platform`: il WebKit di Playwright per Linux). */
+export const paginaSuLinux = async (page: Page): Promise<boolean> => (await page.evaluate(() => navigator.platform)).startsWith("Linux");
+/** Il limite dichiarato al 200% sul portatile del laboratorio (1093 × 614) su Linux col carattere DejaVu Sans della CI
+ * (più largo di quello di Windows): la riga di stato prende tre righe invece di due, e «Aggiungi un dato», l'invito del
+ * progetto nuovo e la casella del valore chiesto si raggiungono scorrendo. Gli scenari, lì, li portano in vista prima di
+ * guardarli e lo stampano con la misura. */
+export async function suLinuxAl200SiScorre(page: Page, l: Locator, cosa: string): Promise<boolean> {
+  if (!(await paginaSuLinux(page))) return false;
+  const prima = await l.boundingBox();
+  await l.scrollIntoViewIfNeeded();
+  const dopo = await l.boundingBox();
+  const altezza = await page.evaluate(() => document.querySelector("[data-riga-di-stato]")?.getBoundingClientRect().height ?? 0);
+  console.log(`[limite di Linux al 200%] ${cosa}: da y ${Math.round(prima?.y ?? -1)} a y ${Math.round(dopo?.y ?? -1)} scorrendo, riga di stato alta ${Math.round(altezza)} px`);
+  return true;
+}
 /** Il perché: la prova usa i tasti di Windows e di Linux (Ctrl per Annulla, Ripeti e Seleziona tutto, Fine, AltGr, ⌫ fuori
  * dai campi), che sul Mac fanno altro (⌘, ⌘→, Opzione; ⌫ torna indietro nella cronologia del motore di prova). I tasti
  * del Mac li provano `mac.e2e.ts` «sul Mac» e la prova dell'uscita sull'app vera. */

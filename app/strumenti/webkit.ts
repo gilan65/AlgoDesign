@@ -1,5 +1,5 @@
 // Le prove dell'interfaccia in un progetto solo di Playwright, sulla macchina che le esegue:
-// `bun ./strumenti/webkit.ts --progetto <nome> [--processi <n>]`. Serve alla CI per correre il WebKit di Playwright per
+// `bun ./strumenti/webkit.ts --progetto <nome> [--processi <n>] [--tracce]`. Serve alla CI per correre il WebKit di Playwright per
 // Linux (e per macOS), una volta per release; qui, sul PC di sviluppo, corre il WebKit per Windows. Il collaudo di ogni
 // giorno (`collaudo.ts`) resta com'è.
 //
@@ -23,7 +23,7 @@
 //
 // Gli exit code si leggono dal processo avviato (`await proc.exited`), mai attraverso una pipe.
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { differenzeDallElenco } from "./elenco-del-pacchetto";
 
@@ -34,10 +34,14 @@ const valore = (nome: string): string | undefined => {
 };
 const progetto = valore("--progetto");
 const processi = valore("--processi") ?? "2";
+// `--tracce`: le tracce di Playwright delle prove che cadono (`--trace retain-on-failure`), per sapere se un rosso di tempo
+// è un fotogramma lento o un evento perso. Controllo positivo: la sonda, che cade apposta, deve lasciare la sua.
+const conTracce = argomenti.includes("--tracce");
 const conValore = new Set(["--progetto", "--processi"]);
-const altri = argomenti.filter((a, i) => !conValore.has(a) && !conValore.has(argomenti[i - 1] ?? ""));
+const senzaValore = new Set(["--tracce"]);
+const altri = argomenti.filter((a, i) => !conValore.has(a) && !senzaValore.has(a) && !conValore.has(argomenti[i - 1] ?? ""));
 if (progetto === undefined || progetto.startsWith("--") || !/^\d+$/.test(processi) || altri.length > 0) {
-  console.error(`uso: webkit --progetto <nome del progetto di Playwright> [--processi <n>] (ricevuti: ${JSON.stringify(argomenti)})`);
+  console.error(`uso: webkit --progetto <nome del progetto di Playwright> [--processi <n>] [--tracce] (ricevuti: ${JSON.stringify(argomenti)})`);
   process.exit(2);
 }
 
@@ -143,7 +147,7 @@ try {
   const partenza = Date.now();
   let corsa: { codice: number; dati: Resoconto };
   try {
-    corsa = await resoconto("corsa", []);
+    corsa = await resoconto("corsa", conTracce ? ["--trace", "retain-on-failure"] : []);
   } finally {
     rmSync(percorsoSonda, { force: true });
   }
@@ -164,6 +168,16 @@ try {
   const saltateAttese = progetto.startsWith("webkit") ? (SALTATE[process.platform] ?? []) : [];
   const scartiDelleSaltate = differenzeDallElenco(saltate.map(chiave), saltateAttese);
   if (scartiDelleSaltate.length > 0) rosso("CORSA", `prove saltate diverse dalle dichiarate per ${process.platform}: ${scartiDelleSaltate.join("; ")}`);
+  if (conTracce) {
+    // Le tracce stanno nella cartella d'uscita della configurazione, una cartella per prova caduta; si contano prima del
+    // giudizio sulle prove, perché servono proprio quando qualcuna è rossa.
+    const uscita = join(cartellaLog, "playwright");
+    const tracce = existsSync(uscita) ? readdirSync(uscita, { recursive: true }).map(String).filter((f) => f.endsWith("trace.zip")) : [];
+    const diSonda = tracce.filter((f) => f.includes("sonda"));
+    for (const f of tracce) log(`traccia: ${f}`);
+    if (diSonda.length !== 1) rosso("TRACCE", `controllo positivo SPENTO: la sonda ha ${diSonda.length} tracce in ${uscita} (attesa 1; tracce in tutto ${tracce.length})`);
+    riga(`TRACCE: VERDE | ${tracce.length - diSonda.length} delle prove cadute, più quella della sonda (controllo positivo acceso) | in ${uscita}`);
+  }
   const nonVerdi = vere.filter((p) => p.stato !== "expected" && p.stato !== "skipped");
   // Il messaggio di ogni prova non verde nel log, senza i colori del terminale (le sequenze che cominciano col carattere 27).
   const colori = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");

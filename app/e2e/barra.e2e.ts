@@ -72,12 +72,13 @@ const RIGHE_ATTESE: Righe = {
   en: { "icone-e-testo": [2, 2, 2], icone: [1, 1, 1], "testo-sotto": [1, 1, 2] },
 };
 /** Su Linux, col carattere DejaVu Sans (il `system-ui` della macchina della CI e di molte distribuzioni, più largo di
- * quello di Windows), misurate nel WebKit per Linux sulle diciotto combinazioni: quattro cambiano di una riga, e il gruppo
- * di destra resta in prima riga. Si scelgono per sistema, quindi anche per Chromium su Linux, che non è stato misurato; un
- * desktop con un altro carattere può dare altre righe: la prova non lo guarda. */
+ * quello di Windows), misurate nel WebKit per Linux sulle diciotto combinazioni, rimisurate con «Incolla» e le etichette a
+ * 12 pixel (nel container di Playwright con DejaVu, i numeri della macchina della CI): il testo sotto va in due righe già a
+ * 1366 nelle due lingue, e il gruppo di destra resta in prima riga. Si scelgono per sistema, quindi anche per Chromium su
+ * Linux, che la CI misura a parte; un desktop con un altro carattere può dare altre righe: la prova non lo guarda. */
 const RIGHE_ATTESE_SU_LINUX: Righe = {
-  it: { "icone-e-testo": [2, 3, 3], icone: [1, 1, 1], "testo-sotto": [1, 1, 2] },
-  en: { "icone-e-testo": [2, 2, 3], icone: [1, 1, 1], "testo-sotto": [1, 1, 1] },
+  it: { "icone-e-testo": [2, 3, 3], icone: [1, 1, 1], "testo-sotto": [1, 2, 2] },
+  en: { "icone-e-testo": [2, 2, 3], icone: [1, 1, 1], "testo-sotto": [1, 2, 2] },
 };
 /** Sul Mac, col carattere di sistema di macOS 15, misurate nel WebKit di Playwright per macOS sulle diciotto combinazioni
  * (due corse del Mac del servizio): due cambiano di una riga rispetto a Windows (italiano, testo sotto, a 1280; inglese,

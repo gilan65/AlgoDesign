@@ -7,7 +7,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
-import { apriEsempio, apriVuota, costruisciFinzione, voceDellAiuto } from "./pagina";
+import { apriEsempio, apriVuota, costruisciFinzione, doppioClicSulBlocco, voceDellAiuto } from "./pagina";
 
 test.beforeAll(async () => {
   await costruisciFinzione();
@@ -84,7 +84,7 @@ async function modificaIlValore(page: Page, dato: "n" | "s" | "i", testo: string
 }
 
 async function cambiaIlProgramma(page: Page): Promise<void> {
-  await blocco(page, "b2").dblclick();
+  await doppioClicSulBlocco(page, blocco(page, "b2"));
   const campo = page.getByRole("form").getByRole("textbox", { name: it.campoValore, exact: true });
   await campo.fill("10");
   await campo.press("Enter");

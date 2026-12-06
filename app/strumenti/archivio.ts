@@ -48,7 +48,7 @@
 //    `AlgoDesign-Tools-<versione>`, con le prove di 7 e l'impronta accanto.
 // 11. PROVA DELLO STRUMENTO (`prova-dello-strumento.ts`, la stessa di Windows): l'archivio estratto col `tar` in una
 //    cartella con uno spazio nel nome, l'eseguibile avviato da lì con un PATH senza Bun; le tracce al primo livello della
-//    casa, di `~/.config`, `~/.local/share`, `~/.cache` (quelle che ci sono) e della cartella temporanea.
+//    casa, di `~/.config`, `~/.local`, `~/.local/share`, `~/.cache` (quelle che ci sono) e della cartella temporanea.
 //
 // Che cosa NON guarda:
 // - che l'AppImage parta e funzioni: lo provano l'avvio di prova e la prova sul prodotto del workflow, e su macchine
@@ -110,7 +110,7 @@ import {
 } from "./elenco-del-pacchetto";
 import { licenzeDelloStrumento, licenzeDiTerzeParti } from "./licenze";
 import { degliAttributiDelMac, permessiDiversi } from "./permessi";
-import { provaDelloStrumento } from "./prova-dello-strumento";
+import { provaDelloStrumento, radiciDelleTracceDi } from "./prova-dello-strumento";
 import { segnapostoRimasto, sondaDeiSegnaposto, sostituisci } from "./segnaposto";
 import { guidaPerIlPacchetto } from "../ui/guida/guida";
 
@@ -617,12 +617,8 @@ async function provaLoStrumento(): Promise<void> {
     // Il PATH senza le cartelle che hanno Bun: lo strumento non deve averne bisogno.
     const cartelle = (process.env.PATH ?? "").split(delimiter).filter((d) => d !== "");
     const conBun = cartelle.filter((d) => existsSync(join(d, "bun")));
-    const casa = homedir();
-    const candidate: Record<string, string> = suMac
-      ? { casa, "~/Library": join(casa, "Library"), "~/Library/Application Support": join(casa, "Library", "Application Support"), "~/Library/Caches": join(casa, "Library", "Caches"), tmp: tmpdir() }
-      : { casa, "~/.config": join(casa, ".config"), "~/.local/share": join(casa, ".local", "share"), "~/.cache": join(casa, ".cache"), tmp: tmpdir() };
-    // La casa e la cartella temporanea sempre; le altre se ci sono (una che nasce si vede nella casa o in `~/.local`).
-    const radiciDelleTracce = Object.fromEntries(Object.entries(candidate).filter(([n, c]) => n === "casa" || n === "tmp" || existsSync(c)));
+    // La casa e la cartella temporanea sempre; le altre se ci sono (`radiciDelleTracceDi`).
+    const radiciDelleTracce = radiciDelleTracceDi(suMac ? "macos" : "linux", homedir(), tmpdir());
     const visto = await provaDelloStrumento({
       clausola: C,
       exe: join(dentro, eseguibileS),

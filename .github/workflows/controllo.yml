@@ -33,13 +33,12 @@ jobs:
       run:
         working-directory: app
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Bun
         working-directory: .
         run: |
-          curl -fsSL https://bun.sh/install | bash -s "$BUN_VERSION"
-          echo "$HOME/.bun/bin" >> "$GITHUB_PATH"
+          bash "$GITHUB_WORKSPACE/.github/installa-bun.sh"
 
       - name: Dipendenze
         run: bun install --frozen-lockfile

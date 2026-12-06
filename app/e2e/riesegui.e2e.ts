@@ -10,7 +10,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
 import type { Finzione } from "./finzione-tauri";
-import { apriEsempio, apriVuota, AUTORE_DELLE_PROVE, costruisciFinzione, domandaDellAutore, rispondiAllAutore, voceDelMenu, voceDellAiuto } from "./pagina";
+import { apriEsempio, apriVuota, AUTORE_DELLE_PROVE, costruisciFinzione, domandaDellAutore, doppioClicSulBlocco, rispondiAllAutore, voceDelMenu, voceDellAiuto } from "./pagina";
 
 test.beforeAll(async () => {
   await costruisciFinzione();
@@ -91,7 +91,7 @@ async function alTerzoPassaggio(page: Page): Promise<void> {
 
 /** Il valore di `s = 0` cambiato dai campi del blocco. */
 async function cambiaIlValore(page: Page, valore: string): Promise<void> {
-  await blocco(page, "b2").dblclick();
+  await doppioClicSulBlocco(page, blocco(page, "b2"));
   const campo = page.getByRole("form").getByRole("textbox", { name: it.campoValore, exact: true });
   await campo.fill(valore);
   await campo.press("Enter");
@@ -188,7 +188,7 @@ test("il blocco della pausa cancellato: si dice e la pausa resta; Annulla la rip
 
 test("il progetto con un errore: si dice e la pausa resta, così si può correggere e riprovare", async ({ page }) => {
   await alTerzoPassaggio(page);
-  await blocco(page, "b2").dblclick();
+  await doppioClicSulBlocco(page, blocco(page, "b2"));
   const campo = page.getByRole("form").getByRole("textbox", { name: it.campoDestinazione, exact: true });
   await campo.fill("altro");
   await campo.press("Enter");
@@ -215,7 +215,7 @@ test("il ciclo accorciato: il programma è finito prima, si dice, e l'esecuzione
 
 test("la lettura di un altro dato: si dice, e resta in attesa di quel dato", async ({ page }) => {
   await alTerzoPassaggio(page);
-  await blocco(page, "b1").dblclick();
+  await doppioClicSulBlocco(page, blocco(page, "b1"));
   const campo = page.getByRole("form").getByRole("combobox", { name: it.campoDatoDaLeggere, exact: true });
   await campo.fill("s");
   await campo.press("Enter");
@@ -312,14 +312,14 @@ test("con le modifiche già salvate non chiede", async ({ page }) => {
 test("i campi aperti al comando: F5 li conferma e riesegue se il programma cambia, prosegue se non cambia; F10 non prosegue sul programma di prima", async ({ page }) => {
   await alTerzoPassaggio(page);
   // Aperti e non cambiati: si prosegue.
-  await blocco(page, "b2").dblclick();
+  await doppioClicSulBlocco(page, blocco(page, "b2"));
   await expect(page.getByRole("form")).toHaveCount(1);
   await page.keyboard.press("F5");
   await expect(page.getByRole("form")).toHaveCount(0);
   await expect(scritte(page)).toHaveText(["1", "3", "6"]);
 
   // Aperti e cambiati, con F10: confermati, e il programma di prima non va avanti.
-  await blocco(page, "b2").dblclick();
+  await doppioClicSulBlocco(page, blocco(page, "b2"));
   await page.getByRole("form").getByRole("textbox", { name: it.campoValore, exact: true }).fill("100");
   await page.keyboard.press("F10");
   await expect(page.getByRole("form")).toHaveCount(0);
@@ -329,7 +329,7 @@ test("i campi aperti al comando: F5 li conferma e riesegue se il programma cambi
   // Aperti e cambiati, con F5: la domanda.
   await page.keyboard.press("Control+z");
   await expect(barra(page, it.continua)).toHaveCount(1);
-  await blocco(page, "b2").dblclick();
+  await doppioClicSulBlocco(page, blocco(page, "b2"));
   await page.getByRole("form").getByRole("textbox", { name: it.campoValore, exact: true }).fill("100");
   await page.keyboard.press("F5");
   await expect(domanda(page)).toBeVisible();
@@ -348,7 +348,7 @@ test("un ciclo diventato senza fine: lo stato dice che è in esecuzione, la paus
   await expect(statoDi(page)).toHaveText(it.statoInCorso);
   await expect(correnti(page)).toHaveCount(0);
   // In corso la sola lettura torna: niente campi.
-  await blocco(page, "b4").dblclick();
+  await doppioClicSulBlocco(page, blocco(page, "b4"));
   await expect(page.getByRole("form")).toHaveCount(0);
   await page.keyboard.press("Shift+F5");
   await expect(statoDi(page)).toHaveText(it.statoPronto);
@@ -377,7 +377,7 @@ test("una riesecuzione conta come un'esecuzione nella registrazione; il blocco c
   await expect(segno).toHaveText(riempi(it.statoInRegistrazioneMolte, { n: "2" }));
   // Una riesecuzione che non parte conta, e la pausa resta quella di prima.
   await page.keyboard.press("Control+z");
-  await blocco(page, "b2").dblclick();
+  await doppioClicSulBlocco(page, blocco(page, "b2"));
   const campo = page.getByRole("form").getByRole("textbox", { name: it.campoDestinazione, exact: true });
   await campo.fill("altro");
   await campo.press("Enter");
@@ -460,7 +460,7 @@ const LENTO = JSON.stringify({
 async function iGesti(page: Page): Promise<Record<string, boolean>> {
   await page.mouse.move(600, 400);
   const piu = (await page.locator("[data-punto]").count()) > 0;
-  await blocco(page, "b2").dblclick();
+  await doppioClicSulBlocco(page, blocco(page, "b2"));
   const campi = (await page.getByRole("form").count()) > 0;
   if (campi) await page.keyboard.press("Escape");
   await blocco(page, "b2").click({ button: "right" });

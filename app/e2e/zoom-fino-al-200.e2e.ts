@@ -141,7 +141,17 @@ export function misura(radice: Element | null): Misura {
     fuori,
     finestra,
     righeDellaBarra,
-    paginaScorre: d.scrollHeight > innerHeight + 1 || d.scrollWidth > innerWidth + 1,
+    // La pagina che scorre davvero: la si porta al fondo e la si rimette dov'era. Le sole misure (`scrollHeight`) non
+    // bastano: il WebKit vi conta il margine interno in fondo a un menu che scorre da sé, e la pagina non si muove
+    // (misurato nel WebKit per Linux: 495 su 491, `scrollTo` lascia 0).
+    paginaScorre: ((s) => {
+      const [x, y] = [s.scrollLeft, s.scrollTop];
+      if (d.scrollHeight <= innerHeight + 1 && d.scrollWidth <= innerWidth + 1 && x === 0 && y === 0) return false;
+      s.scrollTo({ left: 1e6, top: 1e6, behavior: "instant" });
+      const scorre = s.scrollLeft !== x || s.scrollTop !== y || x > 0 || y > 0;
+      s.scrollTo({ left: x, top: y, behavior: "instant" });
+      return scorre;
+    })(document.scrollingElement ?? d),
     colonnaAMeta,
     sopraLaRiga,
     // Fuori dalle tabelle (una tabella larga fa scorrere il testo di proposito, con la barra in vista): un elemento o un
@@ -272,10 +282,16 @@ test("il controllo positivo dei quattro rilevatori: un testo stretto, un pulsant
     Object.assign(t.style, { position: "fixed", left: `${r.left + 20}px`, top: `${r.top + 2}px` });
     document.body.append(t);
   });
+  // Un blocco alto nel flusso della pagina: la finestra principale scorre davvero.
+  await page.evaluate(() => {
+    const alto = document.createElement("div");
+    Object.assign(alto.style, { height: "2000px" });
+    document.body.append(alto);
+  });
   await quiete(page);
   const dopo = await page.evaluate(misura, null);
   console.log(
-    `[zoom] controllo positivo: tagliati ${prima.tagliati.length} → ${dopo.tagliati.length}, fuori ${prima.fuori.length} → ${dopo.fuori.length}, colonna a metà ${prima.colonnaAMeta ?? "nessuna"} → ${dopo.colonnaAMeta ?? "nessuna"} (tabella spostata: ${spostata}), sopra la riga di stato ${prima.sopraLaRiga.length} → ${dopo.sopraLaRiga.length}`,
+    `[zoom] controllo positivo: tagliati ${prima.tagliati.length} → ${dopo.tagliati.length}, fuori ${prima.fuori.length} → ${dopo.fuori.length}, colonna a metà ${prima.colonnaAMeta ?? "nessuna"} → ${dopo.colonnaAMeta ?? "nessuna"} (tabella spostata: ${spostata}), sopra la riga di stato ${prima.sopraLaRiga.length} → ${dopo.sopraLaRiga.length}, la pagina scorre ${prima.paginaScorre} → ${dopo.paginaScorre}`,
   );
   expect(prima.sopraLaRiga, "in pausa al 100% un testo sta già sopra la riga di stato: il controllo non dice nulla").toEqual([]);
   expect(dopo.sopraLaRiga.length, "il rilevatore dei testi sopra la riga di stato non si accende").toBe(1);
@@ -283,4 +299,6 @@ test("il controllo positivo dei quattro rilevatori: un testo stretto, un pulsant
   expect(dopo.fuori.length, "il rilevatore dei comandi fuori non si accende").toBe(prima.fuori.length + 1);
   expect(prima.colonnaAMeta, "la tabella in pausa ha già una colonna a metà: il controllo non dice nulla").toBeNull();
   expect(dopo.colonnaAMeta, "il rilevatore della colonna a metà non si accende").not.toBeNull();
+  expect(prima.paginaScorre, "in pausa al 100% la finestra principale scorre già: il controllo non dice nulla").toBe(false);
+  expect(dopo.paginaScorre, "il rilevatore della finestra principale che scorre non si accende").toBe(true);
 });

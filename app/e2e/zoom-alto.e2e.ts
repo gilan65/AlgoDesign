@@ -22,7 +22,7 @@
 // `e2e/zoom-fino-al-200.e2e.ts` li guarda tutti).
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { it } from "../i18n/it";
-import { apriVuota, costruisciFinzione } from "./pagina";
+import { apriVuota, costruisciFinzione, suLinuxAl200SiScorre } from "./pagina";
 import { apriLaMedia, finoA, quiete } from "./stati-dell-app";
 
 test.beforeAll(costruisciFinzione);
@@ -115,6 +115,15 @@ test.describe("al 200%", () => {
       await quiete(page);
     }
     await expect(casella).toHaveCount(1);
+    await suLinuxAl200SiScorre(page, casella, "la casella del valore chiesto");
+    console.log(
+      `[zoom 200%] la casella: ${await casella.evaluate((e) => {
+        const q = e.getBoundingClientRect();
+        const c = (e.closest('[role="log"]')?.parentElement ?? e.parentElement!.parentElement!.parentElement!).getBoundingClientRect();
+        const t = document.elementFromPoint(q.x + q.width / 2, q.bottom - 0.5);
+        return `${Math.round(q.top)}–${Math.round(q.bottom)}, console fino a ${Math.round(c.bottom)} (servono ${Math.round(q.bottom + 5)}), il bordo in basso colpisce ${t === e || e.contains(t) ? "la casella" : (t?.tagName ?? "nulla")}`;
+      })}`,
+    );
     await passo("la casella del valore chiesto si vede intera (non tagliata dalla console)", async () => {
       const q = await casella.boundingBox();
       if (!q || !(await dentro(casella))) return false;
@@ -196,15 +205,16 @@ for (const [passoDelloZoom, z] of [
 
 /** Ciò che si vede appena aperto, senza far scorrere nulla: nessun antenato già scorso, e ai quattro angoli dell'elemento
  * (2 pixel dentro) la pagina trova l'elemento stesso o un suo discendente: né tagliato da chi lo contiene né coperto da
- * un altro elemento (il piede fisso di una finestra è un fratello, non un antenato). */
-const inVistaSenzaScorrere = (l: Locator) =>
-  l.evaluate((e) => {
+ * un altro elemento (il piede fisso di una finestra è un fratello, non un antenato). Con `scorso` (il limite di Linux al
+ * 200%) gli antenati possono essere stati fatti scorrere. */
+const inVistaSenzaScorrere = (l: Locator, scorso = false) =>
+  l.evaluate((e, scorso) => {
     const q = e.getBoundingClientRect();
     if (q.width === 0 || q.height === 0) return false;
-    for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) if (a.scrollTop > 0) return false;
+    if (!scorso) for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) if (a.scrollTop > 0) return false;
     const angoli = [[q.left + 2, q.top + 2], [q.right - 2, q.top + 2], [q.left + 2, q.bottom - 2], [q.right - 2, q.bottom - 2]] as const;
     return angoli.every(([x, y]) => { const t = document.elementFromPoint(x, y); return t !== null && (t === e || e.contains(t)); });
-  });
+  }, scorso);
 
 for (const [passoDelloZoom, z] of [
   ["125", 1.25],
@@ -242,7 +252,10 @@ test.describe("al 200%, appena aperto", () => {
 
   test("SCENARIO al 200% nel progetto nuovo leggo per intero l'invito", async ({ page }) => {
     await apriAl(page, "200");
-    await passo("l'invito «Parti aggiungendo il primo dato.» intero, senza far scorrere il flowchart", () => inVistaSenzaScorrere(page.locator("[data-flowchart-vuoto] p").first()));
+    const invito = page.locator("[data-flowchart-vuoto] p").first();
+    if (await suLinuxAl200SiScorre(page, invito, "l'invito del progetto nuovo"))
+      await passo("l'invito «Parti aggiungendo il primo dato.» intero, raggiunto scorrendo il flowchart (il limite di Linux al 200%)", () => inVistaSenzaScorrere(invito, true));
+    else await passo("l'invito «Parti aggiungendo il primo dato.» intero, senza far scorrere il flowchart", () => inVistaSenzaScorrere(invito));
   });
 
   test("SCENARIO al 200% apro le Impostazioni e vedo la dimensione", async ({ page }) => {

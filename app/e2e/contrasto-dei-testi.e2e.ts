@@ -39,8 +39,10 @@ for (const schema of ["light", "dark"] as const)
       const h = radice ? await radice.elementHandle() : null;
       const elemento = async () => h;
       const m = await page.evaluate(misuraIlContrasto, await elemento());
-      // Il controllo positivo: la sonda nel flusso, accanto al primo testo in vista del contenitore (una sonda «fixed»
-      // dentro una finestra centrata con una trasformazione finiva fuori vista).
+      // Il controllo positivo: la sonda sopra il primo testo in vista del contenitore (una sonda «fixed» dentro una
+      // finestra centrata con una trasformazione finiva fuori vista), in posizione assoluta: messa nel flusso spingeva a
+      // capo il testo e un'altra riga usciva di vista, e il conteggio restava fermo (misurato nella guida col tema scuro
+      // nel WebKit per Linux, 2 volte su 3: 155 → 155).
       await page.evaluate(
         ({ r, sonda }) => {
           const x = document.createElement("span");
@@ -55,8 +57,11 @@ for (const schema of ["light", "dark"] as const)
               e.getBoundingClientRect().top >= 0 &&
               e.getBoundingClientRect().bottom <= innerHeight,
           );
-          if (conTesto) conTesto.prepend(x);
-          else (r ?? document.body).append(x);
+          if (conTesto) {
+            if (getComputedStyle(conTesto).position === "static") conTesto.style.position = "relative";
+            Object.assign(x.style, { position: "absolute", left: "0px", top: "0px", whiteSpace: "nowrap" });
+            conTesto.prepend(x);
+          } else (r ?? document.body).append(x);
         },
         { r: await elemento(), sonda: SONDA },
       );
