@@ -228,6 +228,18 @@
   text-align: center;
 }
 
+/* Col contrasto elevato di Windows i fondi li sceglie il sistema e il giallo e l'ambra sparirebbero: la riga «▶» e le
+   celle cambiate prendono i colori di evidenziazione del sistema, che si distinguono dalle altre righe in ogni tema. */
+@media (forced-colors: active) {
+  .prossima > td,
+  .scorre td[data-cambiata],
+  .scorre td.inFila[data-cambiata] {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+  }
+}
+
 /* La colonna del passo: un bordo ai lati per tutta l'altezza (un riquadro solo, sopra le celle che scorrono e sotto le
    colonne ferme e l'intestazione) e sotto il nome. */
 /* Lo spazio in coda: un segno invisibile dopo la tabella, che allunga lo scorrimento quanto serve a fermarsi a colonne

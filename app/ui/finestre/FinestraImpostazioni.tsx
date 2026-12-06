@@ -24,6 +24,7 @@ import { limitiDellaPila } from "../../core/progetto/modello";
 import { paroleDeiLinguaggi, type Linguaggio } from "../genera/codice";
 import { caratteriPerRiga, caratteriValidi, intervalli, limiteValido, minimoDel, pilaValida, righeDelMenu, scelteIniziali, voci, type Scelte } from "../preferenze";
 import { sulMac } from "../piattaforma";
+import { testoDellaSpaziatura } from "../spaziatura";
 import { ColoriDeiBlocchi } from "./ColoriDeiBlocchi";
 import { Finestra, Rinuncia, stili } from "./Finestra";
 
@@ -393,14 +394,31 @@ function Contenuto({
                 {riempi(testi.dimensioneTasti, { tasto: sulMac() ? "⌘" : "Ctrl" })}
               </p>
             </fieldset>
-            <Opzioni
-              legenda={testi.testoDeiBlocchi}
-              nome="testoDeiBlocchi"
-              valore={s.testoDeiBlocchi}
-              ammessi={voci.testoDeiBlocchi}
-              testo={(v) => ({ normale: testi.testoDeiBlocchiNormale, "125": testi.testoDeiBlocchi125, "150": testi.testoDeiBlocchi150 })[v]}
-              cambia={(testoDeiBlocchi) => cambia({ testoDeiBlocchi })}
-            />
+            {/* Il testo dei blocchi e la spaziatura del testo: le scelte su una riga, come i passi, perché sotto il riquadro
+                il titolo dei linguaggi resti in vista senza scorrere a 1093 × 614. La spaziatura ha gli stessi tre livelli
+                del menu del pulsantino nella riga di stato, e il titolo dice dove vale. */}
+            <fieldset className={stili.scelta}>
+              <legend>{testi.testoDeiBlocchi}</legend>
+              <div className={stili.passi}>
+                {voci.testoDeiBlocchi.map((v) => (
+                  <label key={v} className={stili.opzione}>
+                    <input type="radio" name="testoDeiBlocchi" value={v} checked={s.testoDeiBlocchi === v} onChange={() => cambia({ testoDeiBlocchi: v })} />
+                    {{ normale: testi.testoDeiBlocchiNormale, "125": testi.testoDeiBlocchi125, "150": testi.testoDeiBlocchi150 }[v]}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset className={stili.scelta}>
+              <legend>{testi.spaziaturaLegenda}</legend>
+              <div className={stili.passi}>
+                {voci.spaziatura.map((v) => (
+                  <label key={v} className={stili.opzione}>
+                    <input type="radio" name="spaziatura" value={v} checked={s.spaziatura === v} onChange={() => cambia({ spaziatura: v })} />
+                    {testoDellaSpaziatura(v, testi)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
           </fieldset>
           {/* Sotto la dimensione, in vista senza scorrere: chi cerca quali linguaggi vede nel codice li trova qui. */}
           {menuDeiLinguaggi}

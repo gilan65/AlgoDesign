@@ -10,6 +10,14 @@
   max-height: 100%;
 }
 
+/* Su uno schermo basso (l'interfaccia ingrandita: a 1093 × 614 col 200%) lo spazio fra il titolo, la tabella e il
+   comando si dimezza: nel progetto nuovo «Aggiungi un dato» resta in vista intero (era tagliato di 13 pixel). */
+@media (max-height: 450px) {
+  .vista {
+    row-gap: calc(var(--spaziatura) / 2);
+  }
+}
+
 /* «Aggiungi un dato» sotto la tabella, accostato a lei. */
 .vista > .comando {
   margin-top: calc(0.5rem - var(--spaziatura));

@@ -330,7 +330,7 @@ test("l'elenco delle ricorsioni aperto, rimasta una ricorsione sola, si chiude: 
       esecuzione=""
       zoom={{ scala: 1, azioni: {} as Azioni }}
       lingua={{ attuale: "it", scegli: () => {} }}
-      dimensione={{ attuale: "100", scegli: () => {} }}
+      dimensione={{ attuale: "100", scegli: () => {}, spaziatura: "normale", scegliLaSpaziatura: () => {} }}
     />
   );
   const { rerender } = render(riga(["prima", "seconda"]));

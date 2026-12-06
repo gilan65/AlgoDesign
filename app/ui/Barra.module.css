@@ -107,11 +107,35 @@
   opacity: 0.45;
 }
 
-/* Un interruttore acceso (il punto di interruzione) o un pannello aperto: il pulsante resta premuto. */
-.pulsante[aria-expanded="true"],
-.pulsante[aria-pressed="true"] {
+/* Un menu aperto: il pulsante che l'ha aperto resta premuto. */
+.pulsante[aria-expanded="true"] {
   background: var(--colore-premuto);
   border-color: var(--colore-accento);
+}
+
+/* Un interruttore acceso (il punto di interruzione, «Animata» in corso) o un pannello aperto («Dati», «Tabella»,
+   «Codice»): si vede da lontano: pieno del colore d'accento, la scritta in
+   grassetto del colore su accento, il bordo e un bordo interno; anche sotto il puntatore. Col contrasto elevato di
+   Windows i colori di evidenziazione del sistema (senza, non restava nessuna differenza). */
+.pulsante[aria-pressed="true"],
+.pulsante[aria-expanded="true"][aria-controls]:not([aria-haspopup]),
+.pulsante[aria-pressed="true"]:hover:not(:disabled, [aria-disabled="true"]),
+.pulsante[aria-expanded="true"][aria-controls]:not([aria-haspopup]):hover {
+  font-weight: 700;
+  color: var(--colore-su-accento);
+  background: var(--colore-accento);
+  border-color: var(--colore-pulsante-bordo);
+  box-shadow: inset 0px 0px 0px 1px var(--colore-pulsante-bordo);
+}
+
+@media (forced-colors: active) {
+  .pulsante[aria-pressed="true"],
+  .pulsante[aria-expanded="true"][aria-controls]:not([aria-haspopup]) {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+    border-color: HighlightText;
+  }
 }
 
 .pulsante:focus-visible {

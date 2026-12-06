@@ -65,11 +65,17 @@ function Campi({ cosa, scelte, testi, conferma }: { cosa: DaEsportare; scelte: S
         )}
       </Opzioni>
       <Opzioni legenda={testi.esportaColori} nome="colori" valore={s.colori} ammessi={modiDiColore} testo={(c) => testi[testoDeiColori[c]]} cambia={(colori) => setS({ ...s, colori })}>
-        {/* Il PDF ha il fondo bianco del foglio: la trasparenza non c'è, e la casella si spegne. */}
+        {/* Il PDF ha il fondo bianco del foglio: la trasparenza non c'è, la casella si spegne e accanto si dice perché. */}
         <label className={stili.opzione}>
-          <input type="checkbox" checked={s.trasparente && s.formato !== "pdf"} disabled={s.formato === "pdf"} onChange={(e) => setS({ ...s, trasparente: e.target.checked })} />
+          <input type="checkbox" checked={s.trasparente && s.formato !== "pdf"} disabled={s.formato === "pdf"} aria-describedby={s.formato === "pdf" ? "perche-trasparente" : undefined} onChange={(e) => setS({ ...s, trasparente: e.target.checked })} />
           {testi.esportaSfondoTrasparente}
         </label>
+        {/* Fuori dall'etichetta, perché il nome della casella resti «Sfondo trasparente»; la casella lo legge come descrizione. */}
+        {s.formato === "pdf" && (
+          <span id="perche-trasparente" className={stili.motivoDellOpzione} data-perche="">
+            {testi.esportaTrasparenteSoloImmagini}
+          </span>
+        )}
       </Opzioni>
       <div className={stili.comandi}>
         <button type="submit" className={`${stili.comando} ${stili.principale}`}>

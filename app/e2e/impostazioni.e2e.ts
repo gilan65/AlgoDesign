@@ -419,6 +419,7 @@ const GRUPPI_DELLE_IMPOSTAZIONI: readonly string[] = [
   "Generale · Lingua",
   "Generale · Tutta l'interfaccia",
   "Generale · Testo dei blocchi del flowchart",
+  "Generale · Spaziatura del testo (guida, tabella di traccia, console)",
   "Generale · Linguaggi del codice generato",
   "Generale · Separatore dei decimali",
   "Generale · LIM o proiettore",

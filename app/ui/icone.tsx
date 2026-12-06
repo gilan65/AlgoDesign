@@ -262,11 +262,18 @@ export const icone = {
       <circle cx="9" cy="9" r="5" />
     </Icona>
   ),
-  /** Un fumetto con una freccia dentro: il prima e il dopo dell'ultimo passo. */
+  /** Un orologio con la freccia che gira all'indietro: ciò che è appena successo. L'arco di 300 gradi (centro 10, 9.5,
+   * raggio 5.5) dal punto a sinistra giù e intorno fino in alto a sinistra; la punta piena attaccata alla fine dell'arco,
+   * lungo la tangente; le lancette. */
   ultimoPasso: (
     <Icona>
-      <rect x="2" y="2.5" width="14" height="9.5" rx="2" />
-      <path d="M5.5 12l-1.5 3.5 4.5-3.5M5 7.25h6.5M9.5 5l2.25 2.25L9.5 9.5" />
+      {/* Spostato di (−1, −0,2): il disegno, punta compresa, va da x 4,5 a 15,5 e da y 3,35 a 15, e così sta al centro del
+          quadrato di 18 (l'utente l'ha visto fuori centro nel pulsante tondo). */}
+      <g transform="translate(-1 -0.2)">
+        <path d="M4.5 9.5A5.5 5.5 0 1 0 7.25 4.74" />
+        <path d="M5.35 5.84L8.05 6.13L6.45 3.35Z" fill="currentColor" strokeWidth="1" />
+        <path d="M10 6.4V9.5l2.3 1.5" />
+      </g>
     </Icona>
   ),
   /** Il pallino barrato. */

@@ -109,7 +109,9 @@ test("SCENARIO dal pulsantino: «Aa 100%», poi «125%»", async ({ page }) => {
   });
   await pulsantino(page).click();
   const voce = page.getByRole("menuitemradio", { name: "125%", exact: true });
-  await passo("il menu coi sei passi", async () => (await page.getByRole("menuitemradio").count()) === 6 && (await voce.isVisible()));
+  // I sei passi nel loro gruppo (sotto, nello stesso menu, i tre livelli della spaziatura del testo).
+  const passi = page.getByRole("group", { name: it.dimensioneMenuTitolo, exact: true }).getByRole("menuitemradio");
+  await passo("il menu coi sei passi", async () => (await passi.count()) === 6 && (await voce.isVisible()));
   await voce.click();
   await passo("l'interfaccia al 125%", async () => (await ultimoZoom(page)) === 1.25);
   await passo("il pulsantino «Aa 125%»", async () => (await testoDelPulsantino(page)) === "Aa 125%");

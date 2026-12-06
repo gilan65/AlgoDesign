@@ -92,6 +92,9 @@ function Guida({ testi, lingua, memoria, vaiA, chiudi }: { testi: Dizionario; li
   const richiestaFatta = useRef<number | null>(null);
   const [posto, setPosto] = useState<Posto>(postoDellaGuida);
   const [larga, setLarga] = useState(() => larghezzaDellaGuida(window.innerWidth));
+  // Il capitolo che si sta leggendo, segnato nell'indice (-1 prima del primo): si aggiorna mentre il testo scorre.
+  const [corrente, setCorrente] = useState(memoria.capitolo);
+  const indice = useRef<HTMLElement>(null);
   const guida = GUIDE[lingua];
 
   const capitoloInCima = (): number => {
@@ -152,6 +155,15 @@ function Guida({ testi, lingua, memoria, vaiA, chiudi }: { testi: Dizionario; li
     if (memoria.capitolo >= 0) vaiAl(memoria.capitolo, false);
     else testo.current?.scrollTo({ top: 0 });
   }, [lingua]);
+  // Il capitolo segnato resta in vista nell'indice, che scorre fino a lui (solo l'indice: il testo resta dov'è).
+  useEffect(() => {
+    const n = indice.current;
+    const voce = n?.querySelectorAll<HTMLElement>("button")[corrente];
+    if (!n || !voce) return;
+    const q = voce.getBoundingClientRect(), c = n.getBoundingClientRect();
+    if (q.top < c.top) n.scrollTop -= c.top - q.top + 4;
+    else if (q.bottom > c.bottom) n.scrollTop += q.bottom - c.bottom + 4;
+  }, [corrente, lingua]);
   // La guida segue la barra e la riga di stato (la finestra ridimensionata, la barra con un'altra presentazione).
   useEffect(() => {
     const aggiorna = () => {
@@ -196,11 +208,11 @@ function Guida({ testi, lingua, memoria, vaiA, chiudi }: { testi: Dizionario; li
         </button>
       </div>
       <div className={stili.corpo}>
-        <nav aria-label={testi.guidaIndice} className={stili.indice}>
+        <nav ref={indice} aria-label={testi.guidaIndice} className={stili.indice}>
           <ul>
             {guida.capitoli.map((c, i) => (
               <li key={c.id}>
-                <button type="button" className={stili.voce} onClick={() => vaiAl(i, true)}>
+                <button type="button" className={stili.voce} aria-current={i === corrente ? "location" : undefined} onClick={() => vaiAl(i, true)}>
                   {c.titolo}
                 </button>
               </li>
@@ -218,6 +230,7 @@ function Guida({ testi, lingua, memoria, vaiA, chiudi }: { testi: Dizionario; li
             onScroll={(e) => {
               memoria.scorrimento = { lingua, alto: e.currentTarget.scrollTop };
               memoria.capitolo = capitoloInCima();
+              setCorrente(memoria.capitolo);
             }}
             dangerouslySetInnerHTML={{ __html: guida.html }}
           />

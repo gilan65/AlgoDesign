@@ -40,6 +40,8 @@ import { useFormaCompatta } from "./compatta";
 import type { VoceDelControllo } from "./segnalazioni";
 import { sulMac } from "./piattaforma";
 import { PASSI_DELLO_ZOOM, type ZoomDellInterfaccia } from "./zoom";
+import { voci, type SpaziaturaDelTesto } from "./preferenze";
+import { testoDellaSpaziatura } from "./spaziatura";
 
 /** Una voce dell'elenco: la compone `segnalazioni.ts`, la stessa del punto d'ingresso del nucleo. */
 export type { VoceDelControllo };
@@ -79,18 +81,41 @@ function LinguaDellInterfaccia({ lingua, scegli, testi }: { lingua: Lingua; sceg
  * scelto. È una scorciatoia della voce delle Impostazioni, come la lingua: la stessa preferenza, scritta subito. Si vede
  * sempre, anche al 100%: chi ne ha bisogno lo scopre da qui, e chi trova l'interfaccia ingrandita da un altro sa
  * perché e torna indietro con un clic. */
-function DimensioneDellInterfaccia({ attuale, scegli, testi }: { attuale: ZoomDellInterfaccia; scegli: (z: ZoomDellInterfaccia) => void; testi: Dizionario }): ReactElement {
+function DimensioneDellInterfaccia({
+  attuale,
+  scegli,
+  spaziatura,
+  scegliLaSpaziatura,
+  testi,
+}: {
+  attuale: ZoomDellInterfaccia;
+  scegli: (z: ZoomDellInterfaccia) => void;
+  spaziatura: SpaziaturaDelTesto;
+  scegliLaSpaziatura: (s: SpaziaturaDelTesto) => void;
+  testi: Dizionario;
+}): ReactElement {
   const percento = `${attuale}%`;
   const tasto = sulMac() ? "⌘" : "Ctrl";
+  const spaziato = spaziatura !== "normale";
+  // Il livello dentro una frase, in minuscolo («100%, più spaziato»).
+  const nomeDellaSpaziatura = testoDellaSpaziatura(spaziatura, testi).toLocaleLowerCase();
   return (
     <Menu.Root lazyMount unmountOnExit positioning={{ placement: "top-end" }}>
       <Menu.Trigger
         className={`${stiliDellaBarra.pulsante} ${stili.lingua} ${stili.dimensione}`}
         data-dimensione={attuale}
-        title={riempi(testi.dimensioneSuggerimento, { percento, tasto })}
-        aria-label={riempi(testi.dimensioneDellInterfaccia, { percento })}
+        data-spaziatura={spaziatura}
+        title={riempi(testi.dimensioneSuggerimento, { percento, tasto, spaziatura: nomeDellaSpaziatura })}
+        aria-label={spaziato ? riempi(testi.dimensioneESpaziatura, { percento, spaziatura: nomeDellaSpaziatura }) : riempi(testi.dimensioneDellInterfaccia, { percento })}
       >
         {`${testi.dimensioneSigla} ${percento}`}
+        {/* Il testo spaziato: due frecce piene, disegnate (il carattere «↔» a 12-14 pixel esce come un segno confuso). */}
+        {spaziato && (
+          <svg className={stili.segnoDellaSpaziatura} viewBox="0 0 18 18" aria-hidden="true" focusable="false" data-segno-spaziatura="">
+            <path d="M5 9h8" />
+            <path d="M1 9l5-4.2v8.4z M17 9l-5-4.2v8.4z" fill="currentColor" stroke="none" />
+          </svg>
+        )}
       </Menu.Trigger>
       <Portal>
         <Menu.Positioner className={stiliDellaBarra.posizione}>
@@ -103,6 +128,18 @@ function DimensioneDellInterfaccia({ attuale, scegli, testi }: { attuale: ZoomDe
                     {z === attuale ? "✓" : ""}
                   </span>
                   <Menu.ItemText className={stiliDellaBarra.testoDellaVoce}>{`${z}%`}</Menu.ItemText>
+                </Menu.RadioItem>
+              ))}
+            </Menu.RadioItemGroup>
+            <Menu.Separator className={stili.separatoreDelMenu} />
+            <Menu.RadioItemGroup value={spaziatura} onValueChange={(d) => scegliLaSpaziatura(d.value as SpaziaturaDelTesto)}>
+              <Menu.ItemGroupLabel className={stili.titoloDelMenu}>{testi.spaziaturaTitolo}</Menu.ItemGroupLabel>
+              {voci.spaziatura.map((v) => (
+                <Menu.RadioItem key={v} value={v} className={stiliDellaBarra.voce} data-valore={v}>
+                  <span className={stiliDellaBarra.spunta} aria-hidden="true">
+                    {v === spaziatura ? "✓" : ""}
+                  </span>
+                  <Menu.ItemText className={stiliDellaBarra.testoDellaVoce}>{testoDellaSpaziatura(v, testi)}</Menu.ItemText>
                 </Menu.RadioItem>
               ))}
             </Menu.RadioItemGroup>
@@ -153,7 +190,13 @@ export function RigaDiStato({
   /** La lingua dell'interfaccia e la scelta di un'altra (la preferenza delle Impostazioni). */
   lingua: { readonly attuale: Lingua; readonly scegli: (l: Lingua) => void };
   /** La dimensione di tutta l'interfaccia e la scelta di un'altra (la preferenza delle Impostazioni). */
-  dimensione: { readonly attuale: ZoomDellInterfaccia; readonly scegli: (z: ZoomDellInterfaccia) => void };
+  dimensione: {
+    readonly attuale: ZoomDellInterfaccia;
+    readonly scegli: (z: ZoomDellInterfaccia) => void;
+    /** La spaziatura del testo, nello stesso menu (la preferenza delle Impostazioni). */
+    readonly spaziatura: SpaziaturaDelTesto;
+    readonly scegliLaSpaziatura: (s: SpaziaturaDelTesto) => void;
+  };
 }): ReactElement {
   const [aperto, setAperto] = useState(false);
   const [ricorsioniAperte, setRicorsioniAperte] = useState(false);
@@ -163,7 +206,7 @@ export function RigaDiStato({
     riga,
     { "data-compatta": null },
     (e) => (e.querySelector<HTMLElement>("[data-destra]")?.getBoundingClientRect().width ?? 0) > e.clientWidth + 1,
-    [testi, esecuzione, inRegistrazione, dimensione.attuale, lingua.attuale, zoom.stati?.adatta?.testo],
+    [testi, esecuzione, inRegistrazione, dimensione.attuale, dimensione.spaziatura, lingua.attuale, zoom.stati?.adatta?.testo],
   );
   const idElenco = useId();
   const idDelleRicorsioni = useId();
@@ -284,7 +327,7 @@ export function RigaDiStato({
           <PulsanteDelComando id="ingrandisci" testi={testi} azione={zoom.azioni.ingrandisci} soloIcona />
           <PulsanteDelComando id="adatta" testi={testi} azione={zoom.azioni.adatta} stato={zoom.stati?.adatta} />
         </span>
-        <DimensioneDellInterfaccia attuale={dimensione.attuale} scegli={dimensione.scegli} testi={testi} />
+        <DimensioneDellInterfaccia attuale={dimensione.attuale} scegli={dimensione.scegli} spaziatura={dimensione.spaziatura} scegliLaSpaziatura={dimensione.scegliLaSpaziatura} testi={testi} />
         <LinguaDellInterfaccia lingua={lingua.attuale} scegli={lingua.scegli} testi={testi} />
       </span>
     </section>

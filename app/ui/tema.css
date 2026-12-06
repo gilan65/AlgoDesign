@@ -347,7 +347,10 @@ select,
 textarea {
   background-color: var(--colore-superficie);
   color: var(--colore-testo);
-  border-color: var(--colore-barra-di-scorrimento);
+  /* Pieno su tutti e quattro i lati: il bordo «incavato» del sistema (scuro sopra e a sinistra, chiaro sotto e a destra)
+     lasciava sparire il lato di sotto e quello a destra sul fondo (la casella del valore nella console, vista
+     dall'utente sull'eseguibile). */
+  border: 1px solid var(--colore-barra-di-scorrimento);
 }
 
 ::placeholder {
@@ -360,6 +363,59 @@ textarea {
 :focus-visible {
   outline: 3px solid var(--colore-accento);
   outline-offset: 2px;
+}
+
+/* Nelle finestre, il NOME di ogni scelta in seminegretto (l'etichetta di un campo, il titolo di un gruppo, una casella):
+   si distingue dalla spiegazione e dai valori fra cui si sceglie, che restano normali, senza togliere contrasto a nessun
+   testo (le spiegazioni in un grigio più chiaro sarebbero scese a 6,1:1, sotto la soglia di 7:1 per chi vede poco). */
+[role="dialog"]:not([data-finestra-guida]) :is(label[for], legend, label:has(> input[type="checkbox"])) {
+  font-weight: 600;
+}
+
+/* Nelle finestre, l'etichetta di un'opzione spenta sbiadita come i comandi spenti della barra (WCAG non chiede contrasto
+   ai comandi spenti); il motivo accanto, dove c'è, e le note restano del colore del testo, perché si leggano. */
+[role="dialog"] label:has(> input:disabled) {
+  color: color-mix(in srgb, var(--colore-testo) 55%, transparent);
+  cursor: default;
+}
+
+/* La spaziatura del testo da leggere (`ui/spaziatura.ts`: `data-spaziatura` sulla radice del documento, solo sullo
+   schermo). «Più spaziato»: nella guida lettere, parole e righe un poco più distanti e un po' d'aria fra i paragrafi; le
+   righe della tabella di traccia a 29 px (5 px sopra e sotto il testo, erano 3) e quelle della console più alte. «Molto
+   spaziato»: nella guida le misure di WCAG 1.4.12 (lettere 0,12 em, parole 0,16 em, paragrafi a 2 em) con le righe a
+   1,9; nella tabella e nella console anche le lettere e le parole un poco più distanti. Le regole stanno qui, coi nomi
+   degli attributi, perché la guida e la console hanno fogli propri e la guida sta fuori dal contenitore dell'app. */
+:root[data-spaziatura="piu"] [data-finestra-guida] article {
+  letter-spacing: 0.05em;
+  word-spacing: 0.12em;
+  line-height: 1.75;
+}
+
+:root[data-spaziatura="piu"] [data-finestra-guida] article :is(p, li) {
+  margin-block-end: 0.9em;
+}
+
+:root[data-spaziatura="molto"] [data-finestra-guida] article {
+  letter-spacing: 0.12em;
+  word-spacing: 0.16em;
+  line-height: 1.9;
+}
+
+:root[data-spaziatura="molto"] [data-finestra-guida] article :is(p, li) {
+  margin-block-end: 2em;
+}
+
+:root[data-spaziatura] table[data-traccia] tbody td {
+  padding-block: 5px;
+}
+
+:root[data-spaziatura] [role="log"] {
+  line-height: 1.75;
+}
+
+:root[data-spaziatura="molto"] :is(table[data-traccia] tbody td, [role="log"]) {
+  letter-spacing: 0.05em;
+  word-spacing: 0.12em;
 }
 
 /* Lo schermo proiettato (la LIM, le Impostazioni): il testo di tabella di traccia e console moltiplicato per questo

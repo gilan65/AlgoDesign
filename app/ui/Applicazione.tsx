@@ -224,7 +224,8 @@ import { codiceDi, nomeDelFileDelCodice, paroleDeiLinguaggi, type Linguaggio } f
 import { vociDelleMancanze } from "./genera/mancanze";
 import { PannelloDelCodice, type RigheEvidenziate } from "./genera/PannelloDelCodice";
 import { applicaIColori } from "./colori";
-import { conIlRecente, durataDelPasso, fattoreDelTesto, righeLungheDi, scelteIniziali as predefinite, scriviPreferenze, separatoriDelCsv, voci as vociDelleScelte, type Scelte, type VelocitaAnimata } from "./preferenze";
+import { conIlRecente, durataDelPasso, fattoreDelTesto, righeLungheDi, scelteIniziali as predefinite, scriviPreferenze, separatoriDelCsv, voci as vociDelleScelte, type Scelte, type SpaziaturaDelTesto, type VelocitaAnimata } from "./preferenze";
+import { applicaLaSpaziatura } from "./spaziatura";
 import { comandoDelloZoom, impostaZoom, passoVicino, type ZoomDellInterfaccia } from "./zoom";
 
 /** Il progetto aperto: la cronologia delle modifiche, il file a cui è legato (nessuno per un progetto nuovo o
@@ -509,6 +510,8 @@ export function Applicazione({
     });
     // La lingua serve solo al testo dell'errore: cambiarla non richiede lo zoom.
   }, [scelte.zoomDellInterfaccia]);
+  // La spaziatura del testo sulla radice del documento: la guida e i menu stanno fuori dal contenitore dell'app.
+  useEffect(() => applicaLaSpaziatura(scelte.spaziatura), [scelte.spaziatura]);
   const [cartella, setCartella] = useState<CartellaDegliEsempi>({ cartella: "", predefinita: "", mancante: false, esiste: false, file: [], gruppi: [] });
   // La cartella dell'ultimo file aperto o salvato in questa sessione: da lì partono le finestre del file
   // quando il progetto aperto non è legato a un file.
@@ -3786,6 +3789,13 @@ export function Applicazione({
     setScelte(nuove);
     salvaPreferenze(lingua, nuove);
   }
+  /** La spaziatura del testo scelta dal menu del pulsantino: la stessa preferenza delle Impostazioni, scritta subito. */
+  function scegliLaSpaziatura(s: SpaziaturaDelTesto): void {
+    if (s === scelte.spaziatura) return;
+    const nuove = { ...scelte, spaziatura: s };
+    setScelte(nuove);
+    salvaPreferenze(lingua, nuove);
+  }
   /** «Adatta alla finestra»; adattata, lo stesso pulsante torna allo zoom di prima. */
   function adatta(): void {
     if (adattata) {
@@ -4549,7 +4559,7 @@ export function Applicazione({
         }
         zoom={{ scala, azioni, stati }}
         lingua={{ attuale: lingua, scegli: scegliLingua }}
-        dimensione={{ attuale: scelte.zoomDellInterfaccia, scegli: scegliZoom }}
+        dimensione={{ attuale: scelte.zoomDellInterfaccia, scegli: scegliZoom, spaziatura: scelte.spaziatura, scegliLaSpaziatura }}
         daiUnValore={soloLettura ? undefined : daiUnValore}
         sostituisciConOut={soloLettura ? undefined : sostituisciConOut}
         vai={(v) => {
