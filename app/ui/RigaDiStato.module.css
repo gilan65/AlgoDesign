@@ -49,6 +49,16 @@
   white-space: nowrap;
 }
 
+/* Se nemmeno la forma compatta ci sta (un carattere di sistema più largo, come DejaVu su Linux, al 200%), lo stato e i
+   comandi di destra vanno a capo dentro la riga invece di uscire dalla finestra. La decisione si misura sulla forma
+   piena (`useFormaCompatta`), quindi andare a capo qui non la cambia. */
+.riga[data-compatta] .destra {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 0.15rem;
+  max-width: 100%;
+}
+
 .frase {
   min-width: 0;
   overflow: hidden;

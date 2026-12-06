@@ -49,14 +49,34 @@ export interface ProvaDelloStrumento {
 
 const impronta = (percorso: string) => createHash("sha256").update(readFileSync(percorso)).digest("hex");
 
+/** Le radici delle tracce di Linux e del Mac, per nome. La casa e la cartella temporanea sempre; le cartelle dove un
+ * programma scrive di solito solo se ci sono, perché di una radice si guardano i nomi al primo livello. Una cartella che
+ * nasce si vede nella radice che la contiene: per questo su Linux c'è anche `~/.local` (con `~/.local` e senza
+ * `~/.local/share`, una cartella nata in `~/.local/share` non si vedrebbe altrove). */
+export function radiciDelleTracceDi(sistema: "linux" | "macos", casa: string, temporanea: string, esiste: (percorso: string) => boolean = existsSync): Record<string, string> {
+  const candidate: Record<string, string> =
+    sistema === "macos"
+      ? { casa, "~/Library": join(casa, "Library"), "~/Library/Application Support": join(casa, "Library", "Application Support"), "~/Library/Caches": join(casa, "Library", "Caches"), tmp: temporanea }
+      : { casa, "~/.config": join(casa, ".config"), "~/.local": join(casa, ".local"), "~/.local/share": join(casa, ".local", "share"), "~/.cache": join(casa, ".cache"), tmp: temporanea };
+  return Object.fromEntries(Object.entries(candidate).filter(([n, c]) => n === "casa" || n === "tmp" || esiste(c)));
+}
+
+/** I nomi al primo livello di ogni radice. */
+export const fotografiaDelleRadici = (radici: Readonly<Record<string, string>>): Record<string, Set<string>> =>
+  Object.fromEntries(Object.entries(radici).map(([n, c]) => [n, new Set(readdirSync(c))]));
+
+/** I nomi nati dopo la fotografia, come `<radice>/<nome>`. */
+export const nomiNuoviNelleRadici = (radici: Readonly<Record<string, string>>, prima: Record<string, Set<string>>): string[] =>
+  Object.entries(radici).flatMap(([n, c]) => readdirSync(c).filter((x) => !prima[n]!.has(x)).map((x) => `${n}/${x}`));
+
 /** La prova: rossa con `rosso`, verde con la descrizione di ciò che ha visto. */
 export async function provaDelloStrumento(p: ProvaDelloStrumento): Promise<string> {
   const { clausola: C, exe, lavoro, ambiente, radiciDelleTracce, radice, esegui, rosso, log } = p;
   const mancanti = Object.entries(radiciDelleTracce).filter(([, c]) => c === "" || !existsSync(c));
   if (mancanti.length > 0) rosso(C, `manca una delle cartelle delle tracce: ${JSON.stringify(radiciDelleTracce)}`);
   if (radiciDelleTracce[p.temporanea] === undefined) rosso(C, `la cartella temporanea «${p.temporanea}» non è fra le radici delle tracce`);
-  const fotografia = () => Object.fromEntries(Object.entries(radiciDelleTracce).map(([n, c]) => [n, new Set(readdirSync(c))]));
-  const nomiNuovi = (prima: Record<string, Set<string>>) => Object.entries(radiciDelleTracce).flatMap(([n, c]) => readdirSync(c).filter((x) => !prima[n]!.has(x)).map((x) => `${n}/${x}`));
+  const fotografia = () => fotografiaDelleRadici(radiciDelleTracce);
+  const nomiNuovi = (prima: Record<string, Set<string>>) => nomiNuoviNelleRadici(radiciDelleTracce, prima);
   const lancia = async (cmd: string[]) => {
     log(`$ ${cmd.join(" ")} (cwd ${lavoro})`);
     const q = Bun.spawn({ cmd, cwd: lavoro, env: ambiente, stdout: "pipe", stderr: "pipe" });

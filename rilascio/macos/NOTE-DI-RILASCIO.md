@@ -8,7 +8,7 @@ Rispetto alla versione 1.0.0, che era per Windows e per Linux:
 
 - **La versione per macOS**: un'app universale, per i Mac con chip Apple e per quelli con processore Intel, in uno zip, con lo strumento a riga di comando in un altro zip, `AlgoDesign-Tools-{{versione}}-macos-universal.zip`.
 - **Lo strumento a riga di comando converte i file di Flowgorithm.** Il comando nuovo `flowgorithm` legge i file di Flowgorithm (`.fprg`) e ne fa progetti di AlgoDesign, che si aprono e si eseguono passo passo: un file, più file o una cartella intera. Che cosa si converte e che cosa no lo dice la guida ai file di Flowgorithm, `guide/GUIDA-AI-FILE-DI-FLOWGORITHM.md`.
-- **Aprire un progetto all'avvio**: la guida per lo studente dice come dare il file ad AlgoDesign su ogni sistema; sul Mac, dal Terminale.
+- **Aprire un progetto all'avvio**: la guida per lo studente dice come dare il file ad AlgoDesign su ogni sistema; sul Mac col doppio clic nel Finder, con «Apri con» o trascinandolo sull'icona dell'app.
 
 ## Che cosa c'è
 

@@ -35,13 +35,7 @@ AlgoDesign separa i due compiti: prima si **progetta** l'algoritmo come flowchar
 - **Da macOS 15 in poi** la finestra dice «AlgoDesign non è stata aperta», con due pulsanti: **«Sposta nel Cestino»**, in blu, e **«Fine»**. ⚠️ **Scegli «Fine»**: «Sposta nel Cestino» butta via l'app. Poi apri le Impostazioni di Sistema, «Privacy e sicurezza», e scendi fino alla sezione «Sicurezza»: accanto a «Il Mac ha bloccato AlgoDesign per garantire la sicurezza.» fai clic su **«Apri comunque»**. Nella finestra «Vuoi aprire AlgoDesign?» scegli di nuovo **«Apri comunque»** (non «Sposta nel Cestino»), poi scrivi il nome e la password di un amministratore del Mac.
 - **Su macOS 13 e 14** la finestra dice «Impossibile aprire "AlgoDesign" perché Apple non può verificare la presenza di malware.», con «Mostra nel Finder» e **«OK»**: scegli «OK». Poi apri le Impostazioni di Sistema, «Privacy e sicurezza», e scendi fino in fondo: accanto a «L'utilizzo di "AlgoDesign" è stato bloccato perché non proviene da uno sviluppatore identificato.» fai clic su **«Apri comunque»** e scrivi la password di un amministratore del Mac. Nella finestra che torna, scegli **«Apri»**.
 
-**Aprire un progetto all'avvio.** Il doppio clic su un file `.algo` non basta: AlgoDesign non si installa, e il Mac non sa che quel file è suo. Dal Terminale, nella cartella del file, si scrive il percorso del programma che sta dentro l'app, seguito dal file fra virgolette se ha degli spazi; per esempio, con l'app rimasta in Download:
-
-```sh
-~/Downloads/AlgoDesign-{{versione}}/AlgoDesign.app/Contents/MacOS/algodesign "media voti.algo"
-```
-
-Il comando `open -a`, invece, apre AlgoDesign senza il file. La prima volta che il Terminale legge un file nella cartella Documenti, o in Download, macOS chiede il permesso («"Terminale" vorrebbe accedere ai file nella cartella Documenti»): scegli «Consenti», o «OK».
+**Aprire un progetto dal Finder.** Dopo che AlgoDesign è stata aperta la prima volta, un file `.algo` si apre col doppio clic nel Finder, col tasto destro › «Apri con» › AlgoDesign, o trascinandolo sull'icona dell'app: con l'app chiusa AlgoDesign parte con quel progetto, con l'app già aperta lo apre come fa **Apri**. Se il doppio clic apre un'altra app, per esempio un'altra copia di AlgoDesign, scegli quella giusta con «Apri con».
 
 **Lo strumento a riga di comando** è in uno zip a parte, `AlgoDesign-Tools-{{versione}}-macos-universal.zip`: come si usa lo dicono il suo `LEGGIMI.md` e la guida ad `algodesign-tools`, `guide/GUIDA-AD-ALGODESIGN-TOOLS.md`.
 
@@ -89,7 +83,7 @@ I file che salvi stanno dove li metti tu. **Per togliere AlgoDesign** dal Mac: s
 
 ### Se qualcosa non va
 
-Guarda prima la parte «Difetti noti» delle note di rilascio: se il difetto è lì, è già conosciuto. Altrimenti la guida per segnalare un malfunzionamento, `guide/GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md`, dice come farlo sapere. Se AlgoDesign non parte, avvialo dal Terminale col percorso del programma (sopra, «Aprire un progetto all'avvio», senza il file) e copia nella segnalazione i messaggi che scrive.
+Guarda prima la parte «Difetti noti» delle note di rilascio: se il difetto è lì, è già conosciuto. Altrimenti la guida per segnalare un malfunzionamento, `guide/GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md`, dice come farlo sapere. Se AlgoDesign non parte, avvialo dal Terminale col percorso del programma che sta dentro l'app (con l'app rimasta in Download: `~/Downloads/AlgoDesign-{{versione}}/AlgoDesign.app/Contents/MacOS/algodesign`) e copia nella segnalazione i messaggi che scrive.
 
 ## Come è stato sviluppato
 

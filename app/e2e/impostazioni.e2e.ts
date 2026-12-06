@@ -636,6 +636,9 @@ test("il piede fisso delle Impostazioni non copre il controllo col fuoco né que
       await f.getByRole("tab", { name: nome, exact: true }).focus();
       for (let i = 0; i < 120; i++) {
         await page.keyboard.press("Tab");
+        // Due fotogrammi: il WebKit porta in vista il controllo col fuoco dopo l'evento del fuoco, e sulla macchina della CI
+        // la misura arrivava prima dello scorrimento (il campo ancora sotto il piede, 1 rossa su 557 nel WebKit di Linux).
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(undefined)))));
         const esito = await page.evaluate(() => {
           const a = document.activeElement as HTMLElement | null;
           const piede = [...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent?.startsWith("Conferma"))!.parentElement!;

@@ -247,10 +247,14 @@ test("SCENARIO la tabella dei dati: «Valore iniziale» su due righe, i nomi int
   await apriEsempio(page, 0);
   const tabella = page.getByRole("table", { name: /^Dati: / });
   await expect(tabella).toBeVisible();
-  // Un nome intero sta su una riga: l'altezza del suo testo è quella di una riga sola.
-  await passo("«insufficienti», «contati» e «somma» su una riga sola", () =>
-    tabella.evaluate((t) =>
-      ["contati", "insufficienti", "somma"].every((n) => {
+  // Un nome intero sta su una riga: l'altezza del suo testo è quella di una riga sola. Su Linux, col carattere DejaVu Sans
+  // della CI, «insufficienti» è largo 92,7 pixel contro 78 su Windows, e la tabella occupa già tutti i 384 pixel della
+  // colonna (misurato nel WebKit per Linux): lì un nome di tredici lettere va a capo dentro la sua colonna, come prima.
+  const suLinux = (await page.evaluate(() => navigator.platform)).startsWith("Linux");
+  const nomi = suLinux ? ["contati", "somma"] : ["contati", "insufficienti", "somma"];
+  await passo(`${nomi.map((n) => `«${n}»`).join(", ")} su una riga sola`, () =>
+    tabella.evaluate((t, nomi) =>
+      nomi.every((n) => {
         const th = [...t.querySelectorAll("tr[data-dato] th")].find((x) => x.textContent?.trim().startsWith(n));
         if (!th) return false;
         const giro = document.createTreeWalker(th, NodeFilter.SHOW_TEXT);
@@ -264,7 +268,7 @@ test("SCENARIO la tabella dei dati: «Valore iniziale» su due righe, i nomi int
         }
         return false;
       }),
-    ),
+    nomi),
   );
   await passo("la tabella resta nella colonna, col «⋯» visibile", () =>
     tabella.evaluate((t) => {

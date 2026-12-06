@@ -39,21 +39,28 @@ export function areaDelDisegno(tela: HTMLElement): { larghezza: number; altezza:
 /** Il fuoco che arriva su un elemento del disegno coperto dalla guida (che sta ferma a destra e non è modale): l'area
  * scorre di lato finché l'elemento sta a sinistra della guida (WCAG 2.4.11, il fuoco non coperto). Se l'area non ha
  * abbastanza spazio per scorrere, si dà a destra uno spazio largo quanto la parte coperta, finché la guida resta aperta
- * (al primo fuoco con la guida chiusa lo spazio si toglie). */
+ * (al primo fuoco con la guida chiusa lo spazio si toglie). Il controllo si rifà al fotogramma dopo: il WebKit porta in
+ * vista l'elemento col fuoco DOPO l'evento (Chromium prima), e il suo scorrimento cancellava la correzione (misurato nel
+ * WebKit per Linux: l'area tornava a 0 e il punto d'inserimento restava sotto la guida). */
 function scansaLaGuida(e: FocusEvent<HTMLElement>): void {
   const area = e.currentTarget;
-  const guida = document.querySelector("[data-finestra-guida]");
-  if (guida === null) {
-    if (area.style.paddingInlineEnd !== "") area.style.paddingInlineEnd = "";
-    return;
-  }
   const t = e.target as Element;
-  const [q, g, a] = [t.getBoundingClientRect(), guida.getBoundingClientRect(), area.getBoundingClientRect()];
-  const STACCO = 16;
-  if (q.width === 0 || q.right <= g.left - STACCO || q.left >= g.right || q.bottom <= g.top || q.top >= g.bottom) return;
-  const coperta = Math.ceil(a.right - g.left + STACCO);
-  if (coperta > 0 && area.scrollWidth - area.clientWidth - area.scrollLeft < q.right - g.left + STACCO) area.style.paddingInlineEnd = `${coperta}px`;
-  area.scrollLeft += Math.ceil(q.right - g.left + STACCO);
+  const correggi = () => {
+    const guida = document.querySelector("[data-finestra-guida]");
+    if (guida === null) {
+      if (area.style.paddingInlineEnd !== "") area.style.paddingInlineEnd = "";
+      return;
+    }
+    if (document.activeElement !== t) return;
+    const [q, g, a] = [t.getBoundingClientRect(), guida.getBoundingClientRect(), area.getBoundingClientRect()];
+    const STACCO = 16;
+    if (q.width === 0 || q.right <= g.left - STACCO || q.left >= g.right || q.bottom <= g.top || q.top >= g.bottom) return;
+    const coperta = Math.ceil(a.right - g.left + STACCO);
+    if (coperta > 0 && area.scrollWidth - area.clientWidth - area.scrollLeft < q.right - g.left + STACCO) area.style.paddingInlineEnd = `${coperta}px`;
+    area.scrollLeft += Math.ceil(q.right - g.left + STACCO);
+  };
+  correggi();
+  requestAnimationFrame(correggi);
 }
 
 export function VistaFlowchart({

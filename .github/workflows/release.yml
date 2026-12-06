@@ -62,20 +62,33 @@ jobs:
     if: contains(inputs.piattaforme || 'windows', 'windows')
     runs-on: windows-2025
     timeout-minutes: 60
+    # Le attestazioni di provenienza: il token d'identità della corsa e la scrittura dell'attestazione.
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     defaults:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Rust e Bun
         run: |
           rustup toolchain install $env:RUST_VERSION --profile minimal
           rustup default $env:RUST_VERSION
-          # In un processo a parte: l'installatore di Bun riscrive il PATH della sessione, e Rust non si troverebbe più.
-          pwsh -NoProfile -Command "& ([scriptblock]::Create((Invoke-RestMethod https://bun.sh/install.ps1))) -Version $env:BUN_VERSION"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Bun dal suo rilascio su GitHub, controllato con l'impronta di SHASUMS256.txt di quella versione (come
+          # `.github/installa-bun.sh` per Linux e il Mac): lo script di installazione di bun.sh cambia senza versione.
+          if ($env:BUN_VERSION -ne "1.4.2") { "ROSSO: impronta scritta per Bun 1.4.2, chiesta la $env:BUN_VERSION"; exit 1 }
+          $zip = Join-Path $env:RUNNER_TEMP "bun-windows-x64.zip"
+          Invoke-WebRequest -Uri "https://github.com/oven-sh/bun/releases/download/bun-v$env:BUN_VERSION/bun-windows-x64.zip" -OutFile $zip
+          $calcolata = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
+          if ($calcolata -ne "ce4c17497b2f29712a99d3d53f028de28cd42e3bacb8589599e7f000e49b6405") { "ROSSO: bun-windows-x64.zip ha l'impronta $calcolata"; exit 1 }
+          Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $env:RUNNER_TEMP "bun") -Force
+          New-Item -ItemType Directory -Force "$HOME\.bun\bin" | Out-Null
+          Copy-Item (Join-Path $env:RUNNER_TEMP "bun\bun-windows-x64\bun.exe") "$HOME\.bun\bin\bun.exe" -Force
           "$HOME\.bun\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          "Bun $env:BUN_VERSION (bun-windows-x64), impronta controllata: $calcolata"
           rustc --version
 
       - name: Dipendenze
@@ -87,13 +100,15 @@ jobs:
       - name: Pacchetto
         working-directory: app
         run: |
-          bun run pacchetto --testi ../rilascio/windows ${{ github.ref_type != 'tag' && '--prova' || '' }}
+          # Il ramo o l'etichetta si leggono dalle variabili d'ambiente del runner, mai scritti nel testo dello script.
+          $prova = @(if ($env:GITHUB_REF_TYPE -ne "tag") { "--prova" })
+          bun run pacchetto --testi ../rilascio/windows @prova
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Raccolta
         run: |
           New-Item -ItemType Directory -Force uscita | Out-Null
-          $cartella = if ("${{ github.ref_type }}" -eq "tag") { "dist" } else { "dist/prova" }
+          $cartella = if ($env:GITHUB_REF_TYPE -eq "tag") { "dist" } else { "dist/prova" }
           # I tre pacchetti, ognuno atteso per nome dalla versione: uno che manca è rosso e si nomina.
           $versione = (Get-Content -Raw app/package.json | ConvertFrom-Json).version
           $attesi = @("AlgoDesign-$versione-windows-x64.zip", "AlgoDesign-Tools-$versione-windows.zip", "AlgoDesign-Core-$versione.zip")
@@ -103,8 +118,16 @@ jobs:
           "raccolti: $($attesi -join ', ')"
           Copy-Item app/.collaudo/pacchetto-*.log uscita/
           # Il commit da cui nasce il pacchetto, con il ramo o l'etichetta e la corsa.
-          "commit $(git rev-parse HEAD)`nref ${{ github.ref }}`ncorsa ${{ github.run_id }}" | Out-File -FilePath uscita/commit.txt -Encoding utf8
+          "commit $(git rev-parse HEAD)`nref $env:GITHUB_REF`ncorsa $env:GITHUB_RUN_ID" | Out-File -FilePath uscita/commit.txt -Encoding utf8
           Get-Content uscita/commit.txt
+
+      # L'attestazione di provenienza di ogni archivio: dice da quale workflow e da quale commit viene, e si controlla con
+      # `gh attestation verify <archivio> -R gilan65/AlgoDesign`. Non è la firma del codice: SmartScreen e Gatekeeper non la
+      # leggono.
+      - name: Attestazione di provenienza
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: uscita/AlgoDesign-*.zip
 
       - name: Avvio di prova
         run: |
@@ -128,7 +151,7 @@ jobs:
           "VERDE: il programma è vivo dopo 20 s"
           Stop-Process -Id $p.Id -Force
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: windows
           path: uscita/
@@ -140,8 +163,12 @@ jobs:
     # La glibc più vecchia fra le immagini disponibili: l'AppImage parte solo dove la glibc è uguale o più nuova.
     runs-on: ubuntu-22.04
     timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Dipendenze di sistema
         run: |
@@ -152,8 +179,7 @@ jobs:
         run: |
           rustup toolchain install "$RUST_VERSION" --profile minimal
           rustup default "$RUST_VERSION"
-          curl -fsSL https://bun.sh/install | bash -s "bun-v${BUN_VERSION}"
-          echo "$HOME/.bun/bin" >> "$GITHUB_PATH"
+          bash "$GITHUB_WORKSPACE/.github/installa-bun.sh"
 
       - name: Dipendenze
         working-directory: app
@@ -163,12 +189,15 @@ jobs:
 
       - name: Archivio
         working-directory: app
-        run: bun ./strumenti/archivio.ts --piattaforma linux --testi ../rilascio/linux ${{ github.ref_type != 'tag' && '--prova' || '' }}
+        # Il ramo o l'etichetta si leggono dalle variabili d'ambiente del runner, mai scritti nel testo dello script.
+        run: |
+          prova=""; if [ "${GITHUB_REF_TYPE}" != "tag" ]; then prova="--prova"; fi
+          bun ./strumenti/archivio.ts --piattaforma linux --testi ../rilascio/linux ${prova}
 
       - name: Raccolta
         run: |
           mkdir -p uscita
-          if [ "${{ github.ref_type }}" = "tag" ]; then cartella=dist; else cartella=dist/prova; fi
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then cartella=dist; else cartella=dist/prova; fi
           # I due archivi, ognuno atteso per nome dalla versione: uno che manca è rosso e si nomina.
           versione=$(jq -r .version app/package.json)
           mancanti=""
@@ -180,8 +209,14 @@ jobs:
           echo "raccolti: $(ls uscita | tr '\n' ' ')"
           cp app/.collaudo/archivio-*.log uscita/
           # Il commit da cui nasce l'archivio, con il ramo o l'etichetta e la corsa.
-          printf 'commit %s\nref %s\ncorsa %s\n' "$(git rev-parse HEAD)" "${{ github.ref }}" "${{ github.run_id }}" > uscita/commit.txt
+          printf 'commit %s\nref %s\ncorsa %s\n' "$(git rev-parse HEAD)" "${GITHUB_REF}" "${GITHUB_RUN_ID}" > uscita/commit.txt
           cat uscita/commit.txt
+
+      # L'attestazione di provenienza dei due archivi (come per Windows).
+      - name: Attestazione di provenienza
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: uscita/AlgoDesign-*.tar.gz
 
       - name: Avvio di prova
         run: |
@@ -202,7 +237,7 @@ jobs:
           echo "VERDE: il programma è vivo dopo 20 s"
           kill "${pid}"
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: linux
           path: uscita/
@@ -215,16 +250,19 @@ jobs:
     runs-on: macos-15
     # Una domanda del sistema che nessuno chiude non tiene il job per ore.
     timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Rust e Bun
         run: |
           rustup toolchain install "$RUST_VERSION" --profile minimal
           rustup default "$RUST_VERSION"
           rustup target add aarch64-apple-darwin x86_64-apple-darwin
-          curl -fsSL https://bun.sh/install | bash -s "bun-v${BUN_VERSION}"
-          echo "$HOME/.bun/bin" >> "$GITHUB_PATH"
+          bash "$GITHUB_WORKSPACE/.github/installa-bun.sh"
 
       - name: Dipendenze
         working-directory: app
@@ -234,12 +272,14 @@ jobs:
 
       - name: Archivio
         working-directory: app
-        run: bun ./strumenti/archivio.ts --piattaforma macos --testi ../rilascio/macos ${{ github.ref_type != 'tag' && '--prova' || '' }}
+        run: |
+          prova=""; if [ "${GITHUB_REF_TYPE}" != "tag" ]; then prova="--prova"; fi
+          bun ./strumenti/archivio.ts --piattaforma macos --testi ../rilascio/macos ${prova}
 
       - name: Raccolta
         run: |
           mkdir -p uscita
-          if [ "${{ github.ref_type }}" = "tag" ]; then cartella=dist; else cartella=dist/prova; fi
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then cartella=dist; else cartella=dist/prova; fi
           # I due archivi, ognuno atteso per nome dalla versione: uno che manca è rosso e si nomina.
           versione=$(jq -r .version app/package.json)
           mancanti=""
@@ -252,8 +292,14 @@ jobs:
           cp app/.collaudo/archivio-*.log uscita/
           sw_vers > uscita/macos-del-runner.txt
           # Il commit da cui nasce l'archivio, con il ramo o l'etichetta e la corsa.
-          printf 'commit %s\nref %s\ncorsa %s\n' "$(git rev-parse HEAD)" "${{ github.ref }}" "${{ github.run_id }}" > uscita/commit.txt
+          printf 'commit %s\nref %s\ncorsa %s\n' "$(git rev-parse HEAD)" "${GITHUB_REF}" "${GITHUB_RUN_ID}" > uscita/commit.txt
           cat uscita/commit.txt
+
+      # L'attestazione di provenienza dei due archivi (come per Windows).
+      - name: Attestazione di provenienza
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: uscita/AlgoDesign-*.zip
 
       - name: Avvio di prova (chip Apple, poi Intel con Rosetta)
         run: |
@@ -293,7 +339,7 @@ jobs:
         if: "!cancelled()"
         run: bash app/strumenti/mac/misura-stampa.sh "${APP_DI_PROVA}" "$PWD/uscita/stampa-mac"
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: always()
         with:
           name: macos
@@ -306,14 +352,13 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Rust e Bun
         run: |
           rustup toolchain install "$RUST_VERSION" --profile minimal
           rustup default "$RUST_VERSION"
-          curl -fsSL https://bun.sh/install | bash -s "bun-v${BUN_VERSION}"
-          echo "$HOME/.bun/bin" >> "$GITHUB_PATH"
+          bash "$GITHUB_WORKSPACE/.github/installa-bun.sh"
 
       - name: Dipendenze e interfaccia
         working-directory: app
@@ -355,7 +400,7 @@ jobs:
         run: bun test 2>&1 | tee ../uscita-nucleo/bun-test.log; exit "${PIPESTATUS[0]}"
         shell: bash
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: always()
         with:
           name: nucleo-macos
@@ -370,13 +415,12 @@ jobs:
       run:
         working-directory: app
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Bun
         working-directory: .
         run: |
-          curl -fsSL https://bun.sh/install | bash -s "bun-v${BUN_VERSION}"
-          echo "$HOME/.bun/bin" >> "$GITHUB_PATH"
+          bash "$GITHUB_WORKSPACE/.github/installa-bun.sh"
 
       - name: Dipendenze e WebKit di Playwright
         run: |
@@ -392,14 +436,14 @@ jobs:
           echo "AppleKeyboardUIMode: $(defaults read -g AppleKeyboardUIMode)"
 
       - name: Prove dell'interfaccia in WebKit
-        run: bun ./strumenti/webkit.ts --progetto webkit-anteprima --processi 1
+        run: bun ./strumenti/webkit.ts --progetto webkit-anteprima --processi 1 --tracce
 
       # Una misura, non una prova: il canvas più grande che questo motore disegna e da cui dà il PNG.
       - name: Misura del canvas in WebKit
         if: "!cancelled()"
         run: set -o pipefail; bun ./strumenti/misura-del-canvas.ts --motore webkit | tee .collaudo/webkit-canvas.log
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: always()
         with:
           name: webkit-macos
@@ -419,13 +463,12 @@ jobs:
       run:
         working-directory: app
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Bun
         working-directory: .
         run: |
-          curl -fsSL https://bun.sh/install | bash -s "bun-v${BUN_VERSION}"
-          echo "$HOME/.bun/bin" >> "$GITHUB_PATH"
+          bash "$GITHUB_WORKSPACE/.github/installa-bun.sh"
 
       - name: Dipendenze e WebKit di Playwright
         run: |
@@ -435,9 +478,10 @@ jobs:
           echo "carattere di sistema: $(fc-match system-ui)"
 
       # Un processo solo: con due, sui due processori della macchina, le prove di tempo e di trascinamento uscivano rosse
-      # a intermittenza (una diversa ogni volta).
+      # a intermittenza (una diversa ogni volta). Con le tracce delle prove che cadono, nell'artefatto: dicono se un rosso di
+      # tempo è un fotogramma lento o un evento perso.
       - name: Prove dell'interfaccia in WebKit
-        run: bun ./strumenti/webkit.ts --progetto webkit-anteprima --processi 1
+        run: bun ./strumenti/webkit.ts --progetto webkit-anteprima --processi 1 --tracce
 
       # Una misura, non una prova: il canvas più grande che questo motore disegna e da cui dà il PNG.
       - name: Misura del canvas in WebKit
@@ -454,7 +498,7 @@ jobs:
           ./node_modules/.bin/playwright install --with-deps chromium
           bun --bun playwright test e2e/barra.e2e.ts --project=chromium-anteprima --workers 1 --retries 0 --reporter=line --output .collaudo/playwright-barra-chromium | tee .collaudo/webkit-barra-chromium.log
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: always()
         with:
           name: webkit-linux
@@ -472,7 +516,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Schermo virtuale, pilota di WebKitGTK, fotografie e lingue del sistema
         run: |
@@ -485,10 +529,9 @@ jobs:
           rustup toolchain install "$RUST_VERSION" --profile minimal
           rustup default "$RUST_VERSION"
           cargo install tauri-driver --version 2.1.0 --locked
-          curl -fsSL https://bun.sh/install | bash -s "bun-v${BUN_VERSION}"
-          echo "$HOME/.bun/bin" >> "$GITHUB_PATH"
+          bash "$GITHUB_WORKSPACE/.github/installa-bun.sh"
 
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
         with:
           name: linux
           path: archivio
@@ -501,7 +544,7 @@ jobs:
         working-directory: app
         run: bun ./strumenti/linux/prova-ci.ts --archivio "../archivio/AlgoDesign-$(jq -r .version package.json)-linux-x64.tar.gz" --uscita ../uscita-prodotto
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: always()
         with:
           name: prodotto-linux
@@ -517,13 +560,12 @@ jobs:
       run:
         working-directory: app
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Bun
         working-directory: .
         run: |
-          curl -fsSL https://bun.sh/install | bash -s "bun-v${BUN_VERSION}"
-          echo "$HOME/.bun/bin" >> "$GITHUB_PATH"
+          bash "$GITHUB_WORKSPACE/.github/installa-bun.sh"
 
       - name: Dipendenze e compilatori
         run: |
@@ -533,7 +575,7 @@ jobs:
           python3 --version
 
       # Solo il percorso: il Python del servizio resta quello del PATH per il primo giro.
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         id: python311
         with:
           python-version: "3.11"
@@ -560,7 +602,7 @@ jobs:
           grep -q "Python da variabile ALGODESIGN_PYTHON: python 3\.11\." ../uscita-differenziale/differenziale-python-3.11.log || { echo "ROSSO: questo giro non ha corso col Python 3.11"; exit 1; }
           exit "${codice}"
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: always()
         with:
           name: differenziale-linux

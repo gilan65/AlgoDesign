@@ -42,7 +42,7 @@ import { en } from "../i18n/en";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
 import { albero, bloccoDiNome, doveSta, nomeBlocco, RIFERIMENTO, riferimento, stato } from "./albero";
-import { apri, apriEsempio, costruisciFinzione, scegliLingua } from "./pagina";
+import { apri, apriEsempio, costruisciFinzione, scegliLingua, sulMacOspite } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 test.use({ viewport: { width: 1920, height: 1080 } });
@@ -118,8 +118,10 @@ async function modificaIl(page: Page, flowchart: Locator, m: (typeof modifiche)[
 
 test("i campi di un blocco per ognuno dei sette generi, aperti col doppio clic o con Invio e confermati con Invio, cambiano il blocco nel suo posto", async ({ page }, info) => {
   // Si scrive un carattere alla volta, guardando il fuoco a ogni tasto: in WebKit, coi quattro progetti in
-  // parallelo, la prova supera i 30 s predefiniti (misurato).
+  // parallelo, la prova supera i 30 s predefiniti (misurato). Sul Mac della CI il WebKit è 7-8 volte più lento coi
+  // tasti (96-104 s su 120, contro 13 s su Linux, due corse): lì il limite si triplica.
   test.setTimeout(120_000);
+  test.slow(sulMacOspite, "il WebKit del Mac della CI scrive i tasti 7-8 volte più lento");
   await apri(page, { lingua: "it" });
   const flowchart = flowchartDi(page);
   await expect(flowchart).toBeVisible();
@@ -281,8 +283,10 @@ async function nelModo(page: Page, modo: "riquadro" | "pannello", ultima = "voto
 
 test("il riquadro attaccato al blocco e il pannello a destra danno lo stesso albero con le stesse modifiche", async ({ browser }, info) => {
   // Tre aperture della finestra, ognuna con quattro modifiche scritte un carattere alla volta: fino a 35 s in WebKit
-  // nella corsa intera, e il limite è quattro volte tanto (la regola di `playwright.config.ts`).
+  // nella corsa intera, e il limite è quattro volte tanto (la regola di `playwright.config.ts`). Sul Mac della CI oltre
+  // i 150 s in due corse su due (21 s su Linux): lì il limite si triplica.
   test.setTimeout(150_000);
+  test.slow(sulMacOspite, "il WebKit del Mac della CI scrive i tasti 7-8 volte più lento");
   const pagina = async () => (await browser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage();
   const riquadro = await nelModo(await pagina(), "riquadro");
   const pannello = await nelModo(await pagina(), "pannello");
