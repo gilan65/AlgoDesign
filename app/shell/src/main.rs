@@ -25,7 +25,14 @@ fn main() {
     // Su Linux il contrasto elevato del sistema passa a GTK prima che parta (`contrasto.rs`).
     #[cfg(target_os = "linux")]
     contrasto::segui_il_contrasto_del_sistema();
+    // Il file dell'avvio si registra sul costruttore, non in `setup`: sul Mac, con l'app chiusa, il file aperto dal
+    // Finder arriva come evento `Opened` PRIMA di `setup`, e lo stato non ancora registrato faceva cadere l'app appena
+    // partita (`state() called before manage()`, misurato nel Mac virtuale 27.2.1 col pacchetto della CI).
+    let argomenti: Vec<_> = std::env::args_os().collect();
+    let partenza = || progetto::cartella_di_partenza(cfg!(target_os = "linux"), |n| std::env::var_os(n), std::env::current_dir);
+    let file_dell_avvio = progetto::FileDatoAllAvvio::nuovo(progetto::dall_argomento(&argomenti, partenza));
     tauri::Builder::default()
+        .manage(file_dell_avvio)
         .invoke_handler(tauri::generate_handler![
             preferenze::leggi_preferenze,
             preferenze::scrivi_preferenze,
@@ -70,9 +77,6 @@ fn main() {
             app.manage(progetto::CartellaEsempi(cartella.join("esempi")));
             // E quella delle librerie, `librerie` accanto agli esempi; la crea solo la prima libreria aggiunta.
             app.manage(progetto::CartellaLibrerie(cartella.join("librerie")));
-            let argomenti: Vec<_> = std::env::args_os().collect();
-            let partenza = || progetto::cartella_di_partenza(cfg!(target_os = "linux"), |n| std::env::var_os(n), std::env::current_dir);
-            app.manage(progetto::FileDatoAllAvvio::nuovo(progetto::dall_argomento(&argomenti, partenza)));
             app.manage(progetto::Modificato(AtomicBool::new(false)));
             // Nella versione portabile le finestre del file partono, se non sanno da dove, dalla cartella
             // dell'eseguibile (quella che contiene `data`).
@@ -101,7 +105,9 @@ fn main() {
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Opened { urls } = &_evento {
                 if let Some(percorso) = progetto::file_aperto(urls) {
-                    if let Some(script) = progetto::consegna_file_aperto(&_app.state::<progetto::FileDatoAllAvvio>(), percorso) {
+                    // `try_state`: un panic qui, dentro un gestore di AppKit, non può risalire e chiude l'app.
+                    let Some(stato) = _app.try_state::<progetto::FileDatoAllAvvio>() else { return };
+                    if let Some(script) = progetto::consegna_file_aperto(&stato, percorso) {
                         if let Some(vista) = _app.get_webview_window("principale") {
                             let _ = vista.eval(&script);
                         }
