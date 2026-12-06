@@ -10,7 +10,7 @@
 // corpus che l'app fornisce, coi loro nomi del corpus (il riferimento per primo): così le prove trovano i
 // progetti per il nome del file, come prima. Gli esempi «di prova» di una prova diventano file della stessa
 // cartella, nell'ordine dato.
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Funzione } from "../core/progetto/modello";
@@ -179,6 +179,27 @@ export const sulMacOspite = process.platform === "darwin";
 /** Il WebKit di Playwright fuori da Linux (per Windows e per macOS): lì ⌫ fuori dai campi torna indietro nella cronologia
  * (misurato sui due; il WebKit per Linux no). */
 export const webkitFuoriDaLinux = (motore: string) => motore === "webkit" && process.platform !== "linux";
+/** Le pagine di una prova in contesti suoi (i due modi della stessa pagina, un caso per giro), a 1920 × 1080, chiusi alla
+ * fine anche quando la prova fallisce. Un contesto lasciato aperto resta vivo nel browser del processo per tutte le prove
+ * che seguono: nel WebKit del Mac della CI le rallentava da 5 a 7 volte, fino al primo fallimento, che riavvia il processo
+ * e il browser. Riuscita la prova, il browser ha di nuovo i contesti che aveva prima: la regola si controlla da sé. Ogni
+ * `newContext` delle prove passa da qui (`strumenti/contesti.test.ts`). */
+export async function conContesti<T>(browser: Browser, corpo: (pagina: () => Promise<Page>) => Promise<T>): Promise<T> {
+  const prima = browser.contexts().length;
+  const aperti: BrowserContext[] = [];
+  let esito: T;
+  try {
+    esito = await corpo(async () => {
+      const contesto = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+      aperti.push(contesto);
+      return contesto.newPage();
+    });
+  } finally {
+    for (const contesto of aperti) await contesto.close();
+  }
+  expect(browser.contexts().length, "contesti della prova rimasti aperti nel browser").toBe(prima);
+  return esito;
+}
 /** Lo scorrimento morbido del disegno verso il blocco corrente finito. Sotto carico l'animazione si ferma per qualche
  * fotogramma, e il clic cadeva dove il nome era prima (misurato nel WebKit per Linux col carattere DejaVu Sans: 20 px più a
  * sinistra, e il clic prendeva il disegno). La condizione è l'evento `scrollend` del disegno, che Chromium e il WebKit di
