@@ -41,7 +41,7 @@ import { fileURLToPath } from "node:url";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
 import { costruisci, differenze, programmaDeiRecord, programmaDelleMatrici, programmaDelleTabelle, riferimentoDellaTappa1, riferimentoDellaTappa2, riferimentoDellaTappa3, type DaCostruire, type Modi } from "./costruzione";
-import { apriVuota, costruisciFinzione, rispondiAllAutoreSeChiede, sulMacOspite, voceDelMenu } from "./pagina";
+import { apriVuota, costruisciFinzione, rispondiAllAutoreSeChiede, voceDelMenu } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 test.use({ viewport: { width: 1920, height: 1080 } });
@@ -166,7 +166,10 @@ for (const r of riferimenti)
       await page.locator('tr[data-caso="0"]').dblclick();
       const campiDelCaso = page.locator("[data-campi-caso]");
       await campiDelCaso.getByRole("textbox", { name: it.casoOutput, exact: true }).fill(daCostruire.test_cases![0]!.expected.output.replace("Media", "Medio"));
-      await campiDelCaso.getByRole("button", { name: riempi(it.confermaConTasto, { tasto: sulMacOspite ? "⌘↩" : "Ctrl+Invio" }), exact: true }).click();
+      // Il tasto lo sceglie l'app dal `userAgent` (`ui/piattaforma.ts`), non dalla macchina che esegue la prova: il progetto
+      // WebKit si presenta come un WebKit per Linux anche sul Mac (rosso nel WebKit di Playwright per macOS).
+      const sulMacPerLApp = (await page.evaluate(() => navigator.userAgent)).includes("Macintosh");
+      await campiDelCaso.getByRole("button", { name: riempi(it.confermaConTasto, { tasto: sulMacPerLApp ? "⌘↩" : "Ctrl+Invio" }), exact: true }).click();
       await expect(campiDelCaso).toHaveCount(0);
       const rosso = rigaDiComando(cartella, `${nomeDelFile}-alterato.algo`, await salvaConNome(page, "C:\\prove\\alterato.algo"));
       const rigaRossa = { riga: rosso.uscita.split("\n").find((x) => x.includes(`#${nomeDelCaso}`)), codice: rosso.codice };

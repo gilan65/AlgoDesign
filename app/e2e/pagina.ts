@@ -218,19 +218,20 @@ export async function doppioClicSulBlocco(page: Page, blocco: Locator): Promise<
   await scorrimentoFinito(page);
   await blocco.dblclick();
 }
-/** La pagina dice di girare su Linux (il motore lo legge da `navigator.platform`: il WebKit di Playwright per Linux). */
-export const paginaSuLinux = async (page: Page): Promise<boolean> => (await page.evaluate(() => navigator.platform)).startsWith("Linux");
 /** Il limite dichiarato al 200% sul portatile del laboratorio (1093 × 614) su Linux col carattere DejaVu Sans della CI
  * (più largo di quello di Windows): la riga di stato prende tre righe invece di due, e «Aggiungi un dato», l'invito del
  * progetto nuovo e la casella del valore chiesto si raggiungono scorrendo. Gli scenari, lì, li portano in vista prima di
  * guardarli e lo stampano con la misura. */
 export async function suLinuxAl200SiScorre(page: Page, l: Locator, cosa: string): Promise<boolean> {
-  if (!(await paginaSuLinux(page))) return false;
+  // Anche nel WebKit per macOS, col carattere di sistema del Mac, più largo di quello di Windows («Aggiungi un dato» da
+  // 216 a 245 col piede della colonna dei dati a 208, misurato nella CI).
+  const piattaforma = await page.evaluate(() => navigator.platform);
+  if (!piattaforma.startsWith("Linux") && !piattaforma.startsWith("Mac")) return false;
   const prima = await l.boundingBox();
   await l.scrollIntoViewIfNeeded();
   const dopo = await l.boundingBox();
   const altezza = await page.evaluate(() => document.querySelector("[data-riga-di-stato]")?.getBoundingClientRect().height ?? 0);
-  console.log(`[limite di Linux al 200%] ${cosa}: da y ${Math.round(prima?.y ?? -1)} a y ${Math.round(dopo?.y ?? -1)} scorrendo, riga di stato alta ${Math.round(altezza)} px`);
+  console.log(`[limite di Linux e del Mac al 200%] ${cosa}: da y ${Math.round(prima?.y ?? -1)} a y ${Math.round(dopo?.y ?? -1)} scorrendo, riga di stato alta ${Math.round(altezza)} px`);
   return true;
 }
 /** Il perché: la prova usa i tasti di Windows e di Linux (Ctrl per Annulla, Ripeti e Seleziona tutto, Fine, AltGr, ⌫ fuori

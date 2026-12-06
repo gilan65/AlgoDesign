@@ -81,11 +81,11 @@ const RIGHE_ATTESE_SU_LINUX: Righe = {
   en: { "icone-e-testo": [2, 2, 3], icone: [1, 1, 1], "testo-sotto": [1, 2, 2] },
 };
 /** Sul Mac, col carattere di sistema di macOS 15, misurate nel WebKit di Playwright per macOS sulle diciotto combinazioni
- * (due corse del Mac del servizio): due cambiano di una riga rispetto a Windows (italiano, testo sotto, a 1280; inglese,
- * icona e testo, a 1920), e il gruppo di destra resta in prima riga. */
+ * della macchina della CI, rimisurate con «Incolla» e le etichette a 12 pixel: col testo sotto le icone due righe a 1366
+ * in italiano e a 1280 nelle due lingue, e il gruppo di destra resta in prima riga. */
 const RIGHE_ATTESE_SU_MAC: Righe = {
-  it: { "icone-e-testo": [2, 2, 3], icone: [1, 1, 1], "testo-sotto": [1, 1, 2] },
-  en: { "icone-e-testo": [2, 2, 2], icone: [1, 1, 1], "testo-sotto": [1, 1, 1] },
+  it: { "icone-e-testo": [2, 2, 3], icone: [1, 1, 1], "testo-sotto": [1, 2, 2] },
+  en: { "icone-e-testo": [2, 2, 2], icone: [1, 1, 1], "testo-sotto": [1, 1, 2] },
 };
 
 /** Un programma senza letture: l'esecuzione arriva alla fine da sola. */
