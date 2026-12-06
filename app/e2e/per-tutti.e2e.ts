@@ -10,6 +10,12 @@
 //   allarga lettere, parole e righe della guida e le righe della tabella di traccia (29 pixel); scorrendo il testo, l'indice
 //   segna il capitolo che sto leggendo, ed è in vista nell'indice.
 // - Con la guida aperta passo coi tasti fra i blocchi del flowchart: il blocco col fuoco non finisce sotto la guida.
+// - In «Proprietà» ogni campo sta dentro il suo riquadro (col contrasto elevato i bordi lo mostrano).
+// - Leggo la guida col testo molto spaziato e la allargo: il suo bordo sinistro si trascina col mouse, e col fuoco sopra le
+//   frecce lo spostano; chiusa e riaperta, la guida resta larga come l'ho lasciata.
+// - Col Tab sul flowchart vedo su quale blocco sono: il blocco col fuoco ha il riquadro pieno di 3 pixel staccato dalla
+//   forma, come ogni altro elemento dell'app (nel build il foglio del disegno lo spegneva: rosso sul solo bersaglio
+//   «anteprima»); dopo un clic col mouse il riquadro non c'è.
 //
 // La PREMESSA di ogni scenario, fuori dal marcatore: il guscio simulato c'è. Il controllo positivo (una copia di questo
 // file che apre la pagina senza il guscio simulato) è rosso lì, senza marcatore.
@@ -23,7 +29,9 @@ import { apriVuota, costruisciFinzione } from "./pagina";
 import { apriLaMedia, finoA, quiete } from "./stati-dell-app";
 
 test.beforeAll(costruisciFinzione);
-test.use({ viewport: { width: 1093, height: 614 }, locale: "it-IT" });
+// Le barre di scorrimento come le mostra la WebView2 (Playwright senza finestra le nasconde: senza di loro i campi di
+// «Proprietà» avevano la larghezza che sull'eseguibile la barra della finestra toglie).
+test.use({ viewport: { width: 1093, height: 614 }, locale: "it-IT", launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
 test.describe.configure({ mode: "parallel" });
 
 const MARCATORE = "SCENARIO PER TUTTI";
@@ -223,6 +231,76 @@ test.describe("al 200%", () => {
       () => imp.evaluate((f) => `parti che scorrono dentro la finestra: ${[...f.querySelectorAll<HTMLElement>("*")].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).length}`),
     );
   });
+});
+
+test("SCENARIO in «Proprietà» ogni campo sta dentro il suo riquadro", async ({ page }) => {
+  await apriLApp(page);
+  await apriLaMedia(page);
+  await page.getByRole("banner").getByRole("button", { name: it.menuProgetto, exact: true }).click();
+  await page.getByRole("menuitem", { name: new RegExp(`^${it.progetto}`) }).first().click();
+  const f = page.getByRole("dialog").last();
+  await expect(f).toBeVisible();
+  const fuori = () =>
+    f.evaluate((d) => [...d.querySelectorAll<HTMLElement>("fieldset input, fieldset select, fieldset textarea")].filter((c) => { const q = c.getBoundingClientRect(), r = c.closest("fieldset")!.getBoundingClientRect(); return q.width > 0 && (q.right > r.right + 0.5 || q.left < r.left - 0.5); }).map((c) => `${c.getAttribute("aria-label") ?? c.id} ${Math.round(c.getBoundingClientRect().right)} > ${Math.round(c.closest("fieldset")!.getBoundingClientRect().right)}`));
+  await passo("nessun campo esce a destra o a sinistra dal riquadro che lo contiene", async () => (await fuori()).length === 0, async () => (await fuori()).join("; "));
+});
+
+test("SCENARIO leggo la guida col testo molto spaziato e la allargo, col mouse o coi tasti, e resta larga", async ({ page }) => {
+  await apriLApp(page, { spaziatura: "molto" });
+  await apriLaMedia(page);
+  await page.keyboard.press("F1");
+  const guida = page.locator('[aria-labelledby="titolo-della-guida"]');
+  await expect(guida).toBeVisible();
+  const larga = () => guida.evaluate((g) => Math.round(g.getBoundingClientRect().width));
+  const prima = await larga();
+  const bordo = guida.getByRole("separator", { name: it.larghezzaDellaGuida, exact: true });
+  await passo("il bordo sinistro della guida è un divisore che si trascina", async () => (await bordo.count()) === 1);
+  const b = (await bordo.boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2 - 280, b.y + b.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await passo("trascinato a sinistra di 280 pixel, la guida è più larga di almeno 250", async () => (await larga()) >= prima + 250, async () => `prima ${prima}, dopo ${await larga()}`);
+  const dopoIlMouse = await larga();
+  await bordo.focus();
+  await page.keyboard.press("ArrowLeft");
+  await passo("col fuoco sul bordo, la freccia a sinistra la allarga ancora", async () => (await larga()) > dopoIlMouse, async () => `${dopoIlMouse} → ${await larga()}`);
+  const scelta = await larga();
+  await page.keyboard.press("Escape");
+  await expect(guida).toBeHidden();
+  await page.keyboard.press("F1");
+  await expect(guida).toBeVisible();
+  await passo("chiusa e riaperta, la guida ha la larghezza scelta", async () => Math.abs((await larga()) - scelta) <= 1, async () => `scelta ${scelta}, riaperta ${await larga()}`);
+});
+
+test("SCENARIO col Tab sul flowchart vedo su quale blocco sono, col mouse no", async ({ page }) => {
+  await apriLApp(page);
+  await apriLaMedia(page);
+  const id = await page.locator('g[data-blocco][role="button"]:not([aria-label*="inserisci"])').nth(2).getAttribute("data-blocco");
+  const blocco = page.locator(`g[data-blocco="${id}"]`);
+  const contorno = () => blocco.evaluate((g) => { const s = getComputedStyle(g); return { stile: s.outlineStyle, spessore: parseFloat(s.outlineWidth), staccato: parseFloat(s.outlineOffset), visibile: g.matches(":focus-visible") }; });
+  await blocco.click();
+  await quiete(page);
+  const colMouse = await contorno();
+  expect(colMouse.visibile, "PREMESSA: dopo il clic il segno della tastiera è acceso").toBe(false);
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await quiete(page);
+  expect((await contorno()).visibile, "PREMESSA: dopo Tab e Maiusc+Tab il blocco non ha il segno della tastiera").toBe(true);
+  await passo(
+    "il blocco col fuoco dalla tastiera ha il riquadro pieno di 3 pixel staccato dalla forma",
+    async () => { const c = await contorno(); return c.stile === "solid" && c.spessore >= 3 && c.staccato >= 1; },
+    async () => JSON.stringify(await contorno()),
+  );
+  // Un clic su un ALTRO blocco (sul blocco che ha già il fuoco il motore non rivaluta il segno della tastiera).
+  const altro = page.locator('g[data-blocco][role="button"]:not([aria-label*="inserisci"])').nth(3);
+  await altro.click();
+  await quiete(page);
+  await passo(
+    "dopo un clic col mouse su un altro blocco il riquadro non c'è",
+    () => altro.evaluate((g) => document.activeElement === g && !g.matches(":focus-visible") && getComputedStyle(g).outlineStyle === "none"),
+    () => altro.evaluate((g) => `fuoco ${document.activeElement === g}, segno ${g.matches(":focus-visible")}, contorno ${getComputedStyle(g).outlineStyle}`),
+  );
 });
 
 test("SCENARIO con la guida aperta passo coi tasti fra i blocchi e il fuoco non finisce sotto la guida", async ({ page }) => {

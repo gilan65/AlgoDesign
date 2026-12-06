@@ -10,6 +10,11 @@
 //   dice per intero il nome del progetto e lo stato dell'esecuzione; «Aa 200%» e la lingua dentro la finestra.
 // - Al 175% e al 200% apro un esempio: «Aiuto», «Esempi…», «Apri» di «Media dei voti» si raggiungono, e i pulsanti in
 //   fondo alla finestra «Esempi» sono in vista (al 175% reggeva già prima: si rompeva al 200%).
+// - Al 125% e al 150% stampo: «Stampa…» è in vista nel menu «Progetto» appena aperto, senza farlo scorrere.
+// - Al 200% apro gli «Esempi», apro il primo gruppo e vedo il suo primo «Apri», senza far scorrere la finestra.
+// - Al 200%, nel progetto nuovo, leggo per intero l'invito «Parti aggiungendo il primo dato.» senza far scorrere il flowchart.
+// - Al 200% apro le Impostazioni per cambiare la dimensione: il riquadro «Dimensione dell'interfaccia e del testo» si vede
+//   appena aperte, senza farle scorrere.
 //
 // La PREMESSA di ogni scenario, fuori dal marcatore: il guscio simulato c'è e ha ricevuto lo zoom delle preferenze. Il
 // controllo positivo (una copia di questo file che apre la pagina senza il guscio simulato) è rosso lì, senza marcatore.
@@ -21,7 +26,9 @@ import { apriVuota, costruisciFinzione } from "./pagina";
 import { apriLaMedia, finoA, quiete } from "./stati-dell-app";
 
 test.beforeAll(costruisciFinzione);
-test.use({ locale: "it-IT" });
+// Le barre di scorrimento come le mostra la WebView2: Playwright senza finestra le nasconde, e senza di loro una zona
+// guadagna i pixel che sull'eseguibile tagliano (l'invito del progetto nuovo al 200%).
+test.use({ locale: "it-IT", launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
 test.describe.configure({ mode: "parallel" });
 
 const MARCATORE = "SCENARIO DELLO ZOOM";
@@ -38,7 +45,7 @@ async function passo(cosa: string, fatto: () => Promise<boolean>): Promise<void>
 }
 
 /** L'app aperta al passo dato, e la premessa: il guscio simulato c'è e ha ricevuto lo zoom delle preferenze. */
-async function apriAl(page: Page, passoDelloZoom: "175" | "200"): Promise<void> {
+async function apriAl(page: Page, passoDelloZoom: "125" | "150" | "175" | "200"): Promise<void> {
   await apriVuota(page, { lingua: "it", zoomDellInterfaccia: passoDelloZoom }, { esempi: null });
   await expect(page.getByRole("banner")).toBeVisible();
   const guscio = await page.evaluate(() => "__TAURI_INTERNALS__" in window && typeof window.__finzione__ === "object");
@@ -186,3 +193,64 @@ for (const [passoDelloZoom, z] of [
       );
     });
   });
+
+/** Ciò che si vede appena aperto, senza far scorrere nulla: nessun antenato già scorso, e ai quattro angoli dell'elemento
+ * (2 pixel dentro) la pagina trova l'elemento stesso o un suo discendente: né tagliato da chi lo contiene né coperto da
+ * un altro elemento (il piede fisso di una finestra è un fratello, non un antenato). */
+const inVistaSenzaScorrere = (l: Locator) =>
+  l.evaluate((e) => {
+    const q = e.getBoundingClientRect();
+    if (q.width === 0 || q.height === 0) return false;
+    for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) if (a.scrollTop > 0) return false;
+    const angoli = [[q.left + 2, q.top + 2], [q.right - 2, q.top + 2], [q.left + 2, q.bottom - 2], [q.right - 2, q.bottom - 2]] as const;
+    return angoli.every(([x, y]) => { const t = document.elementFromPoint(x, y); return t !== null && (t === e || e.contains(t)); });
+  });
+
+for (const [passoDelloZoom, z] of [
+  ["125", 1.25],
+  ["150", 1.5],
+] as const)
+  test.describe(`al ${passoDelloZoom}%, la stampa`, () => {
+    test.use({ viewport: { width: Math.round(1093 / z), height: Math.round(614 / z) }, deviceScaleFactor: z });
+    test(`SCENARIO al ${passoDelloZoom}% «Stampa…» è in vista nel menu appena aperto`, async ({ page }) => {
+      await apriAl(page, passoDelloZoom);
+      await barra(page, it.menuProgetto).click();
+      const menu = page.getByRole("menu", { name: it.menuProgetto, exact: true });
+      await expect(menu).toBeVisible();
+      await quiete(page);
+      await passo("«Stampa…» in vista nel menu, senza farlo scorrere", () => inVistaSenzaScorrere(menu.getByRole("menuitem", { name: new RegExp(`^${it.stampa}`) })));
+    });
+  });
+
+test.describe("al 200%, appena aperto", () => {
+  test.use({ viewport: { width: 547, height: 307 }, deviceScaleFactor: 2 });
+
+  test("SCENARIO al 200% apro gli «Esempi» e vedo subito un «Apri»", async ({ page }) => {
+    await apriAl(page, "200");
+    await barra(page, it.menuAiuto).click();
+    await page.getByRole("menu", { name: it.menuAiuto, exact: true }).getByRole("menuitem", { name: new RegExp(`^${it.esempi}`) }).click();
+    const f = page.getByRole("dialog", { name: it.esempiTitolo, exact: true });
+    await expect(f).toBeVisible();
+    await quiete(page);
+    // Aperta da zero, i gruppi sono chiusi: si vede il primo, lo si apre, e il suo primo «Apri» si vede senza scorrere.
+    const gruppo = f.locator("section[data-gruppo]").first().locator("button[aria-expanded]");
+    await passo("il primo gruppo degli esempi in vista appena aperta la finestra", () => inVistaSenzaScorrere(gruppo));
+    if ((await gruppo.getAttribute("aria-expanded")) !== "true") await gruppo.click();
+    await quiete(page);
+    await passo("aperto il gruppo, il suo primo «Apri» in vista senza far scorrere la finestra", () => inVistaSenzaScorrere(f.locator("section[data-gruppo]").first().getByRole("button", { name: it.esempioApri, exact: true }).first()));
+  });
+
+  test("SCENARIO al 200% nel progetto nuovo leggo per intero l'invito", async ({ page }) => {
+    await apriAl(page, "200");
+    await passo("l'invito «Parti aggiungendo il primo dato.» intero, senza far scorrere il flowchart", () => inVistaSenzaScorrere(page.locator("[data-flowchart-vuoto] p").first()));
+  });
+
+  test("SCENARIO al 200% apro le Impostazioni e vedo la dimensione", async ({ page }) => {
+    await apriAl(page, "200");
+    await barra(page, it.impostazioni).click();
+    const f = page.getByRole("dialog", { name: it.impostazioniTitolo, exact: true });
+    await expect(f).toBeVisible();
+    await quiete(page);
+    await passo("il titolo «Dimensione dell'interfaccia e del testo» in vista appena aperte, senza farle scorrere", () => inVistaSenzaScorrere(f.getByText(it.dimensioneTitolo, { exact: true })));
+  });
+});

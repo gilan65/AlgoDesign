@@ -1239,6 +1239,8 @@ export const it = {
   /** L'interruttore della tabella nel gruppo Viste. */
   pannelloTabella: "Tabella",
   altezzaTabella: "Altezza della tabella di traccia",
+  /** Il bordo sinistro della guida, che la allarga. */
+  larghezzaDellaGuida: "Larghezza della guida",
   tracciaNumero: "#",
   tracciaLivello: "Livello",
   tracciaRegola: "Regola",

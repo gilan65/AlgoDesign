@@ -1290,7 +1290,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "pagina-di-prova.e2e.ts": 11,
   "parametri.e2e.ts": 3,
   "percorso-impostazioni.e2e.ts": 8,
-  "per-tutti.e2e.ts": 4,
+  "per-tutti.e2e.ts": 7,
   "pila-lunga.e2e.ts": 2,
   "punti.e2e.ts": 1,
   "programmi-pesanti.e2e.ts": 20,
@@ -1307,7 +1307,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "valore-a-mano.e2e.ts": 36,
   "valori-modificati.e2e.ts": 8,
   "watch.e2e.ts": 7,
-  "zoom-alto.e2e.ts": 4,
+  "zoom-alto.e2e.ts": 9,
   "zoom-fino-al-200.e2e.ts": 24,
 };
 

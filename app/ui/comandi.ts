@@ -105,8 +105,10 @@ export const delGruppo = (g: Gruppo, posto: Posto): IdComando[] =>
 /** La voce del menu «Progetto» che apre l'elenco dei progetti recenti (non è un comando: un sottomenu). */
 export const RECENTI = "recenti";
 /** Le voci del menu «Progetto»: i comandi del gruppo che stanno nel menu, con le linee che li separano; dopo «Apri» i
- * progetti recenti e gli esempi (che stanno anche nel menu «Aiuto»). */
-export const VOCI_DEL_MENU: readonly (IdComando | "—" | typeof RECENTI)[] = ["nuovo", "apri", RECENTI, "esempi", "—", "salva", "salvaConNome", "salvaComeLibreria", "—", "proprieta", "—", "aggiungiRecord", "nuovaFunzione", "funzioni", "importa", "—", "esportaFlowchart", "esportaTabella", "—", "stampa", "—", "chiudiProgetto", "esciDallApp"];
+ * progetti recenti e gli esempi (che stanno anche nel menu «Aiuto»). Esportare e stampare subito dopo il salvataggio,
+ * come nel menu «File» delle applicazioni d'ufficio: con l'interfaccia ingrandita «Stampa…» resta in vista fino al 150%
+ * a 1093 × 614 (in fondo al menu andava fatta scorrere dal 125%). */
+export const VOCI_DEL_MENU: readonly (IdComando | "—" | typeof RECENTI)[] = ["nuovo", "apri", RECENTI, "esempi", "—", "salva", "salvaConNome", "salvaComeLibreria", "—", "esportaFlowchart", "esportaTabella", "—", "stampa", "—", "proprieta", "—", "aggiungiRecord", "nuovaFunzione", "funzioni", "importa", "—", "chiudiProgetto", "esciDallApp"];
 /** Le voci del menu «Aiuto», alla destra di «Impostazioni»: i comandi del gruppo dell'applicazione che stanno nel menu. */
 export const VOCI_DELL_AIUTO: readonly (IdComando | "—")[] = ["guida", "perCominciare", "esempi", "—", "registra", "segnala", "—", "informazioni"];
 

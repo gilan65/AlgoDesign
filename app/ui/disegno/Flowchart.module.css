@@ -130,8 +130,10 @@
 }
 
 /* Lo strato delle modifiche, sopra il disegno. Il blocco si sceglie sulla sua forma: un contorno
-   trasparente che diventa del colore d'accento quando il blocco è selezionato (pieno) o ha il fuoco dalla
-   tastiera (tratteggiato). */
+   trasparente che diventa del colore d'accento, pieno, quando il blocco è selezionato o ha il fuoco dalla
+   tastiera. Col fuoco dalla tastiera, in più, il riquadro staccato dalla forma come ogni altro elemento dell'app:
+   scritto qui, perché non dipenda dall'ordine dei fogli (la regola comune di `tema.css` vinceva solo perché nel
+   foglio del build viene dopo). Col mouse il motore non accende `:focus-visible`: il riquadro non c'è. */
 .modificabile:focus {
   outline: none;
 }
@@ -140,6 +142,12 @@
 .punto {
   cursor: pointer;
   outline: none;
+}
+
+/* Più specifica di `.blocco` qui sopra: vince in qualunque ordine finiscano i fogli. */
+.blocco:focus-visible {
+  outline: 3px solid var(--colore-accento);
+  outline-offset: 2px;
 }
 
 /* Un blocco si trascina: col tocco il gesto non fa scorrere la vista (fuori dai blocchi sì), e col mouse non
@@ -157,8 +165,8 @@
 
 .blocco:focus-visible .areaDelBlocco {
   stroke: var(--colore-accento);
-  stroke-width: 2;
-  stroke-dasharray: 5 3;
+  stroke-width: 3;
+  stroke-dasharray: none;
 }
 
 .selezionato .areaDelBlocco {

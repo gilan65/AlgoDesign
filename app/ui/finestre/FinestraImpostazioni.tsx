@@ -66,6 +66,7 @@ export function Opzioni<V extends string>({
   testo,
   cambia,
   lang,
+  inRiga = false,
   children,
 }: {
   legenda: string;
@@ -75,18 +76,22 @@ export function Opzioni<V extends string>({
   testo: (v: V) => string;
   cambia: (v: V) => void;
   lang?: (v: V) => string;
+  /** Le scelte su una riga, come i passi della dimensione (la lingua: con l'interfaccia ingrandita la dimensione resta in
+   * vista sotto di lei). */
+  inRiga?: boolean;
   /** Le scelte dello stesso argomento che non sono una di queste (una casella), nello stesso riquadro. */
   children?: ReactNode;
 }): ReactElement {
+  const scelte = ammessi.map((v) => (
+    <label key={v} className={stili.opzione} lang={lang?.(v)}>
+      <input type="radio" name={nome} value={v} checked={valore === v} onChange={() => cambia(v)} />
+      {testo(v)}
+    </label>
+  ));
   return (
     <fieldset className={stili.scelta}>
       <legend>{legenda}</legend>
-      {ammessi.map((v) => (
-        <label key={v} className={stili.opzione} lang={lang?.(v)}>
-          <input type="radio" name={nome} value={v} checked={valore === v} onChange={() => cambia(v)} />
-          {testo(v)}
-        </label>
-      ))}
+      {inRiga ? <div className={stili.passi}>{scelte}</div> : scelte}
       {children}
     </fieldset>
   );
@@ -373,6 +378,7 @@ function Contenuto({
             ammessi={lingue}
             testo={(l) => nomiLingue[l]}
             lang={(l) => l}
+            inRiga
             cambia={(lingua) => setBozza((b) => ({ ...b, lingua }))}
           />
           {/* Subito sotto la lingua: la dimensione di tutta l'interfaccia (sei passi, anche coi tasti) e del testo dei

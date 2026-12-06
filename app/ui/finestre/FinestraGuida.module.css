@@ -17,6 +17,13 @@
   box-shadow: 0px 8px 24px rgb(0 0 0 / 0.25);
 }
 
+/* Il bordo sinistro che allarga la guida: il divisore dell'app, fuori dalla griglia, a cavallo del bordo. */
+.bordo {
+  position: absolute;
+  inset-block: 8px;
+  inset-inline-start: -0.4rem;
+}
+
 /* Il titolo e «Chiudi» nella stessa riga. */
 .testata {
   display: flex;
