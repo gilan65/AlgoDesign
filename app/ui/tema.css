@@ -58,6 +58,9 @@
   /* La barra di scorrimento sempre visibile (il codice generato): il cursore, contro il fondo del riquadro (3:1 almeno,
      un segno non testuale). */
   --colore-barra-di-scorrimento: #7a8799;
+  /* Il bordo dei campi (testo, numeri, tendine, testi lunghi): il confine di un controllo, almeno 3:1 sui tre fondi
+     (WCAG 1.4.11; #5d6a7c fa 4,25 sul fondo, 4,71 sull'area di lavoro, 3,75 sulle intestazioni). */
+  --colore-campo-bordo: #5d6a7c;
 
   /* L'esecuzione: il blocco corrente (interno, bordo, testo) e il pallino del punto di interruzione. Il
      giallo e il testo scuro restano gli stessi in scuro: il blocco corrente deve accendersi. */
@@ -100,6 +103,8 @@
     --colore-pulsante-bordo: #7f9cc6;
     --colore-riga: #3a4554;
     --colore-barra-di-scorrimento: #8b97a8;
+    /* 4,63 sul fondo, 5,53 sull'area di lavoro, 3,96 sulle intestazioni. */
+    --colore-campo-bordo: #8b97a8;
     --colore-sopra: #2e3947;
     --colore-premuto: #34486a;
     --colore-errore: #f19a91;
@@ -111,6 +116,33 @@
     --traccia-livello-2: #1b2f2c;
     --traccia-livello-3: #2a2238;
     --traccia-livello-4: #36212b;
+  }
+}
+
+/* Più contrasto, chiesto dal sistema («Aumenta contrasto» del Mac, «Contrasto elevato» di GNOME: la pagina lo riceve
+   come `prefers-contrast: more`; su Linux lo fa arrivare il guscio, `shell/src/contrasto.rs`). Il sistema non sceglie i
+   colori come fa Windows (`forced-colors`): li sceglie l'app, sulle stesse «Ardesie». Ogni testo almeno 7:1 (AAA): il
+   testo secondario diventa testo, l'accento più carico; i separatori e le righe delle tabelle almeno 3:1 sui tre fondi,
+   il bordo dei pulsanti come il testo, la barra di scorrimento più scura. I colori del flowchart e della carta non cambiano. */
+@media (prefers-contrast: more) {
+  :root {
+    --colore-testo-tenue: #16202c;
+    --colore-accento: #123570;
+    --colore-riga: #5d6a7c;
+    --colore-pulsante-bordo: #16202c;
+    --colore-barra-di-scorrimento: #465265;
+    --colore-campo-bordo: #16202c;
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root {
+    --colore-testo-tenue: #e4e9f0;
+    --colore-accento: #bcd3f5;
+    --colore-riga: #7d8899;
+    --colore-pulsante-bordo: #e4e9f0;
+    --colore-barra-di-scorrimento: #a9b4c3;
+    --colore-campo-bordo: #e4e9f0;
   }
 }
 
@@ -350,7 +382,7 @@ textarea {
   /* Pieno su tutti e quattro i lati: il bordo «incavato» del sistema (scuro sopra e a sinistra, chiaro sotto e a destra)
      lasciava sparire il lato di sotto e quello a destra sul fondo (la casella del valore nella console, vista
      dall'utente sull'eseguibile). */
-  border: 1px solid var(--colore-barra-di-scorrimento);
+  border: 1px solid var(--colore-campo-bordo);
 }
 
 ::placeholder {

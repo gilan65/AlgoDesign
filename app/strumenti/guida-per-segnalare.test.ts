@@ -9,7 +9,15 @@ import { join } from "node:path";
 import { en } from "../i18n/en";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
-import { elencoDelloStrumento, elencoDelPacchetto, elencoDiLinux, guidePerSegnalare } from "./elenco-del-pacchetto";
+import {
+  cartellaDelleGuide,
+  contenutoDelleGuide,
+  contenutoDelleGuideDelloStrumento,
+  elencoDelloStrumento,
+  elencoDelPacchetto,
+  elencoDiLinux,
+  guidePerSegnalare,
+} from "./elenco-del-pacchetto";
 
 const radice = join(import.meta.dir, "..", "..");
 const leggi = (f: string) => readFileSync(join(radice, f), "utf8").replaceAll("\r\n", "\n");
@@ -45,12 +53,12 @@ for (const { guida, studente, readme, testi } of guide) {
   });
 }
 
-test("la guida è nel pacchetto di Windows e in quello di Linux, non in quello dello strumento", () => {
+test("la guida è nella cartella guide del pacchetto dell'app (Windows, Linux, Mac), non in quello dello strumento", () => {
   expect(guidePerSegnalare.length).toBe(2);
+  for (const elenco of [elencoDelPacchetto, elencoDiLinux]) expect(elenco).toContain(`${cartellaDelleGuide}/`);
   for (const g of guidePerSegnalare) {
-    expect(elencoDelPacchetto).toContain(g);
-    expect(elencoDiLinux).toContain(g);
-    expect(elencoDelloStrumento).not.toContain(g);
+    expect(contenutoDelleGuide).toContain(g);
+    expect([...elencoDelloStrumento, ...contenutoDelleGuideDelloStrumento]).not.toContain(g);
   }
   expect(guide.map((g) => g.guida.slice("docs/".length)).sort()).toEqual([...guidePerSegnalare].sort());
 });

@@ -232,7 +232,7 @@
   font: inherit;
   color: var(--colore-testo);
   background: var(--colore-sfondo);
-  border: 1px solid var(--colore-riga);
+  border: 1px solid var(--colore-campo-bordo);
   border-radius: 4px;
   padding: 0.25rem 0.4rem;
 }

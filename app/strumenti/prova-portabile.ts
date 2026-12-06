@@ -641,7 +641,20 @@ const vistaDellaFinestra = /^HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\Cu
 // dice e si guarda la ricerca di Windows.
 const sensoreDiMemoria = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy";
 const usoDegliScript = `HKEY_CURRENT_USER\\Software\\Microsoft\\Windows Script\\Settings\\Telemetry\\msedgewebview2.exe :: "JScript9LegacySetScriptStateStarted"`;
-const rumoreLento = new Set([`HKEY_CURRENT_USER\\Software\\Microsoft\\OneDrive\\Accounts :: "LastUpdate"`, `${sensoreDiMemoria} :: "StoragePoliciesLastFailure"`, `${sensoreDiMemoria} :: "StoragePoliciesLastTrigger"`]);
+// L'account Microsoft di Windows rinnova ogni tanto il suo biglietto e il cookie d'accesso (il servizio di identità, non
+// l'app né il runtime WebView2): visti cambiare una volta nell'intervallo della stampa, poi fermi per 18 minuti con l'app
+// aperta, un progetto stampato in PDF coi gesti dell'utente compreso (un campione al minuto). Ammessi questi nomi.
+const identitaDiWindows = [
+  `HKEY_CURRENT_USER\\Software\\Microsoft\\AuthCookies\\Live\\Default\\DIDC :: "Data"`,
+  `HKEY_CURRENT_USER\\Software\\Microsoft\\IdentityCRL\\Immersive\\production\\Property :: "001880185B9F59D2"`,
+  `HKEY_CURRENT_USER\\Software\\Microsoft\\IdentityCRL\\Immersive\\production\\Token\\{67082621-8D18-4333-9C64-10DE93676363} :: "DeviceTicket"`,
+];
+const rumoreLento = new Set([
+  `HKEY_CURRENT_USER\\Software\\Microsoft\\OneDrive\\Accounts :: "LastUpdate"`,
+  `${sensoreDiMemoria} :: "StoragePoliciesLastFailure"`,
+  `${sensoreDiMemoria} :: "StoragePoliciesLastTrigger"`,
+  ...identitaDiWindows,
+]);
 const spazioDelGiorno = new RegExp(`^${sensoreDiMemoria.replace(/\\/g, "\\\\")}\\\\SpaceHistory :: "\\d{8}"$`);
 // La firma delle impostazioni del profilo «Default» del runtime WebView2, una chiave che condividono tutti i suoi host:
 // la riscrive l'avvio con un profilo nuovo (`schedule_to_flush_to_disk`, `extensions.settings` tolta) e la stampa in PDF

@@ -84,7 +84,10 @@ import { copiaLeFigure } from "./figure-delle-guide";
 import { difettoDelleLingue, infoPlistDaFondere, lingueDichiarate, lingueDiPlistBuddy } from "./lingue-del-mac";
 import { configurazioneDiTauri, difettoDelMinimo, minimoDichiarato } from "./minimo-del-mac";
 import {
+  cartellaDelleGuide,
   cartellaDelleLibrerieDiSistema,
+  contenutoDelleGuide,
+  contenutoDelleGuideDelloStrumento,
   differenzeDallElenco,
   documentiDellaRadice,
   documentiDelPacchetto,
@@ -350,6 +353,12 @@ async function librerieDiSistema(contenuto: string): Promise<LibrerieDiSistema> 
 /** Le voci al primo livello di una cartella, con la barra in coda per le cartelle. */
 const voci = (dir: string) => readdirSync(dir, { withFileTypes: true }).map((v) => (v.isDirectory() ? `${v.name}/` : v.name)).sort();
 
+/** Le voci della cartella `guide/` confrontate con il loro elenco, nei due versi. */
+function controllaLeGuide(clausola: string, cartella: string, elenco: readonly string[]): void {
+  const differenze = differenzeDallElenco(voci(join(cartella, cartellaDelleGuide)), elenco);
+  if (differenze.length > 0) rosso(clausola, `le voci di ${cartellaDelleGuide}/ non sono quelle dell'elenco: ${differenze.join(", ")}`);
+}
+
 /** Tutti i file di una cartella, coi percorsi relativi in avanti, in ordine. */
 const fileDi = (dir: string) =>
   (readdirSync(dir, { recursive: true, withFileTypes: true }) as import("node:fs").Dirent[])
@@ -385,7 +394,9 @@ async function componi(appimage: string, sistema: LibrerieDiSistema): Promise<vo
   writeFileSync(join(cartella, "CHANGELOG.md"), registro);
   const delData = dataConPreposizione(dataDiRilascio, "it");
   for (const [sorgente, destinazione] of Object.entries(testiDiLinux)) writeFileSync(join(cartella, destinazione), testoDaiTesti("CARTELLA", sorgente));
-  for (const d of [...documentiDelPacchetto, ...guidePerCominciare, ...guideDelloStrumento, ...guidePerSegnalare]) writeFileSync(join(cartella, d), documento("CARTELLA", join("docs", d)));
+  mkdirSync(join(cartella, cartellaDelleGuide));
+  for (const d of [...documentiDelPacchetto, ...guidePerCominciare, ...guideDelloStrumento, ...guidePerSegnalare])
+    writeFileSync(join(cartella, cartellaDelleGuide, d), documento("CARTELLA", join("docs", d)));
   for (const d of documentiDellaRadice) writeFileSync(join(cartella, d), readmeNelPacchetto(documento("CARTELLA", d)));
   const figure = copiaLeFigure(repository, cartella);
   if (figure.differenze.length > 0) rosso("CARTELLA", `le figure delle guide: ${figure.differenze.join(", ")}`);
@@ -401,6 +412,7 @@ async function componi(appimage: string, sistema: LibrerieDiSistema): Promise<vo
   const controllo = confrontoAcceso(trovate, elencoDiLinux, "primo livello");
   const differenze = differenzeDallElenco(trovate, elencoDiLinux);
   if (differenze.length > 0) rosso("CARTELLA", `le voci non sono quelle dell'elenco: ${differenze.join(", ")}`);
+  controllaLeGuide("CARTELLA", cartella, contenutoDelleGuide);
   const nelleLibrerie = voci(librerie);
   const atteseNelleLibrerie = ["CONTENUTO-DELLA-CARTELLA.md", "licenze-comuni/", "pacchetti-di-sistema.txt", "versioni-dei-pacchetti.txt", ...[...sistema.copyright.keys()].map((p) => `${p}.copyright`)].sort();
   confrontoAcceso(nelleLibrerie, atteseNelleLibrerie, cartellaDelleLibrerieDiSistema);
@@ -573,10 +585,11 @@ function componiLoStrumento(exe: string, moduli: readonly string[]): void {
   cpSync(exe, join(cartellaDelloStrumento, eseguibileS));
   for (const f of ["LICENSE", "LICENSE-DOCS"]) cpSync(join(repository, f), join(cartellaDelloStrumento, f));
   for (const [sorgente, destinazione] of Object.entries(testiDelloStrumento)) writeFileSync(join(cartellaDelloStrumento, destinazione), testoDaiTesti(C, sorgente));
+  mkdirSync(join(cartellaDelloStrumento, cartellaDelleGuide));
   for (const g of guideDelloStrumento) {
     const guida = documento(C, join("docs", g));
     if (!guida.includes(nomiS.archivio)) rosso(C, `${g} non dice il nome dell'archivio dello strumento per questo sistema, «${nomiS.archivio}»`);
-    writeFileSync(join(cartellaDelloStrumento, g), guida);
+    writeFileSync(join(cartellaDelloStrumento, cartellaDelleGuide, g), guida);
   }
   const l = licenzeDelloStrumento(nomiS.versione, moduli, rosso, eseguibileS);
   writeFileSync(join(cartellaDelloStrumento, fileDelleLicenze), l.testo);
@@ -585,6 +598,7 @@ function componiLoStrumento(exe: string, moduli: readonly string[]): void {
   const sonda = confrontoAcceso(trovate, elencoDelloStrumentoDelSistema, "lo strumento");
   const differenze = differenzeDallElenco(trovate, elencoDelloStrumentoDelSistema);
   if (differenze.length > 0) rosso(C, `le voci non sono quelle dell'elenco: ${differenze.join(", ")}`);
+  controllaLeGuide(C, cartellaDelloStrumento, contenutoDelleGuideDelloStrumento);
   riga(`${C}: VERDE | ${relative(repository, cartellaDelloStrumento)} con le ${trovate.length} voci dell'elenco (${trovate.join(", ")}) | licenze di terze parti: Bun ${l.bun}, ${l.testi} testi, ${Buffer.byteLength(l.testo)} byte | controllo positivo acceso (${sonda})`);
 }
 
@@ -705,7 +719,9 @@ async function componiIlMac(app: string): Promise<void> {
   if (registro.includes("SEGNAPOSTO")) rosso("CARTELLA", "CHANGELOG.md ha un SEGNAPOSTO rimasto");
   writeFileSync(join(cartella, "CHANGELOG.md"), registro);
   for (const [sorgente, destinazione] of Object.entries(testiDelMac)) writeFileSync(join(cartella, destinazione), testoDaiTesti("CARTELLA", sorgente));
-  for (const d of [...documentiDelPacchetto, ...guidePerCominciare, ...guideDelloStrumento, ...guidePerSegnalare]) writeFileSync(join(cartella, d), documento("CARTELLA", join("docs", d)));
+  mkdirSync(join(cartella, cartellaDelleGuide));
+  for (const d of [...documentiDelPacchetto, ...guidePerCominciare, ...guideDelloStrumento, ...guidePerSegnalare])
+    writeFileSync(join(cartella, cartellaDelleGuide, d), documento("CARTELLA", join("docs", d)));
   for (const d of documentiDellaRadice) writeFileSync(join(cartella, d), readmeNelPacchetto(documento("CARTELLA", d)));
   const figure = copiaLeFigure(repository, cartella);
   if (figure.differenze.length > 0) rosso("CARTELLA", `le figure delle guide: ${figure.differenze.join(", ")}`);
@@ -716,6 +732,7 @@ async function componiIlMac(app: string): Promise<void> {
   const controllo = confrontoAcceso(trovate, elencoDelMac, "primo livello");
   const differenze = differenzeDallElenco(trovate, elencoDelMac);
   if (differenze.length > 0) rosso("CARTELLA", `le voci non sono quelle dell'elenco: ${differenze.join(", ")}`);
+  controllaLeGuide("CARTELLA", cartella, contenutoDelleGuide);
   riga(`CARTELLA: VERDE | ${relative(repository, cartella)} con le ${trovate.length} voci dell'elenco (${trovate.join(", ")}) | figure delle guide: ${figure.copiate} copiate, ${figure.citate} citate | licenze di terze parti: ${l.js} librerie JavaScript, ${l.rust} Rust, ${l.testi} testi, ${Buffer.byteLength(l.testo)} byte | controllo positivo acceso (${controllo})`);
 }
 

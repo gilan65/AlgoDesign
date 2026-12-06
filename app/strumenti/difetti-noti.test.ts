@@ -9,7 +9,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { elencoDelMac, elencoDelPacchetto, elencoDiLinux, guidePerSegnalare } from "./elenco-del-pacchetto";
+import { cartellaDelleGuide, contenutoDelleGuide, elencoDelMac, elencoDelPacchetto, elencoDiLinux, guidePerSegnalare } from "./elenco-del-pacchetto";
 
 const radice = join(import.meta.dir, "..", "..");
 const leggi = (f: string) => readFileSync(join(radice, f), "utf8").replaceAll("\r\n", "\n");
@@ -47,7 +47,8 @@ for (const [sistema, nota] of Object.entries(note)) {
     const voci = vociDeiDifettiNoti(testo)!;
     console.log(`${nota}: ${voci.length} voci nei «Difetti noti»`);
     expect(voci.length).toBeGreaterThan(0);
-    expect(introduzione(testo)).toContain(`\`${guidaItaliana}\``);
+    // Col percorso nel pacchetto: dalla 1.1.0 le guide stanno nella cartella `guide/`.
+    expect(introduzione(testo)).toContain(`\`${cartellaDelleGuide}/${guidaItaliana}\``);
   });
 }
 
@@ -65,10 +66,12 @@ test("le due guide per segnalare mandano alla parte «Difetti noti» del file de
     const testo = leggi(join("docs", g));
     expect([g, testo.includes("`NOTE-DI-RILASCIO.md`"), testo.includes("Difetti noti")]).toEqual([g, true, true]);
   }
+  // Le note nella radice di ogni pacchetto dell'app, le guide nella sua cartella `guide/`.
   for (const elenco of [elencoDelPacchetto, elencoDiLinux, elencoDelMac]) {
     expect(elenco).toContain("NOTE-DI-RILASCIO.md");
-    for (const g of guidePerSegnalare) expect(elenco).toContain(g);
+    expect(elenco).toContain(`${cartellaDelleGuide}/`);
   }
+  for (const g of guidePerSegnalare) expect(contenutoDelleGuide).toContain(g);
   expect(guidePerSegnalare).toContain(guidaItaliana);
 });
 

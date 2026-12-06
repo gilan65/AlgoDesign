@@ -4,6 +4,7 @@
 // La finestra è alta (1536 × 2000), così le finestre che scorrono mostrano quasi tutto senza scorrere.
 // Il controllo positivo, in ogni stato: un testo grigio chiaro su bianco (1,67:1) messo accanto al primo testo in vista
 // si deve contare in più e cadere sotto la soglia; se no, lo stato non dice nulla e la prova è rossa.
+// Poi, nella stessa pagina, col «più contrasto» del sistema (`prefers-contrast: more`): ogni testo almeno 7:1 (AAA).
 // CHE COSA NON GUARDA: il testo dentro il flowchart (`disegno.e2e.ts`); i testi fuori dalla vista di una parte che scorre
 // (si contano, stampati, non si giudicano); i comandi spenti (WCAG li esclude: si contano); gli stati che
 // `stati-dell-app.ts` non visita; le altre misure della finestra; il contrasto elevato di Windows (`per-tutti.e2e.ts`);
@@ -69,5 +70,21 @@ for (const schema of ["light", "dark"] as const)
       expect(
         m.sotto.map((t) => `«${t.testo}» ${t.rapporto}:1 (${t.colore} su ${t.fondo}, soglia ${t.minimo}, in ${t.dove})`),
         `testi sotto soglia, ${stato.nome}`,
+      ).toEqual([]);
+      // Col «più contrasto» del sistema (Mac «Aumenta contrasto», GNOME «Contrasto elevato»: `prefers-contrast: more`)
+      // le soglie di AAA, 7:1 e 4,5:1 il testo grande (`tema.css`). La sonda resta nella pagina: è il controllo positivo
+      // anche qui, e dev'essere il solo testo sotto soglia.
+      await page.emulateMedia({ colorScheme: schema, contrast: "more" });
+      await quiete(page);
+      const piu = await page.evaluate(misuraIlContrasto, { radice: await elemento(), aaa: true });
+      const piuAttivo = await page.evaluate(() => matchMedia("(prefers-contrast: more)").matches);
+      console.log(
+        `[contrasto ${schema}, più contrasto] ${stato.nome}: ${piu.testi} testi, ${piu.sotto.length - 1} sotto 7:1 oltre la sonda, il più basso ${piu.minimo?.testo === SONDA ? "(la sonda)" : (piu.minimo?.rapporto ?? "-")}`,
+      );
+      expect(piuAttivo, "il motore non dice «più contrasto»: l'emulazione non è arrivata alla pagina").toBe(true);
+      expect(piu.sotto.some((t) => t.testo === SONDA), "il controllo positivo non si accende col più contrasto").toBe(true);
+      expect(
+        piu.sotto.filter((t) => t.testo !== SONDA).map((t) => `«${t.testo}» ${t.rapporto}:1 (${t.colore} su ${t.fondo}, soglia ${t.minimo}, in ${t.dove})`),
+        `testi sotto le soglie AAA col più contrasto, ${stato.nome}`,
       ).toEqual([]);
     });

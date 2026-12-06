@@ -13,8 +13,10 @@ export interface TestoMisurato {
 
 /** Il contrasto di ogni testo visibile fuori dal flowchart (il flowchart ha la sua prova): il colore del testo con
  * l'opacità degli antenati, sul fondo DIPINTO sotto di lui (`elementsFromPoint`, dalla posizione dell'elemento in giù),
- * fino a un fondo opaco; i campi col loro valore o il segnaposto. I comandi spenti si contano, non si giudicano. */
-export function misuraIlContrasto(radice: Element | null): {
+ * fino a un fondo opaco; i campi col loro valore o il segnaposto. I comandi spenti si contano, non si giudicano.
+ * Con `{ radice, aaa: true }` le soglie sono quelle di AAA (WCAG 1.4.6: 7:1, 4,5:1 il testo grande): il modo «più
+ * contrasto» del sistema (`prefers-contrast: more`). */
+export function misuraIlContrasto(argomento: Element | null | { radice: Element | null; aaa: boolean }): {
   testi: number;
   sotto: TestoMisurato[];
   minimo: TestoMisurato | null;
@@ -24,6 +26,9 @@ export function misuraIlContrasto(radice: Element | null): {
   fondiDagliAntenati: number;
   conImmagine: number;
 } {
+  const conSoglie = argomento !== null && !(argomento instanceof Element);
+  const radice = conSoglie ? argomento.radice : argomento;
+  const [sogliaNormale, sogliaGrande] = conSoglie && argomento.aaa ? [7, 4.5] : [4.5, 3];
   const r = radice ?? document.body;
   const lin = (v: number) => {
     const s = v / 255;
@@ -117,7 +122,7 @@ export function misuraIlContrasto(radice: Element | null): {
     const k = rapporto(pieno, fondo);
     testi++;
     const dove = el.closest("[role='dialog'],[role='alertdialog'],[role='menu'],header,[role='banner'],nav,aside,main,section")?.getAttribute("aria-label") ?? el.tagName.toLowerCase();
-    fuori.push({ testo: testo.trim().slice(0, 50), rapporto: Math.round(k * 100) / 100, colore: `rgb(${pieno.slice(0, 3).map(Math.round).join(",")})`, fondo: `rgb(${fondo.slice(0, 3).map(Math.round).join(",")})`, minimo: grande ? 3 : 4.5, dove });
+    fuori.push({ testo: testo.trim().slice(0, 50), rapporto: Math.round(k * 100) / 100, colore: `rgb(${pieno.slice(0, 3).map(Math.round).join(",")})`, fondo: `rgb(${fondo.slice(0, 3).map(Math.round).join(",")})`, minimo: grande ? sogliaGrande : sogliaNormale, dove });
   };
   const w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
   for (let n = w.nextNode(); n; n = w.nextNode()) {
@@ -141,4 +146,64 @@ export function misuraIlContrasto(radice: Element | null): {
   const sotto = fuori.filter((m) => m.rapporto < m.minimo);
   const minimo = fuori.reduce<TestoMisurato | null>((a, m) => (a === null || m.rapporto < a.rapporto ? m : a), null);
   return { testi, sotto, minimo, spenti, nascosti, fondiDallaPila, fondiDagliAntenati, conImmagine };
+}
+
+/** WCAG 1.4.11 sui CAMPI (testo, numeri, ricerca, tendine, testi lunghi) in vista e non spenti: il confine almeno 3:1 sul
+ * fondo intorno (il primo antenato con un fondo opaco), dal bordo o dal riempimento, il migliore dei due. Fuori: i
+ * pulsanti col testo (si riconoscono dal testo) e i riquadri dei gruppi, che non sono controlli («Understanding 1.4.11»);
+ * caselle, scelte e cursori, nativi (`accent-color`). Il controllo positivo è dentro: un campo col bordo #d0d0d0 su
+ * bianco (1,5:1) messo nella pagina e tolto, che deve risultare sotto soglia (`sonda`). Autosufficiente come l'altra. */
+export function misuraIBordiDeiCampi(): { campi: number; sotto: string[]; sonda: boolean } {
+  const rgba = (s: string) => (s.match(/[\d.]+/g) ?? []).map(Number);
+  const lin = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+  const lum = (c: number[]) => 0.2126 * lin(c[0]!) + 0.7152 * lin(c[1]!) + 0.0722 * lin(c[2]!);
+  const k = (a: number[], b: number[]) => {
+    const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m) as [number, number];
+    return (x + 0.05) / (y + 0.05);
+  };
+  const fondoIntorno = (e: Element): number[] => {
+    for (let p = e.parentElement; p; p = p.parentElement) {
+      const c = rgba(getComputedStyle(p).backgroundColor);
+      if (c.length >= 3 && (c[3] ?? 1) >= 0.99) return c;
+    }
+    return [255, 255, 255];
+  };
+  const contenitore = document.createElement("div");
+  contenitore.style.background = "#ffffff";
+  const sonda = document.createElement("input");
+  Object.assign(sonda.style, { border: "1px solid #d0d0d0", background: "transparent", position: "fixed", left: "10px", top: "10px" });
+  sonda.setAttribute("data-sonda-bordo", "");
+  contenitore.append(sonda);
+  document.body.append(contenitore);
+  const scelta =
+    "input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]), select, textarea";
+  const sotto: string[] = [];
+  let campi = 0;
+  let sondaSotto = false;
+  for (const e of document.querySelectorAll<HTMLElement>(scelta)) {
+    if (e.closest("svg") || (e as HTMLInputElement).disabled || e.getAttribute("aria-disabled") === "true") continue;
+    if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const r = e.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.top > innerHeight) continue;
+    const st = getComputedStyle(e);
+    const lati = ["top", "right", "bottom", "left"].filter(
+      (l) => parseFloat(st.getPropertyValue(`border-${l}-width`)) > 0 && st.getPropertyValue(`border-${l}-style`) !== "none",
+    );
+    const intorno = fondoIntorno(e);
+    const pieno = rgba(st.backgroundColor);
+    const kPieno = pieno.length >= 3 && (pieno[3] ?? 1) >= 0.99 ? k(pieno, intorno) : 0;
+    const kBordo = lati.length > 0 ? Math.min(...lati.map((l) => k(rgba(st.getPropertyValue(`border-${l}-color`)), intorno))) : 0;
+    const migliore = Math.max(kPieno, kBordo);
+    if (e.hasAttribute("data-sonda-bordo")) {
+      sondaSotto = migliore < 3;
+      continue;
+    }
+    campi++;
+    if (migliore < 3)
+      sotto.push(
+        `${e.tagName.toLowerCase()}[${e.getAttribute("type") ?? ""}] «${((e as HTMLInputElement).value || e.getAttribute("aria-label") || e.textContent || "").trim().slice(0, 30)}» ${migliore.toFixed(2)}:1 (bordo ${kBordo.toFixed(2)}, pieno ${kPieno.toFixed(2)})`,
+      );
+  }
+  contenitore.remove();
+  return { campi, sotto, sonda: sondaSotto };
 }

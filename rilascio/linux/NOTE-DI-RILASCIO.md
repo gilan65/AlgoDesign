@@ -1,13 +1,13 @@
 # AlgoDesign {{versione}}: note di rilascio
 
-Versione {{delData}}, per Linux a 64 bit, nella forma portabile: si estrae l'archivio e si avvia `AlgoDesign.AppImage`, senza installarla. Dalla stessa pagina si scaricano anche le versioni per Windows e, da questa versione, per macOS. Come si avvia l'applicazione su Linux, i suoi requisiti e ciò che su Linux è diverso da Windows sono nel file `ALGODESIGN-PER-LINUX.md`; la scrittura del primo algoritmo, passo per passo, è nella guida «per cominciare», `PER-COMINCIARE.md` (in inglese `GETTING-STARTED.md`); come si usa l'applicazione è nella guida per lo studente, `GUIDA-PER-LO-STUDENTE.md` (in inglese `STUDENT-GUIDE.md`), che vale anche qui, con gli stessi tasti di Windows.
+Versione {{delData}}, per Linux a 64 bit, nella forma portabile: si estrae l'archivio e si avvia `AlgoDesign.AppImage`, senza installarla. Dalla stessa pagina si scaricano anche le versioni per Windows e, da questa versione, per macOS. Come si avvia l'applicazione su Linux, i suoi requisiti e ciò che su Linux è diverso da Windows sono nel file `ALGODESIGN-PER-LINUX.md`; la scrittura del primo algoritmo, passo per passo, è nella guida «per cominciare», `guide/PER-COMINCIARE.md` (in inglese `guide/GETTING-STARTED.md`); come si usa l'applicazione è nella guida per lo studente, `guide/GUIDA-PER-LO-STUDENTE.md` (in inglese `guide/STUDENT-GUIDE.md`), che vale anche qui, con gli stessi tasti di Windows.
 
 ## Che cosa c'è di nuovo
 
 Rispetto alla versione 1.0.0:
 
 - **La versione per macOS**, dalla stessa pagina: un'app universale, per i Mac con chip Apple e per quelli con processore Intel, da macOS 13.3 in poi. I progetti sono gli stessi: uno fatto su Linux si apre sul Mac senza cambiamenti, e il contrario.
-- **Lo strumento a riga di comando converte i file di Flowgorithm.** Il comando nuovo `flowgorithm` legge i file di Flowgorithm (`.fprg`) e ne fa progetti di AlgoDesign, che si aprono e si eseguono passo passo: un file, più file o una cartella intera. Che cosa si converte e che cosa no lo dice la guida ai file di Flowgorithm, `GUIDA-AI-FILE-DI-FLOWGORITHM.md`.
+- **Lo strumento a riga di comando converte i file di Flowgorithm.** Il comando nuovo `flowgorithm` legge i file di Flowgorithm (`.fprg`) e ne fa progetti di AlgoDesign, che si aprono e si eseguono passo passo: un file, più file o una cartella intera. Che cosa si converte e che cosa no lo dice la guida ai file di Flowgorithm, `guide/GUIDA-AI-FILE-DI-FLOWGORITHM.md`.
 - **Aprire un progetto all'avvio**: la guida per lo studente dice come dare il file ad AlgoDesign su ogni sistema; su Linux, dal terminale, scrivendo il file dopo `./AlgoDesign.AppImage`.
 - **Correzioni**: un progetto dato all'avvio dal terminale con un percorso relativo si apre dalla cartella da cui si è partiti.
 
@@ -49,7 +49,7 @@ Ciò che è previsto per le prossime versioni e che oggi non c'è. Non sono dife
 
 ## Difetti noti
 
-I difetti già conosciuti e non ancora corretti in questa versione. Se ne trovi un altro, la guida per segnalare un malfunzionamento, `GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md`, dice come farlo sapere.
+I difetti già conosciuti e non ancora corretti in questa versione. Se ne trovi un altro, la guida per segnalare un malfunzionamento, `guide/GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md`, dice come farlo sapere.
 
 - **La stampa su Linux.** I fogli si stampano tutti nel verso scelto nella finestra di stampa del sistema, anche il flowchart e il codice affiancati, che su Windows vanno su fogli orizzontali, e senza l'intestazione e senza il piè di pagina. Per avere un PDF, in quella finestra si sceglie «Stampa su file». L'avviso nella finestra «Stampa» di AlgoDesign lo ricorda.
 - **Node.js all'uscita.** Raramente, dopo aver eseguito il TypeScript generato, Node.js scrive una riga d'errore in più dopo il risultato, che è giusto (visto due volte in alcune centinaia di esecuzioni).

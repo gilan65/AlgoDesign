@@ -28,6 +28,9 @@ import { riempi } from "../i18n/lingue";
 import { nomeApplicazione } from "../core/applicazione";
 import { FinestraInformazioni } from "./finestre/FinestraInformazioni";
 import {
+  cartellaDelleGuide,
+  contenutoDelleGuide,
+  contenutoDelleGuideDelloStrumento,
   elencoDelloStrumento,
   elencoDelloStrumentoDiLinux,
   elencoDelNucleo,
@@ -127,7 +130,9 @@ test("i nomi del pacchetto dello strumento seguono la versione; l'eseguibile ha 
   expect(conVersione("9.9.9-prova")).toEqual({ versione: "9.9.9-prova", versioneDellEseguibile: "9.9.9.0", cartella: "9.9.9-prova-tools", zip: "AlgoDesign-Tools-9.9.9-prova-windows.zip", cartellaNelloZip: "AlgoDesign-Tools-9.9.9-prova" });
   expect(conVersione("1.0.0").versioneDellEseguibile).toBe("1.0.0.0");
   // Le tre guide dello strumento stanno in ogni pacchetto, e quello dello strumento ha le licenze come quello dell'app.
-  for (const g of guideDelloStrumento) for (const elenco of [elencoDelPacchetto, elencoDelloStrumento, elencoDiLinux]) expect(elenco).toContain(g);
+  // (dalla 1.1.0 nella cartella `guide/` di ciascuno, coi loro elenchi)
+  for (const g of guideDelloStrumento) for (const elenco of [contenutoDelleGuide, contenutoDelleGuideDelloStrumento]) expect(elenco).toContain(g);
+  for (const elenco of [elencoDelPacchetto, elencoDelloStrumento, elencoDiLinux]) expect(elenco).toContain(`${cartellaDelleGuide}/`);
   expect(elencoDelloStrumento.filter((v) => v.startsWith("LICEN")).sort()).toEqual(elencoDelPacchetto.filter((v) => v.startsWith("LICEN")).sort());
 });
 

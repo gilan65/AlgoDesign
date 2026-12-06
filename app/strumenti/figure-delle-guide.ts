@@ -1,16 +1,17 @@
-// Le figure delle guide (`docs/img/`) nel pacchetto di Windows e nell'archivio di Linux: si copiano accanto alle guide
-// le sole figure che i testi Markdown del pacchetto citano, così i collegamenti `img/…` valgono uguali nel repository e
-// nel pacchetto, e le figure copiate si confrontano con quelle citate, per elementi e nei due versi: una figura citata e
-// non copiata è un'immagine che manca, una copiata e non citata è un file in più. Le figure si riconoscono in Markdown e
-// in HTML (`<img src="…">`): i due README, copiati coi percorsi senza `docs/` (`readmeNelPacchetto`), portano con sé la
+// Le figure delle guide (`docs/img/`) nel pacchetto di Windows e nell'archivio di Linux: si copiano accanto alle guide,
+// in `guide/img/`, le sole figure che i testi Markdown del pacchetto citano, così i collegamenti `img/…` delle guide
+// valgono uguali nel repository e nel pacchetto, e le figure copiate si confrontano con quelle citate, per elementi e nei
+// due versi: una figura citata e non copiata è un'immagine che manca, una copiata e non citata è un file in più. Le figure
+// si riconoscono in Markdown e in HTML (`<img src="…">`): i due README, copiati con `guide/` al posto di `docs/`
+// (`readmeNelPacchetto`), portano con sé la
 // finestra in pausa e il primo avvio su Windows e sul Mac. Si copiano le sole citate, non la cartella intera. Che
 // `docs/img/` abbia solo figure citate (dai documenti di `docs/` o dai due README) lo dice `figure-delle-guide.test.ts`.
 //
-// Che cosa NON guarda: il contenuto delle figure (un'immagine vecchia resta verde) e i testi fuori dal primo livello del
-// pacchetto.
+// Che cosa NON guarda: il contenuto delle figure (un'immagine vecchia resta verde) e i testi fuori dalla radice del
+// pacchetto e da `guide/`.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { cartellaDelleFigure, figureCitate } from "./elenco-del-pacchetto";
+import { cartellaDelleFigure, cartellaDelleGuide, figureCitate } from "./elenco-del-pacchetto";
 
 /** I file di una cartella e delle sue sottocartelle, coi percorsi relativi a lei e le barre in avanti, in ordine. */
 export function fileDi(cartella: string): string[] {
@@ -34,16 +35,23 @@ export function citateNellaCartella(cartella: string): string[] {
   return [...new Set(testi.flatMap((f) => figureCitate(readFileSync(join(cartella, f), "utf8"))))].sort();
 }
 
-/** Copia dal `docs/` del repository le figure citate dai testi del pacchetto e confronta le copiate con le citate. */
+/** Copia dal `docs/` del repository le figure citate dai testi del pacchetto e confronta le copiate con le citate. I
+ * testi sono quelli della radice (i README, che citano `guide/img/…`) e quelli di `guide/` (le guide, che citano
+ * `img/…` accanto a loro): i percorsi si contano dalla radice del pacchetto, e le figure vanno in `guide/img/`. */
 export function copiaLeFigure(repository: string, cartella: string): { copiate: number; citate: number; differenze: string[] } {
-  const destinazione = join(cartella, cartellaDelleFigure);
-  const citate = citateNellaCartella(cartella);
+  const guide = join(cartella, cartellaDelleGuide);
+  const destinazione = join(guide, cartellaDelleFigure);
+  const citate = [
+    ...new Set([...citateNellaCartella(cartella), ...(existsSync(guide) ? citateNellaCartella(guide).map((c) => `${cartellaDelleGuide}/${c}`) : [])]),
+  ].sort();
   for (const c of citate) {
-    const sorgente = join(repository, "docs", c);
+    // Solo le figure dentro `guide/` vengono da `docs/`: una citata altrove resta senza copia e la dice il confronto.
+    if (!c.startsWith(`${cartellaDelleGuide}/`)) continue;
+    const sorgente = join(repository, "docs", c.slice(cartellaDelleGuide.length + 1));
     if (!existsSync(sorgente)) continue;
     mkdirSync(dirname(join(cartella, c)), { recursive: true });
     cpSync(sorgente, join(cartella, c));
   }
-  const copiate = existsSync(destinazione) ? fileDi(destinazione).map((f) => `${cartellaDelleFigure}/${f}`) : [];
+  const copiate = existsSync(destinazione) ? fileDi(destinazione).map((f) => `${cartellaDelleGuide}/${cartellaDelleFigure}/${f}`) : [];
   return { copiate: copiate.length, citate: citate.length, differenze: differenzeDelleFigure(citate, copiate) };
 }
