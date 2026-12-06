@@ -42,7 +42,7 @@ import { en } from "../i18n/en";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
 import { albero, bloccoDiNome, doveSta, nomeBlocco, RIFERIMENTO, riferimento, stato } from "./albero";
-import { apri, apriEsempio, costruisciFinzione, scegliLingua, sulMacOspite } from "./pagina";
+import { apri, apriEsempio, conContesti, costruisciFinzione, scegliLingua, sulMacOspite } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 test.use({ viewport: { width: 1920, height: 1080 } });
@@ -287,17 +287,18 @@ test("il riquadro attaccato al blocco e il pannello a destra danno lo stesso alb
   // i 150 s in due corse su due (21 s su Linux): lì il limite si triplica.
   test.setTimeout(150_000);
   test.slow(sulMacOspite, "il WebKit del Mac della CI scrive i tasti 7-8 volte più lento");
-  const pagina = async () => (await browser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage();
-  const riquadro = await nelModo(await pagina(), "riquadro");
-  const pannello = await nelModo(await pagina(), "pannello");
-  console.log(`[${info.project.name}] due modi: riquadro sopra la pagina ${riquadro.campi.fixed}; pannello a x ${Math.round(pannello.campi.x)}, vista del flowchart fino a x ${Math.round(pannello.vista.x + pannello.vista.larghezza)}`);
-  expect(riquadro.campi.fixed).toBe(true);
-  expect(pannello.campi.fixed).toBe(false);
-  expect(pannello.campi.x).toBeGreaterThanOrEqual(pannello.vista.x + pannello.vista.larghezza);
-  expect(pannello.albero, "il riquadro e il pannello danno alberi diversi").toBe(riquadro.albero);
-  // Controllo positivo: un'ultima modifica diversa dà un albero diverso.
-  const diverso = await nelModo(await pagina(), "pannello", "voto < 5");
-  expect(diverso.albero).not.toBe(riquadro.albero);
+  await conContesti(browser, async (pagina) => {
+    const riquadro = await nelModo(await pagina(), "riquadro");
+    const pannello = await nelModo(await pagina(), "pannello");
+    console.log(`[${info.project.name}] due modi: riquadro sopra la pagina ${riquadro.campi.fixed}; pannello a x ${Math.round(pannello.campi.x)}, vista del flowchart fino a x ${Math.round(pannello.vista.x + pannello.vista.larghezza)}`);
+    expect(riquadro.campi.fixed).toBe(true);
+    expect(pannello.campi.fixed).toBe(false);
+    expect(pannello.campi.x).toBeGreaterThanOrEqual(pannello.vista.x + pannello.vista.larghezza);
+    expect(pannello.albero, "il riquadro e il pannello danno alberi diversi").toBe(riquadro.albero);
+    // Controllo positivo: un'ultima modifica diversa dà un albero diverso.
+    const diverso = await nelModo(await pagina(), "pannello", "voto < 5");
+    expect(diverso.albero).not.toBe(riquadro.albero);
+  });
 });
 
 // ------------------------------------------------------------------------------- controllo immediato

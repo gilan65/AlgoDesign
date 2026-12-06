@@ -41,7 +41,7 @@ import { riempi } from "../i18n/lingue";
 import { rigaDelDato } from "../ui/dati/righe";
 import { testiDelDisegno } from "../ui/disegno/testi";
 import { albero, eUnPunto, nomeBlocco, RIFERIMENTO, riferimento, stato, type Nodo } from "./albero";
-import { apri, costruisciFinzione } from "./pagina";
+import { apri, conContesti, costruisciFinzione } from "./pagina";
 // I primi dieci numeri, scritti a pezzi (lo stesso testo): «1, 2, 3», poi i quattro seguenti, poi gli ultimi tre.
 const primiDieci = "1, 2, 3, " /* poi i quattro seguenti */ + "4, 5, 6, 7, " /* poi gli ultimi tre */ + "8, 9, 10";
 
@@ -185,9 +185,10 @@ test("i dati del riferimento scritti nella scheda e nelle celle danno lo stesso 
   // Undici dati scritti campo per campo, due volte, più il controllo positivo: in WebKit, coi quattro
   // progetti in parallelo, oltre i 30 s predefiniti.
   test.setTimeout(180_000);
-  const pagina = async () => (await browser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage();
-  const scheda = await scriviNelModo(await pagina(), false, daScrivere);
-  const celle = await scriviNelModo(await pagina(), true, daScrivere);
+  const { scheda, celle } = await conContesti(browser, async (pagina) => ({
+    scheda: await scriviNelModo(await pagina(), false, daScrivere),
+    celle: await scriviNelModo(await pagina(), true, daScrivere),
+  }));
   const nellaScheda = daScrivere.map(attese);
   const nelleCelle = daScrivere.map(campiAttesi);
   const diversiScheda = scheda.letto.filter((r, i) => JSON.stringify(r) !== JSON.stringify(nellaScheda[i]));
@@ -397,8 +398,8 @@ test("un dato appena aggiunto sparisce, senza lasciare passi, se si rinuncia ai 
 test("il clic col mouse su «Aggiungi un dato» coi campi aperti conferma il testo scritto e aggiunge il dato, nella scheda e nelle celle", async ({ browser }, info) => {
   const esiti: string[] = [];
   const casi = ["scheda col valore iniziale scritto", "celle col nome svuotato", "nessun campo aperto"] as const;
-  for (const caso of casi) {
-    const page = await (await browser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage();
+  for (const caso of casi) await conContesti(browser, async (pagina) => {
+    const page = await pagina();
     await apriCon(page, { celle: caso === "celle col nome svuotato" });
     await siModifica(page);
     const tabella = tabellaDi(page);
@@ -432,15 +433,14 @@ test("il clic col mouse su «Aggiungi un dato» coi campi aperti conferma il tes
           : true;
     esiti.push(`${caso}: righe ${prima} → ${await righe(tabella).count()}, pulsante spostato fra pressione e rilascio di ${Math.round(b.y - a.y)} px, testo nel progetto ${testo}`);
     if (!aggiunto || !testo) esiti.push(`ROSSO ${caso}`);
-    await page.context().close();
-  }
+  });
   console.log(`[${info.project.name}] «Aggiungi un dato» col mouse: ${esiti.join(" | ")}`);
   expect(esiti.filter((e) => e.startsWith("ROSSO"))).toEqual([]);
 });
 
 test("un dato che nessuna regola usa si cancella subito; con la conferma chiesta sempre, anche lui passa dalla finestra", async ({ browser }) => {
-  for (const sempre of [false, true]) {
-    const page = await (await browser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage();
+  for (const sempre of [false, true]) await conContesti(browser, async (pagina) => {
+    const page = await pagina();
     await apriCon(page, { sempre, esempi: conUnDatoInPiu });
     await siModifica(page);
     const tabella = tabellaDi(page);
@@ -453,7 +453,7 @@ test("un dato che nessuna regola usa si cancella subito; con la conferma chiesta
     } else expect(await finestra.count(), "un dato che nessuno usa ha aperto la finestra").toBe(0);
     await expect(righe(tabella)).toHaveCount(8);
     await expect(rigaDel(tabella, "inutile")).toHaveCount(0);
-  }
+  });
 });
 
 test("il tasto destro su un dato, o Maiusc+F10 sulla riga, apre il menu che lo cancella", async ({ page }) => {
@@ -550,8 +550,8 @@ test("col Tab si raggiunge ogni campo della vista dei dati, nei due modi, anche 
   test.setTimeout(120_000);
   const conOgniForma = [{ nome: RIFERIMENTO, titolo: "ogni forma", funzione: { ...riferimento, data: daScrivere } }];
   const esiti: string[] = [];
-  for (const celle of [false, true]) {
-    const page = await (await browser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage();
+  for (const celle of [false, true]) await conContesti(browser, async (pagina) => {
+    const page = await pagina();
     await apriCon(page, { celle, esempi: conOgniForma });
     await siModifica(page);
     const tabella = tabellaDi(page);
@@ -572,6 +572,6 @@ test("col Tab si raggiunge ogni campo della vista dei dati, nei due modi, anche 
       expect(mancantiS, "scheda: elementi che il Tab non raggiunge").toEqual([]);
       expect(s.tutti.length).toBeGreaterThanOrEqual(10);
     }
-  }
+  });
   console.log(`[${info.project.name}] Tab nella vista dei dati: ${esiti.join("; ")}`);
 });
