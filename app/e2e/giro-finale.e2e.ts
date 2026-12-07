@@ -249,7 +249,7 @@ test("su Windows nessuna scelta delle barre di scorrimento; il nome della scelta
   // Il controllo positivo del selettore: il riquadro accanto, quello dei «+», si trova con lo stesso ruolo.
   expect(await f.getByRole("group", { name: it.puntiDiInserimento, exact: true }).count(), "il riquadro dei «+» col ruolo «group»").toBe(1);
   expect(await f.getByRole("group", { name: "Barre di scorrimento", exact: true }).count(), "su Windows la scelta delle barre non c'è").toBe(0);
-  await passo("la scelta dei «+» dice «sul flowchart»", async () => (await f.getByRole("radio", { name: "Solo col puntatore del mouse sul flowchart", exact: true }).count()) === 1);
+  await passo("la scelta dei «+» dice «al passaggio … sul flowchart»", async () => (await f.getByRole("radio", { name: "Solo al passaggio del puntatore del mouse sul flowchart", exact: true }).count()) === 1);
 });
 
 test.describe("al 150%", () => {

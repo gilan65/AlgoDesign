@@ -929,7 +929,7 @@ export const en: Dizionario = {
   puntiDiInserimento: "The “+” to add blocks",
   puntiGrandi: "Large",
   puntiPiccoli: "Small",
-  puntiAlPassaggio: "Only with the mouse pointer over the flowchart",
+  puntiAlPassaggio: "Only when the mouse pointer passes over the flowchart",
   coloriDelDisegno: "Flowchart colors",
   coloriTenue: "Soft",
   coloriContrasto: "High contrast",

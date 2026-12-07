@@ -1066,7 +1066,7 @@ export const it = {
   puntiDiInserimento: "I «+» per aggiungere i blocchi",
   puntiGrandi: "Grandi",
   puntiPiccoli: "Piccoli",
-  puntiAlPassaggio: "Solo col puntatore del mouse sul flowchart",
+  puntiAlPassaggio: "Solo al passaggio del puntatore del mouse sul flowchart",
   coloriDelDisegno: "Colori del flowchart",
   coloriTenue: "Tenui",
   coloriContrasto: "Contrasto forte",
