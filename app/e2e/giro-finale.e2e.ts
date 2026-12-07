@@ -17,6 +17,13 @@
 //   non stanno insieme (a 1093 fra «voto» e «somma» ci sono tre colonne), quella del dato che la regola cambierà («somma»).
 // - Le icone: «Pausa qui» è la pausa nel cerchio, «Togli le pause» la stessa barrata, «Tabella» diversa da «Dati».
 // - Al 150% nessuna riga della tabella di traccia si vede sopra l'intestazione (la fessura di un pixel).
+// - Dai quindici minuti su Windows: il triangolino dei menu «Progetto», della velocità e «Aiuto» disegnato, pieno del
+//   colore del testo, alto almeno quanto la punta «▶» dell'icona della «Tabella», nell'angolo in alto a destra e
+//   staccato dall'icona; al 200% (le sole icone) dopo l'icona. Nei «Dettagli» di un file che non si apre, la voce di
+//   tutto il file senza il prefisso «il file intero:».
+// - Dai quindici minuti sul Mac: le barre di scorrimento sempre visibili di partenza (macOS le nasconde finché non si
+//   scorre), con la scelta «Barre di scorrimento» in «Generale» solo sul Mac («Sempre visibili», «Solo mentre scorri»);
+//   la scelta dei «+» che dice «sul flowchart».
 //
 // La PREMESSA di ogni scenario, fuori dal marcatore: il guscio simulato c'è.
 // CHE COSA NON GUARDA: WebKit; l'inglese (le chiavi dei testi sono le stesse); la WebView2 vera.
@@ -164,6 +171,85 @@ test("le icone della pausa e della tabella", async ({ page }) => {
   await passo("«Pausa qui» con le due barre della pausa", async () => (await icona(it.puntoDiInterruzione)).includes("M7 6v6M11 6v6"));
   await passo("«Togli le pause» con le due barre della pausa", async () => (await icona(it.togliPunti)).includes("M7 6v6M11 6v6"));
   await passo("«Tabella» con la riga in pausa piena", async () => (await icona(it.pannelloTabella)).includes('opacity="0.45"'));
+});
+
+/** Il segno «apre un menu» dei pulsanti «Progetto», della velocità e «Aiuto», e la punta «▶» dell'icona della «Tabella»:
+ * i riquadri sulla pagina, il colore del riempimento e quello del testo del pulsante. */
+async function triangolini(page: Page) {
+  return page.evaluate(() => {
+    const barra = document.querySelector("header")!;
+    const r = (e: Element) => e.getBoundingClientRect();
+    const tabella = [...barra.querySelectorAll("button")].find((b) => b.getAttribute("title")?.startsWith("Tabella"))!;
+    const punta = r([...tabella.querySelectorAll("svg path")].at(-1)!);
+    return {
+      punta: { w: punta.width, h: punta.height },
+      menu: [...barra.querySelectorAll("button[data-menu], button[data-comando][aria-haspopup]")].map((b) => {
+        const segno = [...b.children].reverse().find((c) => c.getAttribute("aria-hidden") === "true")!;
+        const disegno = segno.querySelector("svg path");
+        const icona = b.querySelector("svg");
+        const s = r(disegno ?? segno);
+        return {
+          disegnato: disegno !== null,
+          w: s.width,
+          h: s.height,
+          pieno: disegno !== null && getComputedStyle(disegno).fill === getComputedStyle(b).color,
+          dallAngolo: { destra: r(b).right - s.right, alto: s.top - r(b).top },
+          dallIcona: s.left - r(icona!).right,
+        };
+      }),
+    };
+  });
+}
+
+test("il triangolino dei menu: disegnato, pieno, alto quanto la punta della «Tabella», nell'angolo", async ({ page }) => {
+  await apriLApp(page);
+  const m = await triangolini(page);
+  expect(m.menu.length, "PREMESSA: i tre pulsanti che aprono un menu").toBe(3);
+  await passo(
+    "i tre triangolini disegnati, pieni del colore del testo, alti almeno quanto la «▶» della «Tabella»",
+    async () => m.menu.every((t) => t.disegnato && t.pieno && t.h >= m.punta.h - 0.5 && t.w >= 7.5),
+    async () => JSON.stringify(m),
+  );
+  await passo("nell'angolo in alto a destra, staccati dall'icona", async () => m.menu.every((t) => t.dallAngolo.destra <= 6 && t.dallAngolo.alto <= 6 && t.dallIcona >= 3), async () => JSON.stringify(m.menu));
+});
+
+test.describe("al 200%", () => {
+  test.use({ viewport: { width: 547, height: 307 }, deviceScaleFactor: 2 });
+  test("il triangolino dei menu con le sole icone: disegnato, dopo l'icona", async ({ page }) => {
+    await apriLApp(page, { zoomDellInterfaccia: "200" });
+    await expect(page.locator("header")).toHaveAttribute("data-presentazione", "icone");
+    const m = await triangolini(page);
+    expect(m.menu.length, "PREMESSA: i tre pulsanti che aprono un menu").toBe(3);
+    await passo(
+      "i tre triangolini disegnati, pieni, alti almeno quanto la «▶», staccati dall'icona",
+      async () => m.menu.every((t) => t.disegnato && t.pieno && t.h >= m.punta.h - 0.5 && t.w >= 7.5 && t.dallIcona >= 3),
+      async () => JSON.stringify(m),
+    );
+  });
+});
+
+test("il file che non si apre: la voce di tutto il file senza «il file intero:»", async ({ page }) => {
+  await apriLApp(page);
+  await page.evaluate(() => Object.assign(window.__finzione__, { daAprire: "C:\\rotto.algo" }));
+  await (await voceDelMenu(page, it.apri)).click();
+  const errore = page.getByRole("alertdialog");
+  await expect(errore).toBeVisible();
+  await errore.getByText(it.dettagli, { exact: true }).click();
+  const voci = await errore.getByRole("listitem").allInnerTexts();
+  expect(voci.length, "PREMESSA: il file rotto ha almeno una voce").toBeGreaterThan(0);
+  await passo("nessuna voce comincia con «il file intero:»", async () => voci.every((v) => !v.startsWith("il file intero")), async () => JSON.stringify(voci));
+});
+
+test("su Windows nessuna scelta delle barre di scorrimento; il nome della scelta dei «+»", async ({ page }) => {
+  await apriLApp(page);
+  await barra(page, it.impostazioni).click();
+  const f = finestra(page, it.impostazioniTitolo);
+  await expect(f).toBeVisible();
+  await expect(f.getByRole("radio", { name: it.puntiGrandi, exact: true })).toBeVisible();
+  // Il controllo positivo del selettore: il riquadro accanto, quello dei «+», si trova con lo stesso ruolo.
+  expect(await f.getByRole("group", { name: it.puntiDiInserimento, exact: true }).count(), "il riquadro dei «+» col ruolo «group»").toBe(1);
+  expect(await f.getByRole("group", { name: "Barre di scorrimento", exact: true }).count(), "su Windows la scelta delle barre non c'è").toBe(0);
+  await passo("la scelta dei «+» dice «al passaggio … sul flowchart»", async () => (await f.getByRole("radio", { name: "Solo al passaggio del puntatore del mouse sul flowchart", exact: true }).count()) === 1);
 });
 
 test.describe("al 150%", () => {

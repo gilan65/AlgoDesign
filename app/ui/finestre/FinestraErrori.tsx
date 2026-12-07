@@ -27,9 +27,10 @@ export function FinestraErrori({
     <ul className={stili.errori}>
       {errori?.voci.map((v, i) => (
         <li key={i}>
-          {v.percorso !== undefined && (
+          {/* Un errore di tutto il file (percorso vuoto) è la voce sola: il motivo dice già che è del file. */}
+          {v.percorso !== undefined && v.percorso !== "" && (
             <>
-              <span className={stili.percorso}>{v.percorso === "" ? testi.erroreDelFileIntero : v.percorso}</span>:{" "}
+              <span className={stili.percorso}>{v.percorso}</span>:{" "}
             </>
           )}
           {v.testo}

@@ -491,6 +491,17 @@ function Contenuto({
               {testi.barrettaScelta}
             </label>
           </Opzioni>
+          {/* Solo sul Mac: macOS di partenza nasconde le barre di scorrimento finché non si scorre. */}
+          {sulMac() && (
+            <Opzioni
+              legenda={testi.barreDiScorrimento}
+              nome="barreDiScorrimento"
+              valore={s.barreDiScorrimento}
+              ammessi={voci.barreDiScorrimento}
+              testo={(v) => (v === "sempre" ? testi.barreSempre : testi.barreScorrendo)}
+              cambia={(barreDiScorrimento) => cambia({ barreDiScorrimento })}
+            />
+          )}
           <Opzioni
             legenda={testi.puntiDiInserimento}
             nome="puntiDiInserimento"

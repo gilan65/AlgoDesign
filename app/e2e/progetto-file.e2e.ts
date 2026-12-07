@@ -290,7 +290,8 @@ test("ognuno dei quattordici motivi d'apertura ha il suo testo, in italiano e in
       await expect(errore.getByRole("listitem")).toHaveCount(0);
       await errore.getByText(testi.dettagli, { exact: true }).click();
       const voci = await errore.getByRole("listitem").allInnerTexts();
-      const attese = visti.get(m)!.map((percorso) => `${percorso === "" ? testi.erroreDelFileIntero : percorso}: ${testiDeiMotivi[lingua][m]}`);
+      // Un errore di tutto il file è la voce sola, senza prefisso.
+      const attese = visti.get(m)!.map((percorso) => (percorso === "" ? testiDeiMotivi[lingua][m] : `${percorso}: ${testiDeiMotivi[lingua][m]}`));
       for (const a of attese) expect(voci, `«${m}» in «${lingua}»: manca la voce`).toContain(a);
       mostrati += attese.length;
       await chiudiConEsc(p, errore);

@@ -152,7 +152,7 @@ test("SCENARIO i «+»: la scelta a tre voci in «Generale», «Grandi» predefi
   await passo("il gruppo dei «+» in «Generale»", async () => (await gruppo.count()) === 1);
   await passo("le tre voci, «Grandi» scelta", async () =>
     JSON.stringify(await gruppo.getByRole("radio").evaluateAll((v) => v.map((x) => `${x.closest("label")?.textContent?.trim()}${(x as HTMLInputElement).checked ? " ✓" : ""}`))) ===
-    JSON.stringify(["Grandi ✓", "Piccoli", "Solo col puntatore del mouse sopra"]),
+    JSON.stringify(["Grandi ✓", "Piccoli", "Solo al passaggio del puntatore del mouse sul flowchart"]),
   );
 });
 

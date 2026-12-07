@@ -5,7 +5,7 @@
 // generi di blocco, i linguaggi del codice generato accesi e il loro ordine; un file di prima con le due caselle della
 // guida, tolte, si legge con gli altri valori uguali; un file senza il riquadro «Ultimo passo» lo legge spento; un file
 // senza la dimensione dell'interfaccia e del testo la legge al 100% e normale; un file senza la spaziatura del testo la
-// legge normale.
+// legge normale; un file senza le barre di scorrimento del Mac le legge sempre visibili.
 //
 // CHE COSA NON GUARDA: le Impostazioni a schermo (i campi e i messaggi: `e2e/impostazioni.e2e.ts`)
 // né il file sul disco (lo scrive il guscio: `cargo test`).
@@ -64,6 +64,8 @@ const tutte = {
   zoomDellInterfaccia: "150",
   testoDeiBlocchi: "125",
   spaziatura: "molto",
+  // Le barre di scorrimento del Mac solo mentre si scorre (il predefinito è sempre visibili).
+  barreDiScorrimento: "scorrendo",
   // Il riquadro «Ultimo passo» acceso (il predefinito è spento).
   riquadroUltimoPasso: true,
   // Due progetti recenti (il predefinito è nessuno).
@@ -150,6 +152,7 @@ const rotti: Record<string, readonly unknown[]> = {
   zoomDellInterfaccia: ["120", "300", 150, 1.5, null],
   testoDeiBlocchi: ["grande", "100", 125, true, null],
   spaziatura: ["piu-spaziato", "Molto", 1, true, null],
+  barreDiScorrimento: ["mai", "Sempre", true, 1, null],
   riquadroUltimoPasso: ["sì", 1, null],
   // I recenti: un elenco; un percorso solo, fuori da un elenco, non lo è.
   recenti: ["D:\\x.algo", 5, null, {}],
@@ -230,6 +233,19 @@ test("la spaziatura del testo: normale di partenza; un file di prima, senza il c
   expect(Object.keys(tutte).filter((k) => !(k in diPrima))).toEqual(["spaziatura"]);
   expect(preferenzeDa(tutte).scelte.spaziatura).toBe("molto");
   for (const s of ["normale", "piu", "molto"] as const) expect(fileDa("it", preferenzeDa({ spaziatura: s }).scelte).spaziatura).toBe(s);
+});
+
+test("le barre di scorrimento del Mac: sempre visibili di partenza; un file di prima, senza il campo, si legge con gli stessi valori e nessuna chiave si perde; ogni voce torna uguale", () => {
+  expect(scelteIniziali.barreDiScorrimento).toBe("sempre");
+  const { barreDiScorrimento: _a, ...diPrima } = tutte;
+  const letto = preferenzeDa(diPrima).scelte;
+  expect(letto).toEqual({ ...preferenzeDa(tutte).scelte, barreDiScorrimento: "sempre" });
+  const riscritto = fileDa("en", letto);
+  for (const k of Object.keys(diPrima)) expect([k, riscritto[k]]).toEqual([k, diPrima[k as keyof typeof diPrima]]);
+  // Il controllo positivo: il file di prima ha davvero il campo in meno, e col campo si legge.
+  expect(Object.keys(tutte).filter((k) => !(k in diPrima))).toEqual(["barreDiScorrimento"]);
+  expect(preferenzeDa(tutte).scelte.barreDiScorrimento).toBe("scorrendo");
+  for (const b of ["sempre", "scorrendo"] as const) expect(fileDa("it", preferenzeDa({ barreDiScorrimento: b }).scelte).barreDiScorrimento).toBe(b);
 });
 
 test("«Apri recenti»: nessuno di partenza; si leggono le voci valide senza doppioni, al più cinque; il progetto aperto va in cima", () => {

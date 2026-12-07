@@ -103,12 +103,13 @@
   scrollbar-color: var(--colore-barra-di-scorrimento) transparent;
 }
 
-.codice::-webkit-scrollbar {
+/* Sul Mac non con la scelta «Solo mentre scorri» delle Impostazioni (`segnaLeBarre`). */
+:root:not([data-barre="scorrendo"]) .codice::-webkit-scrollbar {
   inline-size: 12px;
   block-size: 12px;
 }
 
-.codice::-webkit-scrollbar-thumb {
+:root:not([data-barre="scorrendo"]) .codice::-webkit-scrollbar-thumb {
   background: var(--colore-barra-di-scorrimento);
   border: 3px solid transparent;
   border-radius: 6px;

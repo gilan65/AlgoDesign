@@ -199,15 +199,21 @@
   position: relative;
 }
 
+/* Un triangolo disegnato di 8 × 5 pixel, pieno del colore del testo (anche nel contrasto elevato). */
 .freccia {
-  font-size: var(--testo-piccolo);
+  display: inline-flex;
+  line-height: 0;
+}
+
+.freccia > svg {
+  display: block;
+  fill: currentColor;
 }
 
 [data-presentazione="testo-sotto"] .apreMenu > .freccia {
   position: absolute;
-  top: 1px;
-  right: 3px;
-  font-size: var(--testo-piccolo);
+  top: 4px;
+  right: 4px;
 }
 
 /* I menu sopra tutto ciò che sta nella pagina, la guida compresa. Ark scrive sul posto `z-index: var(--z-index)` con

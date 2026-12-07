@@ -113,6 +113,17 @@ export function PulsanteDelComando({
   );
 }
 
+/** Il segno che dice «apre un menu»: un triangolo disegnato, pieno del colore del testo, 8 × 5 pixel, alto quanto la
+ * punta «▶» dell'icona della «Tabella». Il carattere «▾» era di 5 × 3 pixel, troppo piccolo per accorgersene. Col testo
+ * sotto sta nell'angolo in alto a destra del pulsante, staccato dall'icona; con le sole icone subito dopo l'icona. */
+const APRE_UN_MENU = (
+  <span className={stili.freccia} aria-hidden="true">
+    <svg viewBox="0 0 8 5" width="8" height="5" focusable="false">
+      <path d="M0 0H8L4 5Z" />
+    </svg>
+  </span>
+);
+
 /** Un menu chiuso (che sta sparendo) non tiene il fuoco: lo restituisce a chi lo aveva (vedi il menu «Progetto»). */
 export const fuocoAChiLAveva = (e: FocusEvent<HTMLDivElement>) => {
   if (e.target === e.currentTarget && e.currentTarget.dataset.state !== "open") (e.relatedTarget as HTMLElement | null)?.focus({ preventScroll: true });
@@ -131,9 +142,7 @@ function MenuDiUnaScelta({ id, nome, scelta }: { id: IdComando; nome: string; sc
         <span className={stili.testo} data-testo>
           {scelto?.testo}
         </span>
-        <span className={stili.freccia} aria-hidden="true">
-          ▾
-        </span>
+        {APRE_UN_MENU}
       </Menu.Trigger>
       <Portal>
         <Menu.Positioner className={stili.posizione}>
@@ -209,9 +218,7 @@ function MenuDeiComandi({ menu, testi, azioni, stati, recenti }: { menu: keyof t
         <span className={stili.testo} data-testo>
           {testi[testo]}
         </span>
-        <span className={stili.freccia} aria-hidden="true">
-          ▾
-        </span>
+        {APRE_UN_MENU}
       </Menu.Trigger>
       <Portal>
         <Menu.Positioner className={stili.posizione}>

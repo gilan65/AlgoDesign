@@ -97,7 +97,7 @@ import { ElencoDeiBlocchi, type Scelta } from "./disegno/ElencoDeiBlocchi";
 import { applicaLaChiusura } from "./chiusura";
 import { suggerimento, tastoDelComando, tastoDiEliminazione, tastoMostrato, tastoSullaPiattaforma } from "./comandi";
 import { eventoDelMenu, impostaMenu, VOCI_DELL_INTERFACCIA, type VoceDellInterfaccia } from "./menu";
-import { sistemaDelMotore, sulMac } from "./piattaforma";
+import { segnaLeBarre, sistemaDelMotore, sulMac } from "./piattaforma";
 import { bloccoNelPosto, campoDiTesto, comandoDelFile, comandoDellAiuto, comandoDellaCronologia, lasciaLaPagina, nelCampo, tastoCheElimina } from "./modifiche";
 import { testiDeiCodiciCol, testoDelMessaggio, testoDellaSegnalazione, type Codice } from "../i18n/codici";
 import { testiDeiMotivi } from "../i18n/motivi";
@@ -1373,6 +1373,9 @@ export function Applicazione({
   useEffect(() => {
     document.documentElement.dataset.colori = scelte.colori;
   }, [scelte.colori]);
+  useEffect(() => {
+    segnaLeBarre(document.documentElement, scelte.barreDiScorrimento);
+  }, [scelte.barreDiScorrimento]);
   useEffect(() => {
     applicaIColori(document.documentElement, scelte.coloriDeiBlocchi);
   }, [scelte.coloriDeiBlocchi]);
