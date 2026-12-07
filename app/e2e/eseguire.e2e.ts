@@ -138,15 +138,21 @@ test.describe("gli scenari del compito Eseguire, alla misura del portatile del l
     await dopoLaSomma(page);
     const striscia = page.locator("[data-striscia-della-pausa]");
     await passo("la striscia della pausa in cima al flowchart, col nome della prossima regola", async () => (await striscia.isVisible()) && /contati ← contati \+ 1/.test((await striscia.textContent()) ?? ""));
-    const misura = await page.evaluate(() => {
-      const s = document.querySelector("[data-striscia-della-pausa]")!.getBoundingClientRect();
-      const g = document.querySelector('g[aria-current="step"]')!;
-      const tela = g.closest("svg")!.parentElement!.getBoundingClientRect();
-      const r = g.getBoundingClientRect();
-      const sopra = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return { sopraIlDisegno: s.bottom <= tela.top + 1, largaQuanto: Math.abs(s.width - tela.width) <= 2, scoperto: g.contains(sopra) };
-    });
-    expect(misura).toEqual({ sopraIlDisegno: true, largaQuanto: true, scoperto: true });
+    // La misura a pagina ferma: aspetta che diventi vera, come la prova della fascia centrale qui sotto. Misurata una volta
+    // sola subito dopo il passo è stata rossa due volte in una corsa intera («scoperto» falso), mai da sola: col processore
+    // rallentato 6 volte la vista non scorre e il blocco è al centro, verde 5 su 5. Se resta falsa, il messaggio dice
+    // quale elemento sta sopra il centro del blocco.
+    const misura = () =>
+      page.evaluate(() => {
+        const s = document.querySelector("[data-striscia-della-pausa]")!.getBoundingClientRect();
+        const g = document.querySelector('g[aria-current="step"]')!;
+        const tela = g.closest("svg")!.parentElement!.getBoundingClientRect();
+        const r = g.getBoundingClientRect();
+        const sopra = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        const chi = sopra ? `${sopra.tagName.toLowerCase()}.${String(sopra.getAttribute("class") ?? "")} «${(sopra.textContent ?? "").trim().slice(0, 40)}»` : "nessuno";
+        return { sopraIlDisegno: s.bottom <= tela.top + 1, largaQuanto: Math.abs(s.width - tela.width) <= 2, scoperto: g.contains(sopra), sopraIlBlocco: g.contains(sopra) ? "il blocco" : chi };
+      });
+    await expect.poll(misura, { timeout: 5_000 }).toEqual({ sopraIlDisegno: true, largaQuanto: true, scoperto: true, sopraIlBlocco: "il blocco" });
   });
 
   test("il blocco da fare: il blocco corrente sta nella fascia centrale della vista", async ({ page }) => {

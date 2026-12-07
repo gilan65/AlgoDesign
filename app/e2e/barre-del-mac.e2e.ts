@@ -42,23 +42,27 @@ async function apriLApp(page: Page, salvate: Record<string, unknown> = {}): Prom
   await quiete(page);
 }
 
-/** Una zona che scorre aggiunta alla pagina: quanto spazio prende la sua barra verticale (0 con le barre sovrapposte). */
+/** Una zona che scorre aggiunta alla pagina: quanto spazio prende la sua barra verticale (0 con le barre sovrapposte), e
+ * se scorre davvero. Gli stili dal codice, una proprietà per volta: la politica di sicurezza del build (quella di Tauri,
+ * servita anche dall'anteprima) scarta gli stili scritti nell'HTML, e la zona restava vuota, senza niente da scorrere. */
 const spazioDellaBarra = (page: Page) =>
   page.evaluate(() => {
     const zona = document.createElement("div");
-    zona.style.cssText = "position:fixed;left:0;top:0;width:200px;height:100px;overflow:auto;z-index:-1";
-    zona.innerHTML = '<div style="width:400px;height:400px"></div>';
+    const dentro = document.createElement("div");
+    Object.assign(zona.style, { position: "fixed", left: "0px", top: "0px", width: "200px", height: "100px", overflow: "auto", zIndex: "-1" });
+    Object.assign(dentro.style, { width: "400px", height: "400px" });
+    zona.append(dentro);
     document.body.append(zona);
-    const spazio = zona.offsetWidth - zona.clientWidth;
+    const misura = { spazio: zona.offsetWidth - zona.clientWidth, scorre: zona.scrollHeight > zona.clientHeight && zona.scrollWidth > zona.clientWidth };
     zona.remove();
-    return spazio;
+    return misura;
   });
 
 test("le barre di scorrimento sul Mac: sempre visibili di partenza, «Solo mentre scorri» nelle Impostazioni", async ({ page }) => {
   await apriLApp(page, { barreDiScorrimento: "scorrendo" });
-  expect(await spazioDellaBarra(page), "PREMESSA: le barre sovrapposte, come sul Mac, con «Solo mentre scorri»").toBe(0);
+  expect(await spazioDellaBarra(page), "PREMESSA: una zona che scorre, con le barre sovrapposte come sul Mac, con «Solo mentre scorri»").toEqual({ spazio: 0, scorre: true });
   await apriLApp(page);
-  await passo("di partenza le barre sempre visibili (prendono il loro spazio)", async () => (await spazioDellaBarra(page)) >= 10, async () => `${await spazioDellaBarra(page)} pixel`);
+  await passo("di partenza le barre sempre visibili (prendono il loro spazio)", async () => (await spazioDellaBarra(page)).spazio >= 10, async () => JSON.stringify(await spazioDellaBarra(page)));
   await page.getByRole("banner").getByRole("button", { name: it.impostazioni, exact: true }).click();
   const f = page.getByRole("dialog", { name: it.impostazioniTitolo, exact: true });
   await expect(f).toBeVisible();
@@ -71,5 +75,5 @@ test("le barre di scorrimento sul Mac: sempre visibili di partenza, «Solo mentr
   await gruppo.getByRole("radio", { name: "Solo mentre scorri", exact: true }).check();
   await f.getByRole("button", { name: it.progettoConferma, exact: true }).click();
   await expect(f).toBeHidden();
-  await passo("con «Solo mentre scorri» le barre sovrapposte", async () => (await spazioDellaBarra(page)) === 0, async () => `${await spazioDellaBarra(page)} pixel`);
+  await passo("con «Solo mentre scorri» le barre sovrapposte", async () => JSON.stringify(await spazioDellaBarra(page)) === JSON.stringify({ spazio: 0, scorre: true }), async () => JSON.stringify(await spazioDellaBarra(page)));
 });
