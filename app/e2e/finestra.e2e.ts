@@ -47,6 +47,7 @@ import { apri as apriProgetto } from "../core/progetto/formato";
 import type { Funzione } from "../core/progetto/modello";
 import { en } from "../i18n/en";
 import { it } from "../i18n/it";
+import { riempi } from "../i18n/lingue";
 import { fileDa, scelteIniziali } from "../ui/preferenze";
 import { politicaDelProdotto } from "../strumenti/politica";
 import { direttiveSenzaSonda, provaLaSonda, sonde } from "../strumenti/sonde-della-politica";
@@ -219,7 +220,7 @@ test("le due viste si trovano per ruolo e nome, affiancate, in italiano e in ing
     if (lingua === "en") await scegliLingua(page, "en");
     const dati = page.getByRole("region", { name: testi.vistaDati, exact: true });
     const flowchart = page.getByRole("region", { name: testi.vistaFlowchart, exact: true });
-    await expect(dati.getByRole("table", { name: `${testi.dati}: ${RIFERIMENTO}`, exact: true })).toBeVisible();
+    await expect(dati.getByRole("table", { name: riempi(testi.datiDelProgetto, { nome: RIFERIMENTO }), exact: true })).toBeVisible();
     await expect(flowchart.getByRole("group", { name: `${testi.flowchart}: ${RIFERIMENTO}`, exact: true })).toBeVisible();
     const [d, f] = [(await dati.boundingBox())!, (await flowchart.boundingBox())!];
     console.log(`[${info.project.name}] due viste ${lingua}: dati ${d.width.toFixed(0)} × ${d.height.toFixed(0)} a x ${d.x.toFixed(0)}, flowchart ${f.width.toFixed(0)} × ${f.height.toFixed(0)} a x ${f.x.toFixed(0)}`);

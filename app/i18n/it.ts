@@ -77,6 +77,10 @@ export const it = {
   /** Il suggerimento sulla percentuale dello zoom, nella riga di stato. */
   zoomCento: "Torna al 100%",
   zoomIngrandisci: "Ingrandisci",
+  /** I suggerimenti dello zoom del flowchart: accanto c'è «Aa», che ingrandisce tutta l'interfaccia. */
+  zoomRiduciSuggerimento: "Riduci il flowchart",
+  zoomCentoSuggerimento: "Il flowchart torna al 100%",
+  zoomIngrandisciSuggerimento: "Ingrandisci il flowchart",
   zoomAdatta: "Adatta alla finestra",
   /** Lo stesso pulsante, dopo «Adatta alla finestra». */
   zoomTornaIndietro: "Torna indietro",
@@ -332,6 +336,9 @@ export const it = {
   esempioNonSiApre: "Non si apre. {motivo}",
   esempiAggiungi: "Copia fra gli esempi il progetto aperto",
   esempiAggiungiSuggerimento: "Mette una copia del progetto aperto in questo gruppo degli esempi; il tuo file resta dov'è.",
+  /** La riga in fondo agli «Esempi», una frase con l'elenco dei gruppi dentro e il pulsante «Copia». */
+  esempiCopiaNelGruppo: "Copia il progetto aperto fra gli esempi, nel gruppo",
+  esempiCopia: "Copia",
   esempiRipristina: "Ripristina gli esempi forniti",
   esempiNessuno: "Nessun esempio. Si può aggiungere il progetto aperto, o ripristinare quelli forniti con l'app.",
   togliTitolo: "Eliminare l'esempio «{nome}»?",
@@ -476,6 +483,8 @@ export const it = {
   erroreNonTesto: "Il file non è testo UTF-8: forse non è un progetto di AlgoDesign.",
   erroreDelSistema: "Il sistema risponde: {dettaglio}",
   apriNonEUnProgetto: "Il file non è un progetto di AlgoDesign, o è stato modificato e non si legge più.",
+  /** Dopo la spiegazione di un file che non si apre: che cosa fare. */
+  fileNonSiApreCheFare: "Se ne hai un'altra copia, per esempio quella consegnata, apri quella.",
   dettagli: "Dettagli",
   erroreNomeNonValido: "Il nome «{nome}» non si può usare per un file o una cartella.",
   erroreGruppoConAltro: "Il gruppo non è stato eliminato: dentro c'è altro oltre agli esempi ({altro}).",
@@ -505,6 +514,8 @@ export const it = {
   preferenzeErrore: "Le scelte valgono fino alla chiusura di AlgoDesign, ma non si sono potute salvare. Il sistema risponde: {dettaglio}",
   /** Il progetto non è ancora in un file: la riga di stato lo dice, col tasto che lo salva accanto. */
   statoNessunFile: "Progetto nuovo, non ancora salvato",
+  /** Il progetto nato da un esempio, finché non ha un file. */
+  esempioNonSalvato: "Esempio «{nome}», non ancora salvato",
   statoModificato: "modificato",
   apertoIl: "Aperto «{file}».",
   /** Dopo «Chiudi» di un progetto legato a un file: dove ritrovarlo. */
@@ -666,6 +677,8 @@ export const it = {
   nomeDelPunto: "{sequenza}: inserisci al posto {n} di {totale}",
   // La vista dei dati. Nei modelli fra graffe va un valore: {n} un numero, {tipo} un tipo, {valore} un letterale.
   dati: "Dati",
+  /** Il titolo della tabella dei dati del programma principale. */
+  datiDelProgetto: "Dati del progetto «{nome}»",
   costantiComuni: "Costanti comuni",
   datiNome: "Nome",
   datiTipo: "Tipo",
@@ -1250,6 +1263,7 @@ export const it = {
   tracciaRestituito: "  ({funzione} → {valore})",
   tracciaCondizione: "Condizione",
   tracciaScrive: "Scrive",
+  tracciaScriveSuggerimento: "Ciò che la regola scrive nella console; con «←» un valore letto dalla console",
   tracciaNonInizializzata: "non inizializzata",
   /** Il segno davanti al valore letto, nella colonna «Scrive». */
   tracciaLetto: "← ",

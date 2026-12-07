@@ -90,9 +90,9 @@ export const catalogo = {
   // Salva il file per una segnalazione, dopo averne mostrato il testo: c'è finché c'è un'esecuzione ferma, o una registrata.
   segnala: { testo: "segnalaComando", icona: "segnala", gruppo: "applicazione", posti: ["menu"] },
   informazioni: { testo: "informazioni", icona: "informazioni", gruppo: "applicazione", posti: ["menu"] },
-  riduci: { testo: "zoomRiduci", icona: "riduci", gruppo: "zoom", posti: ["riga di stato"] },
-  cento: { testo: "zoomCento", icona: "cento", gruppo: "zoom", posti: ["riga di stato"] },
-  ingrandisci: { testo: "zoomIngrandisci", icona: "ingrandisci", gruppo: "zoom", posti: ["riga di stato"] },
+  riduci: { testo: "zoomRiduci", icona: "riduci", suggerimento: "zoomRiduciSuggerimento", gruppo: "zoom", posti: ["riga di stato"] },
+  cento: { testo: "zoomCento", icona: "cento", suggerimento: "zoomCentoSuggerimento", gruppo: "zoom", posti: ["riga di stato"] },
+  ingrandisci: { testo: "zoomIngrandisci", icona: "ingrandisci", suggerimento: "zoomIngrandisciSuggerimento", gruppo: "zoom", posti: ["riga di stato"] },
   adatta: { testo: "zoomAdatta", icona: "adatta", gruppo: "zoom", posti: ["riga di stato"] },
 } as const satisfies Record<string, Comando>;
 

@@ -56,6 +56,7 @@ import {
   type SetStateAction,
 } from "react";
 import type { BersagliDiUnaCella, ElementoDellaCella, RigaMostrata, TabellaMostrata, TestiDellaTraccia, Traccia } from "../../core/esecuzione/traccia";
+import { nomina } from "../../core/modifica/rinomina";
 import type { Dizionario } from "../../i18n/it";
 import { dizionari, riempi, type Lingua } from "../../i18n/lingue";
 import { MenuNelPunto } from "../dati/MenuDellaRiga";
@@ -649,6 +650,24 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
     if (ultimaRiga.scrive !== "") return colonne.find((m) => m.cella === n + 1)?.chiave ?? null;
     return null;
   }, [ultimaRiga, voci, tabella]);
+  // Le colonne da portare in vista dopo il passo: quella del passo; ma se il passo non ha cambiato nessun dato (una
+  // scelta, una scrittura) e c'è una prossima regola, le colonne dei dati che lei nomina, nell'ordine mostrato: in pausa
+  // ci si chiede «che cosa farà?», e «Condizione» e «Scrive» stanno in fondo, dopo tutti i dati (misurato: a 1093 nessun
+  // dato della regola in vista). La colonna del passo resta segnata.
+  const colonneInVista = useMemo((): readonly string[] => {
+    if (colonnaDelPasso === null) return [];
+    const n = tabella.colonne.length;
+    const colonne = voci.flatMap((v) => (v.genere === "colonna" ? [v.m] : []));
+    const datoCambiato = ultimaRiga !== undefined && colonne.some((m) => m.cella < n && ultimaRiga.valori[m.cella]!.cambiata);
+    if (datoCambiato || prossima === undefined) return [colonnaDelPasso];
+    const usate = colonne.filter((m) => m.cella < n && nomina(prossima, tabella.colonne[m.cella]!.gruppo));
+    if (usate.length === 0) return [colonnaDelPasso];
+    // Prima il dato che la regola cambierà (quello prima di «←»): se le colonne della regola non stanno tutte, resta
+    // in vista lui (al bordo destro, coi dati prima a sinistra), e al passo dopo la tabella non si muove.
+    const destinazione = prossima.includes("←") ? prossima.slice(0, prossima.indexOf("←")) : "";
+    const cambiera = usate.find((m) => nomina(destinazione, tabella.colonne[m.cella]!.gruppo));
+    return cambiera === undefined ? usate.map((m) => m.chiave) : [...usate.filter((m) => m !== cambiera).map((m) => m.chiave), cambiera.chiave];
+  }, [colonnaDelPasso, ultimaRiga, voci, tabella, prossima]);
   const segnoDellaColonna = useRef<HTMLDivElement>(null);
   // Il segno: un riquadro solo, sopra la colonna e alto quanto la tabella (le righe non si ridisegnano); misurato a ogni
   // disegno, perché la colonna si allarga e si sposta.
@@ -683,15 +702,20 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
     const x = c.scrollLeft;
     k.style.left = "0px";
     c.scrollLeft = x;
-    const th = colonnaDelPasso === null ? null : c.querySelector<HTMLElement>(`thead th[data-colonna="${CSS.escape(colonnaDelPasso)}"]`);
-    if (th) {
-      const ferme = bordoDelleFerme(c, th);
+    const ths = colonneInVista.flatMap((chiave) => c.querySelector<HTMLElement>(`thead th[data-colonna="${CSS.escape(chiave)}"]`) ?? []);
+    if (ths.length > 0) {
+      // Le colonne da mostrare come un riquadro solo, dalla sinistra della prima alla destra dell'ultima; se non ci sta,
+      // l'ultima dell'elenco, la più importante (il dato che la regola cambierà).
+      const ferme = bordoDelleFerme(c, ths[0]!);
       const destra = c.getBoundingClientRect().left + c.clientWidth;
-      const r = th.getBoundingClientRect();
-      if (r.left < ferme - 1 || r.right > destra + 1) c.scrollLeft += Math.min(r.right - destra, r.left - ferme);
+      const tutte = ths.map((t) => t.getBoundingClientRect());
+      const sinistra = Math.min(...tutte.map((r) => r.left));
+      const fine = Math.max(...tutte.map((r) => r.right));
+      const [da, a] = fine - sinistra <= destra - ferme ? [sinistra, fine] : [tutte.at(-1)!.left, tutte.at(-1)!.right];
+      if (da < ferme - 1 || a > destra + 1) c.scrollLeft += Math.min(a - destra, da - ferme);
     }
     aColonneIntere(c, k);
-  }, [ultima, versione, visibile, colonnaDelPasso]);
+  }, [ultima, versione, visibile, JSON.stringify(colonneInVista)]);
   useLayoutEffect(() => {
     const c = contenitore.current;
     const k = coda.current;
@@ -1046,7 +1070,8 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
         ) : m.cella === n ? (
           testi.tracciaCondizione
         ) : (
-          testi.tracciaScrive
+          // Nella colonna ci sono anche i valori letti, col «←»: il suggerimento lo dice.
+          <span title={testi.tracciaScriveSuggerimento}>{testi.tracciaScrive}</span>
         )}
         {maniglia(m.chiave)}
       </th>

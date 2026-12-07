@@ -152,6 +152,7 @@ function DimensioneDellInterfaccia({
 
 export function RigaDiStato({
   file,
+  esempio = null,
   modificato,
   voci,
   fuoriTappa,
@@ -168,6 +169,8 @@ export function RigaDiStato({
 }: {
   /** Il nome del file, senza la cartella; `null` se il progetto non è legato a un file. */
   file: string | null;
+  /** Il nome dell'esempio da cui è nato il progetto senza file, se c'è: la riga lo dice al posto di «Progetto nuovo». */
+  esempio?: string | null;
   modificato: boolean;
   voci: readonly VoceDelControllo[];
   fuoriTappa: boolean;
@@ -229,7 +232,7 @@ export function RigaDiStato({
   return (
     <section ref={riga} aria-label={testi.rigaDiStato} className={stili.riga} data-riga-di-stato="" data-compatta={compatta ? "" : undefined}>
       <span className={stili.file} data-file>
-        {file ?? `${testi.statoNessunFile} (${tastoMostrato(tastoDelComando("salva") ?? "Control+S", testi)})`}
+        {file ?? `${esempio === null ? testi.statoNessunFile : riempi(testi.esempioNonSalvato, { nome: esempio })} (${tastoMostrato(tastoDelComando("salva") ?? "Control+S", testi)})`}
         {modificato && <span className={stili.modificato}> · {testi.statoModificato}</span>}
       </span>
       <span className={errori > 0 ? `${stili.sintesi} ${stili.conErrori}` : avvisi > 0 ? `${stili.sintesi} ${stili.conAvvisi}` : daCompletare > 0 ? `${stili.sintesi} ${stili.conDaCompletare}` : stili.sintesi}>{sintesi}</span>

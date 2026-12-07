@@ -166,7 +166,7 @@ test("le schede: il programma principale per primo, una voce dell'elenco apre la
   );
   expect(fila).toEqual(["f1", "+", "elenco"]);
   expect(document.querySelector("[data-elenco-funzioni]")?.textContent).toBe(`${riempi(testi.elencoFunzioni, { n: "3" })} ▾`);
-  expect(didascaliaDeiDati()).toBe("Dati: riferimento-media-voti-funzioni");
+  expect(didascaliaDeiDati()).toBe(riempi(testi.datiDelProgetto, { nome: "riferimento-media-voti-funzioni" }));
   await mostra("f3");
   expect(schede()).toEqual([`${testi.schedaPrincipale}`, `[valido ${testi.genereFunzione}]`]);
   expect(didascaliaDeiDati()).toBe("Parametri: valido | Dati: valido");

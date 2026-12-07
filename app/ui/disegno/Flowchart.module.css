@@ -112,6 +112,16 @@
   fill: var(--disegno-falso-schermo);
 }
 
+/* Col fuoco su un blocco (il Tab), «Vero» e «Falso» stanno sopra la cornice del fuoco del rombo, che passa sulle loro
+   lettere: un alone del colore dell'area di lavoro le tiene leggibili. Solo sullo schermo e solo col fuoco. */
+svg:has(.blocco:focus-visible) .vero,
+svg:has(.blocco:focus-visible) .falso {
+  paint-order: stroke;
+  stroke: var(--colore-superficie);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
 .linea {
   fill: none;
   stroke: var(--disegno-linea);

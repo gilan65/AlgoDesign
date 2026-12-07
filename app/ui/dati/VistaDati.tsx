@@ -537,7 +537,7 @@ export function VistaDati({
       )}
       {modifica?.aggiungiParametro && genere !== "main" && pulsante(testi.aggiungiParametro, modifica.aggiungiParametro, "data-aggiungi-parametro")}
       <Tabella
-        titolo={`${testi.dati}: ${nome}`}
+        titolo={genere === "main" ? riempi(testi.datiDelProgetto, { nome }) : `${testi.dati}: ${nome}`}
         righe={righe.filter((r) => r.dato.parameter === undefined)}
         comune={false}
         segni={segni?.dati ?? nessuno}

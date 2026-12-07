@@ -478,6 +478,8 @@ export function Applicazione({
   const [documento, setDocumento] = useState(() => documentoDi(progettoVuoto(dizionari[linguaIniziale].progettoSenzaNome, scelteIniziali.pilaDeiProgettiNuovi), null));
   const cronologia = documento.cronologia;
   const progetto = cronologia.presente;
+  // L'esempio da cui è nato il progetto aperto, finché non ha un file: la riga di stato dice quale esempio è.
+  const [esempioAperto, setEsempioAperto] = useState<string | null>(null);
   const interruzioni = documento.interruzioni;
   /** Il testo del progetto coi punti di interruzione: quello che si salva. */
   const testoCompleto = (p: Progetto) => testoDi(conPunti(p, interruzioni));
@@ -2248,6 +2250,7 @@ export function Applicazione({
     const generatoIn = (l: Linguaggio) => generati.get(l) ?? generati.set(l, codiceDi(progetto, limiti, l, lingua)).get(l)!;
     return {
       mostrata: nomeNellaStampa(mostrata, testi),
+      conFunzioni: progetto.functions.some((f) => f.kind !== "main"),
       inPausa: inEsecuzione,
       piene: (t) => partiPiene(progetto, funzioniDellaStampa(progetto, mostrata.id, t)),
       ristretti: (s) => {
@@ -3246,8 +3249,9 @@ export function Applicazione({
   // ------------------------------------------------------------------------ il progetto e i suoi file
 
   /** Il progetto aperto diventa `p`, con una cronologia nuova (la pila si azzera) e senza nulla in corso. */
-  function carica(p: Progetto, percorso: string | null): void {
+  function carica(p: Progetto, percorso: string | null, esempio: string | null = null): void {
     setDocumento(documentoDi(p, percorso));
+    setEsempioAperto(esempio);
     setSchede({ aperte: [], mostrata: null });
     setMenuDellaFunzione(null);
     setSelezionato(null);
@@ -4542,6 +4546,7 @@ export function Applicazione({
       </main>
       <RigaDiStato
         file={documento.percorso === null ? null : nomeDelFile(documento.percorso)}
+        esempio={documento.percorso === null ? esempioAperto : null}
         modificato={modificato}
         voci={voci}
         fuoriTappa={controllo.fuoriTappa}
@@ -4658,7 +4663,7 @@ export function Applicazione({
         apri={(e) => {
           setFinestra(null);
           const p = e.progetto;
-          if (p) seNonSiPerdeNulla(() => carica(p, null));
+          if (p) seNonSiPerdeNulla(() => carica(p, null, p.metadata.name));
         }}
         togli={(e) => setFinestra({ genere: "togli", cosa: { genere: "esempio", esempio: e } })}
         mostra={

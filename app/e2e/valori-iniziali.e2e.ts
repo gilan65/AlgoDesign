@@ -42,7 +42,7 @@ const programma: Funzione = {
 const SALVATO = "C:\\miei\\valori iniziali.algo";
 
 const flowchartDi = (page: Page) => page.getByRole("group", { name: `${it.flowchart}: ${NOME}`, exact: true });
-const tabellaDi = (page: Page) => page.getByRole("table", { name: `${it.dati}: ${NOME}`, exact: true });
+const tabellaDi = (page: Page) => page.getByRole("table", { name: riempi(it.datiDelProgetto, { nome: NOME }), exact: true });
 const nella = (page: Page, nome: string) => page.getByRole("group", { name: it.modifica, exact: true }).getByRole("button", { name: nome, exact: true });
 const voce = (page: Page, dato: string) => flowchartDi(page).locator(`[data-iniziale-di="${dato}"]`);
 const campi = (page: Page, testo: string) => page.getByRole("form", { name: riempi(it.modificaDelBlocco, { blocco: `${it.bloccoAssegnazione}: ${testo}` }), exact: true });

@@ -71,9 +71,11 @@
   --sfondo-della-riga: var(--traccia-livello-4);
 }
 
+/* Ferma un pixel più su del bordo di chi scorre: a una dimensione dell'interfaccia che non dà pixel interi (il 150%) il
+   bordo cade a metà di un pixel, e in quella fessura si vedeva la riga scorsa sotto l'intestazione. */
 .scorre th {
   position: sticky;
-  top: 0px;
+  top: -1px;
   z-index: 2;
   text-align: left;
   vertical-align: bottom;
@@ -81,7 +83,7 @@
 
 /* Sotto la riga dei gruppi, quella dei nomi delle colonne resta ferma alla sua altezza (misurata). */
 .scorre thead tr + tr th {
-  top: var(--altezza-dei-gruppi, 0px);
+  top: calc(var(--altezza-dei-gruppi, 0px) - 1px);
 }
 
 /* Il nome di un gruppo: col clic si chiude e si riapre. */

@@ -132,7 +132,7 @@ test("la tabella «Parametri» sopra i dati, con la posizione, la natura e ciò 
   await apriLaFinestra();
   expect(tabelle()).toEqual([
     "Costanti comuni: riferimento-media-voti-funzioni: VOTO_MASSIMO",
-    "Dati: riferimento-media-voti-funzioni: n, voto, media, contati, insufficienti, somma, i, SOGLIA",
+    `${riempi(testi.datiDelProgetto, { nome: "riferimento-media-voti-funzioni" })}: n, voto, media, contati, insufficienti, somma, i, SOGLIA`,
   ]);
   await mostra("f4");
   expect(tabelle()).toEqual(["Costanti comuni: riferimento-media-voti-funzioni: VOTO_MASSIMO", "Parametri: stelle: quante, simbolo", "Dati: stelle: k"]);

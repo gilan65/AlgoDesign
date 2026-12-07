@@ -96,6 +96,12 @@
   outline: 3px solid var(--colore-accento);
 }
 
+/* Il testo preso col mouse (un clic per leggere o selezionare) non accende la cornice: c'è solo per chi arriva col Tab.
+   Il segno lo mette e lo toglie `FinestraGuida.tsx`. */
+.testo[data-col-mouse]:focus-visible {
+  outline: none;
+}
+
 /* La ricerca, se c'è, sopra il testo. */
 .colonna {
   display: flex;
@@ -185,7 +191,10 @@
 .testo th,
 .testo td {
   border: 1px solid var(--colore-riga);
-  padding: 0.25rem 0.5rem;
+  /* 0,2 rem di lato (era 0,5): con la guida larga di partenza a 1093 la tabella dei blocchi sta nella colonna, senza
+     spezzare le parole (misurato: con 0,3 rem 333 pixel su 326); più stretta, o col testo spaziato, scorre di lato con la
+     sua barra. */
+  padding: 0.25rem 0.2rem;
   vertical-align: top;
   text-align: start;
 }

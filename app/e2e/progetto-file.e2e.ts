@@ -311,7 +311,8 @@ test("salva → apri: «Salva» va al file del primo «Salva con nome»; la riga
   await expect(riga).toContainText(it.statoNessunFile);
   await apriEsempio(page, 0);
   await cambiaAutore(page, "Prima");
-  await expect(riga).toContainText(`${it.statoNessunFile} (Ctrl+S) · ${it.statoModificato}`);
+  // Nato da un esempio: la riga dice quale esempio è («Esempio «…», non ancora salvato»).
+  await expect(riga).toContainText(`${it.esempioNonSalvato.slice(it.esempioNonSalvato.indexOf("»") + 1)} (Ctrl+S) · ${it.statoModificato}`);
   expect(await annullaSpento(page)).toBe("false");
 
   // Il primo «Salva» chiede dove (l'esempio non è legato a un file), col nome del progetto proposto.
@@ -582,7 +583,7 @@ test("al primo avvio la cartella degli esempi riceve i forniti nei loro gruppi, 
   // Un esempio aggiunto si apre come gli altri, come copia non legata a un file.
   await rigaDellEsempio(esempi, it.progettoSenzaNome).first().getByRole("button", { name: it.esempioApri, exact: true }).click();
   await expect(flowchart(page, it.progettoSenzaNome)).toBeVisible();
-  await expect(rigaDiStato(page)).toContainText(it.statoNessunFile);
+  await expect(rigaDiStato(page)).toContainText(riempi(it.esempioNonSalvato, { nome: it.progettoSenzaNome }));
 });
 
 test("i gruppi restano come li ha lasciati l'utente; la ricerca trova nel nome, nella descrizione e nel nome del file e apre i gruppi; un esempio con le funzioni si apre", async ({ page }) => {

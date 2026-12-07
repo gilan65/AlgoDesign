@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { geometriaPredefinita } from "../core/disegno/tema";
 import { en } from "../i18n/en";
 import { it } from "../i18n/it";
+import { riempi } from "../i18n/lingue";
 import { Applicazione } from "./Applicazione";
 import { MINIMA } from "./disegno/VistaFlowchart";
 import { scelteIniziali } from "./preferenze";
@@ -136,11 +137,11 @@ test("il riferimento si disegna e si trova per ruolo e nome; le sue parole seguo
 test("i dati del riferimento sono una tabella trovata per ruolo e nome, nella lingua dell'interfaccia", async () => {
   await mostra();
   const righe = (titolo: string) =>
-    [...screen.getByRole("table", { name: `${titolo}: ${RIFERIMENTO}` }).querySelectorAll("tbody tr")].map((r) =>
+    [...screen.getByRole("table", { name: riempi(titolo, { nome: RIFERIMENTO }) }).querySelectorAll("tbody tr")].map((r) =>
       // Senza la cella dei comandi della riga (il «⋯»).
       [...r.children].filter((c) => !c.hasAttribute("data-comandi")).map((c) => c.textContent),
     );
-  const italiane = righe(it.dati);
+  const italiane = righe(it.datiDelProgetto);
   expect(italiane).toHaveLength(8);
   // Il trattino si vede, «nessuno» lo legge il lettore di schermo.
   expect(italiane[0]).toEqual(["n", "intero", "variabile", "—nessuno", "input"]);
@@ -148,8 +149,8 @@ test("i dati del riferimento sono una tabella trovata per ruolo e nome, nella li
   // Nessuna costante comune nel riferimento: la seconda tabella non c'è.
   expect(screen.queryByRole("table", { name: new RegExp(it.costantiComuni) })?.outerHTML ?? null).toBeNull();
   await scegli("English");
-  expect(righe(en.dati)[0]).toEqual(["n", "integer", "variable", "—none", "input"]);
-  expect(screen.queryByRole("table", { name: `${it.dati}: ${RIFERIMENTO}` })?.outerHTML ?? null).toBeNull();
+  expect(righe(en.datiDelProgetto)[0]).toEqual(["n", "integer", "variable", "—none", "input"]);
+  expect(screen.queryByRole("table", { name: riempi(it.datiDelProgetto, { nome: RIFERIMENTO }) })?.outerHTML ?? null).toBeNull();
 });
 
 test("le due viste si trovano per ruolo e nome; il pulsante «Dati» chiude e riapre la vista dei dati", async () => {
@@ -184,7 +185,7 @@ test("all'avvio un progetto nuovo; dalla finestra «Esempi» si apre ogni esempi
     render(<Applicazione linguaIniziale="it" misura={misura} />);
   });
   expect(screen.getByRole("group", { name: `${it.flowchart}: ${it.progettoSenzaNome}` })).toBeTruthy();
-  expect(screen.getByRole("table", { name: `${it.dati}: ${it.progettoSenzaNome}` })).toBeTruthy();
+  expect(screen.getByRole("table", { name: riempi(it.datiDelProgetto, { nome: it.progettoSenzaNome }) })).toBeTruthy();
   // I gruppi della barra in ordine di lavoro; l'ultimo, a destra, con «Impostazioni» e il menu «Aiuto».
   const gruppi = [...screen.getByRole("banner").querySelectorAll('[role="group"]')];
   expect(gruppi.map((g) => g.getAttribute("aria-label"))).toEqual([it.menuProgetto, it.modifica, it.esecuzione, it.gruppoViste, it.gruppoApplicazione]);
@@ -213,7 +214,7 @@ test("all'avvio un progetto nuovo; dalla finestra «Esempi» si apre ogni esempi
   for (const nome of forniti) {
     await apriEsempio(nome);
     expect(screen.getByRole("group", { name: `${it.flowchart}: ${nome}` })).toBeTruthy();
-    expect(screen.getByRole("table", { name: `${it.dati}: ${nome}` })).toBeTruthy();
+    expect(screen.getByRole("table", { name: riempi(it.datiDelProgetto, { nome: nome }) })).toBeTruthy();
   }
   expect(screen.queryByRole("group", { name: `${it.flowchart}: ${RIFERIMENTO}` })?.outerHTML ?? null).toBeNull();
 }, 60_000);

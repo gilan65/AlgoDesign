@@ -49,7 +49,7 @@ test.beforeAll(costruisciFinzione);
 test.use({ viewport: { width: 1920, height: 1080 } });
 
 const flowchartDi = (page: Page, nome = RIFERIMENTO) => page.getByRole("group", { name: `${it.flowchart}: ${nome}`, exact: true });
-const tabellaDi = (page: Page, nome = RIFERIMENTO) => page.getByRole("table", { name: `${it.dati}: ${nome}`, exact: true });
+const tabellaDi = (page: Page, nome = RIFERIMENTO) => page.getByRole("table", { name: riempi(it.datiDelProgetto, { nome: nome }), exact: true });
 const nella = (page: Page, nome: string) => page.getByRole("group", { name: it.modifica, exact: true }).getByRole("button", { name: nome, exact: true });
 const annullaSpento = (page: Page) => nella(page, it.annulla).getAttribute("aria-disabled");
 /** Le righe dei dati (la riga di intestazione no; la scheda aperta no: non ha l'intestazione di riga). */

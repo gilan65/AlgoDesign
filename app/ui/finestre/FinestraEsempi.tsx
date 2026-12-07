@@ -189,9 +189,11 @@ function Contenuto({
         </div>
       )}
       <div className={stili.comandi}>
+        {/* Una frase sola con l'elenco dentro: l'elenco accanto alla lista sembrava un filtro. Per gli ausili l'elenco
+            resta «Gruppo» e il pulsante dice per intero che cosa copia (il nome comincia con «Copia», il testo che si vede). */}
         <label className={stili.inLinea}>
-          {testi.esempiGruppo}
-          <select className={stili.campo} value={scelto} onChange={(e) => setScelto(e.currentTarget.value)}>
+          <span>{testi.esempiCopiaNelGruppo}</span>
+          <select className={stili.campo} aria-label={testi.esempiGruppo} value={scelto} onChange={(e) => setScelto(e.currentTarget.value)}>
             {scelte.map((g) => (
               <option key={g} value={g}>
                 {g}
@@ -210,7 +212,7 @@ function Contenuto({
             onChange={(e) => setNuovo(e.currentTarget.value)}
           />
         )}
-        <button type="button" className={stili.comando} aria-disabled={!valido} title={testi.esempiAggiungiSuggerimento} onClick={
+        <button type="button" className={stili.comando} aria-disabled={!valido} aria-label={testi.esempiAggiungi} title={testi.esempiAggiungiSuggerimento} onClick={
             valido
               ? () => {
                   aggiungi(gruppo);
@@ -220,7 +222,7 @@ function Contenuto({
               : undefined
           }
         >
-          {testi.esempiAggiungi}
+          {testi.esempiCopia}
         </button>
       </div>
       {scelto === NUOVO && nuovo !== "" && !valido && <p className={stili.errore}>{testi.esempiGruppoNonValido}</p>}

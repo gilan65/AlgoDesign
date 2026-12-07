@@ -35,6 +35,8 @@ const consiglioDelSistema = { windows: "stampaConsiglioPdf", linux: "stampaConsi
  * non dà il codice (vuota se lo dà). */
 export interface DaStampare {
   readonly mostrata: string;
+  /** Se il progetto ha procedure o funzioni: senza, la scelta «Di quali procedure e funzioni» non c'è. */
+  readonly conFunzioni: boolean;
   readonly inPausa: boolean;
   readonly piene: (tutte: boolean) => Readonly<Record<ParteDellaStampa, boolean>>;
   readonly ristretti: (s: ScelteDiStampa) => string;
@@ -110,7 +112,7 @@ function Scelte({ cosa, iniziali, testi, stampa }: { cosa: DaStampare; iniziali:
   const spenta = (p: ParteDellaStampa) => !piene[p] || (p === "affiancati" && !(flowchart && codice));
   return (
     <>
-      <fieldset className={stili.gruppo}>
+      {cosa.conFunzioni && <fieldset className={stili.gruppo}>
         <legend className={stili.titoloDelGruppo}>{testi.stampaQualiFunzioni}</legend>
         <div className={stili.rientro}>
           <label className={finestra.opzione}>
@@ -125,7 +127,7 @@ function Scelte({ cosa, iniziali, testi, stampa }: { cosa: DaStampare; iniziali:
             {riempi(testi.stampaSoloMostrata, { nome: cosa.mostrata })}
           </label>
         </div>
-      </fieldset>
+      </fieldset>}
       <fieldset className={stili.gruppo} data-parti="">
         <legend className={stili.titoloDelGruppo}>{testi.stampaSpiegazione}</legend>
         {partiDellaStampa.map((p) => (

@@ -53,7 +53,7 @@ test("SCENARIO salvare e chiudere: il nome del file, la riga di stato, il riscon
   await page.keyboard.press("Control+s");
   await rispondiAllAutore(page);
   await expect(avviso(page)).toContainText("Salvato");
-  await passo("il progetto «Senza nome» prende il nome del file", () => page.getByRole("table", { name: "Dati: media", exact: true }).isVisible());
+  await passo("il progetto «Senza nome» prende il nome del file", () => page.getByRole("table", { name: "Dati del progetto «media»", exact: true }).isVisible());
   await passo("il nome scritto anche nel file", async () => /"name":\s*"media"/.test((await finzione(page)).file[String.raw`C:\Utenti\prova\scuola\media.algo`] ?? ""));
   await (await voceDelMenu(page, "Chiudi")).click();
   await passo("il riscontro di «Chiudi» col nome del file e dove ritrovarlo", async () => (await testoDellAvviso(page)) === "Chiuso «media.algo». Lo ritrovi in Progetto › Apri recenti.");
@@ -245,7 +245,7 @@ test("SCENARIO gli esempi: il testo in alto, «Copia fra gli esempi il progetto 
 test("SCENARIO la tabella dei dati: «Valore iniziale» su due righe, i nomi interi, il suggerimento di «Natura»", async ({ page }) => {
   await apriVuota(page, { lingua: "it" }, { esempi: MEDIA });
   await apriEsempio(page, 0);
-  const tabella = page.getByRole("table", { name: /^Dati: / });
+  const tabella = page.getByRole("table", { name: /^Dati del progetto «/ });
   await expect(tabella).toBeVisible();
   // Un nome intero sta su una riga: l'altezza del suo testo è quella di una riga sola. Su Linux, col carattere DejaVu Sans
   // della CI, «insufficienti» è largo 92,7 pixel contro 78 su Windows, e la tabella occupa già tutti i 384 pixel della
