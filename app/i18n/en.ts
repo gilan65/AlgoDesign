@@ -418,7 +418,6 @@ export const en: Dizionario = {
   sostituireRinuncia: "Don't replace (Esc)",
   apriErroreTitolo: "“{file}” does not open",
   salvaErroreTitolo: "“{file}” is not saved",
-  erroreDelFileIntero: "the whole file",
   apriFuoriTappa: "The project uses a construct this version cannot check or run yet.",
   erroreNonTesto: "The file is not UTF-8 text: it may not be an AlgoDesign project.",
   erroreDelSistema: "The system replies: {dettaglio}",

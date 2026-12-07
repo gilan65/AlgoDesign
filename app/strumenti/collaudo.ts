@@ -1278,7 +1278,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "flowchart-in-svg.e2e.ts": 2,
   "funzioni.e2e.ts": 4,
   "guida.e2e.ts": 10,
-  "giro-finale.e2e.ts": 9,
+  "giro-finale.e2e.ts": 12,
   "impostazioni.e2e.ts": 14,
   "lavoro-al-sicuro.e2e.ts": 15,
   "libreria.e2e.ts": 2,

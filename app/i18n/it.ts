@@ -478,7 +478,6 @@ export const it = {
   sostituireRinuncia: "Non sostituire (Esc)",
   apriErroreTitolo: "«{file}» non si apre",
   salvaErroreTitolo: "«{file}» non si salva",
-  erroreDelFileIntero: "il file intero",
   apriFuoriTappa: "Il progetto usa un costrutto che questa versione non sa ancora controllare né eseguire.",
   erroreNonTesto: "Il file non è testo UTF-8: forse non è un progetto di AlgoDesign.",
   erroreDelSistema: "Il sistema risponde: {dettaglio}",
