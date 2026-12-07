@@ -43,6 +43,7 @@ export function FinestraErrori({
       {delLettore ? (
         <>
           <p className={stili.spiegazione}>{testi.apriNonEUnProgetto}</p>
+          <p className={stili.spiegazione}>{testi.fileNonSiApreCheFare}</p>
           <details className={stili.dettagli}>
             <summary>{testi.dettagli}</summary>
             {voci}

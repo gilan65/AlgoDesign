@@ -55,7 +55,8 @@ export function FinestraFunzioni({
   const { procedure, funzioni: fs } = inOrdine(funzioni, lingua);
   const righe = [...procedure, ...fs];
   return (
-    <Finestra aperta={aperta} titolo={testi.funzioniTitolo} rinuncia={chiudi} larga="piena" iniziale={() => primo.current}>
+    // Larga quasi tutta la finestra solo con la tabella: vuota, larga come le altre finestre della famiglia.
+    <Finestra aperta={aperta} titolo={testi.funzioniTitolo} rinuncia={chiudi} larga={righe.length === 0 ? false : "piena"} iniziale={() => primo.current}>
       {righe.length === 0 ? (
         <Descrizione className={stili.spiegazione}>{testi.funzioniNessuna}</Descrizione>
       ) : (

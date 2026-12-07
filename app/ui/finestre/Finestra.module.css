@@ -301,6 +301,18 @@ textarea.campo {
   font-weight: 600;
 }
 
+/* La larghezza del nome in grassetto, riservata anche quando la linguetta non è scelta: scegliendone un'altra le
+   linguette stanno ferme (si spostavano di 1,5 pixel). Il nome lo dà `data-testo`; il testo alternativo vuoto dopo «/»
+   lo tiene fuori dal nome che leggono gli ausili (un motore che non conosce la forma scarta la regola: solo lo spostamento). */
+.linguetta[data-testo]::after {
+  content: attr(data-testo) / "";
+  display: block;
+  height: 0px;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
+}
+
 .linguetta:focus-visible {
   outline: 3px solid var(--colore-accento);
 }

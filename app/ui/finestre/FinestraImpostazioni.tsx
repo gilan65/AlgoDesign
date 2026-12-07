@@ -365,7 +365,7 @@ function Contenuto({
       <Tabs.Root value={scheda} onValueChange={(d) => setScheda(d.value as Scheda)} className={stili.schede}>
         <Tabs.List className={stili.linguette} aria-label={testi.impostazioniTitolo}>
           {schede.map((k) => (
-            <Tabs.Trigger key={k} value={k} className={stili.linguetta} ref={k === "generale" ? primo : undefined}>
+            <Tabs.Trigger key={k} value={k} className={stili.linguetta} data-testo={nomeScheda[k]} ref={k === "generale" ? primo : undefined}>
               {nomeScheda[k]}
             </Tabs.Trigger>
           ))}

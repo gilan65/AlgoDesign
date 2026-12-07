@@ -226,7 +226,7 @@ test("i campi del «per ogni»: elemento e sorgente; una sorgente che non è un 
 
 test("il dato rinominato cambia le intestazioni dei due cicli; la conferma prima di eliminare il contatore e l'elemento conta le regole che li usano", async ({ page }) => {
   const flowchart = await apriParola(page);
-  const tabella = page.getByRole("table", { name: `${it.dati}: ${NOME}`, exact: true });
+  const tabella = page.getByRole("table", { name: riempi(it.datiDelProgetto, { nome: NOME }), exact: true });
   const riga = (nome: string) => tabella.locator("tbody").getByRole("row").filter({ has: page.getByRole("rowheader", { name: nome, exact: true }) });
   await riga("parola").dblclick();
   const scheda = page.getByRole("form", { name: riempi(it.modificaDelDato, { nome: "parola" }), exact: true });

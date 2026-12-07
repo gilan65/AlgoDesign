@@ -85,9 +85,13 @@ async function confronta(page: Page, selettoreDellaTela: string, nucleo: string)
   return page.evaluate(
     ({ sel, testo }) => {
       const STILI = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-dasharray", "font-family", "font-size", "font-weight", "font-style", "text-anchor", "dominant-baseline"];
+      // Le scritte «Vero» e «Falso» senza il contorno, nei due SVG allo stesso modo: sullo schermo, col fuoco da tastiera su
+      // un blocco, hanno un alone (contorno del colore del fondo, sotto il riempimento) che le tiene leggibili sopra la
+      // cornice del fuoco; è una decorazione del fuoco, come la cornice, che il nucleo non disegna.
       const stile = (e: Element) => {
         const s = getComputedStyle(e);
-        return Object.fromEntries(STILI.map((p) => [p, s.getPropertyValue(p)]));
+        const proprie = e.hasAttribute("data-etichetta") ? STILI.filter((p) => p !== "stroke" && p !== "stroke-width") : STILI;
+        return Object.fromEntries(proprie.map((p) => [p, s.getPropertyValue(p)]));
       };
       const attributi = (e: Element, nomi: string[]) => Object.fromEntries(nomi.map((n) => [n, e.getAttribute(n)]));
       const descrivi = (radice: Element): string[] => {

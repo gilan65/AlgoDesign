@@ -1,0 +1,179 @@
+// Gli scenari del giro finale: i rilievi rimasti dai giri a contesto pulito, nel portatile del laboratorio a 1093 × 614,
+// scritti prima del codice. Un passo che l'app non ha ferma la prova col marcatore «SCENARIO GIRO FINALE» (il passo e che
+// cosa manca); ogni altro rosso è un errore della prova.
+//
+// - Nei menu della dimensione, della lingua e della velocità la voce scelta si riconosce anche dal testo: seminegretto.
+// - Le linguette delle Impostazioni stanno ferme quando se ne sceglie un'altra (il grassetto non le sposta).
+// - «Procedure e funzioni» senza procedure né funzioni è larga come le altre finestre della famiglia, non tutta la finestra.
+// - La «Stampa» di un progetto senza procedure né funzioni non chiede «Di quali procedure e funzioni».
+// - Il clic col mouse nel testo della guida non accende la cornice del fuoco (col Tab sì).
+// - La testata della tabella dei dati del progetto nuovo è larga quanto il pannello.
+// - Col fuoco sul rombo, «Vero» e «Falso» restano leggibili sopra la cornice: hanno un alone del colore del fondo.
+// - Al 100% la tabella dei blocchi della guida sta nella colonna: il testo non scorre di lato.
+// - I testi nuovi: la riga di stato dice quale esempio è aperto; il file che non si apre dice che cosa fare; «Dati del
+//   progetto «…»»; la copia negli «Esempi» in una frase; lo zoom del flowchart dice che è del flowchart; l'intestazione
+//   «Scrive» dice che «←» è un valore letto.
+// - In pausa dopo un rombo, prima di «somma ← somma + voto», si vedono intere le colonne dei dati che la regola usa; se
+//   non stanno insieme (a 1093 fra «voto» e «somma» ci sono tre colonne), quella del dato che la regola cambierà («somma»).
+// - Le icone: «Pausa qui» è la pausa nel cerchio, «Togli le pause» la stessa barrata, «Tabella» diversa da «Dati».
+// - Al 150% nessuna riga della tabella di traccia si vede sopra l'intestazione (la fessura di un pixel).
+//
+// La PREMESSA di ogni scenario, fuori dal marcatore: il guscio simulato c'è.
+// CHE COSA NON GUARDA: WebKit; l'inglese (le chiavi dei testi sono le stesse); la WebView2 vera.
+import { expect, test, type Page } from "@playwright/test";
+import { it } from "../i18n/it";
+import { riempi } from "../i18n/lingue";
+import { apriVuota, costruisciFinzione, voceDelMenu, voceDellAiuto } from "./pagina";
+import { apriLaMedia, finoA, quiete } from "./stati-dell-app";
+
+test.beforeAll(costruisciFinzione);
+test.use({ viewport: { width: 1093, height: 614 }, locale: "it-IT", launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
+test.describe.configure({ mode: "parallel" });
+
+const MARCATORE = "SCENARIO GIRO FINALE";
+async function passo(cosa: string, fatto: () => Promise<boolean>, dettaglio?: () => Promise<string>): Promise<void> {
+  const riuscito = await expect
+    .poll(() => fatto().catch(() => false), { timeout: 5_000 })
+    .toBe(true)
+    .then(
+      () => true,
+      () => false,
+    );
+  if (!riuscito) throw new Error(`${MARCATORE}: assente: ${cosa}${dettaglio ? ` (${await dettaglio().catch((e) => String(e))})` : ""}`);
+}
+
+async function apriLApp(page: Page, salvate: Record<string, unknown> = {}): Promise<void> {
+  await apriVuota(page, { lingua: "it", ...salvate }, { esempi: null, file: { "C:\\rotto.algo": "{" } });
+  await expect(page.getByRole("banner")).toBeVisible();
+  const guscio = await page.evaluate(() => "__TAURI_INTERNALS__" in window && typeof window.__finzione__ === "object");
+  expect(guscio, "PREMESSA: il guscio simulato non c'è").toBe(true);
+  await quiete(page);
+}
+
+const barra = (page: Page, nome: string) => page.getByRole("banner").getByRole("button", { name: nome, exact: true });
+const finestra = (page: Page, nome: string) => page.getByRole("dialog", { name: nome, exact: true });
+
+test("i menu della riga di stato e della barra: la voce scelta in seminegretto", async ({ page }) => {
+  await apriLApp(page);
+  await page.locator("[data-riga-di-stato]").getByRole("button", { name: riempi(it.dimensioneDellInterfaccia, { percento: "100%" }), exact: true }).click();
+  const scelta = page.getByRole("menuitemradio", { name: /100%/ }).first();
+  await expect(scelta).toBeVisible();
+  await passo("la voce scelta del menu della dimensione in seminegretto", async () => Number(await scelta.evaluate((v) => getComputedStyle(v.querySelector("[data-part='item-text']") ?? v).fontWeight)) >= 600);
+});
+
+test("le linguette delle Impostazioni stanno ferme", async ({ page }) => {
+  await apriLApp(page);
+  await barra(page, it.impostazioni).click();
+  const f = finestra(page, it.impostazioniTitolo);
+  await expect(f).toBeVisible();
+  const console = f.getByRole("tab", { name: it.impostazioniConsole, exact: true });
+  const prima = (await console.boundingBox())!.x;
+  await f.getByRole("tab", { name: it.impostazioniModifica, exact: true }).click();
+  await quiete(page);
+  const dopo = (await console.boundingBox())!.x;
+  await passo("«Console» ferma quando si sceglie «Modifica»", async () => Math.abs(dopo - prima) < 0.25, async () => `${prima} → ${dopo}`);
+});
+
+test("le finestre di un progetto senza procedure né funzioni", async ({ page }) => {
+  await apriLApp(page);
+  await apriLaMedia(page);
+  await (await voceDelMenu(page, it.gestisciFunzioni)).click();
+  const f = finestra(page, it.funzioniTitolo);
+  await expect(f).toBeVisible();
+  const larga = (await f.boundingBox())!.width;
+  await passo("«Procedure e funzioni» vuota larga come le altre (al più 640 pixel)", async () => larga <= 640, async () => `${larga}`);
+  await page.keyboard.press("Escape");
+  await expect(f).toBeHidden();
+  await (await voceDelMenu(page, it.stampa)).click();
+  const s = finestra(page, it.stampaTitolo);
+  await expect(s).toBeVisible();
+  await passo("la «Stampa» senza «Di quali procedure e funzioni»", async () => (await s.getByText(it.stampaQualiFunzioni, { exact: true }).count()) === 0);
+});
+
+test("la guida: niente cornice col mouse, la tabella nella colonna", async ({ page }) => {
+  await apriLApp(page);
+  await apriLaMedia(page);
+  await page.keyboard.press("F1");
+  const g = page.locator("[data-finestra-guida]");
+  await expect(g).toBeVisible();
+  const testo = g.locator("article");
+  await quiete(page, 300);
+  await passo("il testo della guida non scorre di lato al 100%", async () => testo.evaluate((a) => a.scrollWidth <= a.clientWidth), async () => testo.evaluate((a) => `${a.scrollWidth} su ${a.clientWidth}`));
+  const r = (await testo.boundingBox())!;
+  await page.mouse.click(r.x + 40, r.y + 120);
+  await quiete(page);
+  await passo("nessuna cornice del fuoco dopo il clic del mouse nel testo", async () => testo.evaluate((a) => getComputedStyle(a).outlineStyle === "none" || getComputedStyle(a).outlineWidth === "0px"));
+});
+
+test("la testata dei dati, «Vero» e «Falso» col fuoco", async ({ page }) => {
+  await apriLApp(page);
+  const tabella = page.locator("table").first();
+  const misure = await tabella.evaluate((t) => ({ t: t.getBoundingClientRect().width, p: t.parentElement!.getBoundingClientRect().width }));
+  await passo("la testata dei dati del progetto nuovo larga quanto il pannello", async () => misure.t >= misure.p - 1, async () => `${misure.t} su ${misure.p}`);
+  await apriLaMedia(page);
+  const rombo = page.locator('g[data-blocco][role="button"][aria-label$="voto >= 1 and voto <= 10"]').first();
+  await rombo.evaluate((g) => g.scrollIntoView({ block: "center", inline: "center" }));
+  await rombo.focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await passo("«Vero» e «Falso» con l'alone sopra la cornice del fuoco", async () =>
+    page.locator("text[data-etichetta]").first().evaluate((t) => { const cs = getComputedStyle(t); return cs.paintOrder.startsWith("stroke") && cs.stroke !== "none" && parseFloat(cs.strokeWidth) >= 2; }),
+  );
+});
+
+test("i testi nuovi", async ({ page }) => {
+  await apriLApp(page);
+  await passo("«Dati del progetto «Senza nome»»", async () => (await page.getByText(riempi(it.datiDelProgetto, { nome: it.progettoSenzaNome }), { exact: true }).count()) === 1);
+  await passo("i suggerimenti dello zoom del flowchart", async () => (await page.locator("[data-riga-di-stato]").getByRole("button", { name: it.zoomIngrandisci, exact: true }).getAttribute("title"))?.startsWith(it.zoomIngrandisciSuggerimento) === true);
+  await apriLaMedia(page);
+  await passo("la riga di stato dice quale esempio è aperto", async () => (await page.locator("[data-riga-di-stato]").innerText()).includes(riempi(it.esempioNonSalvato, { nome: it.esempioMediaVoti })));
+  await (await voceDellAiuto(page, it.esempi)).click();
+  const e = finestra(page, it.esempiTitolo);
+  await expect(e).toBeVisible();
+  await passo("la copia negli «Esempi» in una frase con «Copia»", async () => (await e.getByText(it.esempiCopiaNelGruppo, { exact: true }).count()) === 1 && (await e.getByRole("button", { name: it.esempiAggiungi, exact: true }).innerText()).trim() === it.esempiCopia);
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => Object.assign(window.__finzione__, { daAprire: "C:\\rotto.algo" }));
+  await (await voceDelMenu(page, it.apri)).click();
+  const errore = page.getByRole("alertdialog");
+  await expect(errore).toBeVisible();
+  await passo("il file che non si apre dice che cosa fare", async () => (await errore.innerText()).includes(it.fileNonSiApreCheFare));
+});
+
+test("in pausa dopo un rombo, le colonne dei dati della regola dopo in vista", async ({ page }) => {
+  await apriLApp(page);
+  await apriLaMedia(page);
+  await finoA(page, "somma ← somma + voto", 2);
+  await quiete(page, 400);
+  const tabella = page.locator("table").filter({ has: page.locator("th", { hasText: it.tracciaRegola }) }).first();
+  const viste = async () =>
+    tabella.evaluate((tab) => {
+      let s: HTMLElement | null = tab.parentElement;
+      while (s && !/auto|scroll/.test(getComputedStyle(s).overflowX)) s = s.parentElement;
+      const sr = s!.getBoundingClientRect();
+      return [...tab.querySelectorAll("thead th[data-colonna]")].filter((th) => { const r = th.getBoundingClientRect(); return r.left >= sr.left - 1 && r.right <= sr.left + s!.clientWidth + 1; }).map((th) => (th.textContent ?? "").trim());
+    });
+  // A 1093 «voto» e «somma» non stanno insieme (tre colonne fra loro): resta in vista il dato che la regola cambierà.
+  await passo("«somma», il dato che la regola cambierà, intera in vista", async () => (await viste()).some((t) => t.startsWith("somma")), async () => (await viste()).join(", "));
+  const scrive = tabella.locator("th", { hasText: it.tracciaScrive });
+  await passo("l'intestazione «Scrive» col suggerimento", async () => (await scrive.evaluate((th) => th.getAttribute("title") ?? th.querySelector("[title]")?.getAttribute("title") ?? "")) === it.tracciaScriveSuggerimento);
+});
+
+test("le icone della pausa e della tabella", async ({ page }) => {
+  await apriLApp(page);
+  const icona = (nome: string) => barra(page, nome).locator("svg").innerHTML();
+  await passo("«Pausa qui» con le due barre della pausa", async () => (await icona(it.puntoDiInterruzione)).includes("M7 6v6M11 6v6"));
+  await passo("«Togli le pause» con le due barre della pausa", async () => (await icona(it.togliPunti)).includes("M7 6v6M11 6v6"));
+  await passo("«Tabella» con la riga in pausa piena", async () => (await icona(it.pannelloTabella)).includes('opacity="0.45"'));
+});
+
+test.describe("al 150%", () => {
+  test.use({ viewport: { width: 729, height: 409 }, deviceScaleFactor: 1.5 });
+  test("nessuna riga sopra l'intestazione della tabella di traccia", async ({ page }) => {
+    await apriLApp(page, { zoomDellInterfaccia: "150" });
+    await apriLaMedia(page);
+    await finoA(page, "somma ← somma + voto", 2);
+    await quiete(page, 400);
+    const th = page.locator("table").filter({ has: page.locator("th", { hasText: it.tracciaRegola }) }).first().locator("thead th").first();
+    await passo("l'intestazione ferma copre il bordo di chi scorre", async () => th.evaluate((t) => parseFloat(getComputedStyle(t).top) < 0));
+  });
+});

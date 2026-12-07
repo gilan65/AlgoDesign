@@ -82,11 +82,14 @@ export const icone = {
       <path d="M2 7h14M2 11h14M7 3v12" />
     </Icona>
   ),
-  /** Una tabella con una riga segnata da una freccia: la tabella di traccia. */
+  /** Una tabella con la riga in fondo piena e la punta «▶» davanti: la tabella di traccia con la riga in pausa (al 200%,
+   * senza il testo, si distingueva a fatica dai «Dati»). */
   tabella: (
     <Icona>
-      <rect width="11.5" height="13" x="4.5" y="2.5" rx="1" />
-      <path d="M4.5 6.5h11.5M4.5 10.5h11.5M8.5 2.5v13M1 8.5l2 0M2 7.5l1 1-1 1" />
+      <rect x="6" y="11.2" width="10.5" height="4.3" fill="currentColor" stroke="none" opacity="0.45" />
+      <rect width="10.5" height="13" x="6" y="2.5" rx="1" />
+      <path d="M6 6.8h10.5M6 11.2h10.5M9.8 2.5v13" />
+      <path d="M1 10.8l3 2.55-3 2.55z" fill="currentColor" />
     </Icona>
   ),
   /** Due parentesi angolari e una barra: il codice. */
@@ -256,10 +259,12 @@ export const icone = {
       <rect width="10" height="10" x="4" y="4" rx="1" />
     </Icona>
   ),
-  /** Il pallino del punto di interruzione. */
+  /** La pausa nel cerchio, come il pulsante dei lettori: «Pausa qui». Il cerchio la distingue dalle due barre semplici
+   * dell'esecuzione animata in corso. */
   punto: (
     <Icona>
-      <circle cx="9" cy="9" r="5" />
+      <circle cx="9" cy="9" r="7" />
+      <path d="M7 6v6M11 6v6" strokeWidth="2" />
     </Icona>
   ),
   /** Un orologio con la freccia che gira all'indietro: ciò che è appena successo. L'arco di 300 gradi (centro 10, 9.5,
@@ -276,11 +281,12 @@ export const icone = {
       </g>
     </Icona>
   ),
-  /** Il pallino barrato. */
+  /** La pausa nel cerchio, barrata: «Togli le pause». */
   togliPunti: (
     <Icona>
-      <circle cx="9" cy="9" r="5" />
-      <path d="M3 15L15 3" />
+      <circle cx="9" cy="9" r="7" />
+      <path d="M7 6v6M11 6v6" strokeWidth="2" />
+      <path d="M2 16L16 2" />
     </Icona>
   ),
   /** Tre cursori di regolazione. */

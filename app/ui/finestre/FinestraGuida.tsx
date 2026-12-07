@@ -241,6 +241,9 @@ function Guida({ testi, lingua, memoria, vaiA, chiudi }: { testi: Dizionario; li
             lang={lingua}
             aria-label={guida.titolo}
             tabIndex={0}
+            // Preso col mouse, il testo non accende la cornice del fuoco (il foglio); la cornice torna quando il fuoco esce.
+            onPointerDown={(e) => e.currentTarget.setAttribute("data-col-mouse", "")}
+            onBlur={(e) => e.currentTarget.removeAttribute("data-col-mouse")}
             onScroll={(e) => {
               memoria.scorrimento = { lingua, alto: e.currentTarget.scrollTop };
               memoria.capitolo = capitoloInCima();

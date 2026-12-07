@@ -28,6 +28,12 @@
   font-size: var(--testo);
 }
 
+/* La tabella dei dati larga quanto il pannello anche vuota (il progetto nuovo): la testata più stretta del pannello
+   sembrava un'altra cosa. */
+.tabellaDeiDati {
+  width: 100%;
+}
+
 .didascalia {
   text-align: left;
   font-weight: 600;

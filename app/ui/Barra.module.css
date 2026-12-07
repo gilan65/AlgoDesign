@@ -260,6 +260,12 @@
   opacity: 0.45;
 }
 
+/* La voce scelta di un menu a scelta (dimensione, spaziatura, lingua, velocità): il «✓» e il testo in seminegretto,
+   come i nomi delle scelte nelle Impostazioni (il solo «✓» si vedeva poco). */
+.voce[data-state="checked"] .testoDellaVoce {
+  font-weight: 600;
+}
+
 .testoDellaVoce {
   flex: 1;
 }
