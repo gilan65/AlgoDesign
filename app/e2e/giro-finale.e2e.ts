@@ -21,6 +21,9 @@
 //   colore del testo, alto almeno quanto la punta «▶» dell'icona della «Tabella», nell'angolo in alto a destra e
 //   staccato dall'icona; al 200% (le sole icone) dopo l'icona. Nei «Dettagli» di un file che non si apre, la voce di
 //   tutto il file senza il prefisso «il file intero:».
+// - Dai quindici minuti sul Mac: le barre di scorrimento sempre visibili di partenza (macOS le nasconde finché non si
+//   scorre), con la scelta «Barre di scorrimento» in «Generale» solo sul Mac («Sempre visibili», «Solo mentre scorri»);
+//   la scelta dei «+» che dice «sul flowchart».
 //
 // La PREMESSA di ogni scenario, fuori dal marcatore: il guscio simulato c'è.
 // CHE COSA NON GUARDA: WebKit; l'inglese (le chiavi dei testi sono le stesse); la WebView2 vera.
@@ -235,6 +238,18 @@ test("il file che non si apre: la voce di tutto il file senza «il file intero:�
   const voci = await errore.getByRole("listitem").allInnerTexts();
   expect(voci.length, "PREMESSA: il file rotto ha almeno una voce").toBeGreaterThan(0);
   await passo("nessuna voce comincia con «il file intero:»", async () => voci.every((v) => !v.startsWith("il file intero")), async () => JSON.stringify(voci));
+});
+
+test("su Windows nessuna scelta delle barre di scorrimento; il nome della scelta dei «+»", async ({ page }) => {
+  await apriLApp(page);
+  await barra(page, it.impostazioni).click();
+  const f = finestra(page, it.impostazioniTitolo);
+  await expect(f).toBeVisible();
+  await expect(f.getByRole("radio", { name: it.puntiGrandi, exact: true })).toBeVisible();
+  // Il controllo positivo del selettore: il riquadro accanto, quello dei «+», si trova con lo stesso ruolo.
+  expect(await f.getByRole("group", { name: it.puntiDiInserimento, exact: true }).count(), "il riquadro dei «+» col ruolo «group»").toBe(1);
+  expect(await f.getByRole("group", { name: "Barre di scorrimento", exact: true }).count(), "su Windows la scelta delle barre non c'è").toBe(0);
+  await passo("la scelta dei «+» dice «sul flowchart»", async () => (await f.getByRole("radio", { name: "Solo col puntatore del mouse sul flowchart", exact: true }).count()) === 1);
 });
 
 test.describe("al 150%", () => {

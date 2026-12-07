@@ -197,7 +197,7 @@ svg:has(.blocco:focus-visible) .falso {
 }
 
 /* I «+» (la scelta delle Impostazioni, `data-punti`): «Grandi» e «Piccoli» sempre visibili e tenui, anche senza il
-   passaggio del mouse (il tablet); «Solo col puntatore del mouse sopra» invisibili finché il puntatore non è sul
+   passaggio del mouse (il tablet); «Solo col puntatore del mouse sul flowchart» invisibili finché il puntatore non è sul
    flowchart o il fuoco non è dentro (nell'albero dell'accessibilità ci sono sempre). Col puntatore sul flowchart pieni
    d'opacità, col puntatore sul «+» riempiti. L'area che risponde al puntatore è più grande del cerchio, e trasparente.
    Il cerchio «Grande» ha il segno più spesso. */

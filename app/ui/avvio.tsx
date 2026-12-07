@@ -5,6 +5,7 @@ import { Applicazione } from "./Applicazione";
 import { annotaErrore, ascoltaGliErrori } from "./errori-dell-app";
 import { ErroreInatteso, opzioniDellaRadice } from "./ErroreInatteso";
 import { fuocoAlClic } from "./fuoco-al-clic";
+import { segnaLeBarre } from "./piattaforma";
 import { leggiPreferenze, preferenzeDa } from "./preferenze";
 import { stampaDelMac } from "./stampa/stampa-del-mac";
 import "./tema.css";
@@ -34,6 +35,7 @@ const linguaIniziale = salvate.lingua ?? linguaDelSistema(navigator.language);
 // `index.html` dice `it` a chiunque. I colori del disegno, perché il primo disegno nasca coi suoi.
 document.documentElement.lang = linguaIniziale;
 document.documentElement.dataset.colori = salvate.scelte.colori;
+segnaLeBarre(document.documentElement, salvate.scelte.barreDiScorrimento);
 
 // La misura del testo del disegno si fa col carattere vero: prima che sia pronto il canvas userebbe un altro.
 await document.fonts.ready;

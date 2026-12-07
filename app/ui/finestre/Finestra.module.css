@@ -648,15 +648,16 @@ textarea.campo {
   margin-block-start: 0.2rem;
 }
 
-/* Le barre sempre visibili per il WebKit del Mac, che non legge `scrollbar-color` (vedi `.finestra`). */
-.finestra::-webkit-scrollbar,
-.finestra *::-webkit-scrollbar {
+/* Le barre sempre visibili per il WebKit del Mac, che non legge `scrollbar-color` (vedi `.finestra`), e di Linux; sul
+   Mac non con la scelta «Solo mentre scorri» delle Impostazioni (`segnaLeBarre`). */
+:root:not([data-barre="scorrendo"]) .finestra::-webkit-scrollbar,
+:root:not([data-barre="scorrendo"]) .finestra *::-webkit-scrollbar {
   inline-size: 12px;
   block-size: 12px;
 }
 
-.finestra::-webkit-scrollbar-thumb,
-.finestra *::-webkit-scrollbar-thumb {
+:root:not([data-barre="scorrendo"]) .finestra::-webkit-scrollbar-thumb,
+:root:not([data-barre="scorrendo"]) .finestra *::-webkit-scrollbar-thumb {
   background: var(--colore-barra-di-scorrimento);
   border: 3px solid transparent;
   border-radius: 6px;

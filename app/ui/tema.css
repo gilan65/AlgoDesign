@@ -460,3 +460,22 @@ textarea {
 [data-testo-proiettato="150"] {
   --testo-proiettato: 1.5;
 }
+
+/* Le barre di scorrimento sul Mac, «Sempre visibili» (la scelta delle Impostazioni, solo sul Mac, `segnaLeBarre`): macOS
+   di partenza le nasconde finché non si scorre e il suo WebKit non legge `scrollbar-color`; disegnate dalla pagina le
+   mostra sempre (misurato nel Mac virtuale 27), e i gesti del trackpad restano. Le stesse delle finestre e del codice. */
+:root[data-barre="sempre"] ::-webkit-scrollbar {
+  inline-size: 12px;
+  block-size: 12px;
+}
+
+:root[data-barre="sempre"] ::-webkit-scrollbar-thumb {
+  background: var(--colore-barra-di-scorrimento);
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background-clip: padding-box;
+}
+
+:root[data-barre="sempre"] ::-webkit-scrollbar-corner {
+  background: transparent;
+}

@@ -60,6 +60,10 @@ export type TestoDeiBlocchi = "normale" | "125" | "150";
 /** La spaziatura del testo da leggere (la guida, la tabella di traccia, la console): normale, più spaziato (lettere,
  * parole e righe un poco più distanti) o molto spaziato (le misure di WCAG 1.4.12). Solo sullo schermo. */
 export type SpaziaturaDelTesto = "normale" | "piu" | "molto";
+/** Le barre di scorrimento, solo sul Mac: sempre visibili (le disegna la pagina) o solo mentre si scorre, come le mostra
+ * macOS di partenza. Il WebKit del Mac non legge `scrollbar-color`: senza le barre disegnate chi non scorre non vede che
+ * c'è altro (misurato nel Mac virtuale 27). Su Windows e Linux le barre si vedono già e la scelta non c'è. */
+export type BarreDiScorrimento = "sempre" | "scorrendo";
 
 /** Il fattore del testo dei blocchi. */
 export const fattoreDelTesto = (t: TestoDeiBlocchi): number => (t === "normale" ? 1 : Number(t) / 100);
@@ -146,6 +150,8 @@ export interface Scelte {
   readonly testoDeiBlocchi: TestoDeiBlocchi;
   /** La spaziatura del testo da leggere, anche dal pulsantino della dimensione. */
   readonly spaziatura: SpaziaturaDelTesto;
+  /** Le barre di scorrimento sul Mac (altrove non conta). */
+  readonly barreDiScorrimento: BarreDiScorrimento;
   /** Nel passo passo, il riquadro «Ultimo passo» accanto alla regola appena eseguita (anche dal pulsante tondo sul
    * flowchart). */
   readonly riquadroUltimoPasso: boolean;
@@ -213,6 +219,7 @@ export const scelteIniziali: Scelte = {
   zoomDellInterfaccia: "100",
   testoDeiBlocchi: "normale",
   spaziatura: "normale",
+  barreDiScorrimento: "sempre",
   riquadroUltimoPasso: false,
   recenti: [],
   autore: null,
@@ -244,6 +251,7 @@ export const voci = {
   zoomDellInterfaccia: PASSI_DELLO_ZOOM,
   testoDeiBlocchi: ["normale", "125", "150"],
   spaziatura: ["normale", "piu", "molto"],
+  barreDiScorrimento: ["sempre", "scorrendo"],
 } as const satisfies {
   [K in
     | "colori"
@@ -270,7 +278,8 @@ export const voci = {
     | "puntiDiInserimento"
     | "zoomDellInterfaccia"
     | "testoDeiBlocchi"
-    | "spaziatura"]: readonly Scelte[K][];
+    | "spaziatura"
+    | "barreDiScorrimento"]: readonly Scelte[K][];
 };
 
 /** I separatori del CSV in uso: quelli scelti, o quelli della lingua. */
@@ -393,6 +402,7 @@ export function preferenzeDa(file: unknown): { lingua: Lingua | undefined; scelt
       zoomDellInterfaccia: uno(voci.zoomDellInterfaccia, f.zoomDellInterfaccia) ?? scelteIniziali.zoomDellInterfaccia,
       testoDeiBlocchi: uno(voci.testoDeiBlocchi, f.testoDeiBlocchi) ?? scelteIniziali.testoDeiBlocchi,
       spaziatura: uno(voci.spaziatura, f.spaziatura) ?? scelteIniziali.spaziatura,
+      barreDiScorrimento: uno(voci.barreDiScorrimento, f.barreDiScorrimento) ?? scelteIniziali.barreDiScorrimento,
       riquadroUltimoPasso: typeof f.riquadroUltimoPasso === "boolean" ? f.riquadroUltimoPasso : scelteIniziali.riquadroUltimoPasso,
       recenti: recentiDa(f.recenti),
       autore: typeof f.autore === "string" && f.autore.trim() !== "" ? f.autore : null,
@@ -446,6 +456,7 @@ export function fileDa(lingua: Lingua, s: Scelte): Record<string, unknown> {
     zoomDellInterfaccia: s.zoomDellInterfaccia,
     testoDeiBlocchi: s.testoDeiBlocchi,
     spaziatura: s.spaziatura,
+    barreDiScorrimento: s.barreDiScorrimento,
     riquadroUltimoPasso: s.riquadroUltimoPasso,
     recenti: [...s.recenti],
     ...(s.autore !== null ? { autore: s.autore } : {}),
