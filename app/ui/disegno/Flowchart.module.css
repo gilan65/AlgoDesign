@@ -478,6 +478,22 @@ svg:has(.blocco:focus-visible) .falso {
   font-weight: 700;
 }
 
+/* «Vero» e «Falso» come il testo delle forme: in grassetto (la misura del grassetto vale anche per loro: `misura.ts`
+   misura in grassetto tutto il testo normale) e coi colori più scuri dello schermo proiettato (`tema.css`): dal fondo
+   dell'aula (le fotografie ridotte come dal fondo) restavano piccoli e pallidi. */
+.flowchart[data-spesse] .vero,
+.flowchart[data-spesse] .falso {
+  font-weight: 700;
+}
+
+.flowchart[data-spesse] .vero {
+  fill: var(--disegno-vero-proiettato);
+}
+
+.flowchart[data-spesse] .falso {
+  fill: var(--disegno-falso-proiettato);
+}
+
 /* A scelta, il testo nero e il fondo delle forme schiarito a metà verso il bianco (anche i colori scelti per un genere
    di blocco); il blocco corrente resta giallo. */
 .flowchart[data-testo-nero] :not(.corrente) > .inizioEFine {

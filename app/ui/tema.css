@@ -172,6 +172,10 @@
      sopra 4,5:1 (4,80; quelle della carta 4,20 e 4,30). Negli altri insiemi e in scuro sono quelle della carta. */
   --disegno-vero-schermo: #1c7046;
   --disegno-falso-schermo: #a8412b;
+  /* Con lo schermo proiettato (la LIM) le etichette in grassetto e coi colori del «Contrasto forte» (7,6:1 sull'area),
+     perché dal fondo dell'aula si leggano come il testo delle forme. */
+  --disegno-vero-proiettato: #0b5733;
+  --disegno-falso-proiettato: #8f2410;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -192,6 +196,8 @@
     --disegno-falso: #ee8a72;
     --disegno-vero-schermo: #6cc79a;
     --disegno-falso-schermo: #ee8a72;
+    --disegno-vero-proiettato: #86eab4;
+    --disegno-falso-proiettato: #ffab96;
   }
 }
 
@@ -211,6 +217,8 @@
   --disegno-falso: #8f2410;
   --disegno-vero-schermo: #0b5733;
   --disegno-falso-schermo: #8f2410;
+  --disegno-vero-proiettato: #0b5733;
+  --disegno-falso-proiettato: #8f2410;
 }
 
 [data-colori="bianco-e-nero"] {
@@ -229,6 +237,8 @@
   --disegno-falso: #000000;
   --disegno-vero-schermo: #000000;
   --disegno-falso-schermo: #000000;
+  --disegno-vero-proiettato: #000000;
+  --disegno-falso-proiettato: #000000;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -248,6 +258,8 @@
     --disegno-falso: #ffab96;
     --disegno-vero-schermo: #86eab4;
     --disegno-falso-schermo: #ffab96;
+    --disegno-vero-proiettato: #86eab4;
+    --disegno-falso-proiettato: #ffab96;
   }
 
   [data-colori="bianco-e-nero"] {
@@ -266,6 +278,8 @@
     --disegno-falso: #ffffff;
     --disegno-vero-schermo: #ffffff;
     --disegno-falso-schermo: #ffffff;
+    --disegno-vero-proiettato: #ffffff;
+    --disegno-falso-proiettato: #ffffff;
   }
 }
 
