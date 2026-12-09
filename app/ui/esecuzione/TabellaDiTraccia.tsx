@@ -660,12 +660,18 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
     const colonne = voci.flatMap((v) => (v.genere === "colonna" ? [v.m] : []));
     const datoCambiato = ultimaRiga !== undefined && colonne.some((m) => m.cella < n && ultimaRiga.valori[m.cella]!.cambiata);
     if (datoCambiato || prossima === undefined) return [colonnaDelPasso];
-    const usate = colonne.filter((m) => m.cella < n && nomina(prossima, tabella.colonne[m.cella]!.gruppo));
+    // Il nome del dato della colonna: il gruppo, senza «funzione › » per i dati di una funzione (il testo della regola
+    // nomina «n», non «fattoriale › n»).
+    const dato = (cella: number) => {
+      const c = tabella.colonne[cella]!;
+      return c.funzione === undefined ? c.gruppo : c.gruppo.slice(c.gruppo.indexOf(" › ") + 3);
+    };
+    const usate = colonne.filter((m) => m.cella < n && nomina(prossima, dato(m.cella)));
     if (usate.length === 0) return [colonnaDelPasso];
     // Prima il dato che la regola cambierà (quello prima di «←»): se le colonne della regola non stanno tutte, resta
     // in vista lui (al bordo destro, coi dati prima a sinistra), e al passo dopo la tabella non si muove.
     const destinazione = prossima.includes("←") ? prossima.slice(0, prossima.indexOf("←")) : "";
-    const cambiera = usate.find((m) => nomina(destinazione, tabella.colonne[m.cella]!.gruppo));
+    const cambiera = usate.find((m) => nomina(destinazione, dato(m.cella)));
     return cambiera === undefined ? usate.map((m) => m.chiave) : [...usate.filter((m) => m !== cambiera).map((m) => m.chiave), cambiera.chiave];
   }, [colonnaDelPasso, ultimaRiga, voci, tabella, prossima]);
   const segnoDellaColonna = useRef<HTMLDivElement>(null);

@@ -18,6 +18,12 @@
   pointer-events: none;
 }
 
+/* Una riga col valore lunghissimo (un vettore in fila, una stringa lunga) si taglia coi puntini: non esce dal riquadro. */
+.voce {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .titolo {
   margin-bottom: 0.1rem;
   font-size: var(--testo);
@@ -58,6 +64,16 @@
 .tondo[aria-pressed="true"] {
   color: var(--colore-su-accento);
   background: var(--colore-accento);
+}
+
+/* Col contrasto elevato acceso e spento sarebbero uguali: acceso, il colore della scelta del sistema. */
+@media (forced-colors: active) {
+  .tondo[aria-pressed="true"] {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+    border-color: Highlight;
+  }
 }
 
 .tondo:focus-visible {

@@ -18,7 +18,7 @@ Nella scheda «Dati», a sinistra, premi **Aggiungi un dato**. Nel campo **Nome*
 
 ## 3. La Lettura
 
-Nel flowchart, a destra, fra «Inizio» e «Fine», c'è un **+**, che si vede col puntatore del mouse sopra il flowchart. Fai clic sul **+**: si apre l'elenco dei blocchi. Scegli **Lettura**.
+Nel flowchart, a destra, fra «Inizio» e «Fine», c'è un **+** tenue, che diventa pieno col puntatore del mouse sopra. Fai clic sul **+**: si apre l'elenco dei blocchi. Scegli **Lettura**.
 
 ![L'elenco dei blocchi aperto dal +, con la voce Lettura nel riquadro rosso](img/it/03-elenco-dei-blocchi.png)
 

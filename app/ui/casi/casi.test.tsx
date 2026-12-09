@@ -624,7 +624,7 @@ test("i campi del caso: doppio clic, la conferma è un passo, Annulla e Ripeti; 
   // Un nome già usato: i campi restano aperti e lo dicono.
   await act(async () => void fireEvent.doubleClick(rigaDelCaso(1)));
   await scrivi(campo(testi.casoNome), "tre");
-  expect(campi()?.textContent).toContain("Due casi d'uso hanno lo stesso nome.");
+  expect(campi()?.textContent).toContain("Due test hanno lo stesso nome.");
   await clic(pulsante(confermaDelTest, campi()!)!);
   expect({ aperti: campi() !== null, nomi: nomiDeiCasi() }).toEqual({ aperti: true, nomi: ["tre", "nulla"] });
 });

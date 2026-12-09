@@ -186,7 +186,7 @@ function Campi({
         <button type="submit" className={`${stili.comando} ${stili.principale}`} title={nuovo ? testi.creaSuggerimento : testi.confermaSuggerimento}>
           {nuovo ? testi.progettoCrea : testi.progettoConferma}
         </button>
-        <Rinuncia type="button" className={stili.comando}>
+        <Rinuncia type="button" className={stili.comando} title={testi.annullaSuggerimento}>
           {testi.annullaEsc}
         </Rinuncia>
       </div>

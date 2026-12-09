@@ -20,7 +20,9 @@ import { costruisciFinzione } from "./pagina";
 import { carica, quiete, STATI_DELL_APP } from "./stati-dell-app";
 
 test.beforeAll(costruisciFinzione);
-test.use({ viewport: { width: 1093, height: 614 }, locale: "it-IT" });
+// Le barre di scorrimento come sull'eseguibile: senza, la finestra non perde lo spazio che la barra toglie, e un testo che
+// sporge di quella misura passerebbe (come in `zoom-alto.e2e.ts`).
+test.use({ viewport: { width: 1093, height: 614 }, locale: "it-IT", launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
 test.describe.configure({ mode: "parallel" });
 
 const PORTATILE = { width: 1093, height: 614 };
@@ -180,7 +182,7 @@ const finestraAl = (z: number) => ({
 
 for (const stato of STATI_DELL_APP)
   test(`fino al 200% a 1093 × 614: ${stato.nome}`, async ({ page }) => {
-    await carica(page, stato.base);
+    await carica(page, stato.base, stato.salvate);
     const radice = await stato.apri(page);
     const elemento = async () => (radice ? await radice.elementHandle() : null);
     const misuraQui = async () => page.evaluate(misura, await elemento());

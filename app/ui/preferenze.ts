@@ -5,8 +5,11 @@
 // - `leggi_preferenze` → l'oggetto del file, oppure `null` se non c'è ancora una preferenza salvata;
 // - `scrivi_preferenze` con l'argomento `{ preferenze }`, l'oggetto intero.
 // Il guscio non giudica i campi: lo fa `preferenzeDa`, qui, campo per campo e sul tipo oltre che sul valore.
-// Il file si può modificare a mano, e un campo che l'app non conosce o non sa leggere vale come assente,
-// lui solo: gli altri restano. Un file scritto prima che un campo esistesse non ce l'ha, ed è lo stesso caso.
+// Il file si può modificare a mano, e alla lettura un campo che l'app non conosce o non sa leggere vale come assente,
+// lui solo: gli altri restano. Un file scritto prima che un campo esistesse non ce l'ha, ed è lo stesso caso. Alla
+// scrittura, invece, il file si riscrive intero coi soli campi che l'app conosce (`fileDa`): un campo sconosciuto
+// (scritto a mano, o da una versione più nuova sulla stessa chiavetta) sparisce, e un file che non si legge affatto
+// (JSON rotto) vale come assente e alla prima scelta salvata è sostituito (`shell/src/preferenze.rs`).
 // Fuori dal guscio (il server di sviluppo nel browser) non c'è niente da leggere né dove scrivere: le
 // scelte restano nello stato dell'interfaccia fino al ricaricamento.
 import { invoke } from "@tauri-apps/api/core";

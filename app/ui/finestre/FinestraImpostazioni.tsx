@@ -782,7 +782,7 @@ function Contenuto({
         <button type="submit" className={`${stili.comando} ${stili.principale}`} title={testi.confermaSuggerimento}>
           {testi.progettoConferma}
         </button>
-        <Rinuncia type="button" className={stili.comando}>
+        <Rinuncia type="button" className={stili.comando} title={testi.annullaSuggerimento}>
           {testi.annullaEsc}
         </Rinuncia>
       </div>

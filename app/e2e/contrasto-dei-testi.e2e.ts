@@ -21,7 +21,7 @@ test.describe.configure({ mode: "parallel" });
 const SONDA = "SONDA DEL CONTRASTO";
 
 async function aperto(page: Page, s: StatoDellApp): Promise<Locator | null> {
-  await carica(page, s.base);
+  await carica(page, s.base, s.salvate);
   const c = await s.apri(page);
   // Il puntatore del mouse lontano da ogni comando: un fondo «sotto il puntatore» non è quello di tutti i giorni.
   await page.mouse.move(2, (page.viewportSize()?.height ?? 600) - 2);

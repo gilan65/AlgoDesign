@@ -1,7 +1,7 @@
 // Le barre di scorrimento sul Mac (dai quindici minuti dell'utente sul Mac): macOS di partenza le nasconde finché non si
 // scorre, e chi non vede la barra non sa che c'è altro da vedere. Sul Mac AlgoDesign le disegna sempre, di partenza; in
 // Impostazioni › «Generale», solo sul Mac, la scelta «Barre di scorrimento»: «Sempre visibili» o «Solo mentre scorri».
-// Scritto prima del codice: un passo che l'app non ha ferma la prova col marcatore «SCENARIO GIRO FINALE».
+// Scritto prima del codice: un passo che l'app non ha ferma la prova col marcatore «SCENARIO BARRE DEL MAC».
 //
 // Il Mac qui è imitato: il nome con cui si presenta il browser del Mac (l'app lo legge da `navigator.userAgent`) e le barre sovrapposte di
 // Chromium, che come quelle di macOS non prendono spazio e compaiono solo mentre si scorre. Il WebKit vero del Mac le
@@ -22,7 +22,7 @@ test.use({
   launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"], args: ["--enable-features=OverlayScrollbar"] },
 });
 
-const MARCATORE = "SCENARIO GIRO FINALE";
+const MARCATORE = "SCENARIO BARRE DEL MAC";
 async function passo(cosa: string, fatto: () => Promise<boolean>, dettaglio?: () => Promise<string>): Promise<void> {
   const riuscito = await expect
     .poll(() => fatto().catch(() => false), { timeout: 5_000 })

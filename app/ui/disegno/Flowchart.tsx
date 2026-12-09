@@ -73,6 +73,10 @@ export const RAGGI_DEL_PUNTO: Readonly<Record<PuntiDiInserimento, number>> = { g
 /** Di quanti pixel dello schermo si muove il puntatore premuto su un blocco prima che sia un trascinamento
  * (sotto, è un clic che sceglie il blocco). */
 export const SOGLIA_DEL_TRASCINAMENTO = 5;
+/** Con lo schermo proiettato la punta delle frecce più grande: le linee sono al doppio dello spessore, e la punta di
+ * sempre accanto a loro sembrava più piccola. Più larga della metà, più lunga solo di un quarto: fra due blocchi la punta
+ * lascia luce al «+» «Grandi» (raggio 10, fino a 24 dei 36 pixel del tratto; la punta comincia a 26). */
+const PUNTA_PROIETTATA = { lunghezza: 1.25, larghezza: 1.5 };
 
 /** Un blocco che si sta spostando (con i blocchi vicini fino all'`ancora`, se c'è): su quali «+» non va, quali blocchi si
  * portano con lui, e la copia dei blocchi col loro contenuto che segue il puntatore. */
@@ -590,8 +594,10 @@ export function Flowchart({
           refX={10}
           refY={5}
           markerUnits="userSpaceOnUse"
-          markerWidth={tema.punta}
-          markerHeight={tema.punta}
+          markerWidth={spesse ? tema.punta * PUNTA_PROIETTATA.lunghezza : tema.punta}
+          markerHeight={spesse ? tema.punta * PUNTA_PROIETTATA.larghezza : tema.punta}
+          // Lunghezza e larghezza diverse: il triangolo si stira, non si rimpicciolisce nel quadrato.
+          preserveAspectRatio="none"
           orient="auto-start-reverse"
         >
           <path d="M0,0 L10,5 L0,10 z" className={stili.punta} />

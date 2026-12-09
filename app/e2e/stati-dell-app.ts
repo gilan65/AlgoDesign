@@ -13,6 +13,8 @@ export interface StatoDellApp {
   nome: string;
   /** Da che cosa parte: il progetto nuovo, l'esempio aperto, l'esecuzione in pausa. */
   base: "vuota" | "esempio" | "pausa";
+  /** Le preferenze salvate con cui parte (lo schermo proiettato): di partenza nessuna. */
+  salvate?: Record<string, unknown>;
   /** Apre lo stato sulla pagina già caricata; dà il contenitore da misurare (una finestra o un menu) o null (la pagina). */
   apri: (page: Page) => Promise<Locator | null>;
 }
@@ -135,6 +137,13 @@ export const STATI_DELL_APP: readonly StatoDellApp[] = [
     base: "pausa",
     apri: async () => null,
   },
+  // Lo schermo proiettato (la LIM): la striscia della pausa, la tabella e la console col testo ×1,5, la colonna più larga.
+  {
+    nome: "principale, esecuzione in pausa, schermo proiettato ×1,5",
+    base: "pausa",
+    salvate: { schermoProiettato: true, testoProiettato: "150" },
+    apri: async () => null,
+  },
   {
     nome: "guida",
     base: "esempio",
@@ -160,6 +169,13 @@ export const STATI_DELL_APP: readonly StatoDellApp[] = [
   {
     nome: "Impostazioni › Generale",
     base: "esempio",
+    apri: linguetta(it.impostazioniGenerale),
+  },
+  // Con lo schermo proiettato acceso la linguetta ha in più le voci del testo e la seconda casella.
+  {
+    nome: "Impostazioni › Generale, schermo proiettato",
+    base: "esempio",
+    salvate: { schermoProiettato: true },
     apri: linguetta(it.impostazioniGenerale),
   },
   {

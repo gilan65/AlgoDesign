@@ -1251,7 +1251,7 @@ async function portaPlaywright(): Promise<void> {
 const proveAttesePerSpec: Record<string, number> = {
   "barra.e2e.ts": 15,
   "barre-del-mac.e2e.ts": 1,
-  "bordi-dei-campi.e2e.ts": 44,
+  "bordi-dei-campi.e2e.ts": 48,
   "casi-funzioni-segnalare.e2e.ts": 9,
   "casi.e2e.ts": 8,
   "chiamate.e2e.ts": 7,
@@ -1259,7 +1259,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "colonne.e2e.ts": 4,
   "consegna-codice-file.e2e.ts": 6,
   "colori.e2e.ts": 3,
-  "contrasto-dei-testi.e2e.ts": 44,
+  "contrasto-dei-testi.e2e.ts": 48,
   "costruire.e2e.ts": 14,
   "costruzione.e2e.ts": 8,
   "dati.e2e.ts": 2,
@@ -1271,7 +1271,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "editor.e2e.ts": 5,
   "errori-dell-app.e2e.ts": 7,
   "esecuzione.e2e.ts": 12,
-  "eseguire.e2e.ts": 10,
+  "eseguire.e2e.ts": 11,
   "esporta.e2e.ts": 6,
   "espressioni.e2e.ts": 6,
   "finestra.e2e.ts": 9,
@@ -1283,7 +1283,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "impostazioni.e2e.ts": 14,
   "lavoro-al-sicuro.e2e.ts": 15,
   "libreria.e2e.ts": 2,
-  "lim.e2e.ts": 3,
+  "lim.e2e.ts": 6,
   "manutenzione.e2e.ts": 11,
   "lingua.e2e.ts": 5,
   "mac.e2e.ts": 3,
@@ -1311,7 +1311,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "valori-modificati.e2e.ts": 8,
   "watch.e2e.ts": 7,
   "zoom-alto.e2e.ts": 9,
-  "zoom-fino-al-200.e2e.ts": 24,
+  "zoom-fino-al-200.e2e.ts": 26,
 };
 
 /** Le prove che un bersaglio (`sviluppo`, `anteprima`: la fine del nome del progetto) non corre, per spec: quelle con

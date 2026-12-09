@@ -4,6 +4,7 @@
 // corregge il file a mano. Finestra di allerta, con «Chiudi» ed Esc.
 import { useRef, type ReactElement } from "react";
 import type { Dizionario } from "../../i18n/it";
+import { riempi } from "../../i18n/lingue";
 import { Finestra, Rinuncia, stili } from "./Finestra";
 
 export interface VoceDiErrore {
@@ -17,8 +18,8 @@ export function FinestraErrori({
   testi,
   chiudi,
 }: {
-  /** Titolo e voci; `null`, la finestra è chiusa. */
-  errori: { readonly titolo: string; readonly voci: readonly VoceDiErrore[] } | null;
+  /** Titolo e voci, e la cartella del file che non si apre; `null`, la finestra è chiusa. */
+  errori: { readonly titolo: string; readonly voci: readonly VoceDiErrore[]; readonly cartella?: string } | null;
   testi: Dizionario;
   chiudi: () => void;
 }): ReactElement {
@@ -47,6 +48,8 @@ export function FinestraErrori({
           <p className={stili.spiegazione}>{testi.fileNonSiApreCheFare}</p>
           <details className={stili.dettagli}>
             <summary>{testi.dettagli}</summary>
+            {/* La cartella: chi ha più copie con lo stesso nome (il Desktop, la chiavetta) capisce quale non si apre. */}
+            {errori?.cartella !== undefined && <p className={stili.spiegazione}>{riempi(testi.fileNonSiApreCartella, { cartella: errori.cartella })}</p>}
             {voci}
           </details>
         </>
