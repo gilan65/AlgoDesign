@@ -448,7 +448,9 @@ export function Applicazione({
   // si sommano (la LIM in grassetto, il testo più grande). Con una misura data da chi monta l'app (le prove sotto
   // happy-dom) il testo più grande si misura moltiplicandola.
   const fattoreDelloSchermo = fattoreDelTesto(scelte.testoDeiBlocchi);
-  const geometriaDelloSchermo = useMemo(() => geometriaColTesto(fattoreDelloSchermo), [fattoreDelloSchermo]);
+  // Con lo schermo proiettato la geometria dello schermo ha anche la discesa più lunga dopo un punto di unione, perché il
+  // «+» resti staccato dalle linee più spesse (`geometriaColTesto`).
+  const geometriaDelloSchermo = useMemo(() => geometriaColTesto(fattoreDelloSchermo, scelte.schermoProiettato), [fattoreDelloSchermo, scelte.schermoProiettato]);
   const misuraDelloSchermo = useMemo((): MisuraDelTesto => {
     if (misura) return fattoreDelloSchermo === 1 ? misuraDelTesto : (testo, stile) => misura(testo, stile) * fattoreDelloSchermo;
     if (!scelte.schermoProiettato && fattoreDelloSchermo === 1) return misuraDelTesto;

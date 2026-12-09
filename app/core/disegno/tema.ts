@@ -81,10 +81,22 @@ export const geometriaPredefinita: GeometriaDelTema = {
   latiDellaChiamata: 8,
 };
 
+/** Di quanto si allunga la discesa dopo un punto di unione con lo schermo proiettato (la LIM). Il «+» «Grandi» (raggio 10)
+ * all'ingresso di un «ripeti» o di un «per» sta fra il punto di unione e la punta: con le linee al doppio dello spessore
+ * gli restava meno di mezzo pixel di luce sopra (misurato in `e2e/lim.e2e.ts`); con 12 in più, circa 6 sopra e 6
+ * sotto. */
+export const DISCESA_PROIETTATA = 12;
+
 /** La geometria col testo dei blocchi più grande del fattore dato (solo sullo schermo: immagini, stampa e file usano
  * sempre `geometriaPredefinita`): la dimensione del carattere e l'altezza della riga moltiplicate, il resto (linee,
- * margini, distanze) com'è, così il disegno cresce quanto il testo e non di più. Col fattore 1, la geometria stessa. */
-export function geometriaColTesto(fattore: number): GeometriaDelTema {
-  if (fattore === 1) return geometriaPredefinita;
-  return { ...geometriaPredefinita, carattere: geometriaPredefinita.carattere * fattore, altezzaRiga: Math.round(geometriaPredefinita.altezzaRiga * fattore) };
+ * margini, distanze) com'è, così il disegno cresce quanto il testo e non di più. Con lo schermo proiettato anche la
+ * discesa dopo un punto di unione più lunga (`DISCESA_PROIETTATA`). Col fattore 1 e senza, la geometria stessa. */
+export function geometriaColTesto(fattore: number, proiettato = false): GeometriaDelTema {
+  if (fattore === 1 && !proiettato) return geometriaPredefinita;
+  return {
+    ...geometriaPredefinita,
+    carattere: geometriaPredefinita.carattere * fattore,
+    altezzaRiga: Math.round(geometriaPredefinita.altezzaRiga * fattore),
+    discesa: geometriaPredefinita.discesa + (proiettato ? DISCESA_PROIETTATA : 0),
+  };
 }

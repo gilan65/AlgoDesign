@@ -16,6 +16,9 @@
 // - «Testo nero su fondo più chiaro» nel tema scuro: ogni testo del disegno, intestazioni dei riquadri comprese, almeno
 //   4,5:1 sulla forma del suo gruppo o sull'area (il fondo trovato si stampa).
 // - La striscia della pausa: con la casella in grassetto e grande quanto il testo di tabella e console.
+// - «Vero» e «Falso»: con la casella in grassetto e almeno 7:1 sull'area (il rapporto si stampa); senza, peso normale.
+// - Il «+» «Grandi» vicino a un punto di unione (l'ingresso di un «ripeti» o di un «per»): con la casella almeno 5 pixel di
+//   luce, il tratto compreso (le luci, con e senza, si stampano; senza la casella resta il disegno di sempre).
 //
 // CHE COSA NON GUARDA: la LIM vera (la lettura dal fondo dell'aula, la scala di Windows, la luce: le prove in aula); il
 // contrasto del bordo del blocco corrente (misurato a parte, sulle fotografie); la nota del commento (`lineaNota`), che
@@ -357,4 +360,71 @@ test("[Esporta il flowchart] [Stampa] [Salva] con la casella accesa e spenta il 
   const [, pesoSpenta, , larghezzaSpenta] = spenta.vista.split(" | ");
   const [, pesoAccesa, , larghezzaAccesa] = accesa.vista.split(" | ");
   expect([pesoSpenta, pesoAccesa, Number(larghezzaAccesa) > Number(larghezzaSpenta)]).toEqual(["400", "700", true]);
+});
+
+/** Le etichette «Vero» e «Falso» del primo rombo: il peso, il colore e il contrasto sull'area del disegno. */
+const etichette = (page: Page) =>
+  page.getByRole("region", { name: it.vistaFlowchart, exact: true }).locator("svg").first().evaluate((svg: SVGSVGElement) => {
+    const rgb = (c: string) => /^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/.exec(c)!.slice(1, 4).map(Number);
+    const lum = (c: number[]) => {
+      const [r, g, b] = c.map((x) => x / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const area = lum(rgb(getComputedStyle(svg.parentElement!).backgroundColor));
+    return ["vero", "falso"].map((valore) => {
+      const t = svg.querySelector(`text[data-etichetta="${valore}"]`)!;
+      const [x, y] = [lum(rgb(getComputedStyle(t).fill)), area].sort((p, q) => q - p) as [number, number];
+      return { valore, peso: getComputedStyle(t).fontWeight, colore: getComputedStyle(t).fill, rapporto: Math.round(((x + 0.05) / (y + 0.05)) * 100) / 100 };
+    });
+  });
+
+test("[Impostazioni] «Vero» e «Falso»: con la casella in grassetto e almeno 7:1 sull'area, come il testo delle forme; senza, come prima", async ({ page }) => {
+  await apriIlRiferimento(page);
+  const senza = await etichette(page);
+  const f = await impostazioni(page);
+  await f.getByRole("checkbox", { name: it.schermoProiettato, exact: true }).check();
+  await f.getByRole("button", { name: it.progettoConferma, exact: true }).click();
+  await expect(f).toBeHidden();
+  const con = await etichette(page);
+  console.log(`[LIM] Vero e Falso: senza la casella ${JSON.stringify(senza)}; con ${JSON.stringify(con)}`);
+  // Il denominatore: le due etichette del rombo, misurate.
+  expect(con.map((e) => e.valore)).toEqual(["vero", "falso"]);
+  expect(senza.map((e) => e.peso)).toEqual(["400", "400"]);
+  expect(con.map((e) => ({ valore: e.valore, peso: e.peso, almeno7: e.rapporto >= 7 }))).toEqual([
+    { valore: "vero", peso: "700", almeno7: true },
+    { valore: "falso", peso: "700", almeno7: true },
+  ]);
+});
+
+/** Per ogni «+» la luce verticale, in unità del disegno, fra il suo cerchio e il bordo del punto di unione che gli sta
+ * sopra o sotto sulla stessa linea (il tratto compreso), e quanti «+» e unioni ci sono. */
+const luciDelleUnioni = (page: Page) =>
+  page.getByRole("region", { name: it.vistaFlowchart, exact: true }).locator("svg").first().evaluate((svg: SVGSVGElement) => {
+    const k = svg.getScreenCTM()!.a;
+    const centro = (c: Element) => {
+      const b = c.getBoundingClientRect();
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2, r: b.width / 2 };
+    };
+    const piu = [...svg.querySelectorAll('circle[class*="cerchioDelPunto"]')].map(centro);
+    const unioni = [...svg.querySelectorAll("circle[data-unione]")].map((u) => {
+      const c = centro(u);
+      return { ...c, r: c.r + (parseFloat(getComputedStyle(u).strokeWidth) * k) / 2 };
+    });
+    const luci = piu.flatMap((p) => unioni.filter((u) => Math.abs(u.x - p.x) < 1 && Math.abs(u.y - p.y) < 80).map((u) => Math.round(((Math.abs(u.y - p.y) - p.r - u.r) / k) * 10) / 10));
+    return { piu: piu.length, unioni: unioni.length, luci: luci.sort((a, b) => a - b) };
+  });
+
+test("[Impostazioni] con la casella ogni «+» «Grandi» lascia almeno 5 pixel di luce al punto di unione vicino (l'ingresso di un «ripeti» e di un «per»); senza, il disegno di sempre", async ({ page }) => {
+  const conIlPer = readFileSync(fileURLToPath(new URL("../casi/tappa-2/riferimento-media-voti-per.algo", import.meta.url)), "utf8");
+  await apriIlRiferimento(page, { lingua: "it" }, conIlPer);
+  const senza = await luciDelleUnioni(page);
+  const f = await impostazioni(page);
+  await f.getByRole("checkbox", { name: it.schermoProiettato, exact: true }).check();
+  await f.getByRole("button", { name: it.progettoConferma, exact: true }).click();
+  await expect(f).toBeHidden();
+  const con = await luciDelleUnioni(page);
+  console.log(`[LIM] luce fra i «+» e le unioni: senza la casella ${JSON.stringify(senza)}; con ${JSON.stringify(con)}`);
+  // Il denominatore: «+» e unioni ci sono, e almeno un «+» sta sulla linea di un'unione.
+  expect({ piu: con.piu > 0, unioni: con.unioni > 0, coppie: con.luci.length > 0 }).toEqual({ piu: true, unioni: true, coppie: true });
+  expect(con.luci.filter((l) => l < 5)).toEqual([]);
 });

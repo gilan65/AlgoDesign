@@ -6,17 +6,17 @@
 
 ![AlgoDesign paused at a breakpoint: the flowchart with the current block, the value of a data item under the mouse pointer, the Python code with the current line highlighted and the console](docs/img/en/finestra-in-pausa.png)
 
-**Download version 1.0.1:** [Windows](https://github.com/gilan65/AlgoDesign/releases/download/v1.0.1/AlgoDesign-1.0.1-windows-x64.zip) · [Linux](https://github.com/gilan65/AlgoDesign/releases/download/v1.0.1/AlgoDesign-1.0.1-linux-x64.tar.gz) · [macOS](https://github.com/gilan65/AlgoDesign/releases/download/v1.0.1/AlgoDesign-1.0.1-macos-universal.zip) · [all files and earlier versions](https://github.com/gilan65/AlgoDesign/releases)
+**Download version 1.1.0:** [Windows](https://github.com/gilan65/AlgoDesign/releases/download/v1.1.0/AlgoDesign-1.1.0-windows-x64.zip) · [Linux](https://github.com/gilan65/AlgoDesign/releases/download/v1.1.0/AlgoDesign-1.1.0-linux-x64.tar.gz) · [macOS](https://github.com/gilan65/AlgoDesign/releases/download/v1.1.0/AlgoDesign-1.1.0-macos-universal.zip) · [all files and earlier versions](https://github.com/gilan65/AlgoDesign/releases)
 
 **Start in 3 steps**
 
 1. Download the file for your system.
 2. Extract it wherever you like: the Desktop, a documents folder, a USB stick (on the Mac Safari extracts it by itself).
-3. Open the folder `AlgoDesign-1.0.1` and double-click `AlgoDesign.exe` on Windows, `AlgoDesign.AppImage` on Linux, `AlgoDesign` on the Mac.
+3. Open the folder `AlgoDesign-1.1.0` and double-click `AlgoDesign.exe` on Windows, `AlgoDesign.AppImage` on Linux, `AlgoDesign` on the Mac.
 
 Then open an example from the **Project** menu, “Examples…”, or follow the getting-started guide, [`GETTING-STARTED.md`](docs/GETTING-STARTED.md). At the first start Windows and macOS warn you because the app is not signed: what to do is explained in [“Download and start”](#download-and-start).
 
-Version 1.0.1 of 19 November 2026, for 64-bit Windows 10 and 11, for 64-bit Linux and for macOS 13.3 or later.
+Version 1.1.0 of 10 December 2026, for 64-bit Windows 10 and 11, for 64-bit Linux and for macOS 13.3 or later.
 
 AlgoDesign is a teaching environment for people learning to program: first you design and test the algorithm as a flowchart, then you see how the same reasoning becomes code. It is a **local and lightweight** application: it works without internet, without installing it and, on Windows and Linux, without administrator rights.
 
@@ -38,6 +38,7 @@ AlgoDesign separates the two tasks: first you **design** the algorithm as a flow
 - **Translation** of the flowchart into pseudocode (in Italian or in English), Python, C and, if they are turned on, TypeScript and “Academic”, the pseudocode of the school selections of the Italian Olympiad in Informatics, next to the drawing, with the current line highlighted during the run; the code is copied or saved to a file. Which languages are shown, and in what order, is chosen in the Settings.
 - **Printing and exporting**: the project is printed, also to a PDF, with the data, the flowcharts, the code and the test cases, also with the flowchart and the code side by side; the flowchart is exported as a PNG or SVG image, or as a PDF on an A4 sheet.
 - **Examples** ready to open and change, in groups.
+- **For everyone, also on the whiteboard**: the inclusion options, designed for people with low vision or reading difficulties, enlarge the whole interface up to 200% or only the text of the blocks and space out the text; AlgoDesign follows the system's high contrast. For the interactive whiteboard, a checkbox makes the lines thicker and the text larger.
 - Interface in **Italian** and **English**.
 
 Types and rules are those of the C language, plus a string type, so that the step from the flowchart to the code is natural. The generated code, however, is made to be read and does not check the calculations that break the rules (an integer outside its range, an integer division by zero, an index outside the array and a few others, listed in the release notes): AlgoDesign always stops them, the generated Python, C and TypeScript do not, and on those calculations they may give different results from each other.
@@ -46,17 +47,19 @@ To begin, the **getting-started guide**, [`GETTING-STARTED.md`](docs/GETTING-STA
 
 ## Download and start
 
-AlgoDesign is downloaded from the releases page, https://github.com/gilan65/AlgoDesign/releases: for Windows the zip `AlgoDesign-1.0.1-windows-x64.zip`, for Linux the archive `AlgoDesign-1.0.1-linux-x64.tar.gz`, for macOS the zip `AlgoDesign-1.0.1-macos-universal.zip`, each with its fingerprint, the `.sha256` file next to it.
+AlgoDesign is downloaded from the releases page, https://github.com/gilan65/AlgoDesign/releases: for Windows the zip `AlgoDesign-1.1.0-windows-x64.zip`, for Linux the archive `AlgoDesign-1.1.0-linux-x64.tar.gz`, for macOS the zip `AlgoDesign-1.1.0-macos-universal.zip`, each with its fingerprint, the `.sha256` file next to it.
 
-**The core for Node.** There is also a package for every system, `AlgoDesign-Core-1.0.1.zip`, with its fingerprint: `algodesign-core.cjs` is the core of AlgoDesign in a single file, with no interface, to open, check and translate into code projects from another application with Node. It is not needed to use AlgoDesign. How to use it is told by the `README.md` of the package.
+**Where the files come from.** Every file on the releases page has a provenance attestation: it says that the file was built on GitHub, by the `release` workflow of this repository, from the version's tag, and that it has not changed since. With the GitHub CLI you check it with `gh attestation verify <file name> -R gilan65/AlgoDesign`. It is not code signing: Windows and macOS still warn you the first time you start AlgoDesign.
+
+**The core for Node.** There is also a package for every system, `AlgoDesign-Core-1.1.0.zip`, with its fingerprint: `algodesign-core.cjs` is the core of AlgoDesign in a single file, with no interface, to open, check and translate into code projects from another application with Node. It is not needed to use AlgoDesign. How to use it is told by the `README.md` of the package.
 
 ### On Windows
 
 1. Download the zip and, if you like, check its fingerprint: the `.sha256` file contains its SHA-256 code, which in PowerShell is computed with `Get-FileHash <zip name>` (PowerShell writes it in uppercase, the file in lowercase: upper and lower case do not matter).
-2. Extract the zip wherever you like (the Desktop, a documents folder, a USB stick): with “Extract All” in File Explorer a folder with the name of the zip is created, with the folder `AlgoDesign-1.0.1` inside.
-3. Open the folder `AlgoDesign-1.0.1` and double-click `AlgoDesign.exe`.
+2. Extract the zip wherever you like (the Desktop, a documents folder, a USB stick): with “Extract All” in File Explorer a folder with the name of the zip is created, with the folder `AlgoDesign-1.1.0` inside.
+3. Open the folder `AlgoDesign-1.1.0` and double-click `AlgoDesign.exe`.
 
-**The command-line tool.** Next to the AlgoDesign zip there is a separate package, `AlgoDesign-Tools-1.0.1-windows.zip`, with its fingerprint: `algodesign-tools.exe` has three commands. `accademico` reads a text written in “Academic” and turns it into an AlgoDesign library, to open and run step by step; `stampa` writes from a project a page to print with two code texts side by side and a page that tests the JavaScript in the browser; `flowgorithm` converts Flowgorithm files (`.fprg`) into AlgoDesign projects. It is used from PowerShell; how is told by the `README.md` of the package and by the guide to `algodesign-tools`, which the package carries.
+**The command-line tool.** Next to the AlgoDesign zip there is a separate package, `AlgoDesign-Tools-1.1.0-windows.zip`, with its fingerprint: `algodesign-tools.exe` has three commands. `accademico` reads a text written in “Academic” and turns it into an AlgoDesign library, to open and run step by step; `stampa` writes from a project a page to print with two code texts side by side and a page that tests the JavaScript in the browser; `flowgorithm` converts Flowgorithm files (`.fprg`) into AlgoDesign projects. It is used from PowerShell; how is told by the `README.md` of the package and by the guide to `algodesign-tools`, which the package carries.
 
 **The Windows warning at the first start.** AlgoDesign is not digitally signed, and Windows warns when a program downloaded from the internet without a signature is started. If the window “Windows protected your PC” appears, choose “More info” and then “Run anyway”. To avoid it, before extracting the zip open its Properties (right-click on the zip), tick “Unblock” at the bottom of the “General” tab and confirm with “OK”.
 
@@ -75,20 +78,20 @@ Windows itself, instead, records some things in the user registry even for a por
 ### On Linux
 
 1. Download the archive and, if you like, check its fingerprint: in the terminal, `sha256sum <archive name>` computes the code to compare with the `.sha256` file.
-2. Extract the archive wherever you like: with the file manager, right-click → “Extract”, a folder with the name of the archive is created, with the folder `AlgoDesign-1.0.1` inside; from the terminal, with `tar xzf <archive name>`, only the second one is created.
-3. Open the folder `AlgoDesign-1.0.1` and double-click `AlgoDesign.AppImage`, an AppImage that starts without installing it and without administrator rights.
+2. Extract the archive wherever you like: with the file manager, right-click → “Extract”, a folder with the name of the archive is created, with the folder `AlgoDesign-1.1.0` inside; from the terminal, with `tar xzf <archive name>`, only the second one is created.
+3. Open the folder `AlgoDesign-1.1.0` and double-click `AlgoDesign.AppImage`, an AppImage that starts without installing it and without administrator rights.
 
-On Linux too AlgoDesign is portable, with the `data` folder next to the AppImage. How to start it, what to do if the AppImage does not start (the execute permission, the FUSE library, the white window) and what is different on Linux from Windows, such as printing, is in the file `ALGODESIGN-PER-LINUX.md` (in Italian) inside the archive. The command-line tool for Linux is in a separate archive, `AlgoDesign-Tools-1.0.1-linux-x64.tar.gz`, and is used from the terminal with `./algodesign-tools`.
+On Linux too AlgoDesign is portable, with the `data` folder next to the AppImage. How to start it, what to do if the AppImage does not start (the execute permission, the FUSE library, the white window) and what is different on Linux from Windows, such as printing, is in the file `ALGODESIGN-PER-LINUX.md` (in Italian) inside the archive. The command-line tool for Linux is in a separate archive, `AlgoDesign-Tools-1.1.0-linux-x64.tar.gz`, and is used from the terminal with `./algodesign-tools`.
 
 ### On the Mac
 
-1. Download the zip: Safari extracts it by itself, in the Downloads folder, into the folder `AlgoDesign-1.0.1`, and moves the zip to the Trash. If you want to check its fingerprint, take it back from the Trash: in the Terminal, `shasum -a 256 <zip name>` computes the code to compare with the `.sha256` file.
-2. Open the folder `AlgoDesign-1.0.1` and double-click `AlgoDesign`, an app for Macs with Apple chips and for those with Intel processors, which is not installed.
+1. Download the zip: Safari extracts it by itself, in the Downloads folder, into the folder `AlgoDesign-1.1.0`, and moves the zip to the Trash. If you want to check its fingerprint, take it back from the Trash: in the Terminal, `shasum -a 256 <zip name>` computes the code to compare with the `.sha256` file.
+2. Open the folder `AlgoDesign-1.1.0` and double-click `AlgoDesign`, an app for Macs with Apple chips and for those with Intel processors, which is not installed.
 3. At the first start macOS blocks it, because it is not signed by Apple: ⚠️ in its window do not choose “Move to Trash”, which throws the app away, but “Done” (or “OK”); then in System Settings, “Privacy & Security”, click “Open Anyway”; finally, in the window that asks for confirmation, choose “Open Anyway” again (on macOS 13 and 14 “Open”) and type the Mac password.
 
 <p><img src="docs/img/en/mac-1-non-aperta.png" width="220" alt="The macOS window “AlgoDesign” Not Opened, with the “Move to Trash” and “Done” buttons"> <img src="docs/img/en/mac-2-apri-comunque.png" width="420" alt="System Settings, Privacy &amp; Security: “AlgoDesign” was blocked to protect your Mac, with the “Open Anyway” button"> <img src="docs/img/en/mac-3-vuoi-aprire.png" width="220" alt="The macOS window Open “AlgoDesign”?, with the “Move to Trash”, “Open Anyway” and “Done” buttons"></p>
 
-The preferences and the examples are in the user's Library, not in a `data` folder. How to open it the first time, step by step, what stays on the Mac and how to remove it, and what is different on the Mac from Windows, such as printing, is in the file `ALGODESIGN-PER-MAC.md` (in Italian) inside the zip. The command-line tool for the Mac is in a separate zip, `AlgoDesign-Tools-1.0.1-macos-universal.zip`, and is used from the Terminal with `./algodesign-tools`.
+The preferences and the examples are in the user's Library, not in a `data` folder. How to open it the first time, step by step, what stays on the Mac and how to remove it, and what is different on the Mac from Windows, such as printing, is in the file `ALGODESIGN-PER-MAC.md` (in Italian) inside the zip. The command-line tool for the Mac is in a separate zip, `AlgoDesign-Tools-1.1.0-macos-universal.zip`, and is used from the Terminal with `./algodesign-tools`.
 
 ## Requirements
 

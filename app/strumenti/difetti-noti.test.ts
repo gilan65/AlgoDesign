@@ -1,7 +1,8 @@
 // La parte «Difetti noti» delle note di rilascio e le guide per segnalare un malfunzionamento si tengono per mano: le
 // guide mandano chi segnala a guardare quella parte del file `NOTE-DI-RILASCIO.md` accanto al programma, e ogni nota
 // (Windows, Linux e Mac) la ha, con almeno una voce e il rimando alla guida; le voci della nota di Windows sono anche,
-// alla lettera, in quelle di Linux e del Mac, che ne hanno in più solo di loro. Nei testi distribuiti non resta il nome
+// alla lettera, in quelle di Linux e del Mac, che ne hanno in più solo di loro, tranne quelle il cui titolo dice che il
+// difetto è di Windows («**… su Windows.**», dalla 1.1.0: Node.js all'uscita). Nei testi distribuiti non resta il nome
 // di una versione di prova (beta, alpha): i numeri di versione sì, perché le note nominano la versione da cui si parte.
 //
 // Che cosa NON guarda: che le voci siano vere, né che siano tutte (lo decide chi scrive le note); le parole delle voci
@@ -52,14 +53,36 @@ for (const [sistema, nota] of Object.entries(note)) {
   });
 }
 
+/** Una voce il cui titolo in grassetto dice che il difetto è di Windows: «- **Node.js all'uscita, su Windows.** …». */
+export const soloDiWindows = (voce: string): boolean => /^- \*\*[^*]*\bsu Windows\.\*\*/.test(voce);
+
+/** Le voci della nota di Windows, non solo di Windows, che mancano alla lettera nell'altra nota. */
+export const mancantiNellAltra = (windows: readonly string[], altra: readonly string[]): string[] => windows.filter((v) => !soloDiWindows(v) && !altra.includes(v));
+
 for (const sistema of ["linux", "macos"] as const) {
-  test(`le voci della nota di Windows sono anche, alla lettera, in quella di ${sistema}`, () => {
+  test(`le voci della nota di Windows sono anche, alla lettera, in quella di ${sistema}, tranne quelle solo di Windows`, () => {
     const windows = vociDeiDifettiNoti(leggi(note.windows))!;
     const altra = vociDeiDifettiNoti(leggi(note[sistema])) ?? [];
-    console.log(`voci: Windows ${windows.length}, ${sistema} ${altra.length} (${altra.filter((v) => !windows.includes(v)).length} solo di ${sistema})`);
-    expect(windows.filter((v) => !altra.includes(v))).toEqual([]);
+    console.log(`voci: Windows ${windows.length} (${windows.filter(soloDiWindows).length} solo di Windows), ${sistema} ${altra.length} (${altra.filter((v) => !windows.includes(v)).length} solo di ${sistema})`);
+    expect(mancantiNellAltra(windows, altra)).toEqual([]);
+    // Una voce solo di Windows non sta nelle altre note.
+    expect(altra.filter(soloDiWindows)).toEqual([]);
   });
 }
+
+test("il rilevatore delle voci solo di Windows riconosce il titolo e non le altre voci", () => {
+  const windows = vociDeiDifettiNoti(leggi(note.windows))!;
+  // Controllo positivo sulla nota vera: almeno una voce comune e, dalla 1.1.0, una solo di Windows.
+  expect(windows.filter(soloDiWindows).length).toBeGreaterThan(0);
+  expect(windows.filter((v) => !soloDiWindows(v)).length).toBeGreaterThan(0);
+  // Una voce comune tolta dalla nota di Linux si vede; una solo di Windows tolta no.
+  const comune = windows.find((v) => !soloDiWindows(v))!;
+  const linux = vociDeiDifettiNoti(leggi(note.linux))!;
+  expect(mancantiNellAltra(windows, linux.filter((v) => v !== comune))).toEqual([comune]);
+  expect(soloDiWindows("- **Node.js all'uscita, su Windows.** Raramente…")).toBe(true);
+  expect(soloDiWindows("- **La stampa su Linux.** I fogli…")).toBe(false);
+  expect(soloDiWindows("- **La virgola nei reali, nel codice generato.** Su Windows…")).toBe(false);
+});
 
 test("le due guide per segnalare mandano alla parte «Difetti noti» del file delle note, che è nei tre pacchetti con loro", () => {
   for (const g of guidePerSegnalare) {

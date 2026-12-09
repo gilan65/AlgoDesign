@@ -2,6 +2,37 @@
 
 Le novità e le correzioni di ogni versione, dalla più recente. Il dettaglio di una versione è nelle sue note di rilascio (`NOTE-DI-RILASCIO.md`); come si usa AlgoDesign è nella guida per lo studente (`GUIDA-PER-LO-STUDENTE.md`).
 
+## 1.1.0, 10 dicembre 2026
+
+Una versione più semplice da usare e più leggibile, sui tre sistemi: ogni compito è stato rivisto dal primo progetto alla consegna e arrivano lo schermo proiettato per la LIM e le opzioni per l'inclusione, pensate per chi vede poco o legge con fatica.
+
+### Novità
+
+- **Più semplice da usare.** Ogni compito, dal primo progetto alla consegna, è stato rivisto perché si faccia con meno passi e meno dubbi: il flowchart vuoto dice da dove partire, «Nuovo progetto» chiede il nome e l'autore (il resto è in «Altre opzioni»), ogni riga dei dati e dei test ha il suo menu «⋯», un avviso o un errore sul blocco si apre con un clic e porta al punto giusto della guida, «Incolla» e «Rifai» sono nella barra; dove «Annulla» rimedia a un'eliminazione AlgoDesign non chiede più conferma. Al primo salvataggio chiede il nome dell'autore.
+- **L'esecuzione passo passo più chiara.** La tabella di traccia scorre fino al dato appena cambiato e lo segna, la riga «▶» in fondo dice la prossima azione e, a scelta, il riquadro «Ultimo passo» dice il prima e il dopo dell'azione eseguita, anche dentro le procedure e le funzioni. Le pause si mettono con «Pausa qui» e si tolgono tutte insieme con «Togli le pause».
+- **I test.** I «casi d'uso» ora si chiamano «test», e il risultato che ci si aspetta «output atteso».
+- **Un aspetto nuovo**, più riposante e più leggibile, con poche dimensioni del testo, sempre le stesse, chiaro o scuro come il sistema.
+- **Le opzioni per l'inclusione, pensate per chi vede poco o legge con fatica**, nelle Impostazioni, scheda «Generale»: tutta l'interfaccia ingrandita fino al 200% (anche con Ctrl + e Ctrl − o dal pulsante «Aa» nella riga di stato), il testo dei blocchi del flowchart più grande, il testo più spaziato nella guida, nella tabella di traccia e nella console. Fino al 200% ogni comando resta raggiungibile, anche in una finestra piccola. Ogni testo ha almeno il contrasto 4,5:1 chiesto dalle regole di accessibilità (WCAG 2.2, livello AA) e AlgoDesign segue il contrasto elevato di Windows, di macOS e di Linux.
+- **Lo schermo proiettato (LIM).** Una casella nelle Impostazioni rende più spesse le linee del flowchart, scrive in grassetto il testo delle forme, ingrandisce il testo della tabella di traccia, della console e della striscia della pausa; con lei «Adatta alla finestra» ingrandisce il flowchart anche oltre il 100%. È stata provata in aula.
+- **Le Impostazioni in sei schede**, con «Generale» per prima. **Il separatore dei decimali**: i reali che il programma mostra si scrivono con la virgola in italiano e col punto in inglese, oppure sempre allo stesso modo. In una Lettura un reale si scrive col punto o con la virgola.
+- **La guida** si apre al capitolo giusto da ogni «Nella guida» e con F1; «Per cominciare» la apre sul primo progetto. L'indice segna il capitolo che stai leggendo e la guida si allarga trascinandone il bordo.
+- **Il PDF del flowchart**: «Esporta il flowchart» lo salva anche in un PDF su un foglio A4; «Stampa» parte col solo flowchart.
+- **Sul Mac** un file `.algo` si apre col doppio clic nel Finder o con «Apri con» e le barre di scorrimento sono sempre visibili (o solo mentre si scorre, a scelta).
+- **I pacchetti**: le guide stanno nella cartella `guide`. Ogni file della pagina delle release ha un'attestazione di provenienza, che dice che è stato costruito su GitHub dal codice di questa versione; come controllarla è nel README.
+
+### Correzioni
+
+- In pausa, un dato letto e poi rinominato: «Riesegui» lo riconosce: non riscrive le sue letture nella console e riapplica un valore scritto a mano.
+- Una Lettura tolta in pausa e rimessa con «Annulla»: «Riesegui» ritrova il valore che aveva letto.
+- Mentre una finestra è aperta, per esempio «Stampa», l'esecuzione animata aspetta.
+- Rinominando il campo di un record che una funzione restituisce, il nome cambia anche nell'output atteso dei test.
+- Il valore iniziale di una tabella scritto senza graffe resta giusto passando a «elenco per record».
+- Nella pagina di prova dello strumento a riga di comando, la selezione col mouse prende solo il codice.
+- Nella tabella di traccia, un valore scritto a mano in una cella fuori vista non si perde più quando si prosegue.
+- Un a capo nel nome del progetto non rompe più l'intestazione dei fogli stampati.
+- Nella scheda del dato, il campo del valore iniziale è alto come gli altri.
+- Lo strumento a riga di comando: se il disco si riempie mentre `stampa` scrive, i file di prima restano com'erano; `accademico`, con la forma `procedure`, tiene i valori iniziali.
+
 ## 1.0.1, 19 novembre 2026
 
 La prima versione per macOS. Per tutti e tre i sistemi, lo strumento a riga di comando converte i file di Flowgorithm.
