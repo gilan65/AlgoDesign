@@ -12,7 +12,9 @@
 #
 # Che cosa NON guarda: l'interfaccia (nessuna prova la comanda: lo fa la prova sul prodotto del workflow `release`); un
 # desktop vero (niente gestore di finestre, niente GPU); dello strumento, più del suo aiuto e di un testo letto (lo prova
-# `archivio.ts`); il pacchetto per Windows (lo provano le clausole sul PC, dal pacchetto scaricato).
+# `archivio.ts`); il pacchetto per Windows (lo provano le clausole sul PC, dal pacchetto scaricato, e la sua attestazione si
+# controlla da fuori con `gh attestation verify`, come per gli altri archivi della release). Da un'etichetta, l'attestazione
+# deve venire da una corsa di quella etichetta (`--source-ref`); da una corsa, da qualunque ramo.
 #
 # Il job del Mac fa la stessa cosa con lo zip per macOS su un macOS 15 appena installato: estrae con `ditto` e con `unzip`,
 # controlla la firma ad hoc, dice che cosa ne pensa Gatekeeper (rifiutata, come atteso: non c'è la firma di Apple), avvia
@@ -95,9 +97,13 @@ jobs:
           test "${strumento}" = "AlgoDesign-Tools-${versione}-linux-x64.tar.gz" || { echo "ROSSO: lo strumento «${strumento}» non è della versione ${versione}"; exit 1; }
           if [ -n "${TAG}" ]; then test "${versione}" = "${TAG#v}" || { echo "ROSSO: l'etichetta ${TAG} ha gli archivi della versione ${versione}"; exit 1; }; fi
           sha256sum -c "${app}.sha256" "${strumento}.sha256"
-          # La provenienza: ogni archivio attestato dal workflow `release` di questo repository.
+          # La provenienza: ogni archivio attestato dal workflow `release` di questo repository. Da un'etichetta, anche
+          # costruito da quella etichetta: un archivio di una corsa di prova da un ramo ha lo stesso nome e la sua
+          # attestazione, e senza `--source-ref` passerebbe.
+          origine=()
+          if [ -n "${TAG}" ]; then origine=(--source-ref "refs/tags/${TAG}"); fi
           for f in "${app}" "${strumento}"; do
-            gh attestation verify "${f}" -R "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" || { echo "ROSSO: ${f} senza un'attestazione di provenienza valida"; exit 1; }
+            gh attestation verify "${f}" -R "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" "${origine[@]}" || { echo "ROSSO: ${f} senza un'attestazione di provenienza valida${TAG:+ costruita dalla ${TAG}}"; exit 1; }
           done
           echo "VERDE: i due archivi hanno l'attestazione di provenienza del workflow release"
           echo "VERSIONE=${versione}" >> "$GITHUB_ENV"
@@ -231,9 +237,13 @@ jobs:
           test "${strumento}" = "AlgoDesign-Tools-${versione}-macos-universal.zip" || { echo "ROSSO: lo strumento «${strumento}» non è della versione ${versione}"; exit 1; }
           if [ -n "${TAG}" ]; then test "${versione}" = "${TAG#v}" || { echo "ROSSO: l'etichetta ${TAG} ha gli archivi della versione ${versione}"; exit 1; }; fi
           shasum -a 256 -c "${app}.sha256" "${strumento}.sha256"
-          # La provenienza: ogni archivio attestato dal workflow `release` di questo repository.
+          # La provenienza: ogni archivio attestato dal workflow `release` di questo repository. Da un'etichetta, anche
+          # costruito da quella etichetta: un archivio di una corsa di prova da un ramo ha lo stesso nome e la sua
+          # attestazione, e senza `--source-ref` passerebbe.
+          origine=()
+          if [ -n "${TAG}" ]; then origine=(--source-ref "refs/tags/${TAG}"); fi
           for f in "${app}" "${strumento}"; do
-            gh attestation verify "${f}" -R "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" || { echo "ROSSO: ${f} senza un'attestazione di provenienza valida"; exit 1; }
+            gh attestation verify "${f}" -R "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" "${origine[@]}" || { echo "ROSSO: ${f} senza un'attestazione di provenienza valida${TAG:+ costruita dalla ${TAG}}"; exit 1; }
           done
           echo "VERDE: i due archivi hanno l'attestazione di provenienza del workflow release"
           echo "VERSIONE=${versione}" >> "$GITHUB_ENV"

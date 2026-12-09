@@ -129,6 +129,29 @@ jobs:
         with:
           subject-path: uscita/AlgoDesign-*.zip
 
+      # Ogni archivio raccolto (quelli con l'impronta accanto) ha l'attestazione, da questo ramo o da questa etichetta: uno
+      # che il passo sopra non ha preso fa rossa la build. Il controllo positivo a ogni corsa: lo stesso archivio con un
+      # byte in più deve essere rifiutato. Per Linux e il Mac lo stesso controllo è `.github/controlla-attestazioni.sh`.
+      - name: Controllo delle attestazioni
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $firma = "$env:GITHUB_REPOSITORY/.github/workflows/release.yml"
+          $impronte = @(Get-ChildItem uscita/*.sha256)
+          if ($impronte.Count -eq 0) { "ROSSO: nessun archivio raccolto in uscita/"; exit 1 }
+          foreach ($i in $impronte) {
+            $archivio = $i.FullName -replace '\.sha256$', ''
+            gh attestation verify $archivio -R $env:GITHUB_REPOSITORY --signer-workflow $firma --source-ref $env:GITHUB_REF
+            if ($LASTEXITCODE -ne 0) { "ROSSO: $(Split-Path -Leaf $archivio) senza l'attestazione di provenienza di $env:GITHUB_REF"; exit 1 }
+          }
+          $sonda = Join-Path $env:RUNNER_TEMP "sonda-$(Split-Path -Leaf $archivio)"
+          Copy-Item -LiteralPath $archivio -Destination $sonda
+          [System.IO.File]::AppendAllText($sonda, "x")
+          gh attestation verify $sonda -R $env:GITHUB_REPOSITORY --signer-workflow $firma --source-ref $env:GITHUB_REF
+          if ($LASTEXITCODE -eq 0) { "ROSSO: il controllo accetta $(Split-Path -Leaf $archivio) con un byte in più"; exit 1 }
+          "VERDE: $($impronte.Count) archivi con l'attestazione di provenienza di $env:GITHUB_REF; lo stesso archivio con un byte in più rifiutato"
+          exit 0
+
       - name: Avvio di prova
         run: |
           $zip = Get-ChildItem uscita/AlgoDesign-*-windows-x64.zip
@@ -218,6 +241,12 @@ jobs:
         with:
           subject-path: uscita/AlgoDesign-*.tar.gz
 
+      # Ogni archivio raccolto ha l'attestazione, col controllo positivo (come per Windows).
+      - name: Controllo delle attestazioni
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash "$GITHUB_WORKSPACE/.github/controlla-attestazioni.sh"
+
       - name: Avvio di prova
         run: |
           dove="${RUNNER_TEMP}/prova con spazi"
@@ -300,6 +329,12 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: uscita/AlgoDesign-*.zip
+
+      # Ogni archivio raccolto ha l'attestazione, col controllo positivo (come per Windows).
+      - name: Controllo delle attestazioni
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash "$GITHUB_WORKSPACE/.github/controlla-attestazioni.sh"
 
       - name: Avvio di prova (chip Apple, poi Intel con Rosetta)
         run: |
