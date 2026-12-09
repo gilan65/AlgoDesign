@@ -6,6 +6,7 @@
 import { defineConfig, devices } from "@playwright/test";
 import { portaAnteprima, portaSviluppo } from "./strumenti/porte";
 import { specATempo } from "./strumenti/prove-a-tempo";
+import { specDelSoloChromium } from "./strumenti/solo-chromium";
 
 // Le prove che misurano tempi: con `COLLAUDO_TEMPI=fuori` escluse, con `solo` le sole, in un processo solo (il collaudo
 // le corre così dopo le altre, `strumenti/prove-a-tempo.ts`); senza, tutte.
@@ -17,9 +18,13 @@ const sceltaDeiTempi = tempi === "fuori" ? { testIgnore: aTempo } : tempi === "s
 // Mac: le prove di WebKit girano invece col nome di un WebKit per Linux, la piattaforma di cui sono la controfigura. I
 // casi del Mac stanno in `e2e/mac.e2e.ts`, che il nome del Mac lo dà da sé.
 const webkitDiLinux = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15";
+// Gli spec del solo Chromium (`strumenti/solo-chromium.ts`: passano a Chromium i suoi argomenti di lancio, e il WebKit
+// non partirebbe) il WebKit non li esegue. `testIgnore` del progetto prende il posto di quello della configurazione:
+// per questo porta con sé anche gli spec a tempo, quando sono fuori.
+const soloChromium = Object.keys(specDelSoloChromium).map((f) => `**/${f}`);
 const motori = [
-  { nome: "chromium", dispositivo: devices["Desktop Chrome"] },
-  { nome: "webkit", dispositivo: { ...devices["Desktop Safari"], userAgent: webkitDiLinux } },
+  { nome: "chromium", dispositivo: devices["Desktop Chrome"], ignorati: [] as string[] },
+  { nome: "webkit", dispositivo: { ...devices["Desktop Safari"], userAgent: webkitDiLinux }, ignorati: soloChromium },
 ];
 // Un bersaglio può escludere le prove con un'etichetta (`escluse`, una regex: `grepInvert`) per un difetto noto che lì le fa fallire a intermittenza; il collaudo
 // le conta fuori da quel bersaglio, per nome (`proveFuoriDalBersaglio`). Oggi nessuna.
@@ -48,7 +53,12 @@ export default defineConfig({
   ...sceltaDeiTempi,
   outputDir: ".collaudo/playwright",
   projects: motori.flatMap((m) =>
-    bersagli.map((b) => ({ name: `${m.nome}-${b.nome}`, use: { ...m.dispositivo, baseURL: b.url }, ...(b.escluse !== undefined ? { grepInvert: b.escluse } : {}) })),
+    bersagli.map((b) => ({
+      name: `${m.nome}-${b.nome}`,
+      use: { ...m.dispositivo, baseURL: b.url },
+      ...(m.ignorati.length > 0 ? { testIgnore: [...(tempi === "fuori" ? aTempo : []), ...m.ignorati] } : {}),
+      ...(b.escluse !== undefined ? { grepInvert: b.escluse } : {}),
+    })),
   ),
   // Mai riusare un server già acceso: sarebbe quello di un giro vecchio, e nessuno lo saprebbe.
   webServer: bersagli.map((b) => ({ command: b.comando, url: b.url, reuseExistingServer: false })),

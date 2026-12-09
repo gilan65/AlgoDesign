@@ -95,6 +95,7 @@ import { confrontoDellaPorta, controlloPositivo } from "./guida-delle-prove";
 import { fileDellInterprete, improntaDi, leggiLaConferma } from "./mutazioni";
 import { differenzeDegliSpecATempo, specATempo, specCheImportanoLaSoglia } from "./prove-a-tempo";
 import { chiamate, senzaExact } from "./selettori";
+import { eseguitoDa, specDelSoloChromium } from "./solo-chromium";
 
 const argomenti = process.argv.slice(2);
 const opzioni = ["--completo", "--solo-elenco", "--solo-tipi"];
@@ -1143,6 +1144,34 @@ async function portaElenco(): Promise<void> {
   ];
   for (const s of sondeDelleEscluse)
     if (!s.problemi.some((p) => p.includes(s.attesa))) rosso("elenco", `controllo positivo delle prove fuori da un bersaglio SPENTO sul ramo «${s.ramo}»: ${JSON.stringify(s.problemi)}`);
+  // Gli spec del solo Chromium (`strumenti/solo-chromium.ts`) il WebKit non li esegue. Nel modo predefinito il WebKit non è fra
+  // i progetti: il suo elenco si chiede a parte (pochi secondi, senza server) e si conta con lo stesso atteso, perché
+  // un'esclusione sbagliata si veda qui e non nella corsa della CI. Controllo positivo: senza la dichiarazione, lo spec
+  // del solo Chromium manca dal WebKit e il confronto lo dice.
+  const progettiDelWebkit = nomiProgettiAttesi.filter((p) => motoriIn([p])[0] === "webkit");
+  let proveDelWebkit = prove.filter((p) => progettiDelWebkit.includes(p.progetto));
+  if (modo === "predefinito") {
+    const reportDelWebkit = join(cartellaLog, "playwright-elenco-webkit.json");
+    rmSync(reportDelWebkit, { force: true });
+    const comandoDelWebkit = [process.execPath, "--bun", "playwright", "test", ...progettiDelWebkit.flatMap((p) => ["--project", p]), "--list", "--reporter=json"];
+    const esitoDelWebkit = await esegui(comandoDelWebkit, { PLAYWRIGHT_JSON_OUTPUT_FILE: reportDelWebkit });
+    if (esitoDelWebkit.codice !== 0 || !existsSync(reportDelWebkit)) rosso("elenco", `elenco del WebKit: exit ${esitoDelWebkit.codice}, report json ${existsSync(reportDelWebkit) ? "presente" : "assente"}`);
+    const datiDelWebkit = JSON.parse(readFileSync(reportDelWebkit, "utf8")) as { suites: SuitePlaywright[]; errors: { message?: string }[] };
+    if (datiDelWebkit.errors.length > 0) rosso("elenco", `errori dell'elenco del WebKit: ${datiDelWebkit.errors.map((errore) => errore.message ?? "?").join("; ")}`);
+    proveDelWebkit = datiDelWebkit.suites.flatMap(proveDi);
+  }
+  const elencateDelWebkit = new Map<string, number>();
+  for (const p of proveDelWebkit) elencateDelWebkit.set(`${p.file} ${p.progetto}`, (elencateDelWebkit.get(`${p.file} ${p.progetto}`) ?? 0) + 1);
+  const problemiDelWebkit = problemiDegliSpec(elencateDelWebkit, progettiDelWebkit, suDisco);
+  if (problemiDelWebkit.length > 0) rosso("elenco", `spec o prove del WebKit diversi dall'atteso: ${problemiDelWebkit.join("; ")}`);
+  const soloChromium = Object.keys(specDelSoloChromium);
+  const sondaDelSoloChromium = problemiDegliSpec(elencateDelWebkit, progettiDelWebkit, suDisco, {});
+  const accese = soloChromium.filter((f) => progettiDelWebkit.every((p) => sondaDelSoloChromium.includes(`[${p}] ${f}: 0 prove invece di ${proveAttesePerSpec[f]}`)));
+  if (soloChromium.length === 0 || accese.length !== soloChromium.length)
+    rosso("elenco", `controllo positivo del solo Chromium SPENTO: accese ${JSON.stringify(accese)} su ${JSON.stringify(soloChromium)}; ${JSON.stringify(sondaDelSoloChromium)}`);
+  riga(
+    `ELENCO del WebKit: VERDE | ${progettiDelWebkit.map((p) => `${p} ${proveDelWebkit.filter((x) => x.progetto === p).length}`).join(", ")} prove, spec come l'atteso | fuori dal WebKit gli spec del solo Chromium: ${soloChromium.join(", ")} (controllo positivo acceso: senza la dichiarazione ${sondaDelSoloChromium.length} differenze)`,
+  );
   riga(
     `PORTA elenco: VERDE | modo ${modo}: progetti ${progetti.join(", ")} | ${prove.length} prove elencate (${progetti.map((p) => `${p} ${prove.filter((x) => x.progetto === p).length}`).join(", ")}), spec come l'atteso, le prove fuori da un bersaglio per titolo (${Object.values(proveFuoriDalBersaglio).flatMap((x) => x.titoli).length}; controllo positivo acceso sui due rami: ${sondeDelleEscluse.map((s) => `${s.ramo} ${s.problemi.length}`).join(", ")}) | controllo positivo dei progetti acceso sui due rami (${sondeDelModo.map((s) => s.ramo).join("; ")}) | controllo positivo degli spec acceso sui tre rami (${sonde})`,
   );
@@ -1344,7 +1373,9 @@ function problemiDelleEscluse(prove: readonly ProvaPlaywright[], fuoriDalBersagl
 }
 
 /** Le prove attese di uno spec in un progetto. */
-function proveAttese(f: string, progetto: string): number {
+function proveAttese(f: string, progetto: string, soloChromium: Readonly<Record<string, string>> = specDelSoloChromium): number {
+  // Uno spec del solo Chromium (`strumenti/solo-chromium.ts`) nei progetti del WebKit non c'è.
+  if (!eseguitoDa(f, progetto, soloChromium)) return 0;
   const fuori = Object.hasOwn(proveFuoriDalBersaglio, f) ? proveFuoriDalBersaglio[f]! : undefined;
   return proveAttesePerSpec[f]! - (fuori !== undefined && progetto.endsWith(`-${fuori.bersaglio}`) ? fuori.prove : 0);
 }
@@ -1352,7 +1383,12 @@ function proveAttese(f: string, progetto: string): number {
 /** Le prove attese in un progetto, sommate sugli spec. */
 const proveAtteseNel = (progetto: string) => Object.keys(proveAttesePerSpec).reduce((n, f) => n + proveAttese(f, progetto), 0);
 
-function problemiDegliSpec(osservate: ReadonlyMap<string, number>, progetti: readonly string[], suDisco: readonly string[]): string[] {
+function problemiDegliSpec(
+  osservate: ReadonlyMap<string, number>,
+  progetti: readonly string[],
+  suDisco: readonly string[],
+  soloChromium: Readonly<Record<string, string>> = specDelSoloChromium,
+): string[] {
   const attesi = Object.keys(proveAttesePerSpec).sort();
   const problemi: string[] = [];
   const nonSuDisco = attesi.filter((f) => !suDisco.includes(f));
@@ -1363,7 +1399,7 @@ function problemiDegliSpec(osservate: ReadonlyMap<string, number>, progetti: rea
   for (const progetto of progetti) {
     for (const f of attesi) {
       const n = osservate.get(`${f} ${progetto}`) ?? 0;
-      if (n !== proveAttese(f, progetto)) problemi.push(`[${progetto}] ${f}: ${n} prove invece di ${proveAttese(f, progetto)}`);
+      if (n !== proveAttese(f, progetto, soloChromium)) problemi.push(`[${progetto}] ${f}: ${n} prove invece di ${proveAttese(f, progetto, soloChromium)}`);
     }
   }
   const eseguiti = [...new Set([...osservate.keys()].map((k) => k.slice(0, k.lastIndexOf(" "))))];

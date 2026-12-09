@@ -26,6 +26,7 @@
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { differenzeDallElenco } from "./elenco-del-pacchetto";
+import { specDelSoloChromium } from "./solo-chromium";
 
 const argomenti = process.argv.slice(2);
 const valore = (nome: string): string | undefined => {
@@ -141,7 +142,13 @@ try {
   const elencate = (elenco.dati.suites ?? []).flatMap(proveDi);
   const altriProgetti = [...new Set(elencate.map((p) => p.progetto))].filter((p) => p !== progetto);
   if (elenco.codice !== 0 || elencate.length === 0 || altriProgetti.length > 0) rosso("ELENCO", `exit ${elenco.codice}, ${elencate.length} prove, progetti estranei ${JSON.stringify(altriProgetti)}`);
-  riga(`ELENCO: VERDE | ${elencate.length} prove nel progetto ${progetto}, in ${new Set(elencate.map((p) => p.file)).size} spec`);
+  // Gli spec del solo Chromium non sono del WebKit (`strumenti/solo-chromium.ts`, `testIgnore` in `playwright.config.ts`).
+  const soloChromium = Object.keys(specDelSoloChromium);
+  const fuoriPosto = progetto.startsWith("webkit") ? elencate.filter((p) => soloChromium.includes(p.file)) : [];
+  if (fuoriPosto.length > 0) rosso("ELENCO", `spec del solo Chromium nel WebKit: ${[...new Set(fuoriPosto.map((p) => p.file))].join(", ")}`);
+  riga(
+    `ELENCO: VERDE | ${elencate.length} prove nel progetto ${progetto}, in ${new Set(elencate.map((p) => p.file)).size} spec${progetto.startsWith("webkit") ? ` | fuori dal WebKit gli spec del solo Chromium: ${soloChromium.join(", ")}` : ""}`,
+  );
 
   writeFileSync(percorsoSonda, `import { expect, test } from "@playwright/test";\ntest(${JSON.stringify(titoloSonda)}, () => {\n  expect(1).toBe(2);\n});\n`);
   const partenza = Date.now();

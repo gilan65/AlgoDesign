@@ -262,11 +262,21 @@ test.describe("gli scenari del compito Eseguire, alla misura del portatile del l
     expect(rapporto(acceso.colore, acceso.fondo)).toBeGreaterThanOrEqual(4.5);
     // Un valore lunghissimo (un vettore «in fila», una stringa lunga) resta dentro il riquadro, tagliato.
     const riquadro = page.locator("[data-ultimo-passo]");
-    await riquadro.locator("[data-voce]").first().evaluate((v) => v.append("x".repeat(3000)));
     // La riga che non ci sta è tagliata coi puntini (il bordo della riga è quello del riquadro anche quando il testo
-    // esce: si guarda il testo, `scrollWidth`, e il taglio).
-    const righe = await riquadro.evaluate((r) => [...r.querySelectorAll<HTMLElement>("[data-voce]")].map((v) => ({ trabocca: v.scrollWidth > v.clientWidth, tagliata: getComputedStyle(v).overflowX === "hidden" && getComputedStyle(v).textOverflow === "ellipsis" })));
-    expect(righe.some((x) => x.trabocca)).toBe(true);
+    // esce: si guarda il testo, `scrollWidth`, e il taglio). Il riquadro è nascosto mentre il blocco accanto è fuori dalla
+    // vista, e dopo il passo il disegno scorre fino a lui con un'animazione: sotto carico la misura cadeva lì (riquadro
+    // 0 × 0, `display: none`; 18 rossi su 40 con otto processi, 0 su 12 da sola). Si aspetta il riquadro visibile; il
+    // testo si aggiunge e si misura nella stessa chiamata.
+    await expect(riquadro).toBeVisible();
+    const righe = await riquadro.evaluate((r) => {
+      r.querySelector<HTMLElement>("[data-voce]")!.append("x".repeat(3000));
+      return [...r.querySelectorAll<HTMLElement>("[data-voce]")].map((v) => ({
+        trabocca: v.scrollWidth > v.clientWidth,
+        tagliata: getComputedStyle(v).overflowX === "hidden" && getComputedStyle(v).textOverflow === "ellipsis",
+        misura: `voce ${v.scrollWidth}/${v.clientWidth}, riquadro ${getComputedStyle(r).display} ${Math.round(r.getBoundingClientRect().width)} pixel`,
+      }));
+    });
+    expect(righe.some((x) => x.trabocca), JSON.stringify(righe.map((x) => x.misura))).toBe(true);
     expect(righe.filter((x) => x.trabocca && !x.tagliata)).toEqual([]);
     // Col contrasto elevato i colori li sceglie il sistema: acceso e spento devono restare diversi.
     await page.emulateMedia({ colorScheme: "dark", forcedColors: "active" });
