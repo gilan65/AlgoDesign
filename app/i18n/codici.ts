@@ -142,21 +142,21 @@ export const testiDeiCodici: Record<Lingua, Record<Codice, TestoDelCodice>> = {
     invalid_input: {
       breve: "Il valore inserito non è adatto al dato.",
       accaduto: "Il valore inserito non è adatto al dato: non è del suo tipo, è fuori dal suo intervallo, oppure è un testo più lungo della sua lunghezza massima.",
-      suggerimento: "Alla console inserisci un nuovo valore: la lettura riparte da qui, e nulla di quanto fatto finora va perso. In un caso d'uso, invece, il caso si ferma: correggi l'input nel caso d'uso.",
+      suggerimento: "Alla console inserisci un nuovo valore: la lettura riparte da qui, e nulla di quanto fatto finora va perso. In un test, invece, il test si ferma: correggi l'input nel test.",
     },
     input_exhausted: {
       breve: "Gli input sono finiti.",
-      accaduto: "Il programma chiede un input, ma gli input sono finiti: per esempio quelli di un caso d'uso.",
-      suggerimento: "Aggiungi l'input che manca al caso d'uso, oppure controlla quante letture fa il programma.",
+      accaduto: "Il programma chiede un input, ma gli input sono finiti: per esempio quelli di un test.",
+      suggerimento: "Aggiungi l'input che manca al test, oppure controlla quante letture fa il programma.",
     },
     input_mismatch: {
-      breve: "L'input del caso d'uso va a un altro dato.",
-      accaduto: "L'input del caso d'uso è destinato a un dato diverso da quello che il programma legge.",
-      suggerimento: "Controlla l'ordine degli input del caso d'uso.",
+      breve: "L'input del test va a un altro dato.",
+      accaduto: "L'input del test è destinato a un dato diverso da quello che il programma legge.",
+      suggerimento: "Controlla l'ordine degli input del test.",
     },
     unused_inputs: {
-      breve: "Alcuni input del caso d'uso non sono stati letti.",
-      accaduto: "Il programma è finito, ma alcuni input del caso d'uso non sono stati letti.",
+      breve: "Alcuni input del test non sono stati letti.",
+      accaduto: "Il programma è finito, ma alcuni input del test non sono stati letti.",
       suggerimento: "Togli gli input in più, oppure controlla le letture del programma.",
     },
     too_many_steps: {

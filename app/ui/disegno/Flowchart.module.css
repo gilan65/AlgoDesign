@@ -438,7 +438,8 @@ svg:has(.blocco:focus-visible) .falso {
 /* Lo schermo proiettato (la LIM, le Impostazioni): le linee al doppio dello spessore, perché si leggano dal fondo
    dell'aula; i segni dell'esecuzione, della scelta e del controllo restano più spessi del tratto. Solo sullo schermo:
    stampa e immagini nascono dall'SVG del nucleo (`core/disegno/svg.ts`). Le punte
-   delle frecce non cambiano: il marcatore è in unità del disegno (`markerUnits="userSpaceOnUse"`). */
+   delle frecce: il marcatore è in unità del disegno (`markerUnits="userSpaceOnUse"`), la sua misura la allunga
+   `Flowchart.tsx`. */
 .flowchart[data-spesse] .inizioEFine,
 .flowchart[data-spesse] .assegnazione,
 .flowchart[data-spesse] .procedura,
@@ -455,6 +456,19 @@ svg:has(.blocco:focus-visible) .falso {
 
 .flowchart[data-spesse] .riquadro {
   stroke-width: 2.5;
+}
+
+/* Le linee che collegano i blocchi, le loro punte e i punti di unione del colore dei contorni: allo stesso spessore, il
+   grigio delle linee (4,6:1 sul fondo dell'area) dal fondo dell'aula sembrava più sottile del contorno (7,0:1). La punta
+   più lunga la decide `Flowchart.tsx` (il marcatore è in unità del disegno). */
+.flowchart[data-spesse] .linea,
+.flowchart[data-spesse] .lineaNota,
+.flowchart[data-spesse] .unione {
+  stroke: var(--disegno-bordo);
+}
+
+.flowchart[data-spesse] .punta {
+  fill: var(--disegno-bordo);
 }
 
 /* Il testo dentro le forme in grassetto: dal fondo dell'aula il tratto normale sparisce (fotografie ridotte al 31,3%).
@@ -501,6 +515,12 @@ svg:has(.blocco:focus-visible) .falso {
 .flowchart[data-testo-nero] .testo,
 .flowchart[data-testo-nero] .testo tspan {
   fill: #000000;
+}
+
+/* L'intestazione dei riquadri dei cicli e delle copie ha il fondo dell'area: nel tema scuro il testo nero ci stava a
+   1,28:1 (misurato, `e2e/lim.e2e.ts`). Col testo nero il suo fondo è bianco, come le forme schiarite. */
+.flowchart[data-testo-nero] .intestazione {
+  fill: #ffffff;
 }
 
 .flowchart[data-spesse] .unione {

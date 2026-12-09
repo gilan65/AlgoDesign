@@ -18,7 +18,7 @@ In the “Data” tab, on the left, press **Add a data item**. In the **Name** f
 
 ## 3. The Read
 
-In the flowchart, on the right, between “Start” and “End”, there is a **+**, which shows up with the mouse pointer over the flowchart. Click the **+**: the list of blocks opens. Choose **Read**.
+In the flowchart, on the right, between “Start” and “End”, there is a faint **+**, which becomes full with the mouse pointer over it. Click the **+**: the list of blocks opens. Choose **Read**.
 
 ![The list of blocks opened from the +, with the Read item in the red box](img/en/03-elenco-dei-blocchi.png)
 

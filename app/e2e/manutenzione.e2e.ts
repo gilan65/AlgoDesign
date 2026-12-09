@@ -234,7 +234,7 @@ test("SCENARIO gli esempi: il testo in alto, «Copia fra gli esempi il progetto 
   const finestra = page.getByRole("dialog", { name: "Esempi", exact: true });
   await expect(finestra).toBeVisible();
   await passo("il testo in alto con le parole di chi impara", () =>
-    finestra.getByText("Apri un esempio per studiarlo: si apre come progetto nuovo, e il file dell'esempio resta com'è. Per tenere le tue modifiche usa «Salva con nome».", { exact: true }).isVisible(),
+    finestra.getByText("Apri un esempio per studiarlo: si apre come progetto nuovo e il file dell'esempio resta com'è. Per tenere le tue modifiche in un file tuo usa «Salva con nome».", { exact: true }).isVisible(),
   );
   await passo("«Copia fra gli esempi il progetto aperto» col suggerimento", async () =>
     (await finestra.getByRole("button", { name: "Copia fra gli esempi il progetto aperto", exact: true }).getAttribute("title")) ===

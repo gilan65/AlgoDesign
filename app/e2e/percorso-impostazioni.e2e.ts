@@ -156,21 +156,32 @@ test("SCENARIO i «+»: la scelta a tre voci in «Generale», «Grandi» predefi
   );
 });
 
-test("SCENARIO la LIM: il testo dentro le forme in grassetto, contenuto nella forma; la seconda casella", async ({ page }) => {
-  await mediaEseguita(page, { schermoProiettato: true });
-  const fc = page.getByRole("group", { name: `${it.flowchart}: ${it.esempioMediaVoti}`, exact: true });
-  await passo("il testo dentro le forme in grassetto", async () => fc.locator('text[class*="testo"]').first().evaluate((t) => Number(getComputedStyle(t).fontWeight) >= 700));
-  await passo("ogni testo dentro la sua forma", async () =>
-    fc.evaluate((s) =>
-      [...s.querySelectorAll<SVGGElement>("g")].every((g) => {
-        const forma = g.querySelector<SVGGraphicsElement>(":scope > rect, :scope > polygon");
+test("SCENARIO la LIM: il testo dentro le forme in grassetto, contenuto nella forma, anche col testo dei blocchi ×1,5; la seconda casella", async ({ page }) => {
+  // Ogni testo dentro la sua forma vera (il rombo, non il suo rettangolo): i quattro angoli del testo, un poco rientrati,
+  // nel riempimento della forma; e quanti confronti, perché un disegno senza forme non passi per vuoto.
+  const fuoriDalleForme = (fc: Locator) =>
+    fc.evaluate((s) => {
+      let confronti = 0;
+      const fuori: string[] = [];
+      for (const g of s.querySelectorAll<SVGGElement>("g")) {
+        const forma = g.querySelector<SVGGeometryElement>(":scope > rect, :scope > polygon");
         const testo = g.querySelector<SVGGraphicsElement>(':scope > text[class*="testo"]');
-        if (!forma || !testo) return true;
-        const a = forma.getBoundingClientRect(), b = testo.getBoundingClientRect();
-        return b.left >= a.left - 0.5 && b.right <= a.right + 0.5;
-      }),
-    ),
-  );
+        if (!forma || !testo) continue;
+        confronti++;
+        const b = testo.getBBox();
+        const angoli = [[b.x + 0.5, b.y + 0.5], [b.x + b.width - 0.5, b.y + 0.5], [b.x + 0.5, b.y + b.height - 0.5], [b.x + b.width - 0.5, b.y + b.height - 0.5]];
+        if (!angoli.every(([x, y]) => forma.isPointInFill(new DOMPoint(x, y)))) fuori.push(testo.textContent ?? "");
+      }
+      return { confronti, fuori };
+    });
+  for (const salvate of [{ schermoProiettato: true }, { schermoProiettato: true, testoDeiBlocchi: "150" }]) {
+    await mediaEseguita(page, salvate);
+    const fc = page.getByRole("group", { name: `${it.flowchart}: ${it.esempioMediaVoti}`, exact: true });
+    await passo("il testo dentro le forme in grassetto", async () => fc.locator('text[class*="testo"]').first().evaluate((t) => Number(getComputedStyle(t).fontWeight) >= 700));
+    const esito = await fuoriDalleForme(fc);
+    console.log(`[LIM] ${JSON.stringify(salvate)}: ${esito.confronti} testi nelle forme, fuori ${JSON.stringify(esito.fuori)}`);
+    await passo(`ogni testo dentro la sua forma (${JSON.stringify(salvate)})`, async () => esito.confronti > 0 && esito.fuori.length === 0);
+  }
   const f = await apriLeImpostazioni(page);
   await passo("la casella «Testo nero su fondo più chiaro» sotto la LIM", async () => (await f.getByRole("checkbox", { name: "Testo nero su fondo più chiaro", exact: true }).count()) === 1);
 });

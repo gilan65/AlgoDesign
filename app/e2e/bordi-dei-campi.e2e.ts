@@ -19,7 +19,7 @@ for (const schema of ["light", "dark"] as const)
   for (const stato of STATI_DELL_APP)
     test(`bordi dei campi, ${schema === "light" ? "tema chiaro" : "tema scuro"}: ${stato.nome}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: schema, contrast: "no-preference" });
-      await carica(page, stato.base);
+      await carica(page, stato.base, stato.salvate);
       await stato.apri(page);
       await page.mouse.move(2, (page.viewportSize()?.height ?? 600) - 2);
       await quiete(page);

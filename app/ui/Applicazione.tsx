@@ -881,7 +881,7 @@ export function Applicazione({
     const righe = tabellaMostrata.righe(esecuzione.traccia);
     const ultima = righe.at(-1);
     if (nelNucleo === undefined || nelNucleo.blocco === "" || ultima === undefined) return null;
-    return { blocco: nelNucleo.blocco, ...vociDellUltimoPasso(tabellaMostrata.colonne, ultima, righe.at(-2)) };
+    return { blocco: nelNucleo.blocco, ...vociDellUltimoPasso(tabellaMostrata.colonne, tabellaMostrata.gruppi, ultima, righe.at(-2)) };
     // La versione della tabella cambia a ogni azione (l'oggetto della traccia resta lo stesso).
   }, [scelte.riquadroUltimoPasso, situazione, tabellaMostrata, esecuzione, versioneDellaTabella]);
   // Scrivere un valore a mano dalla tabella: in pausa e in attesa di una riga, mai col programma cambiato (andrebbe su un'esecuzione che non si può proseguire); in un caso d'uso
@@ -3486,6 +3486,7 @@ export function Applicazione({
       setErrori({
         titolo: riempi(testi.apriErroreTitolo, { file: nomeDelFile(percorso) }),
         voci: esito.errori.map((e) => ({ percorso: e.percorso, testo: testiDeiMotivi[lingua][e.motivo] })),
+        ...(cartellaDi(percorso) !== null ? { cartella: cartellaDi(percorso)! } : {}),
       });
       return;
     }

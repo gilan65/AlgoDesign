@@ -12,7 +12,7 @@ Pagina del progetto: https://www.lancellotti.info/AlgoDesign/
 
 ## Perché AlgoDesign
 
-Chi inizia a programmare deve imparare due cose nello stesso momento: a ragionare per algoritmi e a scrivere la soluzione in un linguaggio di programmazione, con la sua sintassi, la sua punteggiatura e i suoi messaggi d'errore. Spesso il secondo compito copre il primo, e lo studente si ferma su una parentesi mancante prima ancora di aver capito che cosa voleva far fare al computer.
+Chi inizia a programmare deve imparare due cose nello stesso momento: a ragionare per algoritmi e a scrivere la soluzione in un linguaggio di programmazione, con la sua sintassi, la sua punteggiatura e i suoi messaggi d'errore. Spesso il secondo compito copre il primo, e chi impara si ferma su una parentesi mancante prima ancora di aver capito che cosa voleva far fare al computer.
 
 AlgoDesign separa i due compiti: prima si **progetta** l'algoritmo come flowchart, lo si **prova** e lo si corregge; solo dopo si guarda come diventa codice.
 
@@ -52,7 +52,7 @@ AlgoDesign separa i due compiti: prima si **progetta** l'algoritmo come flowchar
 
 ### Che cosa è stato provato
 
-- **Come lo usa uno studente**, su macOS 13.3 e su macOS 27, in italiano, e su macOS 27 in inglese, in Mac virtuali su un Mac con chip Apple: lo zip scaricato con Safari, lo sblocco al primo avvio, l'uscita con ⌘Q con modifiche non salvate, un file aperto dal Terminale, le finestre per aprire e salvare un file, la stampa in PDF, l'esportazione del flowchart in PNG, il Tab nelle finestre, lo strumento a riga di comando nel Terminale.
+- **Come lo usa chi impara**, su macOS 13.3 e su macOS 27, in italiano, e su macOS 27 in inglese, in Mac virtuali su un Mac con chip Apple: lo zip scaricato con Safari, lo sblocco al primo avvio, l'uscita con ⌘Q con modifiche non salvate, un file aperto dal Terminale, le finestre per aprire e salvare un file, la stampa in PDF, l'esportazione del flowchart in PNG, il Tab nelle finestre, lo strumento a riga di comando nel Terminale.
 - **Su macOS 13.2.1**, la versione appena più vecchia: il rifiuto di macOS.
 - **Su macOS 15 con chip Apple, con prove automatiche**: l'avvio, anche nella parte per i processori Intel (con Rosetta), l'uscita e i menu coi tasti veri, e le prove dell'interfaccia, che usano l'applicazione come farebbe una persona.
 
@@ -67,8 +67,8 @@ AlgoDesign separa i due compiti: prima si **progetta** l'algoritmo come flowchar
 ### Non provato
 
 - **Un Mac con processore Intel vero**: la parte per Intel è provata con Rosetta su un Mac con chip Apple.
-- **Un Mac vero**: le prove da studente sono fatte in Mac virtuali.
-- **macOS 14, 15 e 26 a mano**: lì questa versione non è stata provata da studente (su macOS 14 l'interfaccia nel motore di Safari, su macOS 26 la versione 1.0.0); le prove automatiche corrono su macOS 15.
+- **Un Mac vero**: le prove d'uso sono fatte in Mac virtuali.
+- **macOS 14, 15 e 26 a mano**: lì questa versione non è stata provata nell'uso (su macOS 14 l'interfaccia nel motore di Safari, su macOS 26 la versione 1.0.0); le prove automatiche corrono su macOS 15.
 - **I programmi lunghi o pesanti** su un Mac vero (vettori grandi, cicli con molte azioni, tabelle di traccia lunghe).
 
 ### Che cosa resta sul Mac

@@ -4,7 +4,8 @@
 // dal pulsante tondo in basso a sinistra del flowchart, che c'è nel passo passo. Il clic su un nome nel disegno resta il
 // watch. I valori sono quelli della tabella di traccia (le celle del nucleo): qui non si ricalcola nulla.
 import { useLayoutEffect, useRef, type ReactElement, type RefObject } from "react";
-import type { ColonnaDiUnValore, RigaMostrata } from "../../core/esecuzione/traccia";
+import type { ColonnaDiUnValore, GruppoDiColonne, RigaMostrata } from "../../core/esecuzione/traccia";
+import { nomiDelTesto } from "../../core/modifica/rinomina";
 import type { Dizionario } from "../../i18n/it";
 import { riempi } from "../../i18n/lingue";
 import stili from "./UltimoPasso.module.css";
@@ -17,17 +18,28 @@ export interface VoceDellUltimoPasso {
 }
 
 /** Le voci del riquadro per l'ultima riga della tabella: i dati nominati dalla regola, nell'ordine in cui la regola li
- * nomina (di un vettore o di un record, solo le colonne cambiate), poi gli altri cambiati; la condizione, se c'è. */
-export function vociDellUltimoPasso(colonne: readonly ColonnaDiUnValore[], ultima: RigaMostrata, prima: RigaMostrata | undefined): { voci: VoceDellUltimoPasso[]; condizione: string | undefined } {
-  const parole = [...new Set(ultima.regola.match(/[\p{L}_][\p{L}\p{N}_]*/gu) ?? [])];
+ * nomina (di un vettore o di un record, solo le colonne cambiate), poi gli altri cambiati; la condizione, se c'è. Un
+ * nome si cerca fra le colonne del gruppo dell'azione (la radice nel programma principale, le funzioni attive dentro una
+ * chiamata), poi fra le altre (le costanti, che stanno nella radice): un dato della funzione con lo stesso nome di uno
+ * del principale è quello della funzione. I nomi sono quelli che l'analizzatore legge come dati: non dentro una
+ * stringa, non un campo dopo un punto. */
+export function vociDellUltimoPasso(colonne: readonly ColonnaDiUnValore[], gruppi: readonly GruppoDiColonne[], ultima: RigaMostrata, prima: RigaMostrata | undefined): { voci: VoceDellUltimoPasso[]; condizione: string | undefined } {
+  const parole = [...nomiDelTesto(ultima.regola).dati];
+  const gruppoDi = (k: number) => gruppi.findIndex((g) => k >= g.da && k < g.da + g.colonne);
+  const nellAzione = (k: number) => {
+    const g = gruppoDi(k);
+    return ultima.livello === 0 ? g <= 0 : g > 0 && ultima.attive[g - 1] === true;
+  };
+  // Le colonne dell'azione prima, le altre dopo: il primo nome trovato è quello giusto.
+  const ordine = [...colonne.keys()].sort((a, b) => Number(nellAzione(b)) - Number(nellAzione(a)) || a - b);
   const scelte: number[] = [];
   const prendi = (i: number) => {
     if (!scelte.includes(i)) scelte.push(i);
   };
   for (const p of parole) {
-    const i = colonne.findIndex((c) => c.nome === p);
-    if (i >= 0) prendi(i);
-    else colonne.forEach((c, k) => (c.nome.startsWith(`${p}[`) || c.nome.startsWith(`${p}.`)) && ultima.valori[k]!.cambiata && prendi(k));
+    const i = ordine.find((k) => colonne[k]!.nome === p);
+    if (i !== undefined) prendi(i);
+    else ordine.forEach((k) => (colonne[k]!.nome.startsWith(`${p}[`) || colonne[k]!.nome.startsWith(`${p}.`)) && ultima.valori[k]!.cambiata && prendi(k));
   }
   colonne.forEach((_, k) => ultima.valori[k]!.cambiata && prendi(k));
   const voci = scelte.map((i): VoceDellUltimoPasso => {
@@ -88,8 +100,8 @@ export function UltimoPasso({
   return (
     <div ref={riquadro} className={stili.riquadro} role="group" aria-label={testi.ultimoPasso} data-ultimo-passo="">
       <div className={stili.titolo}>{testi.ultimoPasso}</div>
-      {voci.map((x) => (
-        <div key={x.nome} data-voce={x.nome}>
+      {voci.map((x, i) => (
+        <div key={`${i}-${x.nome}`} className={stili.voce} data-voce={x.nome}>
           <b className={stili.nome}>{x.nome}</b>
           {" "}
           {x.prima === undefined ? (

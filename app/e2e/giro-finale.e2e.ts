@@ -144,6 +144,14 @@ test("i testi nuovi", async ({ page }) => {
   const errore = page.getByRole("alertdialog");
   await expect(errore).toBeVisible();
   await passo("il file che non si apre dice che cosa fare", async () => (await errore.innerText()).includes(it.fileNonSiApreCheFare));
+  // Nei «Dettagli» la cartella del file: chi ha più copie con lo stesso nome capisce quale non si apre.
+  await errore.getByText(it.dettagli, { exact: true }).click();
+  await passo("nei «Dettagli» la cartella del file", async () => (await errore.innerText()).includes(riempi(it.fileNonSiApreCartella, { cartella: "C:" })), async () => errore.innerText());
+  // «Annulla (Esc)» col suo suggerimento, come «Conferma», nelle Impostazioni.
+  await page.keyboard.press("Escape");
+  await page.getByRole("banner").getByRole("button", { name: it.impostazioni, exact: true }).click();
+  const impostazioni = finestra(page, it.impostazioniTitolo);
+  await passo("«Annulla (Esc)» delle Impostazioni col suggerimento", async () => (await impostazioni.getByRole("button", { name: it.annullaEsc, exact: true }).getAttribute("title")) === it.annullaSuggerimento);
 });
 
 test("in pausa dopo un rombo, le colonne dei dati della regola dopo in vista", async ({ page }) => {
@@ -161,6 +169,8 @@ test("in pausa dopo un rombo, le colonne dei dati della regola dopo in vista", a
     });
   // A 1093 «voto» e «somma» non stanno insieme (tre colonne fra loro): resta in vista il dato che la regola cambierà.
   await passo("«somma», il dato che la regola cambierà, intera in vista", async () => (await viste()).some((t) => t.startsWith("somma")), async () => (await viste()).join(", "));
+  // La premessa del ramo provato: le due colonne non stanno insieme (se stessero, «somma» in vista non direbbe nulla).
+  await passo("«voto» e «somma» non sono in vista insieme a 1093", async () => !((await viste()).some((t) => t.startsWith("voto")) && (await viste()).some((t) => t.startsWith("somma"))), async () => (await viste()).join(", "));
   const scrive = tabella.locator("th", { hasText: it.tracciaScrive });
   await passo("l'intestazione «Scrive» col suggerimento", async () => (await scrive.evaluate((th) => th.getAttribute("title") ?? th.querySelector("[title]")?.getAttribute("title") ?? "")) === it.tracciaScriveSuggerimento);
 });

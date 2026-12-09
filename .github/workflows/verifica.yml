@@ -126,9 +126,12 @@ jobs:
           rm -rf squashfs-root
 
       - name: FUSE, schermo virtuale e la base grafica che ogni desktop ha (Mesa, caratteri)
+        # Il pacchetto di FUSE della matrice passa dall'ambiente, come ogni valore: nessuna espressione nel testo dello script.
+        env:
+          FUSE: ${{ matrix.fuse }}
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ${{ matrix.fuse }} xvfb imagemagick libegl1 libgl1 libgles2 libgbm1 libgl1-mesa-dri fontconfig fonts-dejavu-core
+          sudo apt-get install -y --no-install-recommends "${FUSE}" xvfb imagemagick libegl1 libgl1 libgles2 libgbm1 libgl1-mesa-dri fontconfig fonts-dejavu-core
           cd "AlgoDesign-${VERSIONE}/"
           ./AlgoDesign.AppImage --appimage-extract > /dev/null
           : > ../uscita/mancanti-dopo.txt

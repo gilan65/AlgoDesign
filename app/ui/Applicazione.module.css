@@ -187,11 +187,21 @@
   box-sizing: border-box;
   min-height: 30px;
   padding: 2px 4px 2px 12px;
-  font-size: var(--testo);
-  line-height: 19px;
+  /* Con lo schermo proiettato grande quanto il testo di tabella e console (`--testo-proiettato`), finché c'è altezza: mai
+     oltre il 4% dell'altezza della finestra, mai sotto il corpo normale. Al 200% su 1093 × 614 la striscia a ×1,5 andava
+     su cinque righe e spingeva fuori la finestra (misurato, `e2e/zoom-fino-al-200.e2e.ts`); su una LIM Full HD il tetto
+     è 43 pixel e non tocca il ×1,5. */
+  font-size: max(var(--testo), min(calc(var(--testo) * var(--testo-proiettato, 1)), 4vh));
+  line-height: 1.36;
   color: var(--esecuzione-testo);
   background: var(--esecuzione-corrente);
   border-bottom: 1px solid var(--esecuzione-bordo-schermo);
+}
+
+/* Con lo schermo proiettato il testo della striscia in grassetto, come il testo delle forme del flowchart: dal fondo
+   dell'aula il tratto normale sparisce. */
+[data-testo-proiettato] .testoDellaStriscia {
+  font-weight: 700;
 }
 
 /* Col contrasto elevato di Windows il giallo sparisce: la striscia ha un bordo tutto intorno, del colore del testo che
@@ -226,10 +236,22 @@
   white-space: nowrap;
 }
 
+/* Acceso, il colore del testo sull'accento del tema (nel tema scuro l'accento è chiaro: il bianco ci stava a 2,12:1). */
 .interruttoreDellaStriscia[aria-pressed="true"] {
-  color: #ffffff;
+  color: var(--colore-su-accento);
   background: var(--colore-accento);
   border-color: var(--colore-accento);
+}
+
+/* Col contrasto elevato i colori li sceglie il sistema e acceso e spento sarebbero uguali: acceso, il colore della scelta
+   del sistema (come i pulsanti della barra). */
+@media (forced-colors: active) {
+  .interruttoreDellaStriscia[aria-pressed="true"] {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+    border-color: Highlight;
+  }
 }
 
 .interruttoreDellaStriscia:focus-visible {

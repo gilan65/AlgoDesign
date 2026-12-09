@@ -671,6 +671,12 @@ const dellaStampa = new Set([
 // La PowerShell che la prova lancia per compilare la finestra del sistema e per l'avviso all'utente: Windows ne annota
 // l'avvio nella ricerca. L'app non avvia PowerShell.
 const dellaProva = new Set([`HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Search\\JumplistData :: "${nellExport("{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe")}"`]);
+// Altri programmi che scrivono nel registro dell'utente a orari loro: l'aiutante degli aggiornamenti di Office
+// (`sdxhelper`, le configurazioni delle prove di Word, Excel e PowerPoint, e la telemetria di Office) e il servizio dei
+// contenuti in evidenza di Windows (`IrisService`, le immagini della schermata di blocco). Visti cambiare insieme una
+// volta nell'intervallo della stampa, con Office e il browser chiusi: l'app non scrive in
+// nessuna delle due chiavi. Ammessi per chiave, sotto questi due rami soltanto.
+const altriProgrammi = ["HKEY_CURRENT_USER\\Software\\Microsoft\\Office\\", "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\IrisService"];
 /** Un cambiamento del registro scritto da Windows per qualunque programma, dal runtime WebView2 con la stampa, dalla
  * prova o da un altro processo noto, non dall'app. */
 const ammesso = (c: string) => {
@@ -684,6 +690,7 @@ const ammesso = (c: string) => {
     vistaDellaFinestra.test(c) ||
     diWindowsPerChiave.has(chiave) ||
     sottoChiaviDiWindows.some((s) => chiave.startsWith(s)) ||
+    altriProgrammi.some((s) => chiave === s || chiave.startsWith(s.endsWith("\\") ? s : `${s}\\`)) ||
     appDiSistema.test(chiave)
   );
 };
@@ -1927,9 +1934,6 @@ async function giroDellaGuida(): Promise<void> {
   );
 }
 
-/** La clausola RICARICA: con un progetto modificato, F5 mandato come messaggio alla finestra d'input (la via dei
- * tasti veri, che sul codice di prima ricaricava) non ricarica; una ricarica chiesta dalla pagina fa chiedere
- * conferma al motore. */
 /** La clausola DIMENSIONE: sulla WebView2 vera Ctrl + (via CDP, alla pagina, come F5 nell'ESECUZIONE: il tasto vero lo
  * prova l'utente sulla sua tastiera) porta tutta l'interfaccia al 110% e poi al 125%: il rapporto dei pixel della pagina
  * (`devicePixelRatio`, la scala di Windows per lo zoom della WebView2) diventa 1,25 volte quello d'avvio, il pulsantino
@@ -1986,6 +1990,9 @@ async function giroDellaDimensione(): Promise<void> {
   verde("DIMENSIONE", `rapporto dei pixel d'avvio ${base}; Ctrl + → ${al110}, Ctrl + → ${al125} (pulsantino 125, file 125); riaperta ${riaperta}; Ctrl 0 → ${base} (file 100); riaperta ${terza} | controllo positivo acceso (prima dei tasti 100, il rapporto fermo)`);
 }
 
+/** La clausola RICARICA: con un progetto modificato, F5 mandato come messaggio alla finestra d'input (la via dei
+ * tasti veri, che sul codice di prima ricaricava) non ricarica; una ricarica chiesta dalla pagina fa chiedere
+ * conferma al motore. */
 async function giroDellaRicarica(lingua: Lingua): Promise<void> {
   writeFileSync(progettoFuori, testoDiPartenza);
   const a = await avvia([progettoFuori]);

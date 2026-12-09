@@ -57,7 +57,7 @@ test("SCENARIO il codice: «Codice» nella barra, «Copia il codice» e «Salva 
   const riquadro = page.getByRole("region", { name: "Codice generato", exact: true });
   await passo("«Copia il codice» col suggerimento", async () =>
     (await riquadro.getByRole("button", { name: "Copia il codice", exact: true }).getAttribute("title")) ===
-    "Copia negli appunti il codice nel linguaggio scelto, da incollare in un altro programma",
+    "Copia negli appunti il codice nel linguaggio scelto, da incollare in un'altra applicazione",
   );
   await passo("«Salva il codice…» col suggerimento", async () =>
     (await riquadro.getByRole("button", { name: "Salva il codice…", exact: true }).getAttribute("title")) ===

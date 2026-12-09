@@ -241,6 +241,43 @@ test.describe("gli scenari del compito Eseguire, alla misura del portatile del l
     for (const c of [nellaStriscia, tondo]) await expect(c).toHaveAttribute("aria-pressed", "true");
   });
 
+  test("«Ultimo passo»: acceso, l'interruttore della striscia si legge nel tema scuro; col contrasto elevato di Windows i due comandi accesi e spenti si distinguono; un valore lunghissimo non esce dal riquadro", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await dopoLaSomma(page, { riquadroUltimoPasso: true });
+    const nellaStriscia = page.locator("[data-striscia-della-pausa] [data-interruttore-ultimo-passo]");
+    const tondo = page.locator("[data-tondo-ultimo-passo]");
+    await expect(nellaStriscia).toHaveAttribute("aria-pressed", "true");
+    const aspetto = (c: typeof tondo) => c.evaluate((b) => ({ colore: getComputedStyle(b).color, fondo: getComputedStyle(b).backgroundColor, bordo: getComputedStyle(b).borderTopColor }));
+    // Il contrasto WCAG fra due colori «rgb(…)».
+    const rapporto = (a: string, b: string) => {
+      const l = (c: string) => {
+        const [r, g, v] = c.match(/[\d.]+/g)!.slice(0, 3).map((x) => Number(x) / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+        return 0.2126 * r + 0.7152 * g + 0.0722 * v;
+      };
+      const [x, y] = [l(a), l(b)].sort((p, q) => q - p) as [number, number];
+      return Math.round(((x + 0.05) / (y + 0.05)) * 100) / 100;
+    };
+    const acceso = await aspetto(nellaStriscia);
+    console.log(`[Ultimo passo] scuro, acceso: ${JSON.stringify(acceso)} = ${rapporto(acceso.colore, acceso.fondo)}:1`);
+    expect(rapporto(acceso.colore, acceso.fondo)).toBeGreaterThanOrEqual(4.5);
+    // Un valore lunghissimo (un vettore «in fila», una stringa lunga) resta dentro il riquadro, tagliato.
+    const riquadro = page.locator("[data-ultimo-passo]");
+    await riquadro.locator("[data-voce]").first().evaluate((v) => v.append("x".repeat(3000)));
+    // La riga che non ci sta è tagliata coi puntini (il bordo della riga è quello del riquadro anche quando il testo
+    // esce: si guarda il testo, `scrollWidth`, e il taglio).
+    const righe = await riquadro.evaluate((r) => [...r.querySelectorAll<HTMLElement>("[data-voce]")].map((v) => ({ trabocca: v.scrollWidth > v.clientWidth, tagliata: getComputedStyle(v).overflowX === "hidden" && getComputedStyle(v).textOverflow === "ellipsis" })));
+    expect(righe.some((x) => x.trabocca)).toBe(true);
+    expect(righe.filter((x) => x.trabocca && !x.tagliata)).toEqual([]);
+    // Col contrasto elevato i colori li sceglie il sistema: acceso e spento devono restare diversi.
+    await page.emulateMedia({ colorScheme: "dark", forcedColors: "active" });
+    const accesi = [await aspetto(nellaStriscia), await aspetto(tondo)];
+    await nellaStriscia.click();
+    await expect(nellaStriscia).toHaveAttribute("aria-pressed", "false");
+    const spenti = [await aspetto(nellaStriscia), await aspetto(tondo)];
+    console.log(`[Ultimo passo] contrasto elevato: accesi ${JSON.stringify(accesi)}; spenti ${JSON.stringify(spenti)}`);
+    expect(accesi.map((a, i) => JSON.stringify(a) !== JSON.stringify(spenti[i]))).toEqual([true, true]);
+  });
+
   test("la barra non si sposta quando compaiono «Entra» ed «Esci»; la velocità di mezzo si dice «Normale»; «Pausa qui» ha il suo suggerimento", async ({ page }) => {
     const posti = () =>
       page.evaluate(() => [...document.querySelectorAll<HTMLElement>("header [data-gruppo] [data-comando]")].filter((b) => !["entra", "esci"].includes(b.dataset.comando!)).map((b) => `${b.dataset.comando} ${Math.round(b.getBoundingClientRect().left)},${Math.round(b.getBoundingClientRect().top)}`));
