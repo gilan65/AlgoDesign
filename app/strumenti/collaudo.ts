@@ -1283,7 +1283,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "impostazioni.e2e.ts": 14,
   "lavoro-al-sicuro.e2e.ts": 15,
   "libreria.e2e.ts": 2,
-  "lim.e2e.ts": 6,
+  "lim.e2e.ts": 8,
   "manutenzione.e2e.ts": 11,
   "lingua.e2e.ts": 5,
   "mac.e2e.ts": 3,
