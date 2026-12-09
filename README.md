@@ -130,7 +130,7 @@ A cell that starts with `=`, `+`, `-` or `@` and is not a number (for example a 
 ## Good to know
 
 - **Where this version was tested**, system by system:
-  - **Windows**: Windows 11 Home 26H2, with WebView2 156; the user without administrator rights and the NTFS, exFAT and FAT32 USB sticks on an earlier version, with the same `data` folder. Windows 10 was not tested.
+  - **Windows**: Windows 11 Home 26H2, with WebView2 158; the user without administrator rights and the NTFS, exFAT and FAT32 USB sticks on an earlier version, with the same `data` folder. Windows 10 was not tested.
   - **Linux**: Ubuntu 26.04 with the GNOME desktop (Wayland), in a virtual machine; the start on freshly installed Ubuntu 22.04 and 24.04; on Ubuntu 22.04 and 24.04, the automatic tests, which use the application as a person would. The other desktops and distributions were not tested.
   - **macOS**: macOS 13.3 and 27 in Italian and macOS 27 in English, in virtual Macs on a Mac with an Apple chip, as someone learning uses it; the refusal on macOS 13.2.1; on macOS 15 with an Apple chip, the automatic tests, also in the part for Intel with Rosetta. A Mac with a real Intel processor was not tested.
 - The defects already known and not yet fixed are in the part “Difetti noti” (known defects) of the release notes, `NOTE-DI-RILASCIO.md` (in Italian), next to the program.

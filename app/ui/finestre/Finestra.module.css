@@ -290,7 +290,9 @@ textarea.campo {
   border: 1px solid transparent;
   border-bottom: none;
   border-radius: 4px 4px 0px 0px;
-  padding: 0.3rem 0.8rem;
+  /* 0,6 rem di lato (era 0,8): col carattere più largo di Linux (DejaVu Sans) le sei linguette occupavano 626 pixel in
+     una riga di 603 a 1093 × 614 e «Console» andava a capo; ora 587 (su Windows 501). */
+  padding: 0.3rem 0.6rem;
   margin-block-end: -1px;
   cursor: pointer;
 }

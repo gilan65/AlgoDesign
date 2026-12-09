@@ -130,7 +130,7 @@ Una cella che comincia con `=`, `+`, `-` o `@` e non è un numero (per esempio u
 ## Da sapere
 
 - **Dove è stata provata** questa versione, sistema per sistema:
-  - **Windows**: Windows 11 Home 26H2, con WebView2 156; l'utente senza diritti di amministratore e le chiavette NTFS, exFAT e FAT32 su una versione precedente, con la stessa cartella `data`. Windows 10 non è stato provato.
+  - **Windows**: Windows 11 Home 26H2, con WebView2 158; l'utente senza diritti di amministratore e le chiavette NTFS, exFAT e FAT32 su una versione precedente, con la stessa cartella `data`. Windows 10 non è stato provato.
   - **Linux**: Ubuntu 26.04 con il desktop GNOME (Wayland), in una macchina virtuale; l'avvio su Ubuntu 22.04 e 24.04 appena installati; su Ubuntu 22.04 e 24.04, le prove automatiche, che usano l'applicazione come farebbe una persona. Gli altri desktop e le altre distribuzioni non sono stati provati.
   - **macOS**: macOS 13.3 e 27 in italiano e macOS 27 in inglese, in Mac virtuali su un Mac con chip Apple, come lo usa chi impara; il rifiuto su macOS 13.2.1; su macOS 15 con chip Apple, le prove automatiche, anche nella parte per Intel con Rosetta. Un Mac con processore Intel vero non è stato provato.
 - I difetti già conosciuti e non ancora corretti sono nella parte «Difetti noti» delle note di rilascio, `NOTE-DI-RILASCIO.md`, accanto al programma.
