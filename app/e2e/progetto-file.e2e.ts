@@ -153,7 +153,9 @@ test("ogni file del corpus, aperto e salvato con nome dall'interfaccia, resta id
   // Limite dichiarato: circa 45 s da sola in WebKit coi 55 file della tappa 1, fino al triplo coi quattro progetti in
   // parallelo; coi 146 file delle quattro tappe, in proporzione.
   test.setTimeout(480_000);
-  await apriVuota(page, { lingua: "it" }, { file: Object.fromEntries(corpus.map((c) => [c.percorso, c.testo])) });
+  // Il separatore dei decimali col punto: l'uscita attesa di un caso è scritta così nel file, e in italiano «come la
+  // lingua» la console mostra la virgola (un reale scritto da un caso dei tipi, dallo scheduler in poi).
+  await apriVuota(page, { lingua: "it", decimaliCsv: "." }, { file: Object.fromEntries(corpus.map((c) => [c.percorso, c.testo])) });
   await siApreESiSalva(page);
   const identici: string[] = [];
   const diversi: string[] = [];

@@ -374,7 +374,7 @@ function Tabella({
               >
                 {parametri && <td>{posizione + 1}</td>}
                 <th scope="row" aria-label={nomeDellaCella(suoi, dato.name)}>
-                  {conIlSegno(suoi, riga.nome)}
+                  {conIlSegno(suoi, <span className={stili.nome}>{riga.nome}</span>)}
                 </th>
                 <td>{riga.tipo}</td>
                 <td>{dato.parameter === undefined ? riga.natura : testi[nomiDelleNature[dato.parameter]]}</td>
