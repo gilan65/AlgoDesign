@@ -8,6 +8,9 @@
   flex: none;
   overflow: auto;
   max-height: 100%;
+  /* Posizionata perché scorre: il testo per il lettore di schermo di ogni riga (`.nascosto`, assoluto) resta dentro di
+     lei invece di misurarsi sulla pagina e allungarla (`.pannello` in `Applicazione.module.css`). */
+  position: relative;
 }
 
 /* Su uno schermo basso (l'interfaccia ingrandita: a 1093 × 614 col 200%) lo spazio fra il titolo, la tabella e il
@@ -50,12 +53,31 @@
   padding: 0.2rem 0.75rem 0.2rem 0px;
 }
 
-/* Il nome di un dato e il valore iniziale vanno a capo dentro la colonna, larga fissa (`.pannello` in
- * `Applicazione.module.css`): un identificatore non ha spazi, e si spezza dove serve. */
+/* Il nome di un dato ha la precedenza e cedono le altre colonne. Il nome sta nel suo contenitore (`.nome`), largo
+ * quanto il testo fino a un tetto: fin lì non va mai a capo, e la colonna non scende sotto di lui; un nome più lungo,
+ * senza spazi, va a capo dentro il tetto e non allarga la tabella oltre il pannello (`.pannello` in
+ * `Applicazione.module.css`). Il valore iniziale va a capo dove serve: è lui che cede quando non c'è posto. Con la
+ * regola sulla sola cella (`overflow-wrap: anywhere`) la colonna del nome scendeva a una lettera e «SUFFICIENZA» andava
+ * a capo anche con lo spazio; con `break-word` un nome lungo senza spazi faceva scorrere la vista di lato. */
 .tabella tbody th[scope="row"],
 .tabella tbody td.codice {
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+/* Il tetto: un nome di circa tredici lettere («insufficienti», «SUFFICIENZA» col segno accanto, fuori dal tetto). Col
+   margine fra le colonne di 0,5rem, il programma dello scheduler del corpus (un vettore di record, tre segni) sta nei
+   384 pixel della colonna a 1093 × 614. */
+.nome {
+  display: inline-block;
+  inline-size: max-content;
+  max-inline-size: 5.5rem;
+}
+
+/* Tipo, natura e ruolo vanno a capo fra le parole («vettore di 5» sopra «Processo»): su una riga sola prendevano la
+   larghezza del nome. Le righe coi campi nelle celle restano su una riga. */
+.tabellaDeiDati .riga:not(.rigaACelle) > td {
+  white-space: normal;
 }
 
 /* Il segno di un dato e il suo nome, sulla stessa riga: il nome va a capo accanto al segno. */
@@ -77,15 +99,16 @@
 }
 
 /* La colonna del nome tiene intero un nome fino a circa tredici lettere («insufficienti», 84 pixel misurati a 15 pixel di
-   carattere); uno più lungo va ancora a capo dentro di sé. Lo spazio viene da «Valore iniziale» su due righe e dal
-   margine fra le colonne un po' più stretto: la tabella resta nei 384 pixel della colonna, col «⋯» visibile. */
+   carattere; il tetto di `.nome`); uno più lungo va a capo dentro di sé. Lo spazio viene da «Valore iniziale» su due
+   righe, dalle altre colonne che vanno a capo fra le parole e dal margine fra le colonne più stretto: la tabella resta
+   nei 384 pixel della colonna, col «⋯» visibile. */
 .tabellaDeiDati th.colonnaDelNome {
   inline-size: 5.25rem;
 }
 
 .tabellaDeiDati th,
 .tabellaDeiDati td {
-  padding-right: 0.6rem;
+  padding-right: 0.5rem;
 }
 
 /* Il valore iniziale è un letterale del file: nel carattere del codice. */

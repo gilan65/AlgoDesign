@@ -26,7 +26,11 @@
    una scheda aperta o i campi nelle celle allargano la tabella, e il resto si scorre. */
 /* Larga fissa di partenza (la frase della premessa più il riempimento: 396 pixel a 16), mai adattata a ciò che contiene:
  * un dato dal nome lungo va a capo invece di allargarla, e il flowchart accanto non salta. Col divisore la si sceglie. */
+/* Posizionato perché scorre: un elemento assoluto dentro di lui (il testo per il lettore di schermo delle tabelle) ha lui
+   come blocco contenitore e resta dentro lo scorrimento; senza, si misurava sulla pagina e la allungava, e la finestra
+   intera scorreva in verticale con una fascia vuota sotto l'app. */
 .pannello {
+  position: relative;
   flex: none;
   width: 24.75rem;
   max-width: max(160px, 50vw);
@@ -337,7 +341,7 @@
 .colonna {
   flex: none;
   /* Con lo schermo proiettato più larga dello stesso fattore del testo (`--testo-proiettato`, `tema.css`), fino a metà
-     finestra: le colonne dei valori, più larghe, restano in vista (misurato sulle fotografie di `RIFINITURA-3`). */
+     finestra: le colonne dei valori, più larghe, restano in vista (misurato sulle fotografie dello schermo proiettato). */
   width: min(calc(34vw * var(--testo-proiettato, 1)), 50vw);
   max-width: max(160px, 50vw);
   display: flex;

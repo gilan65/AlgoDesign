@@ -7,8 +7,14 @@
 // dell'italiano nessuna parola inglese del file. Controlli positivi: una riga tolta dalla vista, e un tipo
 // riscritto con la parola del file, fanno rosso.
 //
+// L'a capo dei nomi (l'ultima prova del file), sullo scheduler del corpus con un nome lungo senza spazi aggiunto: il nome
+// di un dato sta su una riga e cedono le altre colonne, anche fra i parametri; il nome lungo va a capo dentro la sua
+// colonna e la vista non scorre di lato; dove la tabella intera ci sta su una riga, nessuna cella va a capo.
+//
 // CHE COSA NON GUARDA:
-// - i dati delle funzioni che non sono il programma principale, e i parametri (tappa 3);
+// - nell'appaiamento, i dati delle funzioni che non sono il programma principale, e i parametri (tappa 3): l'a capo
+//   dei nomi li guarda, senza appaiarli;
+// - l'a capo dei nomi nel modo «celle» (i campi hanno la loro larghezza) e con la scheda aperta sotto la riga;
 // - la disposizione delle due viste (la guarda `finestra.e2e.ts`) né il contrasto della tabella, che usa
 //   i colori del testo dell'interfaccia;
 // - come un lettore di schermo vero legge la tabella: qui il nome accessibile delle celle col trattino.
@@ -26,7 +32,7 @@ import { riempi } from "../i18n/lingue";
 import { misuraIlCorpus } from "../strumenti/corpus";
 import { rigaDelDato, type RigaDelDato } from "../ui/dati/righe";
 import { testiDelDisegno } from "../ui/disegno/testi";
-import { apri, costruisciFinzione, scegliLingua } from "./pagina";
+import { apri, apriEsempio, apriVuota, costruisciFinzione, scegliLingua } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 
@@ -228,4 +234,117 @@ test("nella finestra i dati del riferimento si trovano per ruolo e nome accanto 
   expect(t!.x + t!.width).toBeLessThanOrEqual(f!.x);
   await scegliLingua(page, "en");
   await expect(page.getByRole("table", { name: riempi(en.datiDelProgetto, { nome: "riferimento-media-voti" }), exact: true })).toBeVisible();
+});
+
+// ------------------------------------------------------------------------------------- l'a capo dei nomi
+
+/** Lo scheduler del corpus (un record, un vettore di record, cinque procedure coi parametri) con tre dati in più nel
+ * programma: «SUFFICIENZA» (il nome della segnalazione), un valore iniziale lungo e un nome lungo senza spazi. */
+const NOME_LUNGO = "tempo_medio_di_completamento_dei_processi";
+function schedulerConINomi(): string {
+  const p = JSON.parse(readFileSync(fileURLToPath(new URL("../casi/tipi/scheduler-dei-processi.algo", import.meta.url)), "utf8"));
+  p.functions[0].data.unshift(
+    { name: "SUFFICIENZA", type: "integer", constant: true, initial: "6" },
+    { name: "messaggio", type: "string", initial: '"il tempo medio di attesa dei processi"' },
+    { name: NOME_LUNGO, type: "integer" },
+  );
+  return JSON.stringify(p);
+}
+
+/** Che cosa va a capo nelle tabelle della vista visibile, e se la tabella intera ci starebbe su una riga. */
+async function aCapo(page: Page) {
+  return page.evaluate((lungo) => {
+    // Le righe di una cella: le cime distinte dei suoi nodi di testo (il segno accanto al nome non conta).
+    const righe = (e: Element) => {
+      const cime = new Set<number>();
+      const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+      for (let n = w.nextNode(); n; n = w.nextNode()) {
+        if (!(n.textContent ?? "").trim()) continue;
+        const r = document.createRange();
+        r.selectNodeContents(n);
+        for (const x of r.getClientRects()) cime.add(Math.round(x.top));
+      }
+      return cime.size;
+    };
+    const vista = document.querySelector('[class*="vista_"]') as HTMLElement;
+    const tabelle = [...vista.querySelectorAll("table")];
+    const testo = (e: Element) => (e.textContent ?? "").trim();
+    const nomi = tabelle.flatMap((t) => [...t.querySelectorAll('tbody tr[data-dato] th[scope="row"]')]);
+    const celle = tabelle.flatMap((t) => [...t.querySelectorAll("tbody tr[data-dato] > *")]);
+    // La tabella più larga, con ogni cella su una riga: se ci sta nella vista, nessuna cella deve andare a capo. Per
+    // CSSOM sugli elementi, poi rimessi com'erano: un elemento `<style>` aggiunto lo rifiuta la politica dei contenuti
+    // dell'anteprima, e la misura sarebbe la larghezza vera.
+    const prima = (e: HTMLElement, p: string) => [e, p, e.style.getPropertyValue(p), e.style.getPropertyPriority(p)] as const;
+    const toccati = [
+      ...tabelle.map((t) => prima(t, "width")),
+      ...tabelle.flatMap((t) => [t, ...t.querySelectorAll<HTMLElement>("*")]).map((e) => prima(e, "white-space")),
+    ];
+    for (const [e, p] of toccati) e.style.setProperty(p, p === "width" ? "max-content" : "nowrap", "important");
+    const naturale = Math.max(...tabelle.map((t) => t.getBoundingClientRect().width));
+    for (const [e, p, valore, priorita] of toccati) (valore === "" ? e.style.removeProperty(p) : e.style.setProperty(p, valore, priorita));
+    return {
+      visibile: vista.clientWidth,
+      contenuto: vista.scrollWidth,
+      naturale: Math.round(naturale),
+      nomi: nomi.length,
+      nomiACapo: nomi.filter((th) => testo(th) !== lungo && righe(th) > 1).map((th) => `${testo(th)} (${righe(th)} righe)`),
+      lungo: nomi.filter((th) => testo(th) === lungo).map(righe),
+      celleACapo: celle.filter((c) => righe(c) > 1).map((c) => `${testo(c).slice(0, 24)} (${righe(c)} righe)`),
+    };
+  }, NOME_LUNGO);
+}
+
+test("il nome di un dato sta su una riga e cedono le altre colonne, anche fra i parametri; un nome lungo senza spazi va a capo dentro il pannello", async ({ page }, info) => {
+  test.setTimeout(120_000);
+  const visti: string[] = [];
+  const rossi: string[] = [];
+  let conPosto = 0;
+  const finestre = [[1093, 614], [1280, 800]] as const;
+  const pannelli = ["di partenza", "al massimo"] as const;
+  const funzioni = JSON.parse(schedulerConINomi()).functions.length;
+  for (const [larga, alta] of finestre) {
+    await page.setViewportSize({ width: larga, height: alta });
+    await apriVuota(page, { lingua: "it" }, { esempi: { "1 scheduler.algo": schedulerConINomi() } });
+    await apriEsempio(page, 0);
+    await expect(page.getByRole("table", { name: riempi(it.datiDelProgetto, { nome: "Lo scheduler - versione completata" }), exact: true })).toBeVisible();
+    for (const pannello of pannelli) {
+      if (pannello === "al massimo") {
+        await page.getByRole("separator", { name: it.larghezzaPannello, exact: true }).focus();
+        await page.keyboard.press("End");
+      }
+      // Il programma, poi le procedure dall'elenco delle funzioni.
+      await page.locator("[data-elenco-funzioni]").click();
+      const procedure = await page.locator("[data-elenco] section button").count();
+      await page.keyboard.press("Escape");
+      for (let k = 0; k <= procedure; k++) {
+        // Il programma dalla sua scheda (la prima della fila), una procedura dall'elenco.
+        if (k === 0) await page.locator('[data-scheda="f1"]').click();
+        else {
+          await page.locator("[data-elenco-funzioni]").click();
+          await page.locator("[data-elenco] section button").nth(k - 1).click();
+        }
+        await page.waitForTimeout(150);
+        const m = await aCapo(page);
+        const dove = `${larga}×${alta}, pannello ${pannello}, ${k === 0 ? "programma" : `procedura ${k}`}`;
+        visti.push(`${dove}: vista ${m.visibile}/${m.contenuto}, tabella su una riga ${m.naturale}, nomi ${m.nomi}`);
+        if (m.contenuto > m.visibile + 1) rossi.push(`${dove}: la vista scorre di lato (${m.contenuto} su ${m.visibile})`);
+        if (m.nomiACapo.length > 0) rossi.push(`${dove}: nomi a capo ${m.nomiACapo.join(", ")}`);
+        if (m.naturale <= m.visibile) {
+          conPosto++;
+          if (m.celleACapo.length > 0) rossi.push(`${dove}: c'è posto (${m.naturale} su ${m.visibile}) e vanno a capo ${m.celleACapo.join(", ")}`);
+        }
+        // Il nome lungo, nel programma alla larghezza di partenza: va a capo (dentro la colonna, la vista non scorre).
+        if (k === 0 && pannello === "di partenza" && !(m.lungo.length === 1 && m.lungo[0]! > 1)) rossi.push(`${dove}: il nome lungo non va a capo (${m.lungo.join(", ")})`);
+        if (k === 0 && m.lungo.length !== 1) rossi.push(`${dove}: il nome lungo nella vista ${m.lungo.length} volte`);
+      }
+    }
+  }
+  console.log(`[${info.project.name}] a capo dei nomi: viste ${visti.length}, con la tabella intera che ci sta ${conPosto}\n  ${visti.join("\n  ")}`);
+  console.log(`[${info.project.name}] a capo dei nomi, rossi ${rossi.length}:\n  ${rossi.join("\n  ")}`);
+  // Le premesse: il programma e ogni procedura del file, in ogni finestra e a ogni larghezza del pannello; almeno una
+  // vista in cui la tabella intera ci sta, perché il ramo «c'è posto» sia provato.
+  expect(visti).toHaveLength(finestre.length * pannelli.length * funzioni);
+  expect(funzioni).toBeGreaterThan(1);
+  expect(conPosto).toBeGreaterThan(0);
+  expect(rossi).toEqual([]);
 });

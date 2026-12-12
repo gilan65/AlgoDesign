@@ -1,0 +1,1422 @@
+{
+  "format": "algodesign",
+  "schema_version": 2,
+  "metadata": {
+    "name": "Lo scheduler - versione completata",
+    "description": "Uno scheduler di processi scritto in C e ridisegnato come diagrammi di flusso, con tre tecniche: FCFS, SJF e round robin. La struct Processo è il record Processo, il vettore dei processi una tabella; la struct Output sono i tre vettori gantt, inizio, fine passati per riferimento; l'enum Tecnica sono le costanti FCFS, SJF, RR; lo switch una catena di «se». malloc, calloc e free non hanno equivalente (vettori di dimensione fissa): un commento dove stavano. Il «continue» del round robin è il ramo «altrimenti». Le tabelle hanno i valori separati da uno spazio (in C allineati con le larghezze di printf); le medie con 6 decimali, come %f."
+  },
+  "options": {
+    "real_decimals": 6
+  },
+  "records": [
+    {
+      "name": "Processo",
+      "fields": [
+        {
+          "name": "arrivo",
+          "type": "integer"
+        },
+        {
+          "name": "durata",
+          "type": "integer"
+        },
+        {
+          "name": "nome",
+          "type": "character"
+        }
+      ]
+    }
+  ],
+  "shared_constants": [
+    {
+      "name": "MAXT",
+      "type": "integer",
+      "constant": true,
+      "initial": "100"
+    },
+    {
+      "name": "QUANTO",
+      "type": "integer",
+      "constant": true,
+      "initial": "2"
+    },
+    {
+      "name": "FCFS",
+      "type": "integer",
+      "constant": true,
+      "initial": "0"
+    },
+    {
+      "name": "SJF",
+      "type": "integer",
+      "constant": true,
+      "initial": "1"
+    },
+    {
+      "name": "RR",
+      "type": "integer",
+      "constant": true,
+      "initial": "2"
+    }
+  ],
+  "functions": [
+    {
+      "id": "f1",
+      "kind": "main",
+      "data": [
+        {
+          "name": "processi",
+          "type": "record",
+          "record": "Processo",
+          "size": 5,
+          "initial": [
+            [
+              "0",
+              "5",
+              "'A'"
+            ],
+            [
+              "1",
+              "3",
+              "'B'"
+            ],
+            [
+              "2",
+              "1",
+              "'C'"
+            ],
+            [
+              "4",
+              "2",
+              "'D'"
+            ],
+            [
+              "13",
+              "3",
+              "'E'"
+            ]
+          ]
+        },
+        {
+          "name": "n",
+          "type": "integer"
+        },
+        {
+          "name": "gantt",
+          "type": "character",
+          "size": 100,
+          "initial": {
+            "each": "' '"
+          }
+        },
+        {
+          "name": "inizio",
+          "type": "integer",
+          "size": 5,
+          "initial": {
+            "each": "0"
+          }
+        },
+        {
+          "name": "fine",
+          "type": "integer",
+          "size": 5,
+          "initial": {
+            "each": "0"
+          }
+        },
+        {
+          "name": "t",
+          "type": "integer"
+        }
+      ],
+      "body": [
+        {
+          "id": "m1",
+          "kind": "comment",
+          "text": "In C: n = sizeof(processi) / sizeof(Processo)"
+        },
+        {
+          "id": "m2",
+          "kind": "assignment",
+          "target": "n",
+          "value": "5"
+        },
+        {
+          "id": "m3",
+          "kind": "comment",
+          "text": "In C: Output output = {0} e init_output (malloc di inizio e fine, perror se fallisce). Qui la struct Output è fatta di tre vettori: gantt, inizio, fine. Il Gantt parte pieno di caratteri nulli, come in C."
+        },
+        {
+          "id": "m5",
+          "kind": "for",
+          "counter": "t",
+          "from": "0",
+          "to": "MAXT - 1",
+          "body": [
+            {
+              "id": "m4",
+              "kind": "assignment",
+              "target": "gantt[t]",
+              "value": "to_character(0)"
+            }
+          ]
+        },
+        {
+          "id": "m6",
+          "kind": "call",
+          "callee": "esegui",
+          "arguments": [
+            "gantt",
+            "inizio",
+            "fine",
+            "processi",
+            "n",
+            "FCFS"
+          ]
+        },
+        {
+          "id": "m7",
+          "kind": "call",
+          "callee": "stampa_output",
+          "arguments": [
+            "gantt",
+            "inizio",
+            "fine",
+            "processi",
+            "n",
+            "FCFS"
+          ]
+        },
+        {
+          "id": "m8",
+          "kind": "call",
+          "callee": "esegui",
+          "arguments": [
+            "gantt",
+            "inizio",
+            "fine",
+            "processi",
+            "n",
+            "SJF"
+          ]
+        },
+        {
+          "id": "m9",
+          "kind": "call",
+          "callee": "stampa_output",
+          "arguments": [
+            "gantt",
+            "inizio",
+            "fine",
+            "processi",
+            "n",
+            "SJF"
+          ]
+        },
+        {
+          "id": "m10",
+          "kind": "call",
+          "callee": "esegui",
+          "arguments": [
+            "gantt",
+            "inizio",
+            "fine",
+            "processi",
+            "n",
+            "RR"
+          ]
+        },
+        {
+          "id": "m11",
+          "kind": "call",
+          "callee": "stampa_output",
+          "arguments": [
+            "gantt",
+            "inizio",
+            "fine",
+            "processi",
+            "n",
+            "RR"
+          ]
+        },
+        {
+          "id": "m12",
+          "kind": "comment",
+          "text": "In C: destroy_output (free di inizio e fine)"
+        }
+      ],
+      "end": {
+        "id": "m13"
+      }
+    },
+    {
+      "id": "f2",
+      "kind": "procedure",
+      "name": "esegui",
+      "data": [
+        {
+          "name": "gantt",
+          "type": "character",
+          "size": 100,
+          "parameter": "reference"
+        },
+        {
+          "name": "inizio",
+          "type": "integer",
+          "size": 5,
+          "parameter": "reference"
+        },
+        {
+          "name": "fine",
+          "type": "integer",
+          "size": 5,
+          "parameter": "reference"
+        },
+        {
+          "name": "processi",
+          "type": "record",
+          "record": "Processo",
+          "size": 5,
+          "parameter": "value"
+        },
+        {
+          "name": "n",
+          "type": "integer",
+          "parameter": "value"
+        },
+        {
+          "name": "tecnica",
+          "type": "integer",
+          "parameter": "value"
+        },
+        {
+          "name": "i",
+          "type": "integer"
+        }
+      ],
+      "body": [
+        {
+          "id": "e3",
+          "kind": "for",
+          "counter": "i",
+          "from": "0",
+          "to": "n - 1",
+          "body": [
+            {
+              "id": "e1",
+              "kind": "assignment",
+              "target": "inizio[i]",
+              "value": "-1"
+            },
+            {
+              "id": "e2",
+              "kind": "assignment",
+              "target": "fine[i]",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": "e4",
+          "kind": "comment",
+          "text": "In C: switch (tecnica)"
+        },
+        {
+          "id": "e10",
+          "kind": "if",
+          "condition": "tecnica == FCFS",
+          "then": [
+            {
+              "id": "e5",
+              "kind": "call",
+              "callee": "esegui_fcfs",
+              "arguments": [
+                "gantt",
+                "inizio",
+                "fine",
+                "processi",
+                "n"
+              ]
+            }
+          ],
+          "else": [
+            {
+              "id": "e9",
+              "kind": "if",
+              "condition": "tecnica == SJF",
+              "then": [
+                {
+                  "id": "e6",
+                  "kind": "call",
+                  "callee": "esegui_sjf",
+                  "arguments": [
+                    "gantt",
+                    "inizio",
+                    "fine",
+                    "processi",
+                    "n"
+                  ]
+                }
+              ],
+              "else": [
+                {
+                  "id": "e8",
+                  "kind": "if",
+                  "condition": "tecnica == RR",
+                  "then": [
+                    {
+                      "id": "e7",
+                      "kind": "call",
+                      "callee": "esegui_rr",
+                      "arguments": [
+                        "gantt",
+                        "inizio",
+                        "fine",
+                        "processi",
+                        "n",
+                        "QUANTO"
+                      ]
+                    }
+                  ],
+                  "else": []
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "end": {
+        "id": "e11"
+      }
+    },
+    {
+      "id": "f3",
+      "kind": "procedure",
+      "name": "stampa_output",
+      "data": [
+        {
+          "name": "gantt",
+          "type": "character",
+          "size": 100,
+          "parameter": "value"
+        },
+        {
+          "name": "inizio",
+          "type": "integer",
+          "size": 5,
+          "parameter": "value"
+        },
+        {
+          "name": "fine",
+          "type": "integer",
+          "size": 5,
+          "parameter": "value"
+        },
+        {
+          "name": "processi",
+          "type": "record",
+          "record": "Processo",
+          "size": 5,
+          "parameter": "value"
+        },
+        {
+          "name": "n",
+          "type": "integer",
+          "parameter": "value"
+        },
+        {
+          "name": "tecnica",
+          "type": "integer",
+          "parameter": "value"
+        },
+        {
+          "name": "t",
+          "type": "integer"
+        },
+        {
+          "name": "i",
+          "type": "integer"
+        },
+        {
+          "name": "risposte",
+          "type": "integer"
+        },
+        {
+          "name": "attese",
+          "type": "integer"
+        }
+      ],
+      "body": [
+        {
+          "id": "s1",
+          "kind": "write",
+          "values": [
+            "\"\""
+          ],
+          "newline": true
+        },
+        {
+          "id": "s2",
+          "kind": "comment",
+          "text": "In C: switch (tecnica)"
+        },
+        {
+          "id": "s8",
+          "kind": "if",
+          "condition": "tecnica == FCFS",
+          "then": [
+            {
+              "id": "s3",
+              "kind": "write",
+              "values": [
+                "\"FCFS\""
+              ],
+              "newline": true
+            }
+          ],
+          "else": [
+            {
+              "id": "s7",
+              "kind": "if",
+              "condition": "tecnica == SJF",
+              "then": [
+                {
+                  "id": "s4",
+                  "kind": "write",
+                  "values": [
+                    "\"SJF\""
+                  ],
+                  "newline": true
+                }
+              ],
+              "else": [
+                {
+                  "id": "s6",
+                  "kind": "if",
+                  "condition": "tecnica == RR",
+                  "then": [
+                    {
+                      "id": "s5",
+                      "kind": "write",
+                      "values": [
+                        "\"Round Robin\""
+                      ],
+                      "newline": true
+                    }
+                  ],
+                  "else": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "s9",
+          "kind": "write",
+          "values": [
+            "\"Gantt: \""
+          ],
+          "newline": false
+        },
+        {
+          "id": "s10",
+          "kind": "comment",
+          "text": "In C: for (t = 0; t < MAXT && gantt[t] != '\\0'; t++)"
+        },
+        {
+          "id": "s11",
+          "kind": "assignment",
+          "target": "t",
+          "value": "0"
+        },
+        {
+          "id": "s14",
+          "kind": "while",
+          "condition": "t < MAXT and gantt[t] != to_character(0)",
+          "body": [
+            {
+              "id": "s12",
+              "kind": "write",
+              "values": [
+                "gantt[t]"
+              ],
+              "newline": false
+            },
+            {
+              "id": "s13",
+              "kind": "assignment",
+              "target": "t",
+              "value": "t + 1"
+            }
+          ]
+        },
+        {
+          "id": "s15",
+          "kind": "write",
+          "values": [
+            "\"\""
+          ],
+          "newline": true
+        },
+        {
+          "id": "s16",
+          "kind": "write",
+          "values": [
+            "\"Proc. Arrivo Durata Inizio  Fine Compl. Attesa Risposta\""
+          ],
+          "newline": true
+        },
+        {
+          "id": "s17",
+          "kind": "assignment",
+          "target": "risposte",
+          "value": "0"
+        },
+        {
+          "id": "s18",
+          "kind": "assignment",
+          "target": "attese",
+          "value": "0"
+        },
+        {
+          "id": "s19",
+          "kind": "comment",
+          "text": "In C le macro COMPLETAMENTO(i) = fine - arrivo, ATTESA(i) = COMPLETAMENTO(i) - durata, RISPOSTA(i) = inizio - arrivo"
+        },
+        {
+          "id": "s23",
+          "kind": "for",
+          "counter": "i",
+          "from": "0",
+          "to": "n - 1",
+          "body": [
+            {
+              "id": "s20",
+              "kind": "write",
+              "values": [
+                "processi[i].nome",
+                "\" \"",
+                "processi[i].arrivo",
+                "\" \"",
+                "processi[i].durata",
+                "\" \"",
+                "inizio[i]",
+                "\" \"",
+                "fine[i]",
+                "\" \"",
+                "fine[i] - processi[i].arrivo",
+                "\" \"",
+                "fine[i] - processi[i].arrivo - processi[i].durata",
+                "\" \"",
+                "inizio[i] - processi[i].arrivo"
+              ],
+              "newline": true
+            },
+            {
+              "id": "s21",
+              "kind": "assignment",
+              "target": "risposte",
+              "value": "risposte + (inizio[i] - processi[i].arrivo)"
+            },
+            {
+              "id": "s22",
+              "kind": "assignment",
+              "target": "attese",
+              "value": "attese + (fine[i] - processi[i].arrivo - processi[i].durata)"
+            }
+          ]
+        },
+        {
+          "id": "s24",
+          "kind": "write",
+          "values": [
+            "\"\""
+          ],
+          "newline": true
+        },
+        {
+          "id": "s25",
+          "kind": "write",
+          "values": [
+            "\"\""
+          ],
+          "newline": true
+        },
+        {
+          "id": "s26",
+          "kind": "write",
+          "values": [
+            "\"Risposta media: \"",
+            "risposte / to_real(n)"
+          ],
+          "newline": true
+        },
+        {
+          "id": "s27",
+          "kind": "write",
+          "values": [
+            "\"Attesa media: \"",
+            "attese / to_real(n)"
+          ],
+          "newline": false
+        }
+      ],
+      "end": {
+        "id": "s28"
+      }
+    },
+    {
+      "id": "f4",
+      "kind": "procedure",
+      "name": "esegui_fcfs",
+      "data": [
+        {
+          "name": "gantt",
+          "type": "character",
+          "size": 100,
+          "parameter": "reference"
+        },
+        {
+          "name": "inizio",
+          "type": "integer",
+          "size": 5,
+          "parameter": "reference"
+        },
+        {
+          "name": "fine",
+          "type": "integer",
+          "size": 5,
+          "parameter": "reference"
+        },
+        {
+          "name": "processi",
+          "type": "record",
+          "record": "Processo",
+          "size": 5,
+          "parameter": "value"
+        },
+        {
+          "name": "n",
+          "type": "integer",
+          "parameter": "value"
+        },
+        {
+          "name": "t",
+          "type": "integer"
+        },
+        {
+          "name": "i",
+          "type": "integer"
+        },
+        {
+          "name": "j",
+          "type": "integer"
+        }
+      ],
+      "body": [
+        {
+          "id": "a1",
+          "kind": "assignment",
+          "target": "t",
+          "value": "0"
+        },
+        {
+          "id": "a10",
+          "kind": "for",
+          "counter": "i",
+          "from": "0",
+          "to": "n - 1",
+          "body": [
+            {
+              "id": "a4",
+              "kind": "while",
+              "condition": "t < processi[i].arrivo",
+              "body": [
+                {
+                  "id": "a2",
+                  "kind": "assignment",
+                  "target": "gantt[t]",
+                  "value": "'.'"
+                },
+                {
+                  "id": "a3",
+                  "kind": "assignment",
+                  "target": "t",
+                  "value": "t + 1"
+                }
+              ]
+            },
+            {
+              "id": "a5",
+              "kind": "assignment",
+              "target": "inizio[i]",
+              "value": "t"
+            },
+            {
+              "id": "a7",
+              "kind": "for",
+              "counter": "j",
+              "from": "0",
+              "to": "processi[i].durata - 1",
+              "body": [
+                {
+                  "id": "a6",
+                  "kind": "assignment",
+                  "target": "gantt[t + j]",
+                  "value": "processi[i].nome"
+                }
+              ]
+            },
+            {
+              "id": "a8",
+              "kind": "assignment",
+              "target": "t",
+              "value": "t + j"
+            },
+            {
+              "id": "a9",
+              "kind": "assignment",
+              "target": "fine[i]",
+              "value": "t"
+            }
+          ]
+        }
+      ],
+      "end": {
+        "id": "a11"
+      }
+    },
+    {
+      "id": "f5",
+      "kind": "procedure",
+      "name": "esegui_sjf",
+      "data": [
+        {
+          "name": "gantt",
+          "type": "character",
+          "size": 100,
+          "parameter": "reference"
+        },
+        {
+          "name": "inizio",
+          "type": "integer",
+          "size": 5,
+          "parameter": "reference"
+        },
+        {
+          "name": "fine",
+          "type": "integer",
+          "size": 5,
+          "parameter": "reference"
+        },
+        {
+          "name": "processi",
+          "type": "record",
+          "record": "Processo",
+          "size": 5,
+          "parameter": "value"
+        },
+        {
+          "name": "n",
+          "type": "integer",
+          "parameter": "value"
+        },
+        {
+          "name": "t",
+          "type": "integer"
+        },
+        {
+          "name": "finito",
+          "type": "integer",
+          "size": 5,
+          "initial": {
+            "each": "0"
+          }
+        },
+        {
+          "name": "finiti",
+          "type": "integer"
+        },
+        {
+          "name": "scelto",
+          "type": "integer"
+        },
+        {
+          "name": "i",
+          "type": "integer"
+        },
+        {
+          "name": "k",
+          "type": "integer"
+        }
+      ],
+      "body": [
+        {
+          "id": "j1",
+          "kind": "assignment",
+          "target": "t",
+          "value": "0"
+        },
+        {
+          "id": "j2",
+          "kind": "comment",
+          "text": "In C: finito = calloc(n, sizeof(int)), un vettore di zeri; free(finito) alla fine"
+        },
+        {
+          "id": "j3",
+          "kind": "assignment",
+          "target": "finiti",
+          "value": "0"
+        },
+        {
+          "id": "j19",
+          "kind": "while",
+          "condition": "finiti < n",
+          "body": [
+            {
+              "id": "j4",
+              "kind": "assignment",
+              "target": "scelto",
+              "value": "-1"
+            },
+            {
+              "id": "j8",
+              "kind": "for",
+              "counter": "i",
+              "from": "0",
+              "to": "n - 1",
+              "body": [
+                {
+                  "id": "j7",
+                  "kind": "if",
+                  "condition": "processi[i].arrivo <= t and finito[i] == 0",
+                  "then": [
+                    {
+                      "id": "j6",
+                      "kind": "if",
+                      "condition": "scelto == -1 or processi[i].durata < processi[scelto].durata",
+                      "then": [
+                        {
+                          "id": "j5",
+                          "kind": "assignment",
+                          "target": "scelto",
+                          "value": "i"
+                        }
+                      ],
+                      "else": []
+                    }
+                  ],
+                  "else": []
+                }
+              ]
+            },
+            {
+              "id": "j18",
+              "kind": "if",
+              "condition": "scelto == -1",
+              "then": [
+                {
+                  "id": "j9",
+                  "kind": "assignment",
+                  "target": "gantt[t]",
+                  "value": "'.'"
+                },
+                {
+                  "id": "j10",
+                  "kind": "assignment",
+                  "target": "t",
+                  "value": "t + 1"
+                }
+              ],
+              "else": [
+                {
+                  "id": "j11",
+                  "kind": "assignment",
+                  "target": "inizio[scelto]",
+                  "value": "t"
+                },
+                {
+                  "id": "j13",
+                  "kind": "for",
+                  "counter": "k",
+                  "from": "0",
+                  "to": "processi[scelto].durata - 1",
+                  "body": [
+                    {
+                      "id": "j12",
+                      "kind": "assignment",
+                      "target": "gantt[t + k]",
+                      "value": "processi[scelto].nome"
+                    }
+                  ]
+                },
+                {
+                  "id": "j14",
+                  "kind": "assignment",
+                  "target": "t",
+                  "value": "t + processi[scelto].durata"
+                },
+                {
+                  "id": "j15",
+                  "kind": "assignment",
+                  "target": "finiti",
+                  "value": "finiti + 1"
+                },
+                {
+                  "id": "j16",
+                  "kind": "assignment",
+                  "target": "finito[scelto]",
+                  "value": "1"
+                },
+                {
+                  "id": "j17",
+                  "kind": "assignment",
+                  "target": "fine[scelto]",
+                  "value": "t"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "end": {
+        "id": "j20"
+      }
+    },
+    {
+      "id": "f6",
+      "kind": "procedure",
+      "name": "esegui_rr",
+      "data": [
+        {
+          "name": "gantt",
+          "type": "character",
+          "size": 100,
+          "parameter": "reference"
+        },
+        {
+          "name": "inizio",
+          "type": "integer",
+          "size": 5,
+          "parameter": "reference"
+        },
+        {
+          "name": "fine",
+          "type": "integer",
+          "size": 5,
+          "parameter": "reference"
+        },
+        {
+          "name": "processi",
+          "type": "record",
+          "record": "Processo",
+          "size": 5,
+          "parameter": "value"
+        },
+        {
+          "name": "n",
+          "type": "integer",
+          "parameter": "value"
+        },
+        {
+          "name": "quanto",
+          "type": "integer",
+          "parameter": "value"
+        },
+        {
+          "name": "t",
+          "type": "integer"
+        },
+        {
+          "name": "coda",
+          "type": "integer",
+          "size": 5,
+          "initial": {
+            "each": "-1"
+          }
+        },
+        {
+          "name": "l",
+          "type": "integer"
+        },
+        {
+          "name": "fatto",
+          "type": "integer",
+          "size": 5,
+          "initial": {
+            "each": "0"
+          }
+        },
+        {
+          "name": "finiti",
+          "type": "integer"
+        },
+        {
+          "name": "arrivati",
+          "type": "integer"
+        },
+        {
+          "name": "accoda",
+          "type": "integer"
+        },
+        {
+          "name": "i",
+          "type": "integer"
+        },
+        {
+          "name": "t_esecuzione",
+          "type": "integer"
+        }
+      ],
+      "body": [
+        {
+          "id": "r24",
+          "kind": "assignment",
+          "target": "t",
+          "value": "0"
+        },
+        {
+          "id": "r25",
+          "kind": "comment",
+          "text": "In C: coda = malloc(sizeof(int) * n), con -1 = posto vuoto"
+        },
+        {
+          "id": "r27",
+          "kind": "for",
+          "counter": "i",
+          "from": "0",
+          "to": "n - 1",
+          "body": [
+            {
+              "id": "r26",
+              "kind": "assignment",
+              "target": "coda[i]",
+              "value": "-1"
+            }
+          ]
+        },
+        {
+          "id": "r28",
+          "kind": "assignment",
+          "target": "l",
+          "value": "0"
+        },
+        {
+          "id": "r29",
+          "kind": "comment",
+          "text": "In C: fatto = malloc(sizeof(int) * n)"
+        },
+        {
+          "id": "r31",
+          "kind": "for",
+          "counter": "i",
+          "from": "0",
+          "to": "n - 1",
+          "body": [
+            {
+              "id": "r30",
+              "kind": "assignment",
+              "target": "fatto[i]",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "id": "r32",
+          "kind": "assignment",
+          "target": "finiti",
+          "value": "0"
+        },
+        {
+          "id": "r33",
+          "kind": "assignment",
+          "target": "arrivati",
+          "value": "0"
+        },
+        {
+          "id": "r34",
+          "kind": "comment",
+          "text": "processo da riaccodare"
+        },
+        {
+          "id": "r35",
+          "kind": "assignment",
+          "target": "accoda",
+          "value": "-1"
+        },
+        {
+          "id": "r51",
+          "kind": "while",
+          "condition": "finiti < n",
+          "body": [
+            {
+              "id": "r36",
+              "kind": "comment",
+              "text": "accoda arrivati"
+            },
+            {
+              "id": "r41",
+              "kind": "for",
+              "counter": "i",
+              "from": "arrivati",
+              "to": "n - 1",
+              "body": [
+                {
+                  "id": "r40",
+                  "kind": "if",
+                  "condition": "t >= processi[i].arrivo",
+                  "then": [
+                    {
+                      "id": "r37",
+                      "kind": "assignment",
+                      "target": "coda[l]",
+                      "value": "i"
+                    },
+                    {
+                      "id": "r38",
+                      "kind": "assignment",
+                      "target": "l",
+                      "value": "l + 1"
+                    },
+                    {
+                      "id": "r39",
+                      "kind": "assignment",
+                      "target": "arrivati",
+                      "value": "arrivati + 1"
+                    }
+                  ],
+                  "else": []
+                }
+              ]
+            },
+            {
+              "id": "r46",
+              "kind": "if",
+              "condition": "accoda != -1",
+              "then": [
+                {
+                  "id": "r43",
+                  "kind": "for",
+                  "counter": "i",
+                  "from": "1",
+                  "to": "l - 1",
+                  "body": [
+                    {
+                      "id": "r42",
+                      "kind": "assignment",
+                      "target": "coda[i - 1]",
+                      "value": "coda[i]"
+                    }
+                  ]
+                },
+                {
+                  "id": "r44",
+                  "kind": "assignment",
+                  "target": "coda[l - 1]",
+                  "value": "accoda"
+                },
+                {
+                  "id": "r45",
+                  "kind": "assignment",
+                  "target": "accoda",
+                  "value": "-1"
+                }
+              ],
+              "else": []
+            },
+            {
+              "id": "r50",
+              "kind": "if",
+              "condition": "coda[0] == -1",
+              "then": [
+                {
+                  "id": "r47",
+                  "kind": "assignment",
+                  "target": "gantt[t]",
+                  "value": "'.'"
+                },
+                {
+                  "id": "r48",
+                  "kind": "assignment",
+                  "target": "t",
+                  "value": "t + 1"
+                },
+                {
+                  "id": "r49",
+                  "kind": "comment",
+                  "text": "In C: continue"
+                }
+              ],
+              "else": [
+                {
+                  "id": "r9",
+                  "kind": "assignment",
+                  "target": "t_esecuzione",
+                  "value": "processi[coda[0]].durata - fatto[coda[0]]"
+                },
+                {
+                  "id": "r11",
+                  "kind": "if",
+                  "condition": "t_esecuzione > quanto",
+                  "then": [
+                    {
+                      "id": "r10",
+                      "kind": "assignment",
+                      "target": "t_esecuzione",
+                      "value": "quanto"
+                    }
+                  ],
+                  "else": []
+                },
+                {
+                  "id": "r13",
+                  "kind": "if",
+                  "condition": "fatto[coda[0]] == 0",
+                  "then": [
+                    {
+                      "id": "r12",
+                      "kind": "assignment",
+                      "target": "inizio[coda[0]]",
+                      "value": "t"
+                    }
+                  ],
+                  "else": []
+                },
+                {
+                  "id": "r14",
+                  "kind": "assignment",
+                  "target": "fatto[coda[0]]",
+                  "value": "fatto[coda[0]] + t_esecuzione"
+                },
+                {
+                  "id": "r15",
+                  "kind": "comment",
+                  "text": "In C: for (i = 0; i < t_esecuzione && i < MAXT; i++)"
+                },
+                {
+                  "id": "r16",
+                  "kind": "assignment",
+                  "target": "i",
+                  "value": "0"
+                },
+                {
+                  "id": "r19",
+                  "kind": "while",
+                  "condition": "i < t_esecuzione and i < MAXT",
+                  "body": [
+                    {
+                      "id": "r17",
+                      "kind": "assignment",
+                      "target": "gantt[t + i]",
+                      "value": "processi[coda[0]].nome"
+                    },
+                    {
+                      "id": "r18",
+                      "kind": "assignment",
+                      "target": "i",
+                      "value": "i + 1"
+                    }
+                  ]
+                },
+                {
+                  "id": "r23",
+                  "kind": "if",
+                  "condition": "fatto[coda[0]] < processi[coda[0]].durata",
+                  "then": [
+                    {
+                      "id": "r20",
+                      "kind": "assignment",
+                      "target": "accoda",
+                      "value": "coda[0]"
+                    },
+                    {
+                      "id": "r21",
+                      "kind": "assignment",
+                      "target": "t",
+                      "value": "t + t_esecuzione"
+                    },
+                    {
+                      "id": "r22",
+                      "kind": "comment",
+                      "text": "In C: continue"
+                    }
+                  ],
+                  "else": [
+                    {
+                      "id": "r1",
+                      "kind": "assignment",
+                      "target": "fine[coda[0]]",
+                      "value": "t + t_esecuzione"
+                    },
+                    {
+                      "id": "r2",
+                      "kind": "comment",
+                      "text": "elimina"
+                    },
+                    {
+                      "id": "r3",
+                      "kind": "assignment",
+                      "target": "coda[0]",
+                      "value": "-1"
+                    },
+                    {
+                      "id": "r5",
+                      "kind": "for",
+                      "counter": "i",
+                      "from": "1",
+                      "to": "l - 1",
+                      "body": [
+                        {
+                          "id": "r4",
+                          "kind": "assignment",
+                          "target": "coda[i - 1]",
+                          "value": "coda[i]"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "r6",
+                      "kind": "assignment",
+                      "target": "l",
+                      "value": "l - 1"
+                    },
+                    {
+                      "id": "r7",
+                      "kind": "assignment",
+                      "target": "finiti",
+                      "value": "finiti + 1"
+                    },
+                    {
+                      "id": "r8",
+                      "kind": "assignment",
+                      "target": "t",
+                      "value": "t + t_esecuzione"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "r52",
+          "kind": "comment",
+          "text": "In C: free(fatto) e free(coda)"
+        }
+      ],
+      "end": {
+        "id": "r53"
+      }
+    }
+  ],
+  "test_cases": [
+    {
+      "name": "dati del programma",
+      "inputs": [],
+      "expected": {
+        "output": "\nFCFS\nGantt: AAAAABBBCDD..EEE\nProc. Arrivo Durata Inizio  Fine Compl. Attesa Risposta\nA 0 5 0 5 5 0 0\nB 1 3 5 8 7 4 4\nC 2 1 8 9 7 6 6\nD 4 2 9 11 7 5 5\nE 13 3 13 16 3 0 0\n\n\nRisposta media: 3.000000\nAttesa media: 3.000000\nSJF\nGantt: AAAAACDDBBB..EEE\nProc. Arrivo Durata Inizio  Fine Compl. Attesa Risposta\nA 0 5 0 5 5 0 0\nB 1 3 8 11 10 7 7\nC 2 1 5 6 4 3 3\nD 4 2 6 8 4 2 2\nE 13 3 13 16 3 0 0\n\n\nRisposta media: 2.400000\nAttesa media: 2.400000\nRound Robin\nGantt: AABBCAADDBA..EEE\nProc. Arrivo Durata Inizio  Fine Compl. Attesa Risposta\nA 0 5 0 11 11 6 0\nB 1 3 2 10 9 6 1\nC 2 1 4 5 3 2 2\nD 4 2 7 9 5 3 3\nE 13 3 13 16 3 0 0\n\n\nRisposta media: 1.200000\nAttesa media: 3.400000"
+      }
+    }
+  ]
+}
