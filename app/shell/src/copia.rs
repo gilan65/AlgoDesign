@@ -78,11 +78,12 @@ pub fn copia_in_applicazioni(app: tauri::AppHandle) -> Result<(), ErroreDellaCop
     {
         use tauri::Manager;
         let s = mac::situazione(&app).ok_or_else(|| ErroreDellaCopia::altro("non trovo dove si trova AlgoDesign"))?;
-        let destinazione = match che_cosa_fare(&s) {
-            StatoDellaCopia::Proponi { destinazione, .. } | StatoDellaCopia::Sostituisci { destinazione, .. } | StatoDellaCopia::ConSegno { destinazione, .. } => PathBuf::from(destinazione),
+        let (destinazione, amministratore) = match che_cosa_fare(&s) {
+            StatoDellaCopia::Proponi { destinazione, .. } => (PathBuf::from(destinazione), false),
+            StatoDellaCopia::Sostituisci { destinazione, amministratore, .. } | StatoDellaCopia::ConSegno { destinazione, amministratore, .. } => (PathBuf::from(destinazione), amministratore),
             altro => return Err(ErroreDellaCopia::altro(format!("niente da copiare ({altro:?})"))),
         };
-        mac::copia(&s.app, &destinazione)?;
+        if amministratore { mac::copia_da_amministratore(&s.app, &destinazione)? } else { mac::copia(&s.app, &destinazione)? }
         if let Some(r) = app.try_state::<Riapertura>() {
             *r.copiata.lock().unwrap_or_else(|e| e.into_inner()) = Some(destinazione);
         }
@@ -253,6 +254,16 @@ mod mac {
         Ok(())
     }
 
+    /// La stessa copia come chi amministra il Mac: macOS chiede nome e password nella sua finestra (`osascript`, «with
+    /// administrator privileges»); annullata, l'errore è del genere `annullata`. Il segno si controlla dopo, come sempre.
+    pub fn copia_da_amministratore(sorgente: &Path, destinazione: &Path) -> Result<(), ErroreDellaCopia> {
+        esegui(Command::new("/usr/bin/osascript").arg("-e").arg(script_da_amministratore(sorgente, destinazione, std::process::id())))?;
+        if ha_il_segno(destinazione) || ha_il_segno(&destinazione.join("Contents").join("MacOS").join("algodesign")) {
+            return Err(ErroreDellaCopia { genere: "segno", dettaglio: "la copia ha ancora il segno di quarantena".to_owned() });
+        }
+        Ok(())
+    }
+
     /// `open` con gli `argomenti` quando questo processo è uscito: aprire la copia prima attiverebbe questa (lo stesso
     /// identificatore) invece di avviare quella.
     pub fn apri_dopo_l_uscita(argomenti: &[std::ffi::OsString]) -> Result<(), String> {
@@ -303,7 +314,10 @@ impl ErroreDellaCopia {
 
     /// Il testo d'errore di un programma del sistema (`ditto`), in inglese.
     pub fn da_testo(t: &str) -> Self {
-        let genere = if t.contains("Permission denied") || t.contains("Operation not permitted") || t.contains("Read-only file system") {
+        // La finestra della password chiusa con «Annulla» (AppleScript, errore -128): non è un errore da dire.
+        let genere = if t.contains("(-128)") {
+            "annullata"
+        } else if t.contains("Permission denied") || t.contains("Operation not permitted") || t.contains("Read-only file system") {
             "permesso"
         } else if t.contains("No space left") || t.contains("quota exceeded") {
             "spazio"
@@ -350,13 +364,15 @@ pub enum StatoDellaCopia {
     /// Nessuna copia nelle cartelle delle app: proporre di copiarla.
     Proponi { destinazione: String, inizio: Option<String> },
     /// Una versione più vecchia (o illeggibile) nelle cartelle delle app: proporre di sostituirla.
-    Sostituisci { destinazione: String, inizio: Option<String>, versione: Option<String> },
+    /// `amministratore`: la cartella non è scrivibile dall'utente (la versione vecchia l'ha messa chi amministra il Mac):
+    /// la copia chiede il nome e la password di chi amministra, con la finestra di macOS.
+    Sostituisci { destinazione: String, inizio: Option<String>, versione: Option<String>, amministratore: bool },
     /// Una versione più vecchia, aperta in questo momento: si fa chiudere prima di sostituirla.
     ChiudiPrima { destinazione: String, inizio: Option<String>, versione: Option<String> },
     /// La stessa versione c'è già: si porta lì, senza proporre una copia.
     GiaPresente { destinazione: String, inizio: Option<String> },
     /// La stessa versione c'è già, ma col segno (trascinata col Finder): si propone di copiarla al suo posto.
-    ConSegno { destinazione: String, inizio: Option<String> },
+    ConSegno { destinazione: String, inizio: Option<String>, amministratore: bool },
     /// Una versione più nuova c'è già: si porta lì, e non si sostituisce mai all'indietro.
     PiuNuova { destinazione: String, inizio: Option<String>, versione: String, propria: String },
     /// Questa è la copia appena scritta, riaperta da lì.
@@ -405,6 +421,20 @@ pub fn confronta_versioni(a: &str, b: &str) -> Ordering {
     }
 }
 
+/// L'AppleScript che fa la copia come chi amministra il Mac (la finestra di macOS chiede nome e password): gli stessi passi
+/// della copia dell'utente, in una shell di sistema.
+pub fn script_da_amministratore(sorgente: &Path, destinazione: &Path, id: u32) -> String {
+    // Fra apici per la shell (un apice chiude, si scrive e riapre), poi barre e virgolette chiuse per AppleScript.
+    let sh = |p: &str| format!("'{}'", p.replace('\'', r"'\''"));
+    let cartella = destinazione.parent().map(|c| c.display().to_string()).unwrap_or_default();
+    let (s, d) = (sh(&sorgente.display().to_string()), sh(&destinazione.display().to_string()));
+    let (n, v) = (sh(&format!("{cartella}/.AlgoDesign-nuova-{id}.app")), sh(&format!("{cartella}/.AlgoDesign-vecchia-{id}.app")));
+    let comandi = format!(
+        "/bin/rm -rf {n} && /usr/bin/ditto --noqtn {s} {n} && {{ /usr/bin/xattr -dr com.apple.quarantine {n} || true; }} && {{ [ ! -e {d} ] || /bin/mv {d} {v}; }} && {{ /bin/mv {n} {d} || {{ /bin/mv {v} {d}; exit 1; }}; }} && /bin/rm -rf {v}"
+    );
+    format!("do shell script \"{}\" with administrator privileges", comandi.replace('\\', "\\\\").replace('"', "\\\""))
+}
+
 /// Il pacchetto dell'app dentro una cartella delle app, scritto coi separatori del Mac.
 fn pacchetto_in(cartella: &Path) -> String {
     format!("{}/{NOME_DELL_APP}", cartella.display())
@@ -431,15 +461,17 @@ pub fn che_cosa_fare(s: &Situazione) -> StatoDellaCopia {
         return StatoDellaCopia::Proponi { destinazione: pacchetto_in(cartella), inizio: inizio_se_dell_utente(cartella, s) };
     };
     let (destinazione, inizio) = (pacchetto_in(cartella), inizio_se_dell_utente(cartella, s));
+    // La copia di chi amministra il Mac, in una cartella dove l'utente non può scrivere.
+    let amministratore = cartella == &s.di_tutti && !s.di_tutti_scrivibile;
     let ordine = copia.versione.as_deref().map(|v| confronta_versioni(v, &s.propria));
     match ordine {
         // Trascinata col Finder e mai aperta: da lì macOS proporrebbe il Cestino. Aperta, è già approvata.
-        Some(Ordering::Equal) if copia.con_segno && !copia.aperta => StatoDellaCopia::ConSegno { destinazione, inizio },
+        Some(Ordering::Equal) if copia.con_segno && !copia.aperta => StatoDellaCopia::ConSegno { destinazione, inizio, amministratore },
         Some(Ordering::Equal) => StatoDellaCopia::GiaPresente { destinazione, inizio },
         Some(Ordering::Greater) => StatoDellaCopia::PiuNuova { destinazione, inizio, versione: copia.versione.clone().unwrap_or_default(), propria: s.propria.clone() },
         // Più vecchia, o illeggibile.
         _ if copia.aperta => StatoDellaCopia::ChiudiPrima { destinazione, inizio, versione: copia.versione.clone() },
-        _ => StatoDellaCopia::Sostituisci { destinazione, inizio, versione: copia.versione.clone() },
+        _ => StatoDellaCopia::Sostituisci { destinazione, inizio, versione: copia.versione.clone(), amministratore },
     }
 }
 
@@ -474,13 +506,51 @@ mod prove {
     fn la_stessa_versione_trascinata_col_segno_si_copia_al_suo_posto() {
         // Trascinata col Finder, la copia porta il segno: aperta da lì, macOS proporrebbe «Sposta nel Cestino».
         let s = Situazione { presente_di_tutti: Some(CopiaPresente { versione: Some("1.1.1".to_owned()), aperta: false, con_segno: true }), ..situazione() };
-        assert_eq!(che_cosa_fare(&s), StatoDellaCopia::ConSegno { destinazione: DI_TUTTI.to_owned(), inizio: None });
+        assert_eq!(che_cosa_fare(&s), StatoDellaCopia::ConSegno { destinazione: DI_TUTTI.to_owned(), inizio: None, amministratore: false });
         // Aperta, è già stata approvata e si apre: ci si porta lì.
         let s = Situazione { presente_di_tutti: Some(CopiaPresente { versione: Some("1.1.1".to_owned()), aperta: true, con_segno: true }), ..situazione() };
         assert_eq!(che_cosa_fare(&s), StatoDellaCopia::GiaPresente { destinazione: DI_TUTTI.to_owned(), inizio: None });
         // Una versione vecchia col segno si sostituisce comunque.
         let s = Situazione { presente_di_tutti: Some(CopiaPresente { versione: Some("1.1.0".to_owned()), aperta: false, con_segno: true }), ..situazione() };
         assert!(matches!(che_cosa_fare(&s), StatoDellaCopia::Sostituisci { .. }));
+    }
+
+    #[test]
+    fn una_copia_nella_cartella_di_tutti_non_scrivibile_si_sostituisce_con_chi_amministra() {
+        // La versione vecchia messa in Applicazioni da chi amministra il Mac; l'utente standard non può scriverci.
+        let s = Situazione { presente_di_tutti: presente("1.1.0", false), di_tutti_scrivibile: false, ..situazione() };
+        assert_eq!(che_cosa_fare(&s), StatoDellaCopia::Sostituisci { destinazione: DI_TUTTI.to_owned(), inizio: None, versione: Some("1.1.0".to_owned()), amministratore: true });
+        let s = Situazione { presente_di_tutti: Some(CopiaPresente { versione: Some("1.1.1".to_owned()), aperta: false, con_segno: true }), di_tutti_scrivibile: false, ..situazione() };
+        assert_eq!(che_cosa_fare(&s), StatoDellaCopia::ConSegno { destinazione: DI_TUTTI.to_owned(), inizio: None, amministratore: true });
+        // Nella cartella dell'utente non serve mai.
+        let s = Situazione { presente_dell_utente: presente("1.1.0", false), di_tutti_scrivibile: false, ..situazione() };
+        assert!(matches!(che_cosa_fare(&s), StatoDellaCopia::Sostituisci { amministratore: false, .. }));
+    }
+
+    #[test]
+    fn lo_script_della_copia_da_amministratore_esclude_il_segno_e_scambia_le_copie() {
+        let sorgente = Path::new("/private/var/folders/x/AppTranslocation/A B/d/AlgoDesign.app");
+        let script = script_da_amministratore(sorgente, Path::new(DI_TUTTI), 42);
+        assert!(script.starts_with("do shell script \""), "{script}");
+        assert!(script.ends_with("\" with administrator privileges"), "{script}");
+        for parte in [
+            "/usr/bin/ditto --noqtn '/private/var/folders/x/AppTranslocation/A B/d/AlgoDesign.app' '/Applications/.AlgoDesign-nuova-42.app'",
+            "/usr/bin/xattr -dr com.apple.quarantine '/Applications/.AlgoDesign-nuova-42.app'",
+            "/bin/mv '/Applications/AlgoDesign.app' '/Applications/.AlgoDesign-vecchia-42.app'",
+            "/bin/mv '/Applications/.AlgoDesign-nuova-42.app' '/Applications/AlgoDesign.app'",
+            "/bin/rm -rf '/Applications/.AlgoDesign-vecchia-42.app'",
+        ] {
+            assert!(script.contains(parte), "manca «{parte}» in {script}");
+        }
+        // Un apice, una virgolette e una barra rovesciata nel percorso: chiusi per la shell, poi per AppleScript.
+        let strano = script_da_amministratore(Path::new("/Volumes/x/l'a\"b\\c/AlgoDesign.app"), Path::new(DI_TUTTI), 1);
+        assert!(strano.contains(r#"'/Volumes/x/l'\\''a\"b\\c/AlgoDesign.app'"#), "{strano}");
+    }
+
+    #[test]
+    fn la_password_annullata_non_e_un_errore() {
+        assert_eq!(ErroreDellaCopia::da_testo("0:123: execution error: User canceled. (-128)").genere, "annullata");
+        assert_eq!(ErroreDellaCopia::da_testo("execution error: Utente ha annullato. (-128)").genere, "annullata");
     }
 
     #[test]
@@ -557,10 +627,10 @@ mod prove {
     #[test]
     fn una_versione_vecchia_si_sostituisce_detta_col_numero() {
         let s = Situazione { presente_di_tutti: presente("1.1.0", false), ..situazione() };
-        assert_eq!(che_cosa_fare(&s), StatoDellaCopia::Sostituisci { destinazione: DI_TUTTI.to_owned(), inizio: None, versione: Some("1.1.0".to_owned()) });
+        assert_eq!(che_cosa_fare(&s), StatoDellaCopia::Sostituisci { destinazione: DI_TUTTI.to_owned(), inizio: None, versione: Some("1.1.0".to_owned()), amministratore: false });
         // Una versione che non si legge si tratta come vecchia, senza numero.
         let s = Situazione { presente_di_tutti: Some(CopiaPresente { versione: None, aperta: false, con_segno: false }), ..situazione() };
-        assert_eq!(che_cosa_fare(&s), StatoDellaCopia::Sostituisci { destinazione: DI_TUTTI.to_owned(), inizio: None, versione: None });
+        assert_eq!(che_cosa_fare(&s), StatoDellaCopia::Sostituisci { destinazione: DI_TUTTI.to_owned(), inizio: None, versione: None, amministratore: false });
     }
 
     #[test]

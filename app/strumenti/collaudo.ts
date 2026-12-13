@@ -1289,7 +1289,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "consegna-codice-file.e2e.ts": 6,
   "colori.e2e.ts": 3,
   "contrasto-dei-testi.e2e.ts": 48,
-  "copia-in-applicazioni.e2e.ts": 14,
+  "copia-in-applicazioni.e2e.ts": 15,
   "costruire.e2e.ts": 14,
   "costruzione.e2e.ts": 8,
   "dati.e2e.ts": 3,

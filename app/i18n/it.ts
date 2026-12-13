@@ -1195,6 +1195,8 @@ export const it = {
   copiaInApplicazioniNonOraSuggerimento: "Nasconde l'avviso: torna la prossima volta che apri AlgoDesign dal file scaricato",
   copiaInApplicazioniInCorso: "Copia in corso…",
   copiaInApplicazioniFatta: "Fatto: domani apri AlgoDesign {da}.",
+  copiaInApplicazioniFattaUtente: "Fatto: domani apri AlgoDesign con Spotlight (⌘ Spazio, poi scrivi AlgoDesign) o dal Dock.",
+  copiaInApplicazioniServeAmministratore: "Per farlo servono il nome e la password di chi amministra il Mac.",
   copiaInApplicazioniDaApplicazioni: "da Applicazioni",
   copiaInApplicazioniDallaCartellaDellUtente: "dalla cartella Applicazioni dentro «{inizio}»",
   copiaInApplicazioniMostra: "Mostra in Applicazioni",

@@ -57,6 +57,11 @@ export function CopiaInApplicazioni({ testi, percorso, esci }: Props) {
   }, [stato.caso, chiedi]);
 
   const mostraLErrore = (e: ErroreDellaCopia, riprova: () => void) => {
+    // La password di chi amministra il Mac non data: si torna alla proposta, senza un errore.
+    if (e.genere === "annullata") {
+      setErrore(null);
+      return;
+    }
     const testo = { permesso: testi.copiaInApplicazioniErrorePermesso, spazio: testi.copiaInApplicazioniErroreSpazio, segno: testi.copiaInApplicazioniErroreSegno, altro: testi.copiaInApplicazioniErrore }[e.genere];
     setErrore({ testo, dettaglio: e.dettaglio, riprova: e.genere === "spazio" || e.genere === "altro" ? riprova : null });
   };
@@ -117,10 +122,12 @@ export function CopiaInApplicazioni({ testi, percorso, esci }: Props) {
         break;
       case "conSegno":
         testo = testi.copiaInApplicazioniConSegno;
+        if (stato.amministratore) testo += ` ${testi.copiaInApplicazioniServeAmministratore}`;
         pulsanti = [copiaQui, nonOra];
         break;
       case "sostituisci":
         testo = riempi(testi.copiaInApplicazioniSostituisciTesto, { quale: quale(stato.versione) });
+        if (stato.amministratore) testo += ` ${testi.copiaInApplicazioniServeAmministratore}`;
         pulsanti = [
           pulsante(stato.versione === null ? testi.copiaInApplicazioniSostituisciSconosciuta : riempi(testi.copiaInApplicazioniSostituisci, { versione: stato.versione }), testi.copiaInApplicazioniSostituisciSuggerimento, copia, true),
           nonOra,
@@ -141,7 +148,8 @@ export function CopiaInApplicazioni({ testi, percorso, esci }: Props) {
         break;
       case "fatta": {
         const destinazione = stato.destinazione;
-        testo = riempi(testi.copiaInApplicazioniFatta, { da });
+        // Nella cartella delle app dell'utente il Finder non la mostra in «Applicazioni» (misurato): Spotlight e il Dock sì.
+        testo = stato.inizio === null ? riempi(testi.copiaInApplicazioniFatta, { da }) : testi.copiaInApplicazioniFattaUtente;
         pulsanti = [
           pulsante(testi.copiaInApplicazioniMostra, testi.copiaInApplicazioniMostraSuggerimento, () => {
             mostraNellaCartella(destinazione).catch((e: unknown) => setErrore({ testo: riempi(testi.mostraNellaCartellaErrore, { dettaglio: erroreDelFile(e).dettaglio }), dettaglio: "", riprova: null }));

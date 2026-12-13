@@ -140,7 +140,8 @@ test("chi non può scrivere in Applicazioni: la copia nella cartella Applicazion
   await apriLApp(page, { caso: "proponi", destinazione: DELL_UTENTE, inizio: "mario" });
   await passo("la stessa proposta", async () => avviso(page).getByText(PROPONI, { exact: true }).isVisible());
   await apriLApp(page, { caso: "fatta", destinazione: DELL_UTENTE, inizio: "mario" });
-  await passo("«Fatto» dice il posto vero", async () => avviso(page).getByText("Fatto: domani apri AlgoDesign dalla cartella Applicazioni dentro «mario».", { exact: true }).isVisible());
+  // Il Finder non mostra la cartella Applicazioni dell'utente (misurato sul Mac): «Fatto» dice come ritrovarla.
+  await passo("«Fatto» dice come ritrovarla domani", async () => avviso(page).getByText("Fatto: domani apri AlgoDesign con Spotlight (⌘ Spazio, poi scrivi AlgoDesign) o dal Dock.", { exact: true }).isVisible());
   await pulsante(page, "Mostra in Applicazioni").click();
   await passo("«Mostra in Applicazioni» mostra quella copia", async () => JSON.stringify((await finzione(page)).mostrate) === JSON.stringify([DELL_UTENTE]));
 });
@@ -177,6 +178,20 @@ test("una versione vecchia fra le app: «Sostituisci la versione 1.1.0»; aperta
   await passo("la sostituzione dice che i programmi restano", async () => ((await avviso(page).textContent()) ?? "").includes("i tuoi programmi restano dove sono"));
   await pulsante(page, "Sostituisci la versione 1.1.0").click();
   await passo("la copia, la riapertura e la chiusura", async () => riaperta(1)(page), async () => JSON.stringify(await finzione(page)));
+});
+
+test("una versione vecchia che l'utente non può sostituire: serve chi amministra il Mac; annullata la password, torna la proposta", async ({ page }) => {
+  await apriLApp(page, { caso: "sostituisci", destinazione: DI_TUTTI, inizio: null, versione: "1.1.0", amministratore: true }, { copiaRifiutata: { genere: "annullata", dettaglio: "User canceled. (-128)" } });
+  await passo("l'avviso dice che serve chi amministra il Mac", async () => ((await avviso(page).textContent()) ?? "").includes("il nome e la password di chi amministra il Mac"));
+  await pulsante(page, "Sostituisci la versione 1.1.0").click();
+  await passo("annullata la password: nessun errore, di nuovo la proposta", async () => {
+    const t = (await avviso(page).textContent()) ?? "";
+    return t.includes("il nome e la password di chi amministra il Mac") && !t.includes("non è riuscita") && (await pulsante(page, "Sostituisci la versione 1.1.0").count()) === 1;
+  });
+  // Con la password data, la sostituzione, la riapertura e la chiusura.
+  await page.evaluate(() => (window.__finzione__.copiaRifiutata = null));
+  await pulsante(page, "Sostituisci la versione 1.1.0").click();
+  await passo("con la password, la copia, la riapertura e la chiusura", async () => riaperta(1)(page), async () => JSON.stringify(await finzione(page)));
 });
 
 test("una versione più nuova fra le app non si sostituisce: «Apri da Applicazioni»", async ({ page }) => {

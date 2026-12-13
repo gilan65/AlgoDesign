@@ -1041,6 +1041,8 @@ export const en: Dizionario = {
   copiaInApplicazioniNonOraSuggerimento: "Hides this notice: it comes back the next time you open AlgoDesign from the downloaded file",
   copiaInApplicazioniInCorso: "Copying…",
   copiaInApplicazioniFatta: "Done: tomorrow, open AlgoDesign {da}.",
+  copiaInApplicazioniFattaUtente: "Done: tomorrow, open AlgoDesign with Spotlight (⌘ Space, then type AlgoDesign) or from the Dock.",
+  copiaInApplicazioniServeAmministratore: "This needs the name and password of whoever manages the Mac.",
   copiaInApplicazioniDaApplicazioni: "from Applications",
   copiaInApplicazioniDallaCartellaDellUtente: "from the Applications folder inside “{inizio}”",
   copiaInApplicazioniMostra: "Show in Applications",

@@ -7,10 +7,10 @@ import { invoke } from "@tauri-apps/api/core";
 export type StatoDellaCopia =
   | { caso: "nessuna" }
   | { caso: "proponi"; destinazione: string; inizio: string | null }
-  | { caso: "sostituisci"; destinazione: string; inizio: string | null; versione: string | null }
+  | { caso: "sostituisci"; destinazione: string; inizio: string | null; versione: string | null; amministratore: boolean }
   | { caso: "chiudiPrima"; destinazione: string; inizio: string | null; versione: string | null }
   | { caso: "giaPresente"; destinazione: string; inizio: string | null }
-  | { caso: "conSegno"; destinazione: string; inizio: string | null }
+  | { caso: "conSegno"; destinazione: string; inizio: string | null; amministratore: boolean }
   | { caso: "piuNuova"; destinazione: string; inizio: string | null; versione: string; propria: string }
   | { caso: "fatta"; destinazione: string; inizio: string | null };
 
@@ -19,17 +19,20 @@ const nelGuscio = () => "__TAURI_INTERNALS__" in window;
 /** Che cosa proporre, chiesto all'apertura e a «Riprova». */
 export const statoDellaCopia = async (): Promise<StatoDellaCopia> => (nelGuscio() ? invoke<StatoDellaCopia>("stato_della_copia") : { caso: "nessuna" });
 
-/** Un errore della copia: il genere che l'avviso dice con parole sue, e il dettaglio del sistema. */
+/** Un errore della copia: il genere che l'avviso dice con parole sue, e il dettaglio del sistema. `annullata`: la
+ * finestra della password di chi amministra il Mac chiusa con «Annulla», che non è un errore da dire. */
 export interface ErroreDellaCopia {
-  genere: "permesso" | "spazio" | "segno" | "altro";
+  genere: "permesso" | "spazio" | "segno" | "annullata" | "altro";
   dettaglio: string;
 }
+
+const generi: readonly unknown[] = ["permesso", "spazio", "segno", "annullata", "altro"];
 
 /** L'errore rifiutato dal guscio, riconosciuto per forma; un'altra cosa vale come «altro». */
 export function erroreDellaCopia(e: unknown): ErroreDellaCopia {
   if (typeof e === "object" && e !== null && "genere" in e && "dettaglio" in e) {
     const { genere, dettaglio } = e as { genere: unknown; dettaglio: unknown };
-    if ((genere === "permesso" || genere === "spazio" || genere === "segno" || genere === "altro") && typeof dettaglio === "string") return { genere, dettaglio };
+    if (generi.includes(genere) && typeof dettaglio === "string") return { genere: genere as ErroreDellaCopia["genere"], dettaglio };
   }
   return { genere: "altro", dettaglio: String(e) };
 }
