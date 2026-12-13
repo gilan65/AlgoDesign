@@ -73,6 +73,15 @@ export interface Finzione {
   mostrate?: string[];
   /** Le dimensioni dell'interfaccia chieste al guscio (`imposta_zoom`), in ordine: il fattore, 1 … 2. */
   zoom?: number[];
+  /** La copia in Applicazioni, solo sul Mac: lo stato che dice il guscio (`stato_della_copia`; assente, nessuna proposta,
+   * come fuori dal Mac), letto a ogni richiesta, così una prova lo cambia fra due richieste. */
+  copia?: Record<string, unknown>;
+  /** La copia non riesce: `copia_in_applicazioni` rifiuta con questo errore, come il guscio vero (assente o `null`: riesce). */
+  copiaRifiutata?: { genere: string; dettaglio: string } | null;
+  /** Quante copie e quante riaperture da Applicazioni sono state chieste al guscio, e il progetto da riaprire nell'ultima. */
+  copieFatte?: number;
+  aperteDaApplicazioni?: number;
+  progettoDaRiaprire?: string | null;
 }
 
 declare global {
@@ -239,6 +248,18 @@ mockIPC((comando, argomenti) => {
       // Il guscio vero apre il pannello di macOS e il motore manda `afterprint` quando si chiude: qui subito.
       (f.stampeDelMac ??= []).push({ sopra: a.sopra as number, destra: a.destra as number, sotto: a.sotto as number, sinistra: a.sinistra as number });
       window.dispatchEvent(new Event("afterprint"));
+      return null;
+    case "stato_della_copia":
+      return f.copia ?? { caso: "nessuna" };
+    case "copia_in_applicazioni":
+      // Il guscio vero copia e basta: la riapertura e la chiusura le chiede poi l'interfaccia.
+      if (f.copiaRifiutata != null) return Promise.reject(f.copiaRifiutata);
+      f.copieFatte = (f.copieFatte ?? 0) + 1;
+      return null;
+    case "apri_da_applicazioni":
+      // Il guscio vero apre quella fra le app (col progetto, se c'è) quando questa è uscita: l'interfaccia poi la chiude.
+      f.aperteDaApplicazioni = (f.aperteDaApplicazioni ?? 0) + 1;
+      f.progettoDaRiaprire = (a.percorso as string | null | undefined) ?? null;
       return null;
   }
   throw new Error(`comando non simulato: ${comando}`);

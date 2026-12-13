@@ -109,6 +109,7 @@ import { EditorDelBlocco, EditorDellaFine, type ProcedureDelSalto, type Segnalaz
 import { RigaDiStato, type VoceDelControllo } from "./RigaDiStato";
 import stili from "./Applicazione.module.css";
 import { Barra, type Azioni, type Stati } from "./Barra";
+import { CopiaInApplicazioni } from "./CopiaInApplicazioni";
 import { Divisore } from "./Divisore";
 import { annotaErrore, erroriDellApp } from "./errori-dell-app";
 import { ricordaIlLavoro } from "./ErroreInatteso";
@@ -3586,6 +3587,21 @@ export function Applicazione({
       });
     }, p),
   );
+  // Sul Mac, la riapertura dalla copia in Applicazioni: come l'uscita, dopo la domanda delle modifiche; `prima` arma la
+  // riapertura nel guscio e, se non ci riesce, la finestra resta (l'avviso della copia dice perché).
+  const esciPerLaCopia = (prima: () => Promise<boolean>) =>
+    confermatiPoi((p) =>
+      seNonSiPerdeNulla(() => {
+        void prima().then((pronta) => {
+          if (!pronta) return;
+          uscendo.current = true;
+          chiudiFinestra().catch((e: unknown) => {
+            uscendo.current = false;
+            annotaErrore("finestra non chiusa", e);
+          });
+        });
+      }, p),
+    )();
 
   // I comandi dei file confermano prima i campi aperti: il testo scritto è una modifica, che si salva o fa chiedere.
   const comandiDelProgetto = {
@@ -4136,6 +4152,8 @@ export function Applicazione({
       <DallaGuida.Provider value={guidaDaFuori}>
       <ApriIlSegno.Provider value={apriIlSegno}>
       <ApriIlSegnoDelBlocco.Provider value={apriIlSegnoDelBlocco}>
+      {/* Sul Mac, aperta dal disco del `.dmg`: la proposta di copiarsi fra le app, in cima alla finestra (sopra la barra). */}
+      <CopiaInApplicazioni testi={testi} percorso={documento.percorso} esci={esciPerLaCopia} />
       <Barra
         testi={testi}
         presentazione={scelte.barra}

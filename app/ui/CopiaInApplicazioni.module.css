@@ -1,0 +1,92 @@
+/* L'avviso della copia in Applicazioni (solo sul Mac, con AlgoDesign aperta dal disco del `.dmg`): in cima alla finestra,
+   sopra la barra e larga quanto lei. L'aspetto è quello della striscia della pausa (`Applicazione.module.css`): gialla col
+   bordo arancione, alta almeno una riga (30 pixel), il testo che va a capo intero; i pulsanti a destra come il suo
+   interruttore «Ultimo passo». Non blocca nulla: sotto, la finestra resta tutta usabile. */
+.copiaInApplicazioni {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 4px;
+  box-sizing: border-box;
+  min-height: 30px;
+  /* Fino ai bordi della finestra, sopra il margine dell'app (`.applicazione`, 0,5rem). */
+  margin: -0.5rem -0.5rem 0px;
+  padding: 2px 8px 2px 12px;
+  font-size: var(--testo);
+  line-height: 1.36;
+  color: var(--esecuzione-testo);
+  background: var(--esecuzione-corrente);
+  border-bottom: 1px solid var(--esecuzione-bordo-schermo);
+}
+
+/* Col contrasto elevato di Windows il giallo sparisce: un bordo tutto intorno, come la striscia della pausa. */
+@media (forced-colors: active) {
+  .copiaInApplicazioni {
+    border: 2px solid CanvasText;
+  }
+}
+
+.testoDellaCopia {
+  flex: 1 1 20rem;
+  min-width: 0px;
+  overflow-wrap: anywhere;
+}
+
+.pulsantiDellaCopia {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* I pulsanti: la forma dell'interruttore della striscia della pausa. */
+.pulsanteDellaCopia {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 1px 10px;
+  border: 1px solid var(--esecuzione-bordo-schermo);
+  border-radius: 12px;
+  font: inherit;
+  font-size: var(--testo-nota);
+  color: var(--esecuzione-testo);
+  background: #ffffff;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* Il pulsante consigliato, pieno: il colore del testo sull'accento del tema, come l'interruttore acceso della striscia. */
+.principale {
+  color: var(--colore-su-accento);
+  background: var(--colore-accento);
+  border-color: var(--colore-accento);
+}
+
+@media (forced-colors: active) {
+  .principale {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+    border-color: Highlight;
+  }
+}
+
+/* Il testo per chi usa gli ausili: fuori dalla vista e fuori dalla griglia della finestra. */
+.soloAusili {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pulsanteDellaCopia:focus-visible {
+  outline: 3px solid var(--colore-accento);
+  outline-offset: 2px;
+}
+
+.pulsanteDellaCopia:disabled {
+  cursor: default;
+  opacity: 0.6;
+}

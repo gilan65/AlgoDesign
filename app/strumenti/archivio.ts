@@ -67,7 +67,9 @@
 // `Info.plist`; FIRMA, la firma ad hoc (`codesign --force --deep --sign -`), verificata, e le due architetture dell'eseguibile
 // (`lipo`); PERCORSI come sopra, sull'eseguibile universale; CARTELLA con le voci di `elencoDelMac` e l'app copiata con `ditto`,
 // che tiene la firma; ARCHIVIO, lo zip fatto da `ditto` e riletto due volte: con `ditto -x -k` (firma ancora valida, stesse
-// voci e impronte, nessun file di attributi del Mac) e con il modulo `zipfile` di Python; STRUMENTO, i due eseguibili
+// voci e impronte, nessun file di attributi del Mac) e con il modulo `zipfile` di Python; DISCO, il `.dmg` della stessa
+// cartella fatto da `hdiutil`, senza il collegamento ad Applicazioni, riletto montato in sola lettura (stessi file e
+// impronte, nessun collegamento al primo livello, firma valida); STRUMENTO, i due eseguibili
 // (`bun build --compile --target`) uniti con `lipo` e firmati ad hoc; CARTELLA e ARCHIVIO DELLO STRUMENTO come quelli
 // dell'app; PROVA DELLO STRUMENTO con le tracce nelle cartelle del Mac, e il suo avvio nell'architettura Intel.
 // Che cosa NON guarda sul Mac: Gatekeeper all'apertura di un file scaricato col browser (lo misura `verifica.yml`, senza il
@@ -800,6 +802,62 @@ async function comprimiIlMac({ clausola, cartella, archivio, nomeDellArchivio, c
   return sha;
 }
 
+/** Il nome del disco del Mac: quello dello zip, col `.dmg`. */
+function nomeDelDisco(): string {
+  const nome = nomi.archivio.replace(/\.zip$/, ".dmg");
+  if (nome === nomi.archivio) rosso("DISCO", `il nome dello zip «${nomi.archivio}» non finisce in .zip`);
+  return nome;
+}
+
+/** Le voci al primo livello di un volume che sono collegamenti (il collegamento ad Applicazioni lo sarebbe). */
+const collegamentiAlPrimoLivello = (voci: readonly { name: string; isSymbolicLink(): boolean }[]) => voci.filter((v) => v.isSymbolicLink()).map((v) => v.name);
+
+/** Il DISCO del Mac: il `.dmg` che si apre col doppio clic, con dentro la cartella dell'archivio (l'app firmata e i testi
+ * accanto), **senza** il collegamento ad Applicazioni: l'app trascinata lì col Finder sarebbe una copia col segno di
+ * quarantena del volume, che all'apertura propone «Sposta nel Cestino»; la copia fra le app la offre l'app stessa, senza
+ * il segno (`shell/src/copia.rs`). `hdiutil create` dopo la firma ad hoc, poi il disco riletto montato in sola lettura:
+ * gli stessi file con le stesse impronte, nessun collegamento al primo livello, la firma dell'app valida. Le voci
+ * nascoste che il volume aggiunge da sé al primo livello (quelle che cominciano col punto) non contano, e si stampano. */
+async function discoDelMac(): Promise<{ nome: string; sha: string }> {
+  const nome = nomeDelDisco();
+  const disco = join(dist, nome);
+  for (const f of [disco, `${disco}.sha256`]) rmSync(f, { force: true });
+  const c = await esegui(["hdiutil", "create", "-volname", "AlgoDesign", "-srcfolder", cartella, "-format", "UDZO", "-ov", disco]);
+  if (c.codice !== 0 || !existsSync(disco)) rosso("DISCO", `hdiutil create esce ${c.codice} (dettaglio nel log)`);
+  const attesi = new Map(fileDi(cartella).map((f) => [f, impronta(join(cartella, f))]));
+  const montaggio = mkdtempSync(join(tmpdir(), "algodesign-disco-"));
+  const m = await esegui(["hdiutil", "attach", "-readonly", "-nobrowse", "-noautoopen", "-mountpoint", montaggio, disco]);
+  if (m.codice !== 0) rosso("DISCO", `hdiutil attach esce ${m.codice} (dettaglio nel log)`);
+  let nascoste: string[];
+  let collegamenti: string[];
+  try {
+    const primoLivello = readdirSync(montaggio, { withFileTypes: true });
+    nascoste = primoLivello.map((v) => v.name).filter((n) => n.startsWith(".")).sort();
+    collegamenti = collegamentiAlPrimoLivello(primoLivello);
+    const letti = new Map(fileDi(montaggio).filter((f) => !nascoste.includes(f.split("/")[0]!)).map((f) => [f, impronta(join(montaggio, f))]));
+    const diversi = differenzeDallElenco([...letti.keys()], [...attesi.keys()]);
+    const altreImpronte = [...attesi].filter(([f, h]) => letti.has(f) && letti.get(f) !== h).map(([f]) => f);
+    if (diversi.length > 0 || altreImpronte.length > 0) rosso("DISCO", `montato: ${[...diversi, ...altreImpronte.map((f) => `diverso ${f}`)].slice(0, 10).join(", ")}`);
+    if (collegamenti.length > 0) rosso("DISCO", `montato, collegamenti al primo livello: ${collegamenti.join(", ")} (il disco va senza il collegamento ad Applicazioni)`);
+    const v = await esegui(["codesign", "--verify", "--deep", "--strict", join(montaggio, "AlgoDesign.app")]);
+    if (v.codice !== 0) rosso("DISCO", `montato, la firma di AlgoDesign.app non è valida: ${v.err.trim()}`);
+  } finally {
+    const d = await esegui(["hdiutil", "detach", montaggio]);
+    if (d.codice !== 0) await esegui(["hdiutil", "detach", "-force", montaggio]);
+    rmSync(montaggio, { recursive: true, force: true });
+  }
+  // Controllo positivo del rilevatore dei collegamenti: una voce che è un collegamento si vede, una che non lo è no.
+  const sonda = collegamentiAlPrimoLivello([
+    { name: "Applicazioni", isSymbolicLink: () => true },
+    { name: "AlgoDesign.app", isSymbolicLink: () => false },
+  ]);
+  if (sonda.join("|") !== "Applicazioni") rosso("DISCO", `controllo positivo dei collegamenti SPENTO: ${JSON.stringify(sonda)}`);
+  const sha = impronta(disco);
+  writeFileSync(`${disco}.sha256`, `${sha}  ${nome}\n`);
+  riga(`DISCO: VERDE | ${relative(repository, disco)} ${statSync(disco).size} byte; montato in sola lettura: gli stessi ${attesi.size} file della cartella con le stesse impronte, nessun collegamento al primo livello (controllo positivo acceso), AlgoDesign.app con la firma valida; voci nascoste del volume non contate: ${nascoste.length > 0 ? nascoste.join(", ") : "nessuna"} | sha256 ${sha} in ${nome}.sha256`);
+  return { nome, sha };
+}
+
 /** Il giro del Mac, con le stesse clausole di Linux dove valgono. */
 async function giroDelMac(): Promise<void> {
   const { descritto, prima } = await albero();
@@ -809,6 +867,7 @@ async function giroDelMac(): Promise<void> {
   await componiIlMac(app);
   await alberoUguale(prima, "le licenze e la cartella");
   const sha = await comprimiIlMac({ clausola: "ARCHIVIO", cartella, archivio, nomeDellArchivio: nomi.archivio, cartellaNellArchivio: nomi.cartellaNellArchivio, eseguibile: "AlgoDesign.app/Contents/MacOS/algodesign", firmata: "AlgoDesign.app" });
+  const disco = await discoDelMac();
   const s = await eseguibileDelloStrumento();
   try {
     componiLoStrumento(s.exe, s.moduli);
@@ -818,7 +877,7 @@ async function giroDelMac(): Promise<void> {
   await alberoUguale(prima, "lo strumento");
   const shaS = await comprimiIlMac({ clausola: "ARCHIVIO DELLO STRUMENTO", cartella: cartellaDelloStrumento, archivio: archivioDelloStrumento, nomeDellArchivio: nomiS.archivio, cartellaNellArchivio: nomiS.cartellaNellArchivio, eseguibile: eseguibileS });
   await provaLoStrumento();
-  riga(`ESITO: ${prova ? "VERDE, DI PROVA" : "VERDE"} | ${relative(repository, cartella)} con AlgoDesign.app universale | ${nomi.archivio} sha256 ${sha} | ${nomiS.archivio} sha256 ${shaS} | da ${descritto}`);
+  riga(`ESITO: ${prova ? "VERDE, DI PROVA" : "VERDE"} | ${relative(repository, cartella)} con AlgoDesign.app universale | ${nomi.archivio} sha256 ${sha} | ${disco.nome} sha256 ${disco.sha} | ${nomiS.archivio} sha256 ${shaS} | da ${descritto}`);
 }
 
 riga(`ARCHIVIO di AlgoDesign ${nomi.versione} per ${piattaforma}${prova ? " (di prova)" : ""} — inizio ${new Date().toISOString()} | log ${fileLog}`);

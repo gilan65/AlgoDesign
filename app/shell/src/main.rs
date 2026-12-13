@@ -3,6 +3,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod contrasto;
+mod copia;
 mod menu;
 mod preferenze;
 mod progetto;
@@ -55,6 +56,9 @@ fn main() {
             progetto::scegli_cartella,
             progetto::segna_modificato,
             progetto::chiudi_finestra,
+            copia::stato_della_copia,
+            copia::copia_in_applicazioni,
+            copia::apri_da_applicazioni,
             menu::imposta_menu,
             stampa::stampa_del_mac,
             zoom::imposta_zoom,
@@ -81,6 +85,11 @@ fn main() {
             // Nella versione portabile le finestre del file partono, se non sanno da dove, dalla cartella
             // dell'eseguibile (quella che contiene `data`).
             app.manage(progetto::CartellaPortabile(portabile.as_deref().and_then(Path::parent).map(Path::to_path_buf)));
+            // Sul Mac, la copia in Applicazioni appena scritta dall'app aperta dal disco del `.dmg`: il segno lasciato
+            // prima di riaprire da lì, letto e tolto (`copia.rs`). Fuori dal Mac non c'è.
+            let appena_copiata = if cfg!(target_os = "macos") { copia::leggi_il_segno(&app.path().app_config_dir()?) } else { None };
+            app.manage(copia::AppenaCopiata(appena_copiata));
+            app.manage(copia::Riapertura::default());
 
             // La finestra si crea qui e non nella configurazione, perché `data_directory` si decide
             // solo dopo aver guardato se `data` c'è: senza, la WebView scrive nel profilo utente.
@@ -100,6 +109,11 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("avvio dell'applicazione fallito")
         .run(|_app, _evento| {
+            // Sul Mac, all'uscita, la riapertura dalla copia in Applicazioni, se l'interfaccia l'ha armata (`copia.rs`).
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Exit = &_evento {
+                copia::all_uscita(_app);
+            }
             // Sul Mac un file aperto dal Finder (doppio clic, «Apri con», trascinato sull'icona) non è un argomento: arriva
             // come evento, anche dopo l'avvio. Le estensioni le dichiara `bundle.fileAssociations` in `tauri.conf.json`.
             #[cfg(target_os = "macos")]
@@ -329,15 +343,15 @@ mod prove {
     #[test]
     fn i_comandi_del_guscio_sono_gli_stessi_che_l_interfaccia_chiama_e_che_il_guscio_simulato_conosce() {
         let main = include_str!("main.rs");
-        let guscio = [include_str!("progetto.rs"), include_str!("preferenze.rs"), include_str!("menu.rs"), include_str!("stampa.rs"), include_str!("zoom.rs")];
-        let interfaccia = [include_str!("../../ui/file.ts"), include_str!("../../ui/preferenze.ts"), include_str!("../../ui/menu.ts"), include_str!("../../ui/stampa/stampa-del-mac.ts"), include_str!("../../ui/zoom.ts")];
+        let guscio = [include_str!("progetto.rs"), include_str!("preferenze.rs"), include_str!("menu.rs"), include_str!("stampa.rs"), include_str!("zoom.rs"), include_str!("copia.rs")];
+        let interfaccia = [include_str!("../../ui/file.ts"), include_str!("../../ui/preferenze.ts"), include_str!("../../ui/menu.ts"), include_str!("../../ui/stampa/stampa-del-mac.ts"), include_str!("../../ui/zoom.ts"), include_str!("../../ui/copia.ts")];
         let finzione = include_str!("../../e2e/finzione-tauri.ts");
         let (r, d, c, s) = (registrati(main), definiti(&guscio), chiamati(&interfaccia), simulati(finzione));
         let argomenti: usize = c.values().map(BTreeSet::len).sum();
         println!("comandi: registrati {}, definiti {}, chiamati {} (con {argomenti} argomenti), simulati {}", r.len(), d.len(), c.len(), s.len());
         assert_eq!(differenze(main, &guscio, &interfaccia, finzione), Vec::<String>::new());
-        // Le premesse: i rilevatori trovano i comandi (ventiquattro, oggi) e gli argomenti.
-        assert_eq!([r.len(), d.len(), c.len(), s.len()], [24; 4]);
+        // Le premesse: i rilevatori trovano i comandi (ventisette, oggi) e gli argomenti.
+        assert_eq!([r.len(), d.len(), c.len(), s.len()], [27; 4]);
         assert!(argomenti >= 20, "{argomenti} argomenti chiamati");
         // Controllo positivo, un rilevatore per volta: un comando tolto dalla registrazione, un argomento rinominato
         // nell'interfaccia, un argomento letto dal guscio simulato che l'interfaccia non manda.

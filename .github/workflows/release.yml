@@ -17,7 +17,8 @@
 # - il test differenziale col gcc e il clang di Ubuntu 24.04 (`bun run differenziale`, con gli avvisi attesi), due volte:
 #   col Python del servizio e col Python 3.11, la versione più vecchia per cui il codice generato è dichiarato.
 #
-# Il job del Mac compone con lo stesso `archivio.ts` l'app universale firmata ad hoc e lo strumento a riga di comando; avvia
+# Il job del Mac compone con lo stesso `archivio.ts` l'app universale firmata ad hoc, il suo disco `.dmg` (la stessa
+# cartella, senza il collegamento ad Applicazioni) e lo strumento a riga di comando; avvia
 # l'app estratta nelle due architetture (Intel attraverso Rosetta), prova l'uscita e i menu coi tasti veri
 # (`strumenti/mac/prova-uscita.sh`, 16 casi confrontati da `esiti-dell-uscita.ts`, con un esito alterato che deve dire rosso)
 # e misura la stampa. Con «prove» acceso corrono anche `cargo test` su APFS e `bun test` sul Mac e, se non è spento
@@ -309,10 +310,10 @@ jobs:
         run: |
           mkdir -p uscita
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then cartella=dist; else cartella=dist/prova; fi
-          # I due archivi, ognuno atteso per nome dalla versione: uno che manca è rosso e si nomina.
+          # I due archivi e il disco dell'app, ognuno atteso per nome dalla versione: uno che manca è rosso e si nomina.
           versione=$(jq -r .version app/package.json)
           mancanti=""
-          for nome in "AlgoDesign-${versione}-macos-universal.zip" "AlgoDesign-Tools-${versione}-macos-universal.zip"; do
+          for nome in "AlgoDesign-${versione}-macos-universal.zip" "AlgoDesign-${versione}-macos-universal.dmg" "AlgoDesign-Tools-${versione}-macos-universal.zip"; do
             for f in "${nome}" "${nome}.sha256"; do test -f "${cartella}/${f}" || mancanti="${mancanti} ${f}"; done
             test -f "${cartella}/${nome}" && cp "${cartella}/${nome}" "${cartella}/${nome}.sha256" uscita/
           done
@@ -324,13 +325,15 @@ jobs:
           printf 'commit %s\nref %s\ncorsa %s\n' "$(git rev-parse HEAD)" "${GITHUB_REF}" "${GITHUB_RUN_ID}" > uscita/commit.txt
           cat uscita/commit.txt
 
-      # L'attestazione di provenienza dei due archivi (come per Windows).
+      # L'attestazione di provenienza dei due archivi e del disco (come per Windows).
       - name: Attestazione di provenienza
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: uscita/AlgoDesign-*.zip
+          subject-path: |
+            uscita/AlgoDesign-*.zip
+            uscita/AlgoDesign-*.dmg
 
-      # Ogni archivio raccolto ha l'attestazione, col controllo positivo (come per Windows).
+      # Ogni archivio raccolto (e il disco) ha l'attestazione, col controllo positivo (come per Windows).
       - name: Controllo delle attestazioni
         env:
           GH_TOKEN: ${{ github.token }}
