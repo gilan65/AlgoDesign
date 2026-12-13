@@ -109,6 +109,7 @@ import { EditorDelBlocco, EditorDellaFine, type ProcedureDelSalto, type Segnalaz
 import { RigaDiStato, type VoceDelControllo } from "./RigaDiStato";
 import stili from "./Applicazione.module.css";
 import { Barra, type Azioni, type Stati } from "./Barra";
+import { CopiaInApplicazioni } from "./CopiaInApplicazioni";
 import { Divisore } from "./Divisore";
 import { annotaErrore, erroriDellApp } from "./errori-dell-app";
 import { ricordaIlLavoro } from "./ErroreInatteso";
@@ -4136,6 +4137,8 @@ export function Applicazione({
       <DallaGuida.Provider value={guidaDaFuori}>
       <ApriIlSegno.Provider value={apriIlSegno}>
       <ApriIlSegnoDelBlocco.Provider value={apriIlSegnoDelBlocco}>
+      {/* Sul Mac, aperta dal disco del `.dmg`: la proposta di copiarsi fra le app, in cima alla finestra (sopra la barra). */}
+      <CopiaInApplicazioni testi={testi} />
       <Barra
         testi={testi}
         presentazione={scelte.barra}

@@ -29,3 +29,6 @@ windows-sys = { version = "=0.61.2", features = ["Win32_Storage_FileSystem"] }
 # versione che tao porta già.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "=0.6.4"
+# La copia in Applicazioni (`copia.rs`): se il volume dell'app è in sola lettura (`statfs`) e se l'utente può scrivere
+# nella cartella delle app (`access`). La versione che le altre dipendenze portano già.
+libc = "=0.2.190"

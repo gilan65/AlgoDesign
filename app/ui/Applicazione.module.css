@@ -11,6 +11,12 @@
   box-sizing: border-box;
 }
 
+/* Con l'avviso della copia in Applicazioni sopra la barra (solo sul Mac, `CopiaInApplicazioni.tsx`), una riga in più in
+   cima: le viste restano nella riga che si allunga. */
+.applicazione:has(> [data-copia-in-applicazioni]) {
+  grid-template: auto auto minmax(0px, 1fr) auto / none;
+}
+
 /* Le due viste: i dati a sinistra, larghi quanto la loro tabella finché l'utente non sposta il bordo; il
    flowchart a destra con lo spazio che resta. */
 .viste {
