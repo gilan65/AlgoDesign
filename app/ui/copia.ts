@@ -10,6 +10,7 @@ export type StatoDellaCopia =
   | { caso: "sostituisci"; destinazione: string; inizio: string | null; versione: string | null }
   | { caso: "chiudiPrima"; destinazione: string; inizio: string | null; versione: string | null }
   | { caso: "giaPresente"; destinazione: string; inizio: string | null }
+  | { caso: "conSegno"; destinazione: string; inizio: string | null }
   | { caso: "piuNuova"; destinazione: string; inizio: string | null; versione: string; propria: string }
   | { caso: "fatta"; destinazione: string; inizio: string | null };
 
@@ -18,8 +19,23 @@ const nelGuscio = () => "__TAURI_INTERNALS__" in window;
 /** Che cosa proporre, chiesto all'apertura e a «Riprova». */
 export const statoDellaCopia = async (): Promise<StatoDellaCopia> => (nelGuscio() ? invoke<StatoDellaCopia>("stato_della_copia") : { caso: "nessuna" });
 
-/** La copia senza il segno di quarantena, poi la chiusura di questa come con la X e la riapertura dalla copia. */
+/** Un errore della copia: il genere che l'avviso dice con parole sue, e il dettaglio del sistema. */
+export interface ErroreDellaCopia {
+  genere: "permesso" | "spazio" | "segno" | "altro";
+  dettaglio: string;
+}
+
+/** L'errore rifiutato dal guscio, riconosciuto per forma; un'altra cosa vale come «altro». */
+export function erroreDellaCopia(e: unknown): ErroreDellaCopia {
+  if (typeof e === "object" && e !== null && "genere" in e && "dettaglio" in e) {
+    const { genere, dettaglio } = e as { genere: unknown; dettaglio: unknown };
+    if ((genere === "permesso" || genere === "spazio" || genere === "segno" || genere === "altro") && typeof dettaglio === "string") return { genere, dettaglio };
+  }
+  return { genere: "altro", dettaglio: String(e) };
+}
+
+/** La copia senza il segno di quarantena, e basta: la riapertura la arma poi `apriDaApplicazioni`. */
 export const copiaInApplicazioni = () => invoke<void>("copia_in_applicazioni");
 
-/** La chiusura di questa come con la X e l'apertura di quella già fra le app. */
-export const apriDaApplicazioni = () => invoke<void>("apri_da_applicazioni");
+/** Arma l'apertura della copia fra le app, col progetto aperto (`percorso`), per quando questa sarà uscita. */
+export const apriDaApplicazioni = (percorso: string | null) => invoke<void>("apri_da_applicazioni", { percorso });

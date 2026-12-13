@@ -55,6 +55,32 @@
   white-space: nowrap;
 }
 
+/* Il pulsante consigliato, pieno: il colore del testo sull'accento del tema, come l'interruttore acceso della striscia. */
+.principale {
+  color: var(--colore-su-accento);
+  background: var(--colore-accento);
+  border-color: var(--colore-accento);
+}
+
+@media (forced-colors: active) {
+  .principale {
+    forced-color-adjust: none;
+    color: HighlightText;
+    background: Highlight;
+    border-color: Highlight;
+  }
+}
+
+/* Il testo per chi usa gli ausili: fuori dalla vista e fuori dalla griglia della finestra. */
+.soloAusili {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .pulsanteDellaCopia:focus-visible {
   outline: 3px solid var(--colore-accento);
   outline-offset: 2px;

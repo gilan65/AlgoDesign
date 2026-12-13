@@ -89,6 +89,7 @@ fn main() {
             // prima di riaprire da lì, letto e tolto (`copia.rs`). Fuori dal Mac non c'è.
             let appena_copiata = if cfg!(target_os = "macos") { copia::leggi_il_segno(&app.path().app_config_dir()?) } else { None };
             app.manage(copia::AppenaCopiata(appena_copiata));
+            app.manage(copia::Riapertura::default());
 
             // La finestra si crea qui e non nella configurazione, perché `data_directory` si decide
             // solo dopo aver guardato se `data` c'è: senza, la WebView scrive nel profilo utente.
@@ -108,6 +109,11 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("avvio dell'applicazione fallito")
         .run(|_app, _evento| {
+            // Sul Mac, all'uscita, la riapertura dalla copia in Applicazioni, se l'interfaccia l'ha armata (`copia.rs`).
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Exit = &_evento {
+                copia::all_uscita(_app);
+            }
             // Sul Mac un file aperto dal Finder (doppio clic, «Apri con», trascinato sull'icona) non è un argomento: arriva
             // come evento, anche dopo l'avvio. Le estensioni le dichiara `bundle.fileAssociations` in `tauri.conf.json`.
             #[cfg(target_os = "macos")]

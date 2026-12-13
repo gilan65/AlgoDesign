@@ -1,82 +1,135 @@
 // L'avviso della copia in Applicazioni, sul Mac, con AlgoDesign aperta dal disco del `.dmg`: in cima alla finestra, mai una
 // finestra che blocca. Che cosa proporre lo dice il guscio (`ui/copia.ts`, deciso in `app/shell/src/copia.rs`): copiarsi
 // fra le app senza il segno di quarantena e riaprirsi da lì; portare alla copia che c'è già (la stessa versione, o una più
-// nuova, che non si sostituisce mai); sostituire una più vecchia, detta col numero, dopo averla fatta chiudere se è
-// aperta. Dopo la copia, la copia riaperta dice dove ritrovarla domani. «Non ora» lo nasconde fino alla prossima apertura.
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+// nuova, che non si sostituisce mai); copiarsi al posto di una trascinata col Finder, che da lì macOS bloccherebbe;
+// sostituire una più vecchia, detta col numero, dopo averla fatta chiudere se è aperta. La riapertura passa dalla domanda
+// delle modifiche non salvate, come l'uscita, e porta il progetto aperto; dopo la copia, la copia riaperta dice dove
+// ritrovarla domani. «Non ora» lo nasconde fino alla prossima apertura.
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Dizionario } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
-import { apriDaApplicazioni, copiaInApplicazioni, statoDellaCopia, type StatoDellaCopia } from "./copia";
-import { mostraNellaCartella } from "./file";
+import { apriDaApplicazioni, copiaInApplicazioni, erroreDellaCopia, statoDellaCopia, type ErroreDellaCopia, type StatoDellaCopia } from "./copia";
+import { erroreDelFile, mostraNellaCartella } from "./file";
 import stili from "./CopiaInApplicazioni.module.css";
 
-export function CopiaInApplicazioni({ testi }: { testi: Dizionario }) {
+interface Props {
+  testi: Dizionario;
+  /** Il file del progetto aperto, se è salvato: la copia lo riapre. */
+  percorso: string | null;
+  /** L'uscita per riaprire dalla copia: dopo la domanda delle modifiche non salvate, `prima` arma la riapertura nel guscio
+   * e, se ci riesce (vero), la finestra si chiude. Annullata la domanda, nulla. */
+  esci: (prima: () => Promise<boolean>) => void;
+}
+
+/** Un errore mostrato: il testo, il dettaglio del sistema (nel suggerimento) e che cosa rifà «Riprova» (`null`: niente
+ * «Riprova», perché la causa non cambia da sola). */
+interface Mostrato {
+  testo: string;
+  dettaglio: string;
+  riprova: (() => void) | null;
+}
+
+export function CopiaInApplicazioni({ testi, percorso, esci }: Props) {
   const [stato, setStato] = useState<StatoDellaCopia>({ caso: "nessuna" });
   const [nascosto, setNascosto] = useState(false);
   const [inCorso, setInCorso] = useState(false);
-  // L'errore dell'ultima azione, e l'azione da rifare con «Riprova».
-  const [errore, setErrore] = useState<{ dettaglio: string; rifai: () => void } | null>(null);
+  const [errore, setErrore] = useState<Mostrato | null>(null);
+  // Dopo «Controlla di nuovo», la versione vecchia ancora aperta: lo si dice.
+  const [ancoraAperta, setAncoraAperta] = useState(false);
+  const percorsoAttuale = useRef(percorso);
+  percorsoAttuale.current = percorso;
 
-  const chiedi = useCallback(() => {
+  const chiedi = useCallback((controllo = false) => {
     statoDellaCopia()
-      .then(setStato)
+      .then((s) => {
+        setStato(s);
+        setAncoraAperta(controllo && s.caso === "chiudiPrima");
+      })
       .catch(() => setStato({ caso: "nessuna" }));
   }, []);
-  useEffect(chiedi, [chiedi]);
+  useEffect(() => chiedi(), [chiedi]);
+  // Con la versione vecchia aperta, chi la chiude torna qui: tornando alla finestra si ricontrolla da sé.
+  useEffect(() => {
+    if (stato.caso !== "chiudiPrima") return;
+    const ricontrolla = () => chiedi();
+    window.addEventListener("focus", ricontrolla);
+    return () => window.removeEventListener("focus", ricontrolla);
+  }, [stato.caso, chiedi]);
 
-  if (nascosto || stato.caso === "nessuna") return null;
-
-  // Copia o apertura: il guscio chiude questa finestra come la X. Se resta aperta (le modifiche non salvate, e l'utente
-  // ha annullato), si chiede di nuovo che cosa proporre: la copia ora c'è.
-  const esegui = (azione: () => Promise<void>) => {
-    const rifai = () => {
-      setErrore(null);
-      setInCorso(true);
-      azione()
-        .then(chiedi)
-        .catch((e: unknown) => setErrore({ dettaglio: String(e), rifai }))
-        .finally(() => setInCorso(false));
-    };
-    rifai();
+  const mostraLErrore = (e: ErroreDellaCopia, riprova: () => void) => {
+    const testo = { permesso: testi.copiaInApplicazioniErrorePermesso, spazio: testi.copiaInApplicazioniErroreSpazio, segno: testi.copiaInApplicazioniErroreSegno, altro: testi.copiaInApplicazioniErrore }[e.genere];
+    setErrore({ testo, dettaglio: e.dettaglio, riprova: e.genere === "spazio" || e.genere === "altro" ? riprova : null });
+  };
+  // La riapertura dalla copia fra le app, col progetto aperto: armata nel guscio solo dopo la domanda delle modifiche.
+  const riapri = () =>
+    esci(() =>
+      apriDaApplicazioni(percorsoAttuale.current).then(
+        () => true,
+        (e: unknown) => {
+          mostraLErrore(erroreDellaCopia(e), riapri);
+          return false;
+        },
+      ),
+    );
+  const copia = () => {
+    setErrore(null);
+    setInCorso(true);
+    copiaInApplicazioni()
+      .then(() => {
+        setInCorso(false);
+        // La copia ora c'è: se la domanda delle modifiche si annulla, l'avviso dice di aprirla da lì.
+        chiedi();
+        riapri();
+      })
+      .catch((e: unknown) => {
+        setInCorso(false);
+        mostraLErrore(erroreDellaCopia(e), copia);
+      });
   };
 
-  const da = stato.inizio === null ? testi.copiaInApplicazioniDaApplicazioni : riempi(testi.copiaInApplicazioniDallaCartellaDellUtente, { inizio: stato.inizio });
+  const da = stato.caso === "nessuna" ? "" : stato.inizio === null ? testi.copiaInApplicazioniDaApplicazioni : riempi(testi.copiaInApplicazioniDallaCartellaDellUtente, { inizio: stato.inizio });
   const quale = (versione: string | null) => (versione === null ? testi.copiaInApplicazioniQualeSconosciuta : riempi(testi.copiaInApplicazioniQuale, { versione }));
-  const pulsante = (nome: string, suggerimento: string, azione: () => void) => (
-    <button key={nome} type="button" className={stili.pulsanteDellaCopia} title={suggerimento} disabled={inCorso} onClick={azione}>
+  const pulsante = (nome: string, suggerimento: string, azione: () => void, principale = false) => (
+    <button key={nome} type="button" className={`${stili.pulsanteDellaCopia} ${principale ? stili.principale : ""}`} title={suggerimento} disabled={inCorso} onClick={azione}>
       {nome}
     </button>
   );
   const nonOra = pulsante(testi.copiaInApplicazioniNonOra, testi.copiaInApplicazioniNonOraSuggerimento, () => setNascosto(true));
-  // «Chiudi» dopo la copia (l'app resta fra le app) e dopo un errore (la proposta torna alla prossima apertura da qui).
+  // «Chiudi» dopo la copia (l'app resta fra le app) e dopo un errore (la proposta torna alla prossima apertura dal file).
   const chiudi = pulsante(testi.copiaInApplicazioniChiudi, errore === null ? testi.copiaInApplicazioniChiudiSuggerimento : testi.copiaInApplicazioniNonOraSuggerimento, () => setNascosto(true));
-  const copia = (nome: string, suggerimento: string) => pulsante(nome, suggerimento, () => esegui(copiaInApplicazioni));
-  const apri = pulsante(testi.copiaInApplicazioniApri, testi.copiaInApplicazioniApriSuggerimento, () => esegui(apriDaApplicazioni));
+  const apri = pulsante(testi.copiaInApplicazioniApri, testi.copiaInApplicazioniApriSuggerimento, riapri, true);
+  const copiaQui = pulsante(testi.copiaInApplicazioniCopia, testi.copiaInApplicazioniCopiaSuggerimento, copia, true);
 
-  let testo: string;
-  let pulsanti: ReactNode[];
+  let testo: string | null = null;
+  let dettaglio: string | undefined;
+  let pulsanti: ReactNode[] = [];
   if (errore !== null) {
-    testo = riempi(testi.copiaInApplicazioniErrore, { dettaglio: errore.dettaglio });
-    pulsanti = [pulsante(testi.copiaInApplicazioniRiprova, testi.copiaInApplicazioniRiprovaLaCopiaSuggerimento, errore.rifai), chiudi];
+    testo = errore.testo;
+    dettaglio = errore.dettaglio;
+    pulsanti = errore.riprova === null ? [chiudi] : [pulsante(testi.copiaInApplicazioniRiprova, testi.copiaInApplicazioniRiprovaLaCopiaSuggerimento, errore.riprova, true), chiudi];
   } else if (inCorso) {
     testo = testi.copiaInApplicazioniInCorso;
-    pulsanti = [];
   } else
     switch (stato.caso) {
       case "proponi":
         testo = testi.copiaInApplicazioniProponi;
-        pulsanti = [copia(testi.copiaInApplicazioniCopia, testi.copiaInApplicazioniCopiaSuggerimento), nonOra];
+        pulsanti = [copiaQui, nonOra];
+        break;
+      case "conSegno":
+        testo = testi.copiaInApplicazioniConSegno;
+        pulsanti = [copiaQui, nonOra];
         break;
       case "sostituisci":
         testo = riempi(testi.copiaInApplicazioniSostituisciTesto, { quale: quale(stato.versione) });
         pulsanti = [
-          copia(stato.versione === null ? testi.copiaInApplicazioniSostituisciSconosciuta : riempi(testi.copiaInApplicazioniSostituisci, { versione: stato.versione }), testi.copiaInApplicazioniSostituisciSuggerimento),
+          pulsante(stato.versione === null ? testi.copiaInApplicazioniSostituisciSconosciuta : riempi(testi.copiaInApplicazioniSostituisci, { versione: stato.versione }), testi.copiaInApplicazioniSostituisciSuggerimento, copia, true),
           nonOra,
         ];
         break;
       case "chiudiPrima":
         testo = riempi(testi.copiaInApplicazioniChiudiPrima, { quale: quale(stato.versione) });
-        pulsanti = [pulsante(testi.copiaInApplicazioniRiprova, testi.copiaInApplicazioniRiprovaSuggerimento, chiedi), nonOra];
+        if (ancoraAperta) testo += ` ${riempi(testi.copiaInApplicazioniAncoraAperta, { quale: quale(stato.versione) })}`;
+        pulsanti = [pulsante(testi.copiaInApplicazioniControlla, testi.copiaInApplicazioniControllaSuggerimento, () => chiedi(true), true), nonOra];
         break;
       case "giaPresente":
         testo = riempi(testi.copiaInApplicazioniGiaPresente, { da });
@@ -91,21 +144,30 @@ export function CopiaInApplicazioni({ testi }: { testi: Dizionario }) {
         testo = riempi(testi.copiaInApplicazioniFatta, { da });
         pulsanti = [
           pulsante(testi.copiaInApplicazioniMostra, testi.copiaInApplicazioniMostraSuggerimento, () => {
-            mostraNellaCartella(destinazione).catch((e: unknown) => setErrore({ dettaglio: String(e), rifai: () => setErrore(null) }));
+            mostraNellaCartella(destinazione).catch((e: unknown) => setErrore({ testo: riempi(testi.mostraNellaCartellaErrore, { dettaglio: erroreDelFile(e).dettaglio }), dettaglio: "", riprova: null }));
           }),
           chiudi,
         ];
         break;
       }
+      // «nessuna», o un caso che questa interfaccia non conosce: niente avviso.
     }
+  const visibile = !nascosto && testo !== null;
 
   return (
-    <div role="region" aria-label={testi.copiaInApplicazioniAvviso} className={stili.copiaInApplicazioni} data-copia-in-applicazioni="">
-      {/* Il testo cambia dopo un gesto (in corso, l'errore): chi usa gli ausili lo sente. */}
-      <span className={stili.testoDellaCopia} aria-live="polite">
-        {testo}
+    <>
+      {/* Montato da subito e riempito dopo, così chi usa gli ausili sente l'avviso e ogni suo cambio (in corso, l'errore). */}
+      <span className={stili.soloAusili} aria-live="polite">
+        {visibile ? testo : ""}
       </span>
-      {pulsanti.length > 0 && <span className={stili.pulsantiDellaCopia}>{pulsanti}</span>}
-    </div>
+      {visibile && (
+        <div role="region" aria-label={testi.copiaInApplicazioniAvviso} className={stili.copiaInApplicazioni} data-copia-in-applicazioni="">
+          <span className={stili.testoDellaCopia} title={dettaglio}>
+            {testo}
+          </span>
+          {pulsanti.length > 0 && <span className={stili.pulsantiDellaCopia}>{pulsanti}</span>}
+        </div>
+      )}
+    </>
   );
 }

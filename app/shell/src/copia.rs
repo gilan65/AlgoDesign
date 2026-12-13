@@ -51,52 +51,88 @@ pub fn stato_della_copia(app: tauri::AppHandle) -> StatoDellaCopia {
     }
 }
 
-/// «Copia in Applicazioni e riapri» (o «Sostituisci la versione …»): la copia senza il segno di quarantena, il segno per
-/// la copia riaperta, poi la chiusura di questa finestra come con la X (con modifiche non salvate l'interfaccia chiede) e,
-/// quando questa app è uscita, l'apertura della copia. Fuori dal ciclo della finestra: la copia dura qualche secondo.
-#[tauri::command(async)]
-pub fn copia_in_applicazioni(app: tauri::AppHandle, finestra: tauri::WebviewWindow) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
-    {
-        use tauri::Manager;
-        let s = mac::situazione(&app).ok_or_else(|| "non trovo dove si trova AlgoDesign".to_owned())?;
-        let destinazione = match che_cosa_fare(&s) {
-            StatoDellaCopia::Proponi { destinazione, .. } | StatoDellaCopia::Sostituisci { destinazione, .. } => PathBuf::from(destinazione),
-            altro => return Err(format!("niente da copiare ({altro:?})")),
-        };
-        mac::copia(&s.app, &destinazione)?;
-        let cartella = app.path().app_config_dir().map_err(|e| e.to_string())?;
-        let _ = std::fs::create_dir_all(&cartella);
-        let _ = std::fs::write(cartella.join(SEGNO), destinazione.display().to_string());
-        mac::apri_dopo_l_uscita(&destinazione)?;
-        finestra.close().map_err(|e| e.to_string())
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        let _ = (app, finestra);
-        Err("la copia in Applicazioni c'è solo sul Mac".to_owned())
+/// La riapertura dalla copia, in due tempi: la copia scritta in questa apertura, e che cosa aprire quando questa app è
+/// uscita (la copia fra le app e il progetto aperto). La seconda la arma l'interfaccia solo dopo la domanda delle
+/// modifiche non salvate: annullata quella, nulla resta in attesa, e chiudendo più tardi l'app non si riapre da sola.
+#[derive(Default)]
+pub struct Riapertura {
+    pub copiata: std::sync::Mutex<Option<PathBuf>>,
+    pub da_aprire: std::sync::Mutex<Option<(PathBuf, Option<PathBuf>)>>,
+}
+
+/// Gli argomenti di `open` per aprire `app`, col `progetto` se c'è (`open -a <app> <progetto>`: il progetto arriva alla
+/// copia come un file aperto dal Finder).
+pub fn argomenti_di_open(app: &Path, progetto: Option<&Path>) -> Vec<std::ffi::OsString> {
+    match progetto {
+        Some(p) => vec!["-a".into(), app.into(), p.into()],
+        None => vec![app.into()],
     }
 }
 
-/// «Apri da Applicazioni»: la stessa versione, o una più nuova, c'è già fra le app; questa si chiude come con la X e,
-/// quando è uscita, si apre quella.
+/// «Copia in Applicazioni e riapri» (anche «Sostituisci la versione …»): la copia senza il segno di quarantena, e basta.
+/// Poi l'interfaccia chiede delle modifiche non salvate, arma la riapertura (`apri_da_applicazioni`) e chiude la
+/// finestra. Fuori dal ciclo della finestra: la copia dura qualche secondo.
 #[tauri::command(async)]
-pub fn apri_da_applicazioni(app: tauri::AppHandle, finestra: tauri::WebviewWindow) -> Result<(), String> {
+pub fn copia_in_applicazioni(app: tauri::AppHandle) -> Result<(), ErroreDellaCopia> {
     #[cfg(target_os = "macos")]
     {
-        let s = mac::situazione(&app).ok_or_else(|| "non trovo dove si trova AlgoDesign".to_owned())?;
+        use tauri::Manager;
+        let s = mac::situazione(&app).ok_or_else(|| ErroreDellaCopia::altro("non trovo dove si trova AlgoDesign"))?;
         let destinazione = match che_cosa_fare(&s) {
-            StatoDellaCopia::GiaPresente { destinazione, .. } | StatoDellaCopia::PiuNuova { destinazione, .. } => PathBuf::from(destinazione),
-            altro => return Err(format!("niente da aprire ({altro:?})")),
+            StatoDellaCopia::Proponi { destinazione, .. } | StatoDellaCopia::Sostituisci { destinazione, .. } | StatoDellaCopia::ConSegno { destinazione, .. } => PathBuf::from(destinazione),
+            altro => return Err(ErroreDellaCopia::altro(format!("niente da copiare ({altro:?})"))),
         };
-        mac::apri_dopo_l_uscita(&destinazione)?;
-        finestra.close().map_err(|e| e.to_string())
+        mac::copia(&s.app, &destinazione)?;
+        if let Some(r) = app.try_state::<Riapertura>() {
+            *r.copiata.lock().unwrap_or_else(|e| e.into_inner()) = Some(destinazione);
+        }
+        Ok(())
     }
     #[cfg(not(target_os = "macos"))]
     {
-        let _ = (app, finestra);
-        Err("la copia in Applicazioni c'è solo sul Mac".to_owned())
+        let _ = app;
+        Err(ErroreDellaCopia::altro("la copia in Applicazioni c'è solo sul Mac"))
     }
+}
+
+/// «Apri da Applicazioni» (e la riapertura dopo la copia): arma l'apertura della copia fra le app, col progetto aperto
+/// (`percorso`), per quando questa app sarà uscita; la finestra la chiude poi l'interfaccia. Aprirla subito attiverebbe
+/// questa (lo stesso identificatore) invece di avviare quella.
+#[tauri::command(async)]
+pub fn apri_da_applicazioni(app: tauri::AppHandle, percorso: Option<String>) -> Result<(), ErroreDellaCopia> {
+    #[cfg(target_os = "macos")]
+    {
+        use tauri::Manager;
+        let s = mac::situazione(&app).ok_or_else(|| ErroreDellaCopia::altro("non trovo dove si trova AlgoDesign"))?;
+        let destinazione = match che_cosa_fare(&s) {
+            StatoDellaCopia::GiaPresente { destinazione, .. } | StatoDellaCopia::PiuNuova { destinazione, .. } => PathBuf::from(destinazione),
+            altro => return Err(ErroreDellaCopia::altro(format!("niente da aprire ({altro:?})"))),
+        };
+        let r = app.try_state::<Riapertura>().ok_or_else(|| ErroreDellaCopia::altro("la riapertura non è pronta"))?;
+        *r.da_aprire.lock().unwrap_or_else(|e| e.into_inner()) = Some((destinazione, percorso.map(PathBuf::from)));
+        Ok(())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (app, percorso);
+        Err(ErroreDellaCopia::altro("la copia in Applicazioni c'è solo sul Mac"))
+    }
+}
+
+/// All'uscita dell'app (`RunEvent::Exit`), se è armata: il segno per la copia riaperta (se è quella appena scritta), poi
+/// l'apertura della copia quando questo processo è finito.
+#[cfg(target_os = "macos")]
+pub fn all_uscita(app: &tauri::AppHandle) {
+    use tauri::Manager;
+    let Some(r) = app.try_state::<Riapertura>() else { return };
+    let Some((destinazione, progetto)) = r.da_aprire.lock().unwrap_or_else(|e| e.into_inner()).take() else { return };
+    if r.copiata.lock().unwrap_or_else(|e| e.into_inner()).as_deref() == Some(destinazione.as_path()) {
+        if let Ok(cartella) = app.path().app_config_dir() {
+            let _ = std::fs::create_dir_all(&cartella);
+            let _ = std::fs::write(cartella.join(SEGNO), destinazione.display().to_string());
+        }
+    }
+    let _ = mac::apri_dopo_l_uscita(&argomenti_di_open(&destinazione, progetto.as_deref()));
 }
 
 /// Ciò che solo il Mac sa fare: dove sta l'app e se il suo volume è in sola lettura, le copie presenti, la copia senza il
@@ -148,7 +184,7 @@ mod mac {
 
     fn presente(cartella: &Path) -> Option<CopiaPresente> {
         let app = cartella.join(NOME_DELL_APP);
-        app.is_dir().then(|| CopiaPresente { versione: versione_di(&app), aperta: aperta(&app) })
+        app.is_dir().then(|| CopiaPresente { versione: versione_di(&app), aperta: aperta(&app), con_segno: ha_il_segno(&app) })
     }
 
     pub fn situazione(app: &tauri::AppHandle) -> Option<Situazione> {
@@ -168,9 +204,9 @@ mod mac {
         })
     }
 
-    fn esegui(comando: &mut Command) -> Result<(), String> {
-        let o = comando.stdin(Stdio::null()).output().map_err(|e| e.to_string())?;
-        if o.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&o.stderr).trim().to_owned()) }
+    fn esegui(comando: &mut Command) -> Result<(), ErroreDellaCopia> {
+        let o = comando.stdin(Stdio::null()).output().map_err(|e| ErroreDellaCopia::da_io(&e))?;
+        if o.status.success() { Ok(()) } else { Err(ErroreDellaCopia::da_testo(&String::from_utf8_lossy(&o.stderr))) }
     }
 
     fn ha_il_segno(p: &Path) -> bool {
@@ -180,9 +216,9 @@ mod mac {
     /// La copia di `sorgente` in `destinazione` **escludendo il segno di quarantena**: `ditto --noqtn` in un pacchetto
     /// provvisorio accanto, il segno tolto comunque e controllato, poi lo scambio con la copia di prima, se c'è (rimessa
     /// a posto se lo scambio non riesce).
-    pub fn copia(sorgente: &Path, destinazione: &Path) -> Result<(), String> {
-        let cartella = destinazione.parent().ok_or_else(|| "la destinazione non ha una cartella".to_owned())?;
-        std::fs::create_dir_all(cartella).map_err(|e| e.to_string())?;
+    pub fn copia(sorgente: &Path, destinazione: &Path) -> Result<(), ErroreDellaCopia> {
+        let cartella = destinazione.parent().ok_or_else(|| ErroreDellaCopia::altro("la destinazione non ha una cartella"))?;
+        std::fs::create_dir_all(cartella).map_err(|e| ErroreDellaCopia::da_io(&e))?;
         let id = std::process::id();
         let nuova = cartella.join(format!(".AlgoDesign-nuova-{id}.app"));
         let vecchia = cartella.join(format!(".AlgoDesign-vecchia-{id}.app"));
@@ -190,7 +226,7 @@ mod mac {
         let scritta = esegui(Command::new("/usr/bin/ditto").arg("--noqtn").arg(sorgente).arg(&nuova)).and_then(|()| {
             let _ = esegui(Command::new("/usr/bin/xattr").args(["-dr", "com.apple.quarantine"]).arg(&nuova));
             if ha_il_segno(&nuova) || ha_il_segno(&nuova.join("Contents").join("MacOS").join("algodesign")) {
-                Err("la copia ha ancora il segno di quarantena".to_owned())
+                Err(ErroreDellaCopia { genere: "segno", dettaglio: "la copia ha ancora il segno di quarantena".to_owned() })
             } else {
                 Ok(())
             }
@@ -202,30 +238,30 @@ mod mac {
         if destinazione.exists() {
             if let Err(e) = std::fs::rename(destinazione, &vecchia) {
                 let _ = std::fs::remove_dir_all(&nuova);
-                return Err(e.to_string());
+                return Err(ErroreDellaCopia::da_io(&e));
             }
             if let Err(e) = std::fs::rename(&nuova, destinazione) {
                 let _ = std::fs::rename(&vecchia, destinazione);
                 let _ = std::fs::remove_dir_all(&nuova);
-                return Err(e.to_string());
+                return Err(ErroreDellaCopia::da_io(&e));
             }
             let _ = std::fs::remove_dir_all(&vecchia);
         } else if let Err(e) = std::fs::rename(&nuova, destinazione) {
             let _ = std::fs::remove_dir_all(&nuova);
-            return Err(e.to_string());
+            return Err(ErroreDellaCopia::da_io(&e));
         }
         Ok(())
     }
 
-    /// Apre `app` quando questo processo è uscito: aprirla prima attiverebbe questa (lo stesso identificatore) invece di
-    /// avviare quella.
-    pub fn apri_dopo_l_uscita(app: &Path) -> Result<(), String> {
+    /// `open` con gli `argomenti` quando questo processo è uscito: aprire la copia prima attiverebbe questa (lo stesso
+    /// identificatore) invece di avviare quella.
+    pub fn apri_dopo_l_uscita(argomenti: &[std::ffi::OsString]) -> Result<(), String> {
         Command::new("/bin/sh")
             .arg("-c")
-            .arg("while /bin/kill -0 \"$1\" 2>/dev/null; do /bin/sleep 0.2; done; exec /usr/bin/open \"$2\"")
+            .arg("pid=\"$1\"; shift; while /bin/kill -0 \"$pid\" 2>/dev/null; do /bin/sleep 0.2; done; exec /usr/bin/open \"$@\"")
             .arg("apri-dopo-l-uscita")
             .arg(std::process::id().to_string())
-            .arg(app)
+            .args(argomenti)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -241,6 +277,46 @@ mod mac {
 pub struct CopiaPresente {
     pub versione: Option<String>,
     pub aperta: bool,
+    /// Porta il segno di quarantena (trascinata col Finder dal disco): aperta, macOS proporrebbe il Cestino.
+    pub con_segno: bool,
+}
+
+/// Un errore della copia, col genere che l'interfaccia dice con parole sue (`permesso`, `spazio`, `segno`, `altro`) e il
+/// dettaglio del sistema, per chi lo cerca.
+#[derive(Serialize, Debug, Clone, PartialEq)]
+pub struct ErroreDellaCopia {
+    pub genere: &'static str,
+    pub dettaglio: String,
+}
+
+impl ErroreDellaCopia {
+    /// Un errore del file system (lo scambio delle copie, la cartella creata).
+    pub fn da_io(e: &std::io::Error) -> Self {
+        use std::io::ErrorKind;
+        let genere = match e.kind() {
+            ErrorKind::PermissionDenied | ErrorKind::ReadOnlyFilesystem => "permesso",
+            ErrorKind::StorageFull | ErrorKind::QuotaExceeded => "spazio",
+            _ => "altro",
+        };
+        ErroreDellaCopia { genere, dettaglio: e.to_string() }
+    }
+
+    /// Il testo d'errore di un programma del sistema (`ditto`), in inglese.
+    pub fn da_testo(t: &str) -> Self {
+        let genere = if t.contains("Permission denied") || t.contains("Operation not permitted") || t.contains("Read-only file system") {
+            "permesso"
+        } else if t.contains("No space left") || t.contains("quota exceeded") {
+            "spazio"
+        } else {
+            "altro"
+        };
+        ErroreDellaCopia { genere, dettaglio: t.trim().to_owned() }
+    }
+
+    /// Un errore senza un genere suo.
+    pub fn altro(dettaglio: impl Into<String>) -> Self {
+        ErroreDellaCopia { genere: "altro", dettaglio: dettaglio.into() }
+    }
 }
 
 /// Ciò che l'app sa di sé e delle cartelle delle app, raccolto dal Mac (o scritto da una prova).
@@ -279,6 +355,8 @@ pub enum StatoDellaCopia {
     ChiudiPrima { destinazione: String, inizio: Option<String>, versione: Option<String> },
     /// La stessa versione c'è già: si porta lì, senza proporre una copia.
     GiaPresente { destinazione: String, inizio: Option<String> },
+    /// La stessa versione c'è già, ma col segno (trascinata col Finder): si propone di copiarla al suo posto.
+    ConSegno { destinazione: String, inizio: Option<String> },
     /// Una versione più nuova c'è già: si porta lì, e non si sostituisce mai all'indietro.
     PiuNuova { destinazione: String, inizio: Option<String>, versione: String, propria: String },
     /// Questa è la copia appena scritta, riaperta da lì.
@@ -355,6 +433,8 @@ pub fn che_cosa_fare(s: &Situazione) -> StatoDellaCopia {
     let (destinazione, inizio) = (pacchetto_in(cartella), inizio_se_dell_utente(cartella, s));
     let ordine = copia.versione.as_deref().map(|v| confronta_versioni(v, &s.propria));
     match ordine {
+        // Trascinata col Finder e mai aperta: da lì macOS proporrebbe il Cestino. Aperta, è già approvata.
+        Some(Ordering::Equal) if copia.con_segno && !copia.aperta => StatoDellaCopia::ConSegno { destinazione, inizio },
         Some(Ordering::Equal) => StatoDellaCopia::GiaPresente { destinazione, inizio },
         Some(Ordering::Greater) => StatoDellaCopia::PiuNuova { destinazione, inizio, versione: copia.versione.clone().unwrap_or_default(), propria: s.propria.clone() },
         // Più vecchia, o illeggibile.
@@ -387,7 +467,44 @@ mod prove {
     }
 
     fn presente(versione: &str, aperta: bool) -> Option<CopiaPresente> {
-        Some(CopiaPresente { versione: Some(versione.to_owned()), aperta })
+        Some(CopiaPresente { versione: Some(versione.to_owned()), aperta, con_segno: false })
+    }
+
+    #[test]
+    fn la_stessa_versione_trascinata_col_segno_si_copia_al_suo_posto() {
+        // Trascinata col Finder, la copia porta il segno: aperta da lì, macOS proporrebbe «Sposta nel Cestino».
+        let s = Situazione { presente_di_tutti: Some(CopiaPresente { versione: Some("1.1.1".to_owned()), aperta: false, con_segno: true }), ..situazione() };
+        assert_eq!(che_cosa_fare(&s), StatoDellaCopia::ConSegno { destinazione: DI_TUTTI.to_owned(), inizio: None });
+        // Aperta, è già stata approvata e si apre: ci si porta lì.
+        let s = Situazione { presente_di_tutti: Some(CopiaPresente { versione: Some("1.1.1".to_owned()), aperta: true, con_segno: true }), ..situazione() };
+        assert_eq!(che_cosa_fare(&s), StatoDellaCopia::GiaPresente { destinazione: DI_TUTTI.to_owned(), inizio: None });
+        // Una versione vecchia col segno si sostituisce comunque.
+        let s = Situazione { presente_di_tutti: Some(CopiaPresente { versione: Some("1.1.0".to_owned()), aperta: false, con_segno: true }), ..situazione() };
+        assert!(matches!(che_cosa_fare(&s), StatoDellaCopia::Sostituisci { .. }));
+    }
+
+    #[test]
+    fn la_copia_si_riapre_col_progetto_aperto() {
+        let app = Path::new(DI_TUTTI);
+        assert_eq!(argomenti_di_open(app, None), vec![std::ffi::OsString::from(DI_TUTTI)]);
+        let progetto = Path::new("/Users/mario/Documents/media voti.algo");
+        assert_eq!(argomenti_di_open(app, Some(progetto)), ["-a", DI_TUTTI, "/Users/mario/Documents/media voti.algo"].map(std::ffi::OsString::from).to_vec());
+    }
+
+    #[test]
+    fn gli_errori_della_copia_hanno_il_loro_genere() {
+        use std::io::{Error, ErrorKind};
+        assert_eq!(ErroreDellaCopia::da_io(&Error::from(ErrorKind::PermissionDenied)).genere, "permesso");
+        assert_eq!(ErroreDellaCopia::da_io(&Error::from(ErrorKind::StorageFull)).genere, "spazio");
+        assert_eq!(ErroreDellaCopia::da_io(&Error::from(ErrorKind::Other)).genere, "altro");
+        // Il testo di `ditto`, in inglese.
+        assert_eq!(ErroreDellaCopia::da_testo("ditto: /Applications/x: Permission denied").genere, "permesso");
+        assert_eq!(ErroreDellaCopia::da_testo("ditto: Operation not permitted").genere, "permesso");
+        assert_eq!(ErroreDellaCopia::da_testo("ditto: No space left on device").genere, "spazio");
+        assert_eq!(ErroreDellaCopia::da_testo("ditto: qualcos'altro").genere, "altro");
+        // Il dettaglio resta, per chi lo cerca; all'interfaccia arriva come genere e dettaglio.
+        let e = ErroreDellaCopia::da_testo("No space left on device");
+        assert_eq!(serde_json::to_string(&e).unwrap(), r#"{"genere":"spazio","dettaglio":"No space left on device"}"#);
     }
 
     const DI_TUTTI: &str = "/Applications/AlgoDesign.app";
@@ -442,7 +559,7 @@ mod prove {
         let s = Situazione { presente_di_tutti: presente("1.1.0", false), ..situazione() };
         assert_eq!(che_cosa_fare(&s), StatoDellaCopia::Sostituisci { destinazione: DI_TUTTI.to_owned(), inizio: None, versione: Some("1.1.0".to_owned()) });
         // Una versione che non si legge si tratta come vecchia, senza numero.
-        let s = Situazione { presente_di_tutti: Some(CopiaPresente { versione: None, aperta: false }), ..situazione() };
+        let s = Situazione { presente_di_tutti: Some(CopiaPresente { versione: None, aperta: false, con_segno: false }), ..situazione() };
         assert_eq!(che_cosa_fare(&s), StatoDellaCopia::Sostituisci { destinazione: DI_TUTTI.to_owned(), inizio: None, versione: None });
     }
 

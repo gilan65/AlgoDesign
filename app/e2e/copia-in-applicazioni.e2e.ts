@@ -10,6 +10,8 @@
 // La PREMESSA, fuori dal marcatore: il guscio simulato c'è; senza proposta, nessun avviso.
 // CHE COSA NON GUARDA: la copia vera, il segno di quarantena e la riapertura (li misura la prova nei Mac virtuali); il
 // WebKit del Mac; l'inglese (le chiavi sono le stesse, appaiate dalle prove dei dizionari).
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { it } from "../i18n/it";
 import { apriVuota, costruisciFinzione, voceDelMenu } from "./pagina";
@@ -47,7 +49,13 @@ async function apriLApp(page: Page, copia?: Record<string, unknown>, altro: Reco
 
 const avviso = (page: Page) => page.getByRole("region", { name: "La copia di AlgoDesign fra le tue app", exact: true });
 const pulsante = (page: Page, nome: string) => avviso(page).getByRole("button", { name: nome, exact: true });
-const finzione = (page: Page) => page.evaluate(() => ({ copie: window.__finzione__.copieFatte ?? 0, aperte: window.__finzione__.aperteDaApplicazioni ?? 0, chiusa: window.__finzione__.chiusa, mostrate: window.__finzione__.mostrate ?? [] }));
+const finzione = (page: Page) =>
+  page.evaluate(() => ({ copie: window.__finzione__.copieFatte ?? 0, aperte: window.__finzione__.aperteDaApplicazioni ?? 0, chiusa: window.__finzione__.chiusa, mostrate: window.__finzione__.mostrate ?? [], progetto: window.__finzione__.progettoDaRiaprire ?? null }));
+/** Copiata (o no), la riapertura chiesta al guscio e la finestra chiusa. */
+const riaperta = (copie: number) => async (page: Page) => {
+  const f = await finzione(page);
+  return f.copie === copie && f.aperte === 1 && f.chiusa;
+};
 /** Il pulsante ha il suggerimento che dice che cosa succede dopo il clic. */
 const conSuggerimento = async (page: Page, nome: string) => ((await pulsante(page, nome).getAttribute("title", { timeout: 1_000 })) ?? "").length > 20;
 
@@ -81,10 +89,19 @@ test("«Copia in Applicazioni e riapri» da tastiera, col fuoco visibile: la cop
   const contorno = await copia.evaluate((e) => parseFloat(getComputedStyle(e).outlineWidth) || 0).catch(() => 0);
   await passo("il fuoco si vede (il contorno)", async () => contorno >= 2, async () => `contorno ${contorno}`);
   await page.keyboard.press("Enter");
-  await passo("la copia chiesta al guscio, e questa finestra chiusa", async () => JSON.stringify(await finzione(page)).includes('"copie":1,"aperte":0,"chiusa":true'), async () => JSON.stringify(await finzione(page)));
+  await passo("la copia, poi la riapertura dalla copia chiesta al guscio, e questa finestra chiusa", async () => riaperta(1)(page), async () => JSON.stringify(await finzione(page)));
 });
 
-test("con un progetto modificato la copia chiede prima di chiudere, come la X", async ({ page }) => {
+test("il progetto aperto da un file passa alla copia riaperta", async ({ page }) => {
+  const percorso = "/Users/mario/Documents/media.algo";
+  const testo = readFileSync(fileURLToPath(new URL("../casi/tappa-1/riferimento-media-voti.algo", import.meta.url)), "utf8");
+  await apriLApp(page, { caso: "proponi", destinazione: DI_TUTTI, inizio: null }, { argomento: percorso, file: { [percorso]: testo } });
+  await passo("il pulsante della copia", async () => pulsante(page, "Copia in Applicazioni e riapri").isVisible());
+  await pulsante(page, "Copia in Applicazioni e riapri").click();
+  await passo("la riapertura chiesta col progetto aperto", async () => (await riaperta(1)(page)) && (await finzione(page)).progetto === percorso, async () => JSON.stringify(await finzione(page)));
+});
+
+test("con un progetto modificato la copia chiede prima di chiudere, come la X; annullata, nessuna riapertura resta in attesa", async ({ page }) => {
   await apriLApp(page, { caso: "proponi", destinazione: DI_TUTTI, inizio: null });
   await apriLaMedia(page);
   // L'autore cambiato nelle proprietà del progetto lo rende modificato, e il guscio lo sa.
@@ -96,6 +113,17 @@ test("con un progetto modificato la copia chiede prima di chiudere, come la X", 
   await passo("il pulsante della copia", async () => pulsante(page, "Copia in Applicazioni e riapri").isVisible());
   await pulsante(page, "Copia in Applicazioni e riapri").click();
   await passo("la domanda delle modifiche, e la finestra ancora aperta", async () => (await page.getByRole("alertdialog").isVisible()) && !(await finzione(page)).chiusa);
+  // Annullata la domanda: la copia c'è, ma nessuna riapertura resta in attesa (chiudendo più tardi, l'app non si riapre).
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("alertdialog")).toBeHidden();
+  await passo("annullata: la copia fatta, nessuna riapertura chiesta, la finestra aperta", async () => {
+    const f = await finzione(page);
+    return f.copie === 1 && f.aperte === 0 && !f.chiusa;
+  }, async () => JSON.stringify(await finzione(page)));
+  // Di nuovo, con «Non salvare»: la riapertura e la chiusura.
+  await pulsante(page, "Copia in Applicazioni e riapri").click();
+  await page.getByRole("alertdialog").getByRole("button", { name: it.modificheNonSalvare, exact: true }).click();
+  await passo("con «Non salvare», la riapertura e la chiusura", async () => riaperta(2)(page), async () => JSON.stringify(await finzione(page)));
 });
 
 test("la copia riaperta dice «Fatto», con «Mostra in Applicazioni» e «Chiudi»", async ({ page }) => {
@@ -122,19 +150,33 @@ test("la stessa versione già fra le app: nessuna copia, «Apri da Applicazioni�
   await passo("«AlgoDesign è già fra le tue app»", async () => (await avviso(page).textContent())?.startsWith("AlgoDesign è già fra le tue app") ?? false);
   await passo("nessun pulsante di copia; «Apri da Applicazioni» col suggerimento", async () => (await pulsante(page, "Copia in Applicazioni e riapri").count()) === 0 && (await conSuggerimento(page, "Apri da Applicazioni")));
   await pulsante(page, "Apri da Applicazioni").click();
-  await passo("aperta quella fra le app, e questa chiusa, senza copiare", async () => JSON.stringify(await finzione(page)).includes('"copie":0,"aperte":1,"chiusa":true'), async () => JSON.stringify(await finzione(page)));
+  await passo("aperta quella fra le app, e questa chiusa, senza copiare", async () => riaperta(0)(page), async () => JSON.stringify(await finzione(page)));
+});
+
+test("la stessa versione fra le app ma trascinata col Finder (col segno): si propone di copiarla al suo posto", async ({ page }) => {
+  await apriLApp(page, { caso: "conSegno", destinazione: DI_TUTTI, inizio: null });
+  await passo("l'avviso dice che da lì macOS la bloccherebbe", async () => ((await avviso(page).textContent()) ?? "").includes("macOS la bloccherebbe"));
+  await passo("«Copia in Applicazioni e riapri», nessun «Apri da Applicazioni»", async () => (await pulsante(page, "Copia in Applicazioni e riapri").count()) === 1 && (await pulsante(page, "Apri da Applicazioni").count()) === 0);
+  await pulsante(page, "Copia in Applicazioni e riapri").click();
+  await passo("la copia al suo posto, la riapertura e la chiusura", async () => riaperta(1)(page), async () => JSON.stringify(await finzione(page)));
 });
 
 test("una versione vecchia fra le app: «Sostituisci la versione 1.1.0»; aperta, si fa chiudere prima", async ({ page }) => {
   await apriLApp(page, { caso: "chiudiPrima", destinazione: DI_TUTTI, inizio: null, versione: "1.1.0" });
-  await passo("la versione vecchia aperta: chiuderla prima, con «Riprova»", async () => ((await avviso(page).textContent()) ?? "").includes("1.1.0") && ((await avviso(page).textContent()) ?? "").includes("è aperta") && (await conSuggerimento(page, "Riprova")));
+  await passo("la versione vecchia aperta: chiuderla prima, con «Controlla di nuovo»", async () => ((await avviso(page).textContent()) ?? "").includes("1.1.0") && ((await avviso(page).textContent()) ?? "").includes("è aperta") && (await conSuggerimento(page, "Controlla di nuovo")));
   await passo("nessuna sostituzione finché è aperta", async () => (await pulsante(page, "Sostituisci la versione 1.1.0").count()) === 0);
-  // Chiusa la vecchia, «Riprova» chiede di nuovo al guscio.
-  await page.evaluate(() => (window.__finzione__.copia = { caso: "sostituisci", destinazione: "/Applications/AlgoDesign.app", inizio: null, versione: "1.1.0" }));
-  await pulsante(page, "Riprova").click();
-  await passo("dopo «Riprova», «Sostituisci la versione 1.1.0» col suggerimento", async () => conSuggerimento(page, "Sostituisci la versione 1.1.0"));
+  // Ancora aperta: «Controlla di nuovo» lo dice.
+  await pulsante(page, "Controlla di nuovo").click();
+  await passo("ancora aperta: l'avviso lo dice", async () => ((await avviso(page).textContent()) ?? "").includes("è ancora aperta"));
+  // Chiusa la vecchia, tornando alla finestra l'app ricontrolla da sola.
+  await page.evaluate(() => {
+    window.__finzione__.copia = { caso: "sostituisci", destinazione: "/Applications/AlgoDesign.app", inizio: null, versione: "1.1.0" };
+    window.dispatchEvent(new Event("focus"));
+  });
+  await passo("tornando alla finestra, «Sostituisci la versione 1.1.0» col suggerimento", async () => conSuggerimento(page, "Sostituisci la versione 1.1.0"));
+  await passo("la sostituzione dice che i programmi restano", async () => ((await avviso(page).textContent()) ?? "").includes("i tuoi programmi restano dove sono"));
   await pulsante(page, "Sostituisci la versione 1.1.0").click();
-  await passo("la copia chiesta al guscio, e questa chiusa", async () => JSON.stringify(await finzione(page)).includes('"copie":1,"aperte":0,"chiusa":true'), async () => JSON.stringify(await finzione(page)));
+  await passo("la copia, la riapertura e la chiusura", async () => riaperta(1)(page), async () => JSON.stringify(await finzione(page)));
 });
 
 test("una versione più nuova fra le app non si sostituisce: «Apri da Applicazioni»", async ({ page }) => {
@@ -146,18 +188,29 @@ test("una versione più nuova fra le app non si sostituisce: «Apri da Applicazi
   await passo("nessuna copia né sostituzione; «Apri da Applicazioni»", async () => (await avviso(page).getByRole("button", { name: /Copia|Sostituisci/ }).count()) === 0 && (await pulsante(page, "Apri da Applicazioni").count()) === 1);
 });
 
-test("la copia che non riesce dice che cosa fare, e «Riprova» ci riprova", async ({ page }) => {
-  await apriLApp(page, { caso: "proponi", destinazione: DI_TUTTI, inizio: null }, { copiaRifiutata: "spazio esaurito sul disco" });
+test("la copia che non riesce per lo spazio dice che cosa fare con parole sue, e «Riprova» ci riprova", async ({ page }) => {
+  await apriLApp(page, { caso: "proponi", destinazione: DI_TUTTI, inizio: null }, { copiaRifiutata: { genere: "spazio", dettaglio: "No space left on device" } });
   await passo("il pulsante della copia", async () => pulsante(page, "Copia in Applicazioni e riapri").isVisible());
   await pulsante(page, "Copia in Applicazioni e riapri").click();
-  await passo("l'errore col dettaglio e che cosa fare", async () => {
+  await passo("la causa con parole sue e che cosa fare, senza il testo del sistema", async () => {
     const t = (await avviso(page).textContent()) ?? "";
-    return t.includes("spazio esaurito sul disco") && t.includes("chi amministra il Mac") && t.includes("da qui");
+    return t.includes("Il disco del Mac è pieno") && t.includes("da qui") && !t.includes("No space left");
   });
   await passo("la finestra resta aperta, e «Riprova» col suggerimento", async () => !(await finzione(page)).chiusa && (await conSuggerimento(page, "Riprova")));
   await page.evaluate(() => (window.__finzione__.copiaRifiutata = null));
   await pulsante(page, "Riprova").click();
-  await passo("«Riprova» rifà la copia", async () => JSON.stringify(await finzione(page)).includes('"copie":1,"aperte":0,"chiusa":true'), async () => JSON.stringify(await finzione(page)));
+  await passo("«Riprova» rifà la copia, poi la riapertura", async () => riaperta(1)(page), async () => JSON.stringify(await finzione(page)));
+});
+
+test("la copia senza il permesso di scrivere dice a chi chiedere, senza un «Riprova» che non può riuscire", async ({ page }) => {
+  await apriLApp(page, { caso: "proponi", destinazione: DI_TUTTI, inizio: null }, { copiaRifiutata: { genere: "permesso", dettaglio: "Permission denied (os error 13)" } });
+  await passo("il pulsante della copia", async () => pulsante(page, "Copia in Applicazioni e riapri").isVisible());
+  await pulsante(page, "Copia in Applicazioni e riapri").click();
+  await passo("il permesso detto con parole sue, e chi amministra il Mac", async () => {
+    const t = (await avviso(page).textContent()) ?? "";
+    return t.includes("Non hai il permesso di scrivere") && t.includes("chi amministra il Mac") && !t.includes("os error");
+  });
+  await passo("nessun «Riprova», e «Chiudi»", async () => (await pulsante(page, "Riprova").count()) === 0 && (await pulsante(page, "Chiudi").count()) === 1);
 });
 
 test("insieme alla striscia della pausa: tutte e due visibili, una sopra l'altra senza coprirsi", async ({ page }) => {

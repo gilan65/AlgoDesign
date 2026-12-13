@@ -76,11 +76,12 @@ export interface Finzione {
   /** La copia in Applicazioni, solo sul Mac: lo stato che dice il guscio (`stato_della_copia`; assente, nessuna proposta,
    * come fuori dal Mac), letto a ogni richiesta, così una prova lo cambia fra due richieste. */
   copia?: Record<string, unknown>;
-  /** La copia non riesce: `copia_in_applicazioni` rifiuta con questo testo, come il guscio vero (assente o `null`: riesce). */
-  copiaRifiutata?: string | null;
-  /** Quante copie e quante riaperture da Applicazioni sono state chieste al guscio. */
+  /** La copia non riesce: `copia_in_applicazioni` rifiuta con questo errore, come il guscio vero (assente o `null`: riesce). */
+  copiaRifiutata?: { genere: string; dettaglio: string } | null;
+  /** Quante copie e quante riaperture da Applicazioni sono state chieste al guscio, e il progetto da riaprire nell'ultima. */
   copieFatte?: number;
   aperteDaApplicazioni?: number;
+  progettoDaRiaprire?: string | null;
 }
 
 declare global {
@@ -251,15 +252,14 @@ mockIPC((comando, argomenti) => {
     case "stato_della_copia":
       return f.copia ?? { caso: "nessuna" };
     case "copia_in_applicazioni":
-      // Il guscio vero copia, poi chiude questa finestra come la X (con modifiche non salvate chiede) e riapre la copia.
+      // Il guscio vero copia e basta: la riapertura e la chiusura le chiede poi l'interfaccia.
       if (f.copiaRifiutata != null) return Promise.reject(f.copiaRifiutata);
       f.copieFatte = (f.copieFatte ?? 0) + 1;
-      window.__laX__();
       return null;
     case "apri_da_applicazioni":
-      // Come la copia, senza copiare: chiude questa e apre quella fra le app.
+      // Il guscio vero apre quella fra le app (col progetto, se c'è) quando questa è uscita: l'interfaccia poi la chiude.
       f.aperteDaApplicazioni = (f.aperteDaApplicazioni ?? 0) + 1;
-      window.__laX__();
+      f.progettoDaRiaprire = (a.percorso as string | null | undefined) ?? null;
       return null;
   }
   throw new Error(`comando non simulato: ${comando}`);
