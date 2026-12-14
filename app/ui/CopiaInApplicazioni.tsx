@@ -148,7 +148,7 @@ export function CopiaInApplicazioni({ testi, percorso, esci }: Props) {
         break;
       case "fatta": {
         const destinazione = stato.destinazione;
-        // Nella cartella delle app dell'utente il Finder non la mostra in «Applicazioni» (misurato): Spotlight e il Dock sì.
+        // Nella cartella delle app dell'utente il Finder non la mostra in «Applicazioni» (misurato): Spotlight sì; fra le app recenti del Dock non entra (misurato su macOS 27).
         testo = stato.inizio === null ? riempi(testi.copiaInApplicazioniFatta, { da }) : testi.copiaInApplicazioniFattaUtente;
         pulsanti = [
           pulsante(testi.copiaInApplicazioniMostra, testi.copiaInApplicazioniMostraSuggerimento, () => {

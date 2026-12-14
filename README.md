@@ -101,7 +101,7 @@ You will need the name and the password of whoever administers the Mac (for exam
 
 **The following times** open AlgoDesign from the Applications folder (or from the Dock, or with Spotlight: ⌘ Space, then type AlgoDesign), not from the disk: opened again from the disk after a restart, macOS blocks it again and asks for the password.
 
-**If you do not administer the Mac**, AlgoDesign copies itself into the Applications folder of your user, which the Finder does not show among the Applications: the following days open it with Spotlight or from the Dock, as the message after the copy says. If an older version is in the Applications folder of the Mac, macOS asks for the name and the password of whoever administers the Mac to replace it.
+**If you do not administer the Mac**, AlgoDesign copies itself into the Applications folder of your user, which the Finder does not show among the Applications: the following days open it with Spotlight, as the message after the copy says. If an older version is in the Applications folder of the Mac, macOS asks for the name and the password of whoever administers the Mac to replace it: its window speaks of a “script started by AlgoDesign”, which is the copy of the app, and you allow the access.
 
 **Older copies.** If you used an earlier version of AlgoDesign from a folder (for example the zip extracted in Downloads), move that folder to the Trash: with more copies on the Mac, Spotlight may open the old one.
 

@@ -101,7 +101,7 @@ Ti serviranno il nome e la password di chi amministra il Mac (per esempio un gen
 
 **Le volte dopo** apri AlgoDesign dalla cartella Applicazioni (o dal Dock, o con Spotlight: ⌘ Spazio, poi scrivi AlgoDesign), non dal disco: riaperta dal disco dopo un riavvio, macOS la blocca di nuovo e chiede la password.
 
-**Se non amministri il Mac**, AlgoDesign si copia nella cartella Applicazioni del tuo utente, che il Finder non mostra fra le Applicazioni: i giorni dopo aprila con Spotlight o dal Dock, come dice il messaggio dopo la copia. Se nella cartella Applicazioni del Mac c'è una versione vecchia, per sostituirla macOS chiede il nome e la password di chi amministra il Mac.
+**Se non amministri il Mac**, AlgoDesign si copia nella cartella Applicazioni del tuo utente, che il Finder non mostra fra le Applicazioni: i giorni dopo aprila con Spotlight, come dice il messaggio dopo la copia. Se nella cartella Applicazioni del Mac c'è una versione vecchia, per sostituirla macOS chiede il nome e la password di chi amministra il Mac: la sua finestra parla di uno «script avviato da AlgoDesign», che è la copia dell'app, e si sceglie «Consenti accesso».
 
 **Le copie vecchie.** Se hai usato una versione precedente di AlgoDesign da una cartella (per esempio lo zip estratto in Download), sposta quella cartella nel Cestino: con più copie sul Mac, Spotlight può aprire quella vecchia.
 
