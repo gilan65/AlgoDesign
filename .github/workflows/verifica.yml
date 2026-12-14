@@ -18,8 +18,12 @@
 #
 # Il job del Mac fa la stessa cosa con lo zip per macOS su un macOS 15 appena installato: estrae con `ditto` e con `unzip`,
 # controlla la firma ad hoc, dice che cosa ne pensa Gatekeeper (rifiutata, come atteso: non c'è la firma di Apple), avvia
-# l'app nelle due architetture e lo strumento senza Bun. Non guarda il segno di quarantena di un file scaricato col browser
-# né la finestra di macOS che lo blocca (lo dicono i testi per l'utente).
+# l'app nelle due architetture e lo strumento senza Bun. E col disco (`.dmg`), il file indicato a chi scarica per il Mac:
+# impronta e attestazione come lo zip, montato in sola lettura come col doppio clic, gli stessi file dello zip con le
+# stesse impronte, nessun collegamento al primo livello, la finestra disegnata (la disposizione e lo sfondo nascosti),
+# l'app avviata dal disco. La sonda `disco` (un byte in più nel disco) è il suo controllo positivo, col solo `macos`.
+# Non guarda il segno di quarantena di un file scaricato col browser né le finestre di macOS che lo bloccano, né come il
+# Finder disegna la finestra del disco (lo dicono i testi per l'utente e lo provano i Mac virtuali).
 name: verifica
 
 on:
@@ -35,7 +39,7 @@ on:
         description: "Piattaforme da verificare, separate da virgole (linux, macos); senza, il solo linux"
         default: "linux"
       sonda:
-        description: "Il controllo positivo: impronta (un byte in più nell'archivio dell'app), attestazione (lo stesso byte con l'impronta rifatta) o archivio (quello dello strumento tolto); vuoto per la verifica vera"
+        description: "Il controllo positivo: impronta (un byte in più nell'archivio dell'app), attestazione (lo stesso byte con l'impronta rifatta), archivio (quello dello strumento tolto) o disco (un byte in più nel .dmg, col solo macos); vuoto per la verifica vera"
         default: ""
 
 permissions:
@@ -84,6 +88,8 @@ jobs:
               for f in AlgoDesign-*-linux-x64.tar.gz; do case "$f" in AlgoDesign-Tools-*) ;; *) printf 'x' >> "$f"; sha256sum "$f" > "$f.sha256"; echo "SONDA: un byte in più in $f, con l'impronta rifatta";; esac; done ;;
             archivio)
               rm -v AlgoDesign-Tools-*-linux-x64.tar.gz; echo "SONDA: tolto l'archivio dello strumento" ;;
+            disco)
+              echo "ROSSO: la sonda «disco» è del solo Mac (il .dmg): si lancia con piattaforme=macos"; exit 1 ;;
             *)
               echo "ROSSO: sonda sconosciuta «${SONDA}»"; exit 1 ;;
           esac
@@ -208,7 +214,7 @@ jobs:
           SONDA: ${{ inputs.sonda }}
         run: |
           if [ -n "${TAG}" ] && [ -z "${CORSA}" ]; then
-            gh release download "${TAG}" -R "$GITHUB_REPOSITORY" -p 'AlgoDesign-*macos-universal.zip*'
+            gh release download "${TAG}" -R "$GITHUB_REPOSITORY" -p 'AlgoDesign-*macos-universal.zip*' -p 'AlgoDesign-*macos-universal.dmg*'
           elif [ -z "${TAG}" ] && [ -n "${CORSA}" ]; then
             gh run download "${CORSA}" -R "$GITHUB_REPOSITORY" -n macos -D .
           else
@@ -224,28 +230,33 @@ jobs:
               for f in AlgoDesign-*-macos-universal.zip; do case "$f" in AlgoDesign-Tools-*) ;; *) printf 'x' >> "$f"; shasum -a 256 "$f" > "$f.sha256"; echo "SONDA: un byte in più in $f, con l'impronta rifatta";; esac; done ;;
             archivio)
               rm -v AlgoDesign-Tools-*-macos-universal.zip; echo "SONDA: tolto l'archivio dello strumento" ;;
+            disco)
+              for f in AlgoDesign-*-macos-universal.dmg; do printf 'x' >> "$f"; echo "SONDA: un byte in più in $f"; done ;;
             *)
               echo "ROSSO: sonda sconosciuta «${SONDA}»"; exit 1 ;;
           esac
           ls -la
-          # Un solo archivio dell'app e uno solo dello strumento, coi nomi della stessa versione.
+          # Un solo archivio dell'app, un solo disco e un solo archivio dello strumento, coi nomi della stessa versione.
           app=$(find . -maxdepth 1 -name 'AlgoDesign-*-macos-universal.zip' ! -name 'AlgoDesign-Tools-*' | sed 's|^\./||')
           strumento=$(find . -maxdepth 1 -name 'AlgoDesign-Tools-*-macos-universal.zip' | sed 's|^\./||')
+          disco=$(find . -maxdepth 1 -name 'AlgoDesign-*-macos-universal.dmg' | sed 's|^\./||')
           test "$(echo "${app}" | grep -c .)" -eq 1 || { echo "ROSSO: non c'è un solo archivio dell'app: «${app}»"; exit 1; }
           test "$(echo "${strumento}" | grep -c .)" -eq 1 || { echo "ROSSO: non c'è un solo archivio dello strumento: «${strumento}»"; exit 1; }
+          test "$(echo "${disco}" | grep -c .)" -eq 1 || { echo "ROSSO: non c'è un solo disco: «${disco}»"; exit 1; }
           versione=${app#AlgoDesign-}; versione=${versione%-macos-universal.zip}
           test "${strumento}" = "AlgoDesign-Tools-${versione}-macos-universal.zip" || { echo "ROSSO: lo strumento «${strumento}» non è della versione ${versione}"; exit 1; }
+          test "${disco}" = "AlgoDesign-${versione}-macos-universal.dmg" || { echo "ROSSO: il disco «${disco}» non è della versione ${versione}"; exit 1; }
           if [ -n "${TAG}" ]; then test "${versione}" = "${TAG#v}" || { echo "ROSSO: l'etichetta ${TAG} ha gli archivi della versione ${versione}"; exit 1; }; fi
-          shasum -a 256 -c "${app}.sha256" "${strumento}.sha256"
+          shasum -a 256 -c "${app}.sha256" "${disco}.sha256" "${strumento}.sha256"
           # La provenienza: ogni archivio attestato dal workflow `release` di questo repository. Da un'etichetta, anche
           # costruito da quella etichetta: un archivio di una corsa di prova da un ramo ha lo stesso nome e la sua
           # attestazione, e senza `--source-ref` passerebbe.
           origine=()
           if [ -n "${TAG}" ]; then origine=(--source-ref "refs/tags/${TAG}"); fi
-          for f in "${app}" "${strumento}"; do
+          for f in "${app}" "${disco}" "${strumento}"; do
             gh attestation verify "${f}" -R "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" "${origine[@]}" || { echo "ROSSO: ${f} senza un'attestazione di provenienza valida${TAG:+ costruita dalla ${TAG}}"; exit 1; }
           done
-          echo "VERDE: i due archivi hanno l'attestazione di provenienza del workflow release"
+          echo "VERDE: i due archivi e il disco hanno l'attestazione di provenienza del workflow release"
           echo "VERSIONE=${versione}" >> "$GITHUB_ENV"
 
       - name: Estrai come chi lo usa e controlla la firma
@@ -267,6 +278,44 @@ jobs:
           cd ../..
           unzip -q "AlgoDesign-${VERSIONE}-macos-universal.zip" -d "con unzip"
           codesign --verify --deep --strict "con unzip/AlgoDesign-${VERSIONE}/AlgoDesign.app" && echo "VERDE: firma valida anche estraendo con unzip"
+
+      # Il disco come col doppio clic: montato in sola lettura, gli stessi file dello zip, la finestra disegnata, l'app
+      # avviata da lì (aperta dal disco, mostra la proposta di copiarsi in Applicazioni: la fotografia la fa vedere).
+      - name: Il disco, aperto come chi lo usa
+        run: |
+          set -o pipefail
+          disco="AlgoDesign-${VERSIONE}-macos-universal.dmg"
+          echo "valutazione di Gatekeeper del disco (attesa: rifiutata, come per l'app):"
+          spctl -a -t open --context context:primary-signature -vv "${disco}" 2>&1 | tee uscita/gatekeeper-del-disco.txt || true
+          m="${RUNNER_TEMP}/disco montato"
+          mkdir -p "${m}"
+          hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "${m}" "${disco}"
+          trap 'hdiutil detach "${m}" || hdiutil detach -force "${m}"' EXIT
+          ls -la "${m}" | tee uscita/disco-primo-livello.txt
+          # Nessun collegamento al primo livello: il collegamento ad Applicazioni non c'è (la copia la fa l'app).
+          collegamenti=$(find "${m}" -mindepth 1 -maxdepth 1 -type l | wc -l | tr -d ' ')
+          test "${collegamenti}" -eq 0 || { echo "ROSSO: ${collegamenti} collegamenti al primo livello del disco"; exit 1; }
+          # Gli stessi file dello zip con le stesse impronte, fuori dalle voci nascoste del primo livello.
+          impronte() { (cd "$1" && find . -type f ! -path './.*' -print0 | sort -z | xargs -0 shasum -a 256); }
+          impronte "con ditto/AlgoDesign-${VERSIONE}" > uscita/impronte-dello-zip.txt
+          impronte "${m}" > uscita/impronte-del-disco.txt
+          echo "file: zip $(wc -l < uscita/impronte-dello-zip.txt | tr -d ' '), disco $(wc -l < uscita/impronte-del-disco.txt | tr -d ' ')"
+          test -s uscita/impronte-dello-zip.txt || { echo "ROSSO: nessun file letto dallo zip"; exit 1; }
+          diff uscita/impronte-dello-zip.txt uscita/impronte-del-disco.txt || { echo "ROSSO: il disco non ha gli stessi file dello zip"; exit 1; }
+          codesign --verify --deep --strict "${m}/AlgoDesign.app" || { echo "ROSSO: dal disco la firma di AlgoDesign.app non è valida"; exit 1; }
+          # La finestra disegnata: la disposizione delle voci e lo sfondo coi passi, nascosti al primo livello.
+          test -f "${m}/.DS_Store" || { echo "ROSSO: il disco non ha la disposizione della finestra (.DS_Store)"; exit 1; }
+          sfondi=$(find "${m}" -mindepth 1 -maxdepth 1 -name '.background*' | wc -l | tr -d ' ')
+          test "${sfondi}" -ge 1 || { echo "ROSSO: il disco non ha lo sfondo della finestra"; exit 1; }
+          echo "VERDE: il disco ha gli stessi file dello zip, nessun collegamento, la firma valida, la disposizione e lo sfondo"
+          arch -arm64 "${m}/AlgoDesign.app/Contents/MacOS/algodesign" > uscita/avvio-dal-disco.log 2>&1 &
+          pid=$!
+          sleep 20
+          screencapture -x uscita/schermo-dal-disco.png || echo "fotografia dello schermo non riuscita"
+          kill -0 "${pid}" || { echo "ROSSO: aperta dal disco, il programma non è più vivo dopo 20 s"; cat uscita/avvio-dal-disco.log; exit 1; }
+          echo "VERDE: aperta dal disco, il programma è vivo dopo 20 s"
+          kill "${pid}"
+          sleep 3
 
       - name: Avvio (chip Apple, poi Intel con Rosetta)
         run: |

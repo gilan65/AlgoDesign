@@ -18,7 +18,8 @@
 #   col Python del servizio e col Python 3.11, la versione più vecchia per cui il codice generato è dichiarato.
 #
 # Il job del Mac compone con lo stesso `archivio.ts` l'app universale firmata ad hoc, il suo disco `.dmg` (la stessa
-# cartella, senza il collegamento ad Applicazioni) e lo strumento a riga di comando; avvia
+# cartella, senza il collegamento ad Applicazioni, con la finestra dei passi fatta da `dmgbuild`) e lo strumento a riga
+# di comando; avvia
 # l'app estratta nelle due architetture (Intel attraverso Rosetta), prova l'uscita e i menu coi tasti veri
 # (`strumenti/mac/prova-uscita.sh`, 16 casi confrontati da `esiti-dell-uscita.ts`, con un esito alterato che deve dire rosso)
 # e misura la stampa. Con «prove» acceso corrono anche `cargo test` su APFS e `bun test` sul Mac e, se non è spento

@@ -68,12 +68,15 @@
 // (`lipo`); PERCORSI come sopra, sull'eseguibile universale; CARTELLA con le voci di `elencoDelMac` e l'app copiata con `ditto`,
 // che tiene la firma; ARCHIVIO, lo zip fatto da `ditto` e riletto due volte: con `ditto -x -k` (firma ancora valida, stesse
 // voci e impronte, nessun file di attributi del Mac) e con il modulo `zipfile` di Python; DISCO, il `.dmg` della stessa
-// cartella fatto da `hdiutil`, senza il collegamento ad Applicazioni, riletto montato in sola lettura (stessi file e
-// impronte, nessun collegamento al primo livello, firma valida); STRUMENTO, i due eseguibili
+// cartella fatto da `dmgbuild` (Python 3.11 o più recente, i pacchetti di `mac/requisiti-di-dmgbuild.txt` con le loro
+// impronte) con la finestra disegnata di `mac/finestra-del-disco.ts`, senza il collegamento ad Applicazioni, riletto
+// montato in sola lettura (stessi file e impronte, nessun collegamento al primo livello, firma valida, la disposizione e lo
+// sfondo presenti, le posizioni rilette dal `.DS_Store` uguali alle attese, coi controlli positivi); STRUMENTO, i due eseguibili
 // (`bun build --compile --target`) uniti con `lipo` e firmati ad hoc; CARTELLA e ARCHIVIO DELLO STRUMENTO come quelli
 // dell'app; PROVA DELLO STRUMENTO con le tracce nelle cartelle del Mac, e il suo avvio nell'architettura Intel.
 // Che cosa NON guarda sul Mac: Gatekeeper all'apertura di un file scaricato col browser (lo misura `verifica.yml`, senza il
-// segno di quarantena); una firma di Apple (non c'è: è una firma ad hoc); un Mac vero con processore Intel.
+// segno di quarantena); una firma di Apple (non c'è: è una firma ad hoc); un Mac vero con processore Intel; come il Finder
+// disegna davvero la finestra del disco (la mostrano le fotografie nei Mac virtuali).
 //
 // Gli exit code si leggono dal processo avviato (`await proc.exited`), mai attraverso una pipe.
 
@@ -111,6 +114,7 @@ import {
   testiDiLinux,
 } from "./elenco-del-pacchetto";
 import { licenzeDelloStrumento, licenzeDiTerzeParti } from "./licenze";
+import { difettiDellePosizioni, impostazioniDiDmgbuild, type Posizione, posizioniDelleVoci } from "./mac/finestra-del-disco";
 import { degliAttributiDelMac, permessiDiversi } from "./permessi";
 import { provaDelloStrumento, radiciDelleTracceDi } from "./prova-dello-strumento";
 import { segnapostoRimasto, sondaDeiSegnaposto, sostituisci } from "./segnaposto";
@@ -802,59 +806,133 @@ async function comprimiIlMac({ clausola, cartella, archivio, nomeDellArchivio, c
   return sha;
 }
 
-/** Il nome del disco del Mac: quello dello zip, col `.dmg`. */
+/** Il nome del disco del Mac, dall'elenco del pacchetto: quello dello zip, col `.dmg`. */
 function nomeDelDisco(): string {
-  const nome = nomi.archivio.replace(/\.zip$/, ".dmg");
-  if (nome === nomi.archivio) rosso("DISCO", `il nome dello zip «${nomi.archivio}» non finisce in .zip`);
+  const nome = nomiDelMac(testoDelPackageJson).disco;
+  if (nome !== nomi.archivio.replace(/\.zip$/, ".dmg")) rosso("DISCO", `il nome del disco «${nome}» non è quello dello zip «${nomi.archivio}» col .dmg`);
   return nome;
 }
 
 /** Le voci al primo livello di un volume che sono collegamenti (il collegamento ad Applicazioni lo sarebbe). */
 const collegamentiAlPrimoLivello = (voci: readonly { name: string; isSymbolicLink(): boolean }[]) => voci.filter((v) => v.isSymbolicLink()).map((v) => v.name);
 
+/** Le voci nascoste che la finestra disegnata mette al primo livello del disco: la disposizione e lo sfondo. */
+const nascosteDellaFinestra = [".DS_Store", ".background.tiff"];
+
+/** Le differenze fra le posizioni lette dalla disposizione del disco e quelle attese, nei due versi. */
+function posizioniDiverse(lette: Readonly<Record<string, readonly number[]>>, attese: ReadonlyMap<string, Posizione>): string[] {
+  const diverse: string[] = [];
+  for (const [v, p] of attese) {
+    const l = lette[v];
+    if (l === undefined) diverse.push(`senza posizione sul disco: ${v}`);
+    else if (l[0] !== p.x || l[1] !== p.y) diverse.push(`${v} a (${l.join(", ")}) invece di (${p.x}, ${p.y})`);
+  }
+  for (const v of Object.keys(lette)) if (!attese.has(v)) diverse.push(`posizione senza voce sul disco: ${v}`);
+  return diverse;
+}
+
+/** Legge la disposizione della finestra dal `.DS_Store` del disco: le posizioni delle voci e le chiavi della finestra
+ * (`bwsp` la finestra, `icvp` la vista a icone con lo sfondo). */
+const lettoreDellaFinestra = [
+  "import json, sys",
+  "from ds_store import DSStore",
+  "posizioni, finestra = {}, []",
+  "with DSStore.open(sys.argv[1], 'r') as d:",
+  "    for e in d:",
+  "        if e.code == b'Iloc': posizioni[e.filename] = list(e.value)",
+  "        elif e.filename == '.': finestra.append(e.code.decode())",
+  "print(json.dumps({'posizioni': posizioni, 'finestra': sorted(finestra)}))",
+].join("\n");
+
+/** Python con `dmgbuild` in un ambiente a sé nella cartella temporanea: i pacchetti di `mac/requisiti-di-dmgbuild.txt`,
+ * presi con le loro impronte, senza dipendenze non dichiarate e senza compilare nulla. */
+async function ambienteDiDmgbuild(): Promise<{ dir: string; python: string; dmgbuild: string; versione: string }> {
+  const v = await esegui(["python3", "-c", "import sys; print('%d.%d' % sys.version_info[:2])"]);
+  const versione = v.out.trim();
+  const [maggiore, minore] = versione.split(".").map(Number) as [number, number];
+  if (v.codice !== 0 || !(maggiore > 3 || (maggiore === 3 && minore >= 11))) rosso("DISCO", `dmgbuild chiede Python 3.11 o più recente, python3 dice «${versione}» (exit ${v.codice})`);
+  const dir = mkdtempSync(join(tmpdir(), "algodesign-dmgbuild-"));
+  const c = await esegui(["python3", "-m", "venv", join(dir, "venv")]);
+  if (c.codice !== 0) rosso("DISCO", `python3 -m venv esce ${c.codice} (dettaglio nel log)`);
+  const python = join(dir, "venv", "bin", "python3");
+  const requisiti = join(radice, "strumenti", "mac", "requisiti-di-dmgbuild.txt");
+  const p = await esegui([python, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "--require-hashes", "--no-deps", "--only-binary", ":all:", "-r", requisiti]);
+  if (p.codice !== 0) rosso("DISCO", `l'installazione di dmgbuild esce ${p.codice} (dettaglio nel log)`);
+  return { dir, python, dmgbuild: join(dir, "venv", "bin", "dmgbuild"), versione };
+}
+
 /** Il DISCO del Mac: il `.dmg` che si apre col doppio clic, con dentro la cartella dell'archivio (l'app firmata e i testi
  * accanto), **senza** il collegamento ad Applicazioni: l'app trascinata lì col Finder sarebbe una copia col segno di
  * quarantena del volume, che all'apertura propone «Sposta nel Cestino»; la copia fra le app la offre l'app stessa, senza
- * il segno (`shell/src/copia.rs`). `hdiutil create` dopo la firma ad hoc, poi il disco riletto montato in sola lettura:
- * gli stessi file con le stesse impronte, nessun collegamento al primo livello, la firma dell'app valida. Le voci
- * nascoste che il volume aggiunge da sé al primo livello (quelle che cominciano col punto) non contano, e si stampano. */
+ * il segno (`shell/src/copia.rs`). Lo fa `dmgbuild` dopo la firma ad hoc, con la finestra disegnata di
+ * `mac/finestra-del-disco.ts` (lo sfondo coi passi, la sola app in vista, le altre voci più in basso): la disposizione e
+ * lo sfondo li scrive senza il Finder, anche su una macchina senza schermo. Poi il disco riletto montato in sola lettura:
+ * gli stessi file con le stesse impronte, nessun collegamento al primo livello, la firma dell'app valida, la disposizione
+ * e lo sfondo nascosti presenti, e la disposizione riletta dal `.DS_Store` con le posizioni attese, voce per voce. Le
+ * voci nascoste del primo livello (quelle che cominciano col punto) non contano fra i file, e si stampano. */
 async function discoDelMac(): Promise<{ nome: string; sha: string }> {
   const nome = nomeDelDisco();
   const disco = join(dist, nome);
   for (const f of [disco, `${disco}.sha256`]) rmSync(f, { force: true });
-  const c = await esegui(["hdiutil", "create", "-volname", "AlgoDesign", "-srcfolder", cartella, "-format", "UDZO", "-ov", disco]);
-  if (c.codice !== 0 || !existsSync(disco)) rosso("DISCO", `hdiutil create esce ${c.codice} (dettaglio nel log)`);
+  const vociDellaCartella = voci(cartella).map((v) => v.replace(/\/$/, ""));
+  const attese = posizioniDelleVoci(vociDellaCartella);
+  const difetti = difettiDellePosizioni(attese, vociDellaCartella);
+  if (difetti.length > 0) rosso("DISCO", `la disposizione della finestra: ${difetti.join("; ")}`);
+  const ambiente = await ambienteDiDmgbuild();
   const attesi = new Map(fileDi(cartella).map((f) => [f, impronta(join(cartella, f))]));
-  const montaggio = mkdtempSync(join(tmpdir(), "algodesign-disco-"));
-  const m = await esegui(["hdiutil", "attach", "-readonly", "-nobrowse", "-noautoopen", "-mountpoint", montaggio, disco]);
-  if (m.codice !== 0) rosso("DISCO", `hdiutil attach esce ${m.codice} (dettaglio nel log)`);
-  let nascoste: string[];
+  let nascoste: string[] = [];
   let collegamenti: string[];
+  let lette: { posizioni: Record<string, number[]>; finestra: string[] } = { posizioni: {}, finestra: [] };
   try {
-    const primoLivello = readdirSync(montaggio, { withFileTypes: true });
-    nascoste = primoLivello.map((v) => v.name).filter((n) => n.startsWith(".")).sort();
-    collegamenti = collegamentiAlPrimoLivello(primoLivello);
-    const letti = new Map(fileDi(montaggio).filter((f) => !nascoste.includes(f.split("/")[0]!)).map((f) => [f, impronta(join(montaggio, f))]));
-    const diversi = differenzeDallElenco([...letti.keys()], [...attesi.keys()]);
-    const altreImpronte = [...attesi].filter(([f, h]) => letti.has(f) && letti.get(f) !== h).map(([f]) => f);
-    if (diversi.length > 0 || altreImpronte.length > 0) rosso("DISCO", `montato: ${[...diversi, ...altreImpronte.map((f) => `diverso ${f}`)].slice(0, 10).join(", ")}`);
-    if (collegamenti.length > 0) rosso("DISCO", `montato, collegamenti al primo livello: ${collegamenti.join(", ")} (il disco va senza il collegamento ad Applicazioni)`);
-    const v = await esegui(["codesign", "--verify", "--deep", "--strict", join(montaggio, "AlgoDesign.app")]);
-    if (v.codice !== 0) rosso("DISCO", `montato, la firma di AlgoDesign.app non è valida: ${v.err.trim()}`);
+    const impostazioni = join(ambiente.dir, "impostazioni.json");
+    writeFileSync(impostazioni, JSON.stringify(impostazioniDiDmgbuild(cartella, vociDellaCartella), null, 2));
+    const c = await esegui([ambiente.dmgbuild, "-s", impostazioni, "AlgoDesign", disco]);
+    if (c.codice !== 0 || !existsSync(disco)) rosso("DISCO", `dmgbuild esce ${c.codice} (dettaglio nel log)`);
+    const montaggio = mkdtempSync(join(tmpdir(), "algodesign-disco-"));
+    const m = await esegui(["hdiutil", "attach", "-readonly", "-nobrowse", "-noautoopen", "-mountpoint", montaggio, disco]);
+    if (m.codice !== 0) rosso("DISCO", `hdiutil attach esce ${m.codice} (dettaglio nel log)`);
+    try {
+      const primoLivello = readdirSync(montaggio, { withFileTypes: true });
+      nascoste = primoLivello.map((v) => v.name).filter((n) => n.startsWith(".")).sort();
+      collegamenti = collegamentiAlPrimoLivello(primoLivello);
+      const letti = new Map(fileDi(montaggio).filter((f) => !nascoste.includes(f.split("/")[0]!)).map((f) => [f, impronta(join(montaggio, f))]));
+      const diversi = differenzeDallElenco([...letti.keys()], [...attesi.keys()]);
+      const altreImpronte = [...attesi].filter(([f, h]) => letti.has(f) && letti.get(f) !== h).map(([f]) => f);
+      if (diversi.length > 0 || altreImpronte.length > 0) rosso("DISCO", `montato: ${[...diversi, ...altreImpronte.map((f) => `diverso ${f}`)].slice(0, 10).join(", ")}`);
+      if (collegamenti.length > 0) rosso("DISCO", `montato, collegamenti al primo livello: ${collegamenti.join(", ")} (il disco va senza il collegamento ad Applicazioni)`);
+      const v = await esegui(["codesign", "--verify", "--deep", "--strict", join(montaggio, "AlgoDesign.app")]);
+      if (v.codice !== 0) rosso("DISCO", `montato, la firma di AlgoDesign.app non è valida: ${v.err.trim()}`);
+      const mancanti = nascosteDellaFinestra.filter((n) => !nascoste.includes(n));
+      if (mancanti.length > 0) rosso("DISCO", `montato, manca la finestra disegnata: ${mancanti.join(", ")} (nascoste trovate: ${nascoste.join(", ") || "nessuna"})`);
+      const l = await esegui([ambiente.python, "-c", lettoreDellaFinestra, join(montaggio, ".DS_Store")]);
+      if (l.codice !== 0) rosso("DISCO", `la lettura della disposizione esce ${l.codice} (dettaglio nel log)`);
+      lette = JSON.parse(l.out) as typeof lette;
+    } finally {
+      const d = await esegui(["hdiutil", "detach", montaggio]);
+      if (d.codice !== 0) await esegui(["hdiutil", "detach", "-force", montaggio]);
+      rmSync(montaggio, { recursive: true, force: true });
+    }
   } finally {
-    const d = await esegui(["hdiutil", "detach", montaggio]);
-    if (d.codice !== 0) await esegui(["hdiutil", "detach", "-force", montaggio]);
-    rmSync(montaggio, { recursive: true, force: true });
+    rmSync(ambiente.dir, { recursive: true, force: true });
   }
-  // Controllo positivo del rilevatore dei collegamenti: una voce che è un collegamento si vede, una che non lo è no.
+  const diverse = posizioniDiverse(lette.posizioni, attese);
+  if (diverse.length > 0) rosso("DISCO", `la disposizione letta dal disco: ${diverse.join("; ")}`);
+  const chiavi = ["bwsp", "icvp"].filter((k) => !lette.finestra.includes(k));
+  if (chiavi.length > 0) rosso("DISCO", `la disposizione letta dal disco non ha la finestra: manca ${chiavi.join(", ")} (lette: ${lette.finestra.join(", ")})`);
+  // Controlli positivi: il rilevatore dei collegamenti vede un collegamento e non una voce normale; il confronto delle
+  // posizioni vede una voce spostata e una voce in più (sulle posizioni lette davvero dal disco).
   const sonda = collegamentiAlPrimoLivello([
     { name: "Applicazioni", isSymbolicLink: () => true },
     { name: "AlgoDesign.app", isSymbolicLink: () => false },
   ]);
   if (sonda.join("|") !== "Applicazioni") rosso("DISCO", `controllo positivo dei collegamenti SPENTO: ${JSON.stringify(sonda)}`);
+  const spostata = new Map(attese).set("AlgoDesign.app", { x: 0, y: 0 });
+  const conUnaInPiu = { ...lette.posizioni, "estranea.txt": [1, 1] };
+  const accesi = [posizioniDiverse(lette.posizioni, spostata).length, posizioniDiverse(conUnaInPiu, attese).length];
+  if (accesi.join("|") !== "1|1") rosso("DISCO", `controllo positivo delle posizioni SPENTO: ${JSON.stringify(accesi)} invece di [1,1]`);
   const sha = impronta(disco);
   writeFileSync(`${disco}.sha256`, `${sha}  ${nome}\n`);
-  riga(`DISCO: VERDE | ${relative(repository, disco)} ${statSync(disco).size} byte; montato in sola lettura: gli stessi ${attesi.size} file della cartella con le stesse impronte, nessun collegamento al primo livello (controllo positivo acceso), AlgoDesign.app con la firma valida; voci nascoste del volume non contate: ${nascoste.length > 0 ? nascoste.join(", ") : "nessuna"} | sha256 ${sha} in ${nome}.sha256`);
+  riga(`DISCO: VERDE | ${relative(repository, disco)} ${statSync(disco).size} byte, fatto da dmgbuild (Python ${ambiente.versione}); montato in sola lettura: gli stessi ${attesi.size} file della cartella con le stesse impronte, nessun collegamento al primo livello, AlgoDesign.app con la firma valida; la finestra disegnata: ${Object.keys(lette.posizioni).length} voci al loro posto (l'app in vista, le altre sotto lo sfondo), chiavi ${lette.finestra.join(", ")}; voci nascoste: ${nascoste.join(", ")} | controlli positivi accesi (collegamenti; posizioni [${accesi.join(", ")}]) | sha256 ${sha} in ${nome}.sha256`);
   return { nome, sha };
 }
 

@@ -18,22 +18,33 @@ AlgoDesign separa i due compiti: prima si **progetta** l'algoritmo come flowchar
 
 ## Com'è fatto
 
-- **Un'app sola, `AlgoDesign`**, per i Mac con chip Apple e per quelli con processore Intel. Non si installa: funziona dalla cartella in cui la estrai, e si può spostare dove si vuole, anche in Applicazioni.
+- **Un'app sola, `AlgoDesign`**, per i Mac con chip Apple e per quelli con processore Intel. Non ha un programma d'installazione: aperta dal disco la prima volta, si copia da sé nella cartella Applicazioni, se glielo chiedi, e si toglie spostandola nel Cestino.
 - **Le preferenze, gli esempi e i dati della finestra** stanno nella cartella Libreria dell'utente, come per le altre app del Mac: sul Mac non c'è la cartella `data` delle versioni per Windows e per Linux. Dove stanno, e come toglierli, lo dice più sotto «Che cosa resta sul Mac».
 - Interfaccia in **italiano** e **inglese**; il menu in cima allo schermo è nella lingua di AlgoDesign, le finestre di macOS per aprire e salvare un file nella lingua del sistema se è l'italiano o l'inglese, altrimenti in inglese.
 
 ## Scaricare e avviare
 
-1. Scarica lo zip `AlgoDesign-{{versione}}-macos-universal.zip` dalla pagina delle release, https://github.com/gilan65/AlgoDesign/releases.
-2. Safari estrae lo zip da solo, nella cartella Download: nasce la cartella `AlgoDesign-{{versione}}`, e lo zip va nel Cestino. Con un altro browser, fai doppio clic sullo zip nel Finder.
+Ti serviranno il nome e la password di chi amministra il Mac (per esempio un genitore), una volta per ogni versione nuova.
 
-   Se vuoi controllare l'impronta dello zip, con Safari riprendilo dal Cestino: il file `.sha256` accanto allo zip contiene il suo codice SHA-256, che nel Terminale si calcola con `shasum -a 256 <nome dello zip>`.
-3. Apri la cartella `AlgoDesign-{{versione}}` e fai doppio clic su `AlgoDesign`.
+1. Scarica il disco `AlgoDesign-{{versione}}-macos-universal.dmg` dalla pagina delle release, https://github.com/gilan65/AlgoDesign/releases; se Safari chiede se consentire lo scaricamento, scegli «Consenti».
+2. Fai clic sulla freccia in alto a destra di Safari (con un altro browser apri la cartella Download) e fai doppio clic sul disco. Si apre in alto a sinistra una finestra piccola coi passi: questo file sta più in basso nella stessa finestra, insieme alle guide.
 
-**Al primo avvio macOS blocca AlgoDesign.** AlgoDesign non è firmata da Apple (la firma di Apple vuole un abbonamento a pagamento), e macOS non apre da sé un'app scaricata da internet senza quella firma. Si apre una volta sola dalle Impostazioni di Sistema; dopo, il doppio clic basta. La finestra cambia con la versione di macOS:
+   Se vuoi controllare l'impronta del disco: il file `.sha256` accanto al disco, sulla pagina delle release, contiene il suo codice SHA-256, che nel Terminale si calcola con `shasum -a 256 <nome del disco>`. Fra gli altri file della release c'è anche lo zip `AlgoDesign-{{versione}}-macos-universal.zip`, con lo stesso contenuto del disco: serve a chi lo cerca.
+3. Nella finestra del disco fai doppio clic su `AlgoDesign` (non trascinarla: più sotto il perché).
 
-- **Da macOS 15 in poi** la finestra dice «AlgoDesign non è stata aperta», con due pulsanti: **«Sposta nel Cestino»**, in blu, e **«Fine»**. ⚠️ **Scegli «Fine»**: «Sposta nel Cestino» butta via l'app. Poi apri le Impostazioni di Sistema, «Privacy e sicurezza», e scendi fino alla sezione «Sicurezza»: accanto a «Il Mac ha bloccato AlgoDesign per garantire la sicurezza.» fai clic su **«Apri comunque»**. Nella finestra «Vuoi aprire AlgoDesign?» scegli di nuovo **«Apri comunque»** (non «Sposta nel Cestino»), poi scrivi il nome e la password di un amministratore del Mac.
-- **Su macOS 13 e 14** la finestra dice «Impossibile aprire "AlgoDesign" perché Apple non può verificare la presenza di malware.», con «Mostra nel Finder» e **«OK»**: scegli «OK». Poi apri le Impostazioni di Sistema, «Privacy e sicurezza», e scendi fino in fondo: accanto a «L'utilizzo di "AlgoDesign" è stato bloccato perché non proviene da uno sviluppatore identificato.» fai clic su **«Apri comunque»** e scrivi la password di un amministratore del Mac. Nella finestra che torna, scegli **«Apri»**.
+**Al primo avvio macOS blocca AlgoDesign.** AlgoDesign non è firmata da Apple (la firma di Apple vuole un abbonamento a pagamento), e macOS non apre da sé un'app scaricata da internet senza quella firma. Si apre dalle Impostazioni di Sistema, una volta per ogni versione nuova. La finestra cambia con la versione di macOS:
+
+- **Da macOS 15 in poi** la finestra dice «AlgoDesign non è stata aperta», con **«Fine»**: scegli **«Fine»**. ⚠️ Se la finestra propone anche **«Sposta nel Cestino»** (succede con l'app trascinata fuori dal disco, o estratta dallo zip), non sceglierlo mai: butta via l'app (se l'hai già scelto, scarica di nuovo il disco e ricomincia). Poi apri le Impostazioni di Sistema dal menu Apple (la mela in alto a sinistra), «Privacy e sicurezza» (se non la vedi, scrivi «Privacy» nel campo Cerca), e scendi fino alla sezione «Sicurezza»: accanto a «Il Mac ha bloccato AlgoDesign per garantire la sicurezza.» fai clic su **«Apri comunque»**. Nella finestra «Vuoi aprire AlgoDesign?» scegli di nuovo **«Apri comunque»** (mai «Sposta nel Cestino»), poi scrivi il nome e la password di chi amministra il Mac.
+- **Su macOS 13 e 14** la finestra dice «Impossibile aprire "AlgoDesign" perché Apple non può verificare la presenza di malware.», con **«OK»**: scegli «OK». Poi apri le Impostazioni di Sistema, «Privacy e sicurezza», e scendi fino in fondo: accanto a «L'utilizzo di "AlgoDesign" è stato bloccato perché non proviene da uno sviluppatore identificato.» fai clic su **«Apri comunque»** e scrivi il nome e la password di chi amministra il Mac. Nella finestra che torna, scegli **«Apri»**.
+- **Se «Apri comunque» non c'è** (può succedere se si torna alle Impostazioni molto più tardi, per esempio quando arriva chi amministra il Mac): rifai il doppio clic su AlgoDesign nella finestra del disco, scegli di nuovo «Fine» (o «OK») e torna alle Impostazioni.
+
+**La copia in Applicazioni.** Aperta dal disco, AlgoDesign mostra in cima alla sua finestra «Per ritrovare AlgoDesign domani senza rifare questi passi, mettila fra le tue app.»: fai clic su **«Copia in Applicazioni e riapri»**. AlgoDesign si copia nella cartella Applicazioni e si riapre da lì, e dice «Fatto: domani apri AlgoDesign da Applicazioni.». Con «Non ora» resta aperta dal disco, e la proposta torna alla prossima apertura dal disco.
+
+- **Le volte dopo** apri AlgoDesign dalla cartella Applicazioni, dal Dock o con Spotlight (⌘ Spazio, poi scrivi AlgoDesign), **non dal disco**: riaperta dal disco dopo un riavvio, macOS la blocca di nuovo e chiede la password. Il disco, dopo, si può buttare.
+- **Se non amministri il Mac**, la cartella Applicazioni del Mac non accetta copie da te: AlgoDesign si copia nella cartella Applicazioni del tuo utente, e il messaggio dopo la copia dice come aprirla i giorni dopo. Il Finder non mostra quella cartella fra le Applicazioni: i giorni dopo apri AlgoDesign con Spotlight o dal Dock.
+- **Se in Applicazioni c'è già AlgoDesign**: la stessa versione si apre da lì, e la proposta dice di aprirla da Applicazioni; una versione più vecchia si sostituisce, dopo averla chiusa se è aperta (se la cartella Applicazioni è del Mac e non tua, macOS chiede il nome e la password di chi amministra il Mac); una più nuova non si sostituisce mai.
+- **Le copie vecchie**: se hai usato una versione precedente di AlgoDesign da una cartella (per esempio lo zip estratto in Download), sposta quella cartella nel Cestino. Con più copie sul Mac, Spotlight e il doppio clic su un progetto possono aprire quella vecchia.
+- **Non trascinare AlgoDesign dal disco in Applicazioni col Finder**: la copia trascinata porta con sé il segno «scaricato da internet» e macOS la blocca di nuovo, questa volta con «Sposta nel Cestino» in blu. Se l'hai già fatto, sposta quella copia nel Cestino e rifai la copia col pulsante, aprendo AlgoDesign dal disco.
 
 **Aprire un progetto dal Finder.** Dopo che AlgoDesign è stata aperta la prima volta, un file `.algo` si apre col doppio clic nel Finder, col tasto destro › «Apri con» › AlgoDesign, o trascinandolo sull'icona dell'app: con l'app chiusa AlgoDesign parte con quel progetto, con l'app già aperta lo apre come fa **Apri**. Se il doppio clic apre un'altra app, per esempio un'altra copia di AlgoDesign, scegli quella giusta con «Apri con».
 
@@ -43,7 +54,7 @@ AlgoDesign separa i due compiti: prima si **progetta** l'algoritmo come flowchar
 
 - **macOS 13.3 Ventura o successivo.** Su un macOS più vecchio, macOS stesso non apre l'app e lo dice: «Non puoi utilizzare questa versione dell'applicazione "AlgoDesign" con questa versione di macOS».
 - **Un Mac con chip Apple** (M1 e successivi) **o con processore Intel**: la stessa app funziona su tutti e due i tipi di Mac, senza scegliere una versione diversa.
-- **Nessuna installazione**: serve solo la password di un amministratore del Mac, una volta, per sbloccarla al primo avvio.
+- **Nessun programma d'installazione**: servono il nome e la password di chi amministra il Mac, una volta per ogni versione nuova, per sbloccarla al primo avvio.
 - **Spazio su disco**: circa 25 MB (l'app è di 22 MB), più i dati della finestra che macOS tiene nella Libreria.
 - Uno schermo di almeno 960 × 600 punti: la finestra non si stringe sotto quella misura.
 - Non serve una connessione a internet.
@@ -79,11 +90,11 @@ AlgoDesign tiene i suoi dati nella Libreria dell'utente, in quattro posti col su
 - `~/Library/Caches/io.github.gilan65.algodesign` e `~/Library/WebKit/io.github.gilan65.algodesign`: i dati della finestra;
 - `~/Library/Preferences/io.github.gilan65.algodesign.plist`: le impostazioni che macOS tiene per ogni app.
 
-I file che salvi stanno dove li metti tu. **Per togliere AlgoDesign** dal Mac: sposta nel Cestino la cartella `AlgoDesign-{{versione}}`; poi nel Finder scegli «Vai», «Vai alla cartella…», scrivi `~/Library` e sposta nel Cestino quei quattro elementi. Le risposte date al Terminale per le cartelle Documenti e Download restano nelle Impostazioni di Sistema, «Privacy e sicurezza», «File e cartelle».
+I file che salvi stanno dove li metti tu. **Per togliere AlgoDesign** dal Mac: sposta nel Cestino AlgoDesign dalla cartella Applicazioni (o da quella del tuo utente, se lì l'ha copiata), e il disco da Download; poi nel Finder scegli «Vai», «Vai alla cartella…», scrivi `~/Library` e sposta nel Cestino quei quattro elementi. Le risposte date al Terminale per le cartelle Documenti e Download restano nelle Impostazioni di Sistema, «Privacy e sicurezza», «File e cartelle».
 
 ### Se qualcosa non va
 
-Guarda prima la parte «Difetti noti» delle note di rilascio: se il difetto è lì, è già conosciuto. Altrimenti la guida per segnalare un malfunzionamento, `guide/GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md`, dice come farlo sapere. Se AlgoDesign non parte, avvialo dal Terminale col percorso del programma che sta dentro l'app (con l'app rimasta in Download: `~/Downloads/AlgoDesign-{{versione}}/AlgoDesign.app/Contents/MacOS/algodesign`) e copia nella segnalazione i messaggi che scrive.
+Guarda prima la parte «Difetti noti» delle note di rilascio: se il difetto è lì, è già conosciuto. Altrimenti la guida per segnalare un malfunzionamento, `guide/GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md`, dice come farlo sapere. Se AlgoDesign non parte, avvialo dal Terminale col percorso del programma che sta dentro l'app (con l'app in Applicazioni: `/Applications/AlgoDesign.app/Contents/MacOS/algodesign`; dal disco aperto: `/Volumes/AlgoDesign/AlgoDesign.app/Contents/MacOS/algodesign`) e copia nella segnalazione i messaggi che scrive. Se la copia in Applicazioni non riesce, il messaggio in cima alla finestra dice perché e che cosa fare.
 
 ## Come è stato sviluppato
 
