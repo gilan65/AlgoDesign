@@ -141,7 +141,7 @@ test("chi non può scrivere in Applicazioni: la copia nella cartella Applicazion
   await passo("la stessa proposta", async () => avviso(page).getByText(PROPONI, { exact: true }).isVisible());
   await apriLApp(page, { caso: "fatta", destinazione: DELL_UTENTE, inizio: "mario" });
   // Il Finder non mostra la cartella Applicazioni dell'utente (misurato sul Mac): «Fatto» dice come ritrovarla.
-  await passo("«Fatto» dice come ritrovarla domani", async () => avviso(page).getByText("Fatto: domani apri AlgoDesign con Spotlight (⌘ Spazio, poi scrivi AlgoDesign) o dal Dock.", { exact: true }).isVisible());
+  await passo("«Fatto» dice come ritrovarla domani", async () => avviso(page).getByText("Fatto: domani apri AlgoDesign con Spotlight (⌘ Spazio, poi scrivi AlgoDesign).", { exact: true }).isVisible());
   await pulsante(page, "Mostra in Applicazioni").click();
   await passo("«Mostra in Applicazioni» mostra quella copia", async () => JSON.stringify((await finzione(page)).mostrate) === JSON.stringify([DELL_UTENTE]));
 });
