@@ -4,7 +4,7 @@
 // nuova, che non si sostituisce mai); copiarsi al posto di una trascinata col Finder, che da lì macOS bloccherebbe;
 // sostituire una più vecchia, detta col numero, dopo averla fatta chiudere se è aperta. La riapertura passa dalla domanda
 // delle modifiche non salvate, come l'uscita, e porta il progetto aperto; dopo la copia, la copia riaperta dice dove
-// ritrovarla domani. «Non ora» lo nasconde fino alla prossima apertura.
+// ritrovarla la prossima volta, non dal file scaricato. «Non ora» lo nasconde fino alla prossima apertura.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Dizionario } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
