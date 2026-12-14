@@ -85,21 +85,33 @@ On Linux too AlgoDesign is portable, with the `data` folder next to the AppImage
 
 ### On the Mac
 
-You will need the name and the password of whoever administers the Mac (for example a parent), once for each new version.
+For the Mac there are two files with the same app: the disk `AlgoDesign-1.1.0-macos-universal.dmg`, which opens with a window showing the steps and offers to copy AlgoDesign among your apps, and the zip `AlgoDesign-1.1.0-macos-universal.zip`. You will need the name and the password of whoever administers the Mac (for example a parent), once for each new version.
+
+**With the disk (`.dmg`)**
 
 1. Download the disk `AlgoDesign-1.1.0-macos-universal.dmg`; if Safari asks whether to allow the download, choose “Allow”. Then click the downloads button at the top right of Safari, the circle with the downward arrow (with another browser, open the Downloads folder) and double-click the disk. If you want to check its fingerprint: in the Terminal, `shasum -a 256 <disk name>` computes the code to compare with the `.sha256` file.
 2. A small window opens at the top left with these steps, in Italian: double-click `AlgoDesign` (do not drag it): it is the same for Macs with Apple chips and for those with Intel processors.
-3. macOS blocks it, because it is not signed by Apple: click “Done” (or “OK”). ⚠️ If a window offers “Move to Trash”, never choose it: it throws the app away. If you already chose it, download the disk again and start again from step 1.
-4. Right after: the Apple menu (the apple at the top left), System Settings; in the Search field type “security” and click “Security settings”, the one with “Privacy & Security” underneath: the “Security” section opens; there click “Open Anyway”; in the window that asks for confirmation, choose “Open Anyway” again, never “Move to Trash”, and type the name and the password of whoever administers the Mac (on macOS 13 and 14 first the name and the password, then “Open”). If “Open Anyway” is no longer there, double-click AlgoDesign in the window of the disk again and come back here.
+3. macOS blocks it, because it is not signed by Apple: click “Done” (or “OK”).
+4. Right after: the Apple menu (the apple at the top left), System Settings; in the Search field type “security” and click “Security settings”, the one with “Privacy & Security” underneath: the “Security” section opens; there click “Open Anyway”; in the window that asks for confirmation, choose “Open Anyway” again and type the name and the password of whoever administers the Mac (on macOS 13 and 14 first the name and the password, then “Open”). If “Open Anyway” is no longer there, double-click AlgoDesign in the window of the disk again and come back here.
 5. AlgoDesign opens and, at the top of its window, offers to put itself among your apps: click “Copy to Applications and reopen”. AlgoDesign copies itself into the Applications folder and reopens from there.
 
-<p><img src="docs/img/en/mac-1-non-aperta.png" width="220" alt="The macOS window “AlgoDesign” Not Opened, with the “Move to Trash” and “Done” buttons"> <img src="docs/img/en/mac-2-apri-comunque.png" width="420" alt="System Settings, Privacy &amp; Security: “AlgoDesign” was blocked to protect your Mac, with the “Open Anyway” button"> <img src="docs/img/en/mac-3-vuoi-aprire.png" width="220" alt="The macOS window Open “AlgoDesign”?, with the “Move to Trash”, “Open Anyway” and “Done” buttons"></p>
+<p><img src="docs/img/en/mac-1-non-aperta.png" width="220" alt="The macOS window “AlgoDesign” Not Opened, with only the “Done” button"> <img src="docs/img/en/mac-2-apri-comunque.png" width="420" alt="System Settings, Privacy &amp; Security: “AlgoDesign” was blocked to protect your Mac, with the “Open Anyway” button"> <img src="docs/img/en/mac-3-vuoi-aprire.png" width="220" alt="The macOS window Open “AlgoDesign”?, with the “Open Anyway” and “Done” buttons"></p>
 
-*The windows of macOS 15 and later. Opened from the disk, the first one has only “Done”; on macOS 13 and 14 the words are different, the steps the same.*
+*The windows of macOS 27, with AlgoDesign opened from the disk; on macOS 13 and 14 the words are different, the steps the same.*
 
 <p><img src="docs/img/en/mac-4-copia.png" width="640" alt="At the top of the AlgoDesign window: To find AlgoDesign again next time without repeating these steps, put it among your apps, with the “Copy to Applications and reopen” and “Not now” buttons"></p>
 
-**The following times** open AlgoDesign from the Applications folder (or from the Dock, or with Spotlight: ⌘ Space, then type AlgoDesign), not from the disk: opened again from the disk after a restart, macOS blocks it again and asks for the password.
+**With the zip**
+
+1. Download the zip `AlgoDesign-1.1.0-macos-universal.zip`. Safari extracts it by itself into the Downloads folder and moves the zip to the Trash: that is normal. With another browser, double-click the zip in the Downloads folder.
+2. Open the folder `AlgoDesign-1.1.0` and double-click `AlgoDesign`. In the window “AlgoDesign” Not Opened choose “Done”. ⚠️ With the zip this window also offers **“Move to Trash”, and it is the blue button: do not choose it**, it throws the app away. On macOS 13 and 14 the window says that “AlgoDesign” can't be opened and talks about updating the software: choose “OK”, nothing needs updating.
+3. Right after, in System Settings, as in step 4 of the disk: the search “security”, “Security settings”, “Open Anyway”. In the window Open “AlgoDesign”? choose “Open Anyway” again, not “Move to Trash” (here too it is the blue button), and type the name and the password of whoever administers the Mac.
+
+If you have already moved it to the Trash, open the Trash, right-click `AlgoDesign` and choose “Put Back”, then start again from step 2.
+
+<p><img src="docs/img/en/mac-zip-1-non-aperta.png" width="220" alt="With the zip, the macOS window “AlgoDesign” Not Opened, with the “Move to Trash” button, in blue, and “Done”"> <img src="docs/img/en/mac-zip-3-vuoi-aprire.png" width="220" alt="With the zip, the macOS window Open “AlgoDesign”?, with the “Move to Trash” button, in blue, “Open Anyway” and “Done”"></p>
+
+**The following times** open AlgoDesign from the Applications folder (or from the Dock, or with Spotlight: ⌘ Space, then type AlgoDesign), not from the disk: opened again from the disk after a restart, macOS blocks it again and asks for the password. With the zip, if you have not copied it among your apps, the following times a double-click on AlgoDesign in the folder where you opened it is enough.
 
 **If you do not administer the Mac**, AlgoDesign copies itself into the Applications folder of your user, which the Finder does not show among the Applications: the next times open it with Spotlight, as the message after the copy says. If an older version is in the Applications folder of the Mac, macOS asks for the name and the password of whoever administers the Mac to replace it: its window speaks of a “script started by AlgoDesign”, which is the copy of the app, and you allow the access.
 
