@@ -614,7 +614,9 @@ Dopo che AlgoDesign è stata aperta la prima volta, un file `.algo` si apre col 
 
 ### La prima volta
 
-AlgoDesign non è firmata da Apple, e al primo avvio macOS la blocca. Da macOS 15 in poi la finestra dice «AlgoDesign non è stata aperta», con **«Sposta nel Cestino»** in blu e **«Fine»**: ⚠️ si sceglie **«Fine»**, perché l'altro pulsante butta via l'app. Poi, nelle Impostazioni di Sistema, «Privacy e sicurezza», sezione «Sicurezza», si fa clic su **«Apri comunque»**, di nuovo «Apri comunque» nella finestra che chiede conferma, e si scrive la password di un amministratore del Mac. Su macOS 13 e 14 la finestra dice «Impossibile aprire "AlgoDesign"…», con «OK»; il resto è uguale, e alla fine il pulsante si chiama «Apri». Lo strumento a riga di comando si sblocca allo stesso modo, col pulsante **«Consenti comunque»**. Il file `ALGODESIGN-PER-MAC.md` ha le parole esatte delle finestre.
+Per il Mac si scarica il disco, il file che finisce in `.dmg`. Col doppio clic sul disco si apre in alto a sinistra una finestra piccola coi passi, e lì si fa doppio clic su AlgoDesign (senza trascinarla). AlgoDesign non è firmata da Apple, e al primo avvio macOS la blocca: da macOS 15 in poi la finestra dice «AlgoDesign non è stata aperta», con **«Fine»**, e si sceglie **«Fine»**. ⚠️ Se una finestra propone **«Sposta nel Cestino»** non lo si sceglie mai, perché butta via l'app; se è già successo, si scarica di nuovo il disco e si ricomincia. Poi, dal menu Apple (la mela in alto a sinistra), nelle Impostazioni di Sistema, «Privacy e sicurezza» (se non si vede, si scrive «Privacy» nel campo Cerca), sezione «Sicurezza», si fa clic su **«Apri comunque»**, di nuovo «Apri comunque» nella finestra che chiede conferma, mai «Sposta nel Cestino», e si scrivono il nome e la password di chi amministra il Mac. Se «Apri comunque» non c'è più, si rifà il doppio clic su AlgoDesign nella finestra del disco. Su macOS 13 e 14 la finestra dice «Impossibile aprire "AlgoDesign"…», con «OK»; dopo «Apri comunque» viene prima la password e poi il pulsante «Apri». Lo strumento a riga di comando si sblocca allo stesso modo, col pulsante **«Consenti comunque»**. Il file `ALGODESIGN-PER-MAC.md` ha le parole esatte delle finestre.
+
+Aperta dal disco, AlgoDesign propone in cima alla sua finestra di mettersi fra le tue app: con **«Copia in Applicazioni e riapri»** si copia nella cartella Applicazioni e si riapre da lì. **Le volte dopo** si apre dalla cartella Applicazioni, dal Dock o con Spotlight (⌘ Spazio, poi si scrive AlgoDesign), non dal disco: riaperta dal disco dopo un riavvio, macOS la blocca di nuovo e chiede la password. Chi non amministra il Mac la trova nella cartella Applicazioni del suo utente, che il Finder non mostra fra le Applicazioni: la apre con Spotlight o dal Dock. Una versione precedente usata da una cartella, per esempio dallo zip estratto in Download, va spostata nel Cestino: con più copie sul Mac, Spotlight può aprire quella vecchia.
 
 ### La stampa
 
@@ -624,7 +626,7 @@ AlgoDesign non è firmata da Apple, e al primo avvio macOS la blocca. Da macOS 1
 
 Le preferenze, gli esempi e i dati della finestra stanno nella Libreria dell'utente, in quattro posti col nome `io.github.gilan65.algodesign`. Per toglierli, nel Finder si sceglie «Vai», «Vai alla cartella…», si scrive `~/Library` e si spostano nel Cestino `Application Support/io.github.gilan65.algodesign`, `Caches/io.github.gilan65.algodesign`, `WebKit/io.github.gilan65.algodesign` e `Preferences/io.github.gilan65.algodesign.plist`.
 
-Come si scarica e si avvia il programma è nel file `LEGGIMI.md`; su Linux anche nel file `ALGODESIGN-PER-LINUX.md`, sul Mac nel file `ALGODESIGN-PER-MAC.md`, accanto al programma.
+Come si scarica e si avvia il programma è nel file `LEGGIMI.md`; su Linux anche nel file `ALGODESIGN-PER-LINUX.md`, sul Mac nel file `ALGODESIGN-PER-MAC.md`, accanto al programma (nel disco, più in basso nella sua finestra).
 
 ## 17. Licenza di questa guida
 

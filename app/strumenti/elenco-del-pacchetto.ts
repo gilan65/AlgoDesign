@@ -208,10 +208,11 @@ export const testiDelMac: Readonly<Record<string, string>> = {
 };
 
 /** I nomi dell'archivio del Mac, dal testo di `package.json`, con la stessa regola della versione di Windows: una sola app
- * per i Mac con chip Apple e con processore Intel. */
-export function nomiDelMac(testoDelPackageJson: string): { versione: string; cartella: string; archivio: string; cartellaNellArchivio: string } {
+ * per i Mac con chip Apple e con processore Intel. Il disco (`.dmg`) ha il nome dello zip: è il file indicato a chi scarica
+ * per il Mac, lo zip resta fra gli altri. */
+export function nomiDelMac(testoDelPackageJson: string): { versione: string; cartella: string; archivio: string; disco: string; cartellaNellArchivio: string } {
   const { versione, cartellaNelloZip } = nomiDelPacchetto(testoDelPackageJson);
-  return { versione, cartella: `${versione}-macos`, archivio: `AlgoDesign-${versione}-macos-universal.zip`, cartellaNellArchivio: cartellaNelloZip };
+  return { versione, cartella: `${versione}-macos`, archivio: `AlgoDesign-${versione}-macos-universal.zip`, disco: `AlgoDesign-${versione}-macos-universal.dmg`, cartellaNellArchivio: cartellaNelloZip };
 }
 
 /** Le voci al primo livello dell'archivio dello strumento per il Mac: quelle di Linux. */

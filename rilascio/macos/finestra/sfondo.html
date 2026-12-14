@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<!-- Lo sfondo della finestra del disco del Mac (il .dmg): i passi del primo avvio, nei colori dell'«Ardesia». Da qui
+     `bun ./strumenti/mac/finestra-del-disco.ts --sfondo` (da app/) fa sfondo.png e sfondo@2x.png e ne scrive le
+     impronte e le misure in sfondo.json; la prova `strumenti/mac/finestra-del-disco.test.ts` pretende che corrispondano.
+     Lo spazio in alto è per l'icona dell'app e il suo nome, che disegna il Finder. I passi stanno nei primi 210 punti:
+     le Impostazioni di Sistema si aprono più a destra (misurato a 229 punti su macOS 27). Gli stessi passi, in testo,
+     stanno sulla pagina di scaricamento e nelle guide: VoiceOver non legge un'immagine. -->
+<style>
+  html, body { margin: 0; padding: 0; }
+  body { width: 340px; height: 580px; overflow: hidden; background: #dce3eb; color: #16202c;
+    font: 12px/1.3 -apple-system, "Segoe UI", system-ui, sans-serif; }
+  .icona { height: 112px; width: 210px; }
+  .passi { padding: 0 10px; width: 190px; }
+  h1 { font-size: 12px; margin: 0 0 3px; }
+  ol { margin: 0 0 6px 16px; padding: 0; }
+  li { margin: 0 0 3px; }
+  .dopo { margin: 0 0 6px; }
+  .en { margin: 0; border-top: 1px solid #7a8799; padding-top: 4px; font-size: 11px; color: #465265; }
+</style>
+</head>
+<body>
+<div class="icona"></div>
+<div class="passi">
+  <h1>La prima volta</h1>
+  <ol>
+    <li>Doppio clic sull'icona qui sopra (non trascinarla).</li>
+    <li>Il Mac dice che non l'ha aperta: fai clic su <b>Fine</b> (o <b>OK</b>).</li>
+    <li>Subito dopo: la mela in alto a sinistra › Impostazioni di Sistema › Privacy e sicurezza (se non la vedi, scrivi «Privacy» in Cerca). In fondo, a «Sicurezza»: <b>Apri comunque</b>.</li>
+    <li>Di nuovo <b>Apri comunque</b>, mai «Sposta nel Cestino»; poi il nome e la password di chi amministra il Mac (su macOS 13 e 14 prima la password, poi <b>Apri</b>).</li>
+    <li>In AlgoDesign fai clic su <b>Copia in Applicazioni e riapri</b>.</li>
+  </ol>
+  <p class="dopo"><b>Le volte dopo</b>: apri AlgoDesign da Applicazioni o con Spotlight (⌘&nbsp;Spazio, poi scrivi AlgoDesign), non da qui.</p>
+  <p class="dopo">Le guide e gli altri file sono più in basso: scorri la finestra.</p>
+  <p class="en">English: the steps are in README.md below, “On the Mac”.</p>
+</div>
+</body>
+</html>

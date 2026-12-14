@@ -273,12 +273,13 @@ test("il registro delle modifiche comincia dalla versione dei file e dalla sua d
   expect(guide.map((g) => [g, zipDelMac(readFileSync(join(radice, g), "utf8"))])).toEqual(guide.map((g) => [g, [delMac]]));
   expect(zipDelMac("vedi `AlgoDesign-Tools-0.5.0-beta.1-macos-universal.zip`.")).toEqual(["AlgoDesign-Tools-0.5.0-beta.1-macos-universal.zip"]);
   // Nei due README anche i nomi da scaricare dalla pagina delle release (lo zip dell'app per Windows, l'archivio dell'app e
-  // quello dello strumento per Linux, lo zip dell'app e quello dello strumento per il Mac) e la cartella che nasce
-  // estraendo: ogni nome scritto è quello della versione, e almeno uno.
+  // quello dello strumento per Linux, il disco e lo zip dell'app e lo zip dello strumento per il Mac) e la cartella che
+  // nasce estraendo: ogni nome scritto è quello della versione, e almeno uno.
   const delReadme = (t: string) => ({
     zip: [...t.matchAll(/AlgoDesign-[0-9][^\s`]*-windows-x64\.zip/g)].map((m) => m[0]),
     archivio: [...t.matchAll(/AlgoDesign-[0-9][^\s`]*-linux-x64\.tar\.gz/g)].map((m) => m[0]),
     strumento: [...t.matchAll(/AlgoDesign-Tools-[^\s`]*-linux-x64\.tar\.gz/g)].map((m) => m[0]),
+    disco: [...t.matchAll(/AlgoDesign-[0-9][^\s`]*-macos-universal\.dmg/g)].map((m) => m[0]),
     mac: [...t.matchAll(/AlgoDesign-[0-9][^\s`]*-macos-universal\.zip/g)].map((m) => m[0]),
     strumentoDelMac: [...t.matchAll(/AlgoDesign-Tools-[^\s`]*-macos-universal\.zip/g)].map((m) => m[0]),
     // Fra apici inversi e senza il sistema nel nome: lo zip e l'archivio hanno il loro rilevatore.
@@ -289,6 +290,7 @@ test("il registro delle modifiche comincia dalla versione dei file e dalla sua d
     zip: [pacchetto.zip],
     archivio: [nomiDiLinux(file()["package.json"]!).archivio],
     strumento: [diLinux],
+    disco: [nomiDelMac(file()["package.json"]!).disco],
     mac: [nomiDelMac(file()["package.json"]!).archivio],
     strumentoDelMac: [nomiDelloStrumentoDelMac(file()["package.json"]!).archivio],
     cartella: [pacchetto.cartellaNelloZip],
@@ -301,12 +303,13 @@ test("il registro delle modifiche comincia dalla versione dei file e dalla sua d
   // Controllo positivo: i nomi di un'altra versione si vedono, e non si confondono fra loro.
   expect(
     delReadme(
-      "`AlgoDesign-0.5.0-beta.1-windows-x64.zip`, `AlgoDesign-0.5.0-beta.1-linux-x64.tar.gz`, `AlgoDesign-Tools-0.5.0-beta.1-linux-x64.tar.gz`, `AlgoDesign-0.5.0-beta.1-macos-universal.zip`, `AlgoDesign-Tools-0.5.0-beta.1-macos-universal.zip`, `AlgoDesign-0.5.0-beta.1`",
+      "`AlgoDesign-0.5.0-beta.1-windows-x64.zip`, `AlgoDesign-0.5.0-beta.1-linux-x64.tar.gz`, `AlgoDesign-Tools-0.5.0-beta.1-linux-x64.tar.gz`, `AlgoDesign-0.5.0-beta.1-macos-universal.dmg`, `AlgoDesign-0.5.0-beta.1-macos-universal.zip`, `AlgoDesign-Tools-0.5.0-beta.1-macos-universal.zip`, `AlgoDesign-0.5.0-beta.1`",
     ),
   ).toEqual({
     zip: ["AlgoDesign-0.5.0-beta.1-windows-x64.zip"],
     archivio: ["AlgoDesign-0.5.0-beta.1-linux-x64.tar.gz"],
     strumento: ["AlgoDesign-Tools-0.5.0-beta.1-linux-x64.tar.gz"],
+    disco: ["AlgoDesign-0.5.0-beta.1-macos-universal.dmg"],
     mac: ["AlgoDesign-0.5.0-beta.1-macos-universal.zip"],
     strumentoDelMac: ["AlgoDesign-Tools-0.5.0-beta.1-macos-universal.zip"],
     cartella: ["AlgoDesign-0.5.0-beta.1"],
