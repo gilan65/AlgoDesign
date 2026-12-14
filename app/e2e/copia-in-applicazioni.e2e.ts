@@ -35,8 +35,8 @@ async function passo(cosa: string, fatto: () => Promise<boolean>, dettaglio?: ()
 
 const DI_TUTTI = "/Applications/AlgoDesign.app";
 const DELL_UTENTE = "/Users/mario/Applications/AlgoDesign.app";
-const PROPONI = "Per ritrovare AlgoDesign domani senza rifare questi passi, mettila fra le tue app.";
-const FATTO = "Fatto: domani apri AlgoDesign da Applicazioni.";
+const PROPONI = "Per ritrovare AlgoDesign la prossima volta senza rifare questi passi, mettila fra le tue app.";
+const FATTO = "Fatto: la prossima volta apri AlgoDesign da Applicazioni, non dal file scaricato.";
 
 async function apriLApp(page: Page, copia?: Record<string, unknown>, altro: Record<string, unknown> = {}): Promise<void> {
   // Gli esempi incorporati nell'app (`esempi: null`), come negli stati delle prove: «Media dei voti» viene da lì.
@@ -128,7 +128,7 @@ test("con un progetto modificato la copia chiede prima di chiudere, come la X; a
 
 test("la copia riaperta dice «Fatto», con «Mostra in Applicazioni» e «Chiudi»", async ({ page }) => {
   await apriLApp(page, { caso: "fatta", destinazione: DI_TUTTI, inizio: null });
-  await passo("«Fatto: domani apri AlgoDesign da Applicazioni.»", async () => avviso(page).getByText(FATTO, { exact: true }).isVisible());
+  await passo("«Fatto: la prossima volta apri AlgoDesign da Applicazioni, non dal file scaricato.»", async () => avviso(page).getByText(FATTO, { exact: true }).isVisible());
   await passo("«Mostra in Applicazioni» e «Chiudi», coi suggerimenti", async () => (await conSuggerimento(page, "Mostra in Applicazioni")) && (await conSuggerimento(page, "Chiudi")));
   await pulsante(page, "Mostra in Applicazioni").click();
   await passo("«Mostra in Applicazioni» mostra la copia nella sua cartella", async () => JSON.stringify((await finzione(page)).mostrate) === JSON.stringify([DI_TUTTI]));
@@ -141,7 +141,7 @@ test("chi non può scrivere in Applicazioni: la copia nella cartella Applicazion
   await passo("la stessa proposta", async () => avviso(page).getByText(PROPONI, { exact: true }).isVisible());
   await apriLApp(page, { caso: "fatta", destinazione: DELL_UTENTE, inizio: "mario" });
   // Il Finder non mostra la cartella Applicazioni dell'utente (misurato sul Mac): «Fatto» dice come ritrovarla.
-  await passo("«Fatto» dice come ritrovarla domani", async () => avviso(page).getByText("Fatto: domani apri AlgoDesign con Spotlight (⌘ Spazio, poi scrivi AlgoDesign).", { exact: true }).isVisible());
+  await passo("«Fatto» dice come ritrovarla la prossima volta", async () => avviso(page).getByText("Fatto: la prossima volta apri AlgoDesign con Spotlight (⌘ Spazio, poi scrivi AlgoDesign), non dal file scaricato.", { exact: true }).isVisible());
   await pulsante(page, "Mostra in Applicazioni").click();
   await passo("«Mostra in Applicazioni» mostra quella copia", async () => JSON.stringify((await finzione(page)).mostrate) === JSON.stringify([DELL_UTENTE]));
 });

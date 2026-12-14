@@ -85,23 +85,35 @@ Anche su Linux AlgoDesign è portabile, con la cartella `data` accanto all'AppIm
 
 ### Sul Mac
 
-Ti serviranno il nome e la password di chi amministra il Mac (per esempio un genitore), una volta per ogni versione nuova.
+Per il Mac ci sono due file con la stessa app: il disco `AlgoDesign-1.1.0-macos-universal.dmg`, che si apre con una finestra coi passi e propone di copiare AlgoDesign fra le tue app, e lo zip `AlgoDesign-1.1.0-macos-universal.zip`. Ti serviranno il nome e la password di chi amministra il Mac (per esempio un genitore), una volta per ogni versione nuova.
 
-1. Scarica il disco `AlgoDesign-1.1.0-macos-universal.dmg`; se Safari chiede se consentire lo scaricamento, scegli «Consenti». Poi fai clic sulla freccia in alto a destra di Safari (con un altro browser apri la cartella Download) e fai doppio clic sul disco. Se vuoi controllarne l'impronta: nel Terminale, `shasum -a 256 <nome del disco>` calcola il codice da confrontare con il file `.sha256`.
-2. Si apre in alto a sinistra una finestra piccola con questi passi: fai doppio clic su `AlgoDesign` (non trascinarla), un'app per i Mac con chip Apple e per quelli con processore Intel.
-3. macOS la blocca, perché non è firmata da Apple: fai clic su «Fine» (o «OK»). ⚠️ Se una finestra propone «Sposta nel Cestino», non sceglierlo mai: butta via l'app. Se l'hai già scelto, scarica di nuovo il disco e ricomincia dal passo 1.
-4. Subito dopo: il menu Apple (la mela in alto a sinistra), Impostazioni di Sistema, «Privacy e sicurezza» (se non la vedi, scrivi «Privacy» nel campo Cerca); scorri fino a «Sicurezza» e fai clic su «Apri comunque»; nella finestra che chiede conferma scegli di nuovo «Apri comunque», mai «Sposta nel Cestino», e scrivi il nome e la password di chi amministra il Mac (su macOS 13 e 14 prima il nome e la password, poi «Apri»). Se «Apri comunque» non c'è più, rifai il doppio clic su AlgoDesign nella finestra del disco e torna qui.
+**Col disco (`.dmg`)**
+
+1. Scarica il disco `AlgoDesign-1.1.0-macos-universal.dmg`; se Safari chiede se consentire lo scaricamento, scegli «Consenti». Poi fai clic sul pulsante degli scaricamenti in alto a destra di Safari, il cerchio con la freccia verso il basso (con un altro browser apri la cartella Download) e fai doppio clic sul disco. Se vuoi controllarne l'impronta: nel Terminale, `shasum -a 256 <nome del disco>` calcola il codice da confrontare con il file `.sha256`.
+2. Si apre in alto a sinistra una finestra piccola con questi passi: fai doppio clic su `AlgoDesign` (non trascinarla): è la stessa per i Mac con chip Apple e per quelli con processore Intel.
+3. macOS la blocca, perché non è firmata da Apple: fai clic su «Fine» (o «OK»).
+4. Subito dopo: il menu Apple (la mela in alto a sinistra), Impostazioni di Sistema; nel campo Cerca scrivi «sicurezza» e fai clic su «Impostazioni di sicurezza», quella con «Privacy e sicurezza» scritto sotto (su macOS 13 «Impostazioni sicurezza»): si apre la sezione «Sicurezza»; lì fai clic su «Apri comunque»; nella finestra che chiede conferma scegli di nuovo «Apri comunque» e scrivi il nome e la password di chi amministra il Mac (su macOS 13 e 14 prima il nome e la password, poi «Apri»). Se «Apri comunque» non c'è più, rifai il doppio clic su AlgoDesign nella finestra del disco e torna qui.
 5. AlgoDesign si apre e, in cima alla sua finestra, propone di mettersi fra le tue app: fai clic su «Copia in Applicazioni e riapri». AlgoDesign si copia nella cartella Applicazioni e si riapre da lì.
 
-<p><img src="docs/img/it/mac-1-non-aperta.png" width="220" alt="La finestra di macOS «AlgoDesign non è stata aperta», coi pulsanti «Sposta nel Cestino» e «Fine»"> <img src="docs/img/it/mac-2-apri-comunque.png" width="420" alt="Impostazioni di Sistema, Privacy e sicurezza: «Il Mac ha bloccato AlgoDesign per garantire la sicurezza» col pulsante «Apri comunque»"> <img src="docs/img/it/mac-3-vuoi-aprire.png" width="220" alt="La finestra di macOS «Vuoi aprire AlgoDesign?», coi pulsanti «Sposta nel Cestino», «Apri comunque» e «Fine»"></p>
+<p><img src="docs/img/it/mac-1-non-aperta.png" width="220" alt="La finestra di macOS «AlgoDesign non è stata aperta», col solo pulsante «Fine»"> <img src="docs/img/it/mac-2-apri-comunque.png" width="420" alt="Impostazioni di Sistema, Privacy e sicurezza: «Il Mac ha bloccato AlgoDesign per garantire la sicurezza» col pulsante «Apri comunque»"> <img src="docs/img/it/mac-3-vuoi-aprire.png" width="220" alt="La finestra di macOS «Vuoi aprire AlgoDesign?», coi pulsanti «Fine» e «Apri comunque»"></p>
 
-*Le finestre di macOS 15 e successivi. Aperta dal disco, la prima ha solo «Fine»; su macOS 13 e 14 le parole sono diverse, i passi gli stessi.*
+*Le finestre di macOS 27, con AlgoDesign aperta dal disco; su macOS 13 e 14 le parole sono diverse, i passi gli stessi.*
 
-<p><img src="docs/img/it/mac-4-copia.png" width="640" alt="In cima alla finestra di AlgoDesign: Per ritrovare AlgoDesign domani senza rifare questi passi, mettila fra le tue app, coi pulsanti «Copia in Applicazioni e riapri» e «Non ora»"></p>
+<p><img src="docs/img/it/mac-4-copia.png" width="640" alt="In cima alla finestra di AlgoDesign: Per ritrovare AlgoDesign la prossima volta senza rifare questi passi, mettila fra le tue app, coi pulsanti «Copia in Applicazioni e riapri» e «Non ora»"></p>
 
-**Le volte dopo** apri AlgoDesign dalla cartella Applicazioni (o dal Dock, o con Spotlight: ⌘ Spazio, poi scrivi AlgoDesign), non dal disco: riaperta dal disco dopo un riavvio, macOS la blocca di nuovo e chiede la password.
+**Con lo zip**
 
-**Se non amministri il Mac**, AlgoDesign si copia nella cartella Applicazioni del tuo utente, che il Finder non mostra fra le Applicazioni: i giorni dopo aprila con Spotlight, come dice il messaggio dopo la copia. Se nella cartella Applicazioni del Mac c'è una versione vecchia, per sostituirla macOS chiede il nome e la password di chi amministra il Mac: la sua finestra parla di uno «script avviato da AlgoDesign», che è la copia dell'app, e si sceglie «Consenti accesso».
+1. Scarica lo zip `AlgoDesign-1.1.0-macos-universal.zip`. Safari lo estrae da solo nella cartella Download e mette lo zip nel Cestino: è normale. Con un altro browser fai doppio clic sullo zip nella cartella Download.
+2. Apri la cartella `AlgoDesign-1.1.0` e fai doppio clic su `AlgoDesign`. Nella finestra «AlgoDesign non è stata aperta» scegli «Fine». ⚠️ Con lo zip questa finestra propone anche **«Sposta nel Cestino», ed è il pulsante blu: non sceglierlo**, butta via l'app. Su macOS 13 e 14 la finestra dice «Impossibile aprire "AlgoDesign"…» e parla di aggiornare il software: scegli «OK», non serve aggiornare nulla.
+3. Subito dopo, nelle Impostazioni di Sistema, come al passo 4 del disco: la ricerca «sicurezza», «Impostazioni di sicurezza», «Apri comunque». Nella finestra «Vuoi aprire AlgoDesign?» scegli di nuovo «Apri comunque», non «Sposta nel Cestino» (anche qui è il pulsante blu), e scrivi il nome e la password di chi amministra il Mac.
+
+Se l'hai già spostata nel Cestino, apri il Cestino, fai clic col tasto destro su `AlgoDesign` e scegli «Ripristina», poi ricomincia dal passo 2.
+
+<p><img src="docs/img/it/mac-zip-1-non-aperta.png" width="220" alt="Con lo zip, la finestra di macOS «AlgoDesign non è stata aperta», coi pulsanti «Sposta nel Cestino», in blu, e «Fine»"> <img src="docs/img/it/mac-zip-3-vuoi-aprire.png" width="220" alt="Con lo zip, la finestra di macOS «Vuoi aprire AlgoDesign?», coi pulsanti «Sposta nel Cestino», in blu, «Apri comunque» e «Fine»"></p>
+
+**Le volte dopo** apri AlgoDesign dalla cartella Applicazioni (o dal Dock, o con Spotlight: ⌘ Spazio, poi scrivi AlgoDesign), non dal disco: riaperta dal disco dopo un riavvio, macOS la blocca di nuovo e chiede la password. Con lo zip, se non l'hai copiata fra le tue app, le volte dopo basta il doppio clic su AlgoDesign nella cartella dove l'hai aperta.
+
+**Se non amministri il Mac**, AlgoDesign si copia nella cartella Applicazioni del tuo utente, che il Finder non mostra fra le Applicazioni: le volte dopo aprila con Spotlight, come dice il messaggio dopo la copia. Se nella cartella Applicazioni del Mac c'è una versione vecchia, per sostituirla macOS chiede il nome e la password di chi amministra il Mac: la sua finestra parla di uno «script avviato da AlgoDesign», che è la copia dell'app, e si sceglie «Consenti accesso».
 
 **Le copie vecchie.** Se hai usato una versione precedente di AlgoDesign da una cartella (per esempio lo zip estratto in Download), sposta quella cartella nel Cestino: con più copie sul Mac, Spotlight può aprire quella vecchia.
 
