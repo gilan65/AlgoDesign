@@ -199,7 +199,8 @@
   position: relative;
 }
 
-/* Un triangolo disegnato di 8 × 5 pixel, pieno del colore del testo (anche nel contrasto elevato). */
+/* Un triangolo disegnato di 8 × 5 pixel, pieno del colore del testo (anche nel contrasto elevato); girato verso destra nella
+   voce di un menu che ne apre un altro. */
 .freccia {
   display: inline-flex;
   line-height: 0;
