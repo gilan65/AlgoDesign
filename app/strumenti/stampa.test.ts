@@ -184,7 +184,7 @@ test("un progetto che non ci sta in «Accademico»: esce 1 col numero di ciò ch
   if (g.generato || g.perche !== "non-ci-sta") throw new Error("ci sta");
   const n = g.mancanze.length;
   expect(n).toBeGreaterThan(1);
-  expect(lancia("stampa", file, "--linguaggi", "python", "accademico")).toEqual({ esito: FERMO, righe: [`ERRORE ${file} non ci sta in «Accademico»: mancano ${n} cose (l'elenco è nell'app, nella linguetta «Accademico»)`] });
+  expect(lancia("stampa", file, "--linguaggi", "python", "accademico")).toEqual({ esito: FERMO, righe: [`ERRORE ${file} non ci sta in «Accademico»: mancano ${n} cose (l'elenco è nell'app, nella scheda «Accademico» del codice)`] });
   expect(senzaIlProgetto(dove)).toEqual([]);
   expect(lancia("stampa", file, "--linguaggi", "python", "c").esito).toBe(0);
 });

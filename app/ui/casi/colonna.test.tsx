@@ -191,7 +191,8 @@ test("«Passo passo» su un caso: le pause del nucleo con le voci del caso, mai 
     pallino: "raggiunto",
     differenze: "raggiunto",
   });
-});
+  // Un limite suo: da sola dura 2,1 s, nella corsa intera ha superato i 5 s di Bun due volte, a tre pause dalla fine.
+}, 30_000);
 
 /** La scheda di una procedura o di una funzione, dall'elenco. */
 async function mostraLaFunzione(id: string): Promise<void> {

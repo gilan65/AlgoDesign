@@ -565,6 +565,9 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
     const numero = c.querySelector("th")?.getBoundingClientRect().width;
     const scritto = `${numero}px`;
     if (numero !== undefined && c.style.getPropertyValue("--larghezza-del-numero") !== scritto) c.style.setProperty("--larghezza-del-numero", scritto);
+    // Quella della regola, la seconda colonna: «da eseguire» nella riga «▶» resta accanto a lei quando è ferma.
+    const dellaRegola = `${c.querySelectorAll("th")[1]?.getBoundingClientRect().width ?? 0}px`;
+    if (c.style.getPropertyValue("--larghezza-della-regola") !== dellaRegola) c.style.setProperty("--larghezza-della-regola", dellaRegola);
     const gruppi = c.querySelector<HTMLElement>("thead tr[data-gruppi]")?.getBoundingClientRect().height;
     const alta = `${gruppi ?? 0}px`;
     if (c.style.getPropertyValue("--altezza-dei-gruppi") !== alta) c.style.setProperty("--altezza-dei-gruppi", alta);
@@ -1192,14 +1195,17 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
             )}
             {inParte && a < righe.length && <RigaVuota altezza={(righe.length - a) * altezzaDellaRiga.current} colonne={colonne} />}
             {prossima !== undefined && (!inParte || a === righe.length) && (
-              // La prossima azione, da fare: gialla come il blocco corrente, senza valori. Non è un'azione (CSV, stampa e
-              // numerazione non la hanno), e agli ausili la pausa la dice la striscia sul flowchart.
+              // La prossima azione, da fare: gialla come il blocco corrente, senza valori; al loro posto «da eseguire», perché
+              // il vuoto non sembri un valore perso. Non è un'azione (CSV, stampa e numerazione non la hanno), e agli ausili la
+              // pausa la dice la striscia sul flowchart.
               <tr data-prossima="" aria-hidden="true" className={stili.prossima}>
                 <td className={stili.numero}>▶</td>
                 <td className={stili.regola} style={stileDellaRegola} title={prossima}>
                   {prossima}
                 </td>
-                <td colSpan={colonne - 2} />
+                <td colSpan={colonne - 2} className={stili.senzaValori}>
+                  <span className={stili.daEseguire}>{testi.tracciaDaEseguire}</span>
+                </td>
               </tr>
             )}
           </tbody>

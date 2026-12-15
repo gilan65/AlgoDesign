@@ -123,6 +123,14 @@ const APRE_UN_MENU = (
     </svg>
   </span>
 );
+/** Lo stesso triangolo girato verso destra, in fondo alla voce di un menu che ne apre un altro accanto («Apri recenti»). */
+const APRE_UN_SOTTOMENU = (
+  <span className={stili.freccia} aria-hidden="true">
+    <svg viewBox="0 0 5 8" width="5" height="8" focusable="false">
+      <path d="M0 0V8L5 4Z" />
+    </svg>
+  </span>
+);
 
 /** Un menu chiuso (che sta sparendo) non tiene il fuoco: lo restituisce a chi lo aveva (vedi il menu «Progetto»). */
 export const fuocoAChiLAveva = (e: FocusEvent<HTMLDivElement>) => {
@@ -284,9 +292,7 @@ function SottomenuDeiRecenti({ testi, recenti, pulsante }: { testi: Dizionario; 
         <span className={stili.testoDellaVoce} data-testo>
           {testi.apriRecenti}
         </span>
-        <span className={stili.tasto} aria-hidden="true">
-          ▸
-        </span>
+        {APRE_UN_SOTTOMENU}
       </Menu.TriggerItem>
       <Portal>
         <Menu.Positioner className={stili.posizione}>

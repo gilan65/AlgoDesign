@@ -34,6 +34,13 @@
   font-size: calc(var(--testo) * var(--testo-proiettato, 1));
 }
 
+/* Sul Mac con le barre «Solo mentre scorri» (`segnaLeBarre`) la barra compare sopra ciò che c'è, e copriva la riga «▶»
+   come una cancellatura: in fondo una striscia vuota alta quanto lei, e l'app porta in vista la riga sopra la striscia. */
+:root[data-barre="scorrendo"] .scorre {
+  padding-block-end: 16px;
+  scroll-padding-block-end: 16px;
+}
+
 /* Le cifre di larghezza uguale su una regola a parte. */
 .scorre table {
   border-collapse: separate;
@@ -236,6 +243,23 @@
 
 .prossima > td.numero {
   text-align: center;
+}
+
+/* Al posto dei valori, che non ci sono ancora, «da eseguire»: accanto alla regola, e in vista anche scorrendo di lato. La
+   cella non taglia, perché una cella che taglia terrebbe ferma la scritta rispetto a sé e non alla tabella. */
+.scorre .prossima > .senzaValori {
+  overflow: visible;
+}
+
+.daEseguire {
+  position: sticky;
+  left: calc(var(--larghezza-del-numero, 0px) + 6px);
+  font-style: italic;
+  font-weight: 400;
+}
+
+[data-ferme="numero-e-regola"] .daEseguire {
+  left: calc(var(--larghezza-del-numero, 0px) + var(--larghezza-della-regola, 0px) + 6px);
 }
 
 /* Col contrasto elevato di Windows i fondi li sceglie il sistema e il giallo e l'ambra sparirebbero: la riga «▶» e le

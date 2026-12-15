@@ -24,6 +24,8 @@
 // - Dai quindici minuti sul Mac: le barre di scorrimento sempre visibili di partenza (macOS le nasconde finché non si
 //   scorre), con la scelta «Barre di scorrimento» in «Generale» solo sul Mac («Sempre visibili», «Solo mentre scorri»);
 //   la scelta dei «+» che dice «sul flowchart».
+// - Dai difetti noti della 1.1.0: la freccia del sottomenu «Apri recenti» grande e piena come il triangolino dei menu;
+//   nella riga «▶» della tabella di traccia le parole «da eseguire» al posto del vuoto.
 //
 // La PREMESSA di ogni scenario, fuori dal marcatore: il guscio simulato c'è.
 // CHE COSA NON GUARDA: WebKit; l'inglese (le chiavi dei testi sono le stesse); la WebView2 vera.
@@ -193,6 +195,70 @@ test("le icone della pausa e della tabella", async ({ page }) => {
   await passo("«Pausa qui» con le due barre della pausa", async () => (await icona(it.puntoDiInterruzione)).includes("M7 6v6M11 6v6"));
   await passo("«Togli le pause» con le due barre della pausa", async () => (await icona(it.togliPunti)).includes("M7 6v6M11 6v6"));
   await passo("«Tabella» con la riga in pausa piena", async () => (await icona(it.pannelloTabella)).includes('opacity="0.45"'));
+});
+
+test("«Apri recenti»: la freccia del sottomenu ha il peso del triangolino dei menu", async ({ page }) => {
+  await apriLApp(page);
+  const { menu } = await triangolini(page);
+  await barra(page, it.menuProgetto).click();
+  const voce = page.getByRole("menuitem", { name: it.apriRecenti, exact: true });
+  await expect(voce).toBeVisible();
+  await quiete(page, 300);
+  const freccia = await voce.evaluate((v) => {
+    const segno = v.querySelector('[aria-hidden="true"]:last-child')!;
+    const disegno = segno.querySelector("svg path");
+    const r = (disegno ?? segno).getBoundingClientRect();
+    const colore = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+    const luce = (c: number[]) => {
+      const [x, y, z] = c.map((n) => (n / 255 <= 0.04045 ? n / 255 / 12.92 : ((n / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * x! + 0.7152 * y! + 0.0722 * z!;
+    };
+    // Il colore che si vede: il riempimento, schiarito dalle opacità dei suoi contenitori sul fondo del menu.
+    let opacita = 1;
+    for (let e: Element | null = disegno ?? segno; e && e !== v; e = e.parentElement) opacita *= Number(getComputedStyle(e).opacity);
+    const fondo = colore(getComputedStyle(v.closest('[role="menu"]')!).backgroundColor);
+    const pieno = colore(disegno ? getComputedStyle(disegno).fill : getComputedStyle(segno).color).map((n, i) => n * opacita + fondo[i]! * (1 - opacita));
+    const [chiaro, scuro] = [luce(pieno), luce(fondo)].sort((a, b) => b - a);
+    return { disegnato: disegno !== null, w: r.width, h: r.height, opacita, contrasto: (chiaro! + 0.05) / (scuro! + 0.05) };
+  });
+  await passo(
+    "disegnata, girata verso destra, della stessa misura del triangolino e senza sbiadire",
+    async () => freccia.disegnato && Math.abs(freccia.w - menu[0]!.h) <= 0.5 && Math.abs(freccia.h - menu[0]!.w) <= 0.5 && freccia.opacita === 1,
+    async () => JSON.stringify({ freccia, triangolino: menu[0] }),
+  );
+  await passo("con un contrasto di almeno 3:1 sul fondo del menu", async () => freccia.contrasto >= 3, async () => freccia.contrasto.toFixed(1));
+});
+
+test("in pausa la riga «▶» dice «da eseguire» accanto alla regola, in vista anche scorrendo di lato", async ({ page }) => {
+  await apriLApp(page);
+  await apriLaMedia(page);
+  await finoA(page, "somma ← somma + voto", 2);
+  await quiete(page, 400);
+  const riga = page.locator("tr[data-prossima]");
+  await expect(riga, "PREMESSA: la riga «▶» c'è").toHaveCount(1);
+  /** La scritta nella riga a uno scorrimento di lato: il suo testo, se sta tutta nella parte che si vede, subito dopo la regola. */
+  const scritta = (verso: "inizio" | "fine" | "com'è") =>
+    riga.evaluate((tr, verso) => {
+      const zona = tr.closest("table")!.parentElement!;
+      const prima = zona.scrollLeft;
+      if (verso !== "com'è") zona.scrollLeft = verso === "inizio" ? 0 : zona.scrollWidth;
+      const s = tr.lastElementChild!.querySelector("span");
+      const z = zona.getBoundingClientRect();
+      const r = s?.getBoundingClientRect();
+      const regola = tr.children[1]!.getBoundingClientRect();
+      const esito = {
+        testo: tr.lastElementChild!.textContent,
+        inVista: r !== undefined && r.left >= regola.right - 1 && r.right <= z.left + zona.clientWidth && r.bottom <= z.top + zona.clientHeight + 1,
+        dallaRegola: r === undefined ? null : Math.round(r.left - regola.right),
+      };
+      zona.scrollLeft = prima;
+      return esito;
+    }, verso);
+  for (const verso of ["com'è", "inizio", "fine"] as const)
+    await passo(`«da eseguire» accanto alla regola (scorrimento: ${verso})`, async () => {
+      const s = await scritta(verso);
+      return s.testo === "da eseguire" && s.inVista && s.dallaRegola! <= 12;
+    }, async () => JSON.stringify(await scritta(verso)));
 });
 
 /** Il segno «apre un menu» dei pulsanti «Progetto», della velocità e «Aiuto», e la punta «▶» dell'icona della «Tabella»:

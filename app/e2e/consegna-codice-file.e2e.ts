@@ -250,7 +250,7 @@ test("SCENARIO gli altri rilievi del giro: segnalare un problema, i dati di una 
   await expect(f).toBeHidden();
   await passo("la frase che dice di chi sono i dati mostrati", () =>
     page
-      .getByText("Stai guardando i dati della funzione «calcola_media». Quelli del programma principale sono nella linguetta «Programma principale», sopra il flowchart.", { exact: true })
+      .getByText("Stai guardando i dati della funzione «calcola_media». Quelli del programma principale sono nella scheda «Programma principale», sopra il flowchart.", { exact: true })
       .isVisible(),
   );
   await (await voceDelMenu(page, "Importa procedure e funzioni…")).click();

@@ -4,8 +4,8 @@ export const it = {
   etichettaLingua: "Lingua",
   premessa: "Prima si definiscono i dati, poi le regole che li trasformano.",
   // Sotto la premessa, quando la scheda mostrata è una procedura o una funzione.
-  datiDellaFunzione: "Stai guardando i dati della funzione «{nome}». Quelli del programma principale sono nella linguetta «{principale}», sopra il flowchart.",
-  datiDellaProcedura: "Stai guardando i dati della procedura «{nome}». Quelli del programma principale sono nella linguetta «{principale}», sopra il flowchart.",
+  datiDellaFunzione: "Stai guardando i dati della funzione «{nome}». Quelli del programma principale sono nella scheda «{principale}», sopra il flowchart.",
+  datiDellaProcedura: "Stai guardando i dati della procedura «{nome}». Quelli del programma principale sono nella scheda «{principale}», sopra il flowchart.",
   // Le parole del disegno (gli operatori a parola stanno in operatori.ts).
   disegnoInizio: "Inizio",
   disegnoFine: "Fine",
@@ -1308,6 +1308,8 @@ export const it = {
   tracciaCondizione: "Condizione",
   tracciaScrive: "Scrive",
   tracciaScriveSuggerimento: "Ciò che la regola scrive nella console; con «←» un valore letto dalla console",
+  // Nella riga «▶», la prossima azione, al posto dei valori che non ci sono ancora.
+  tracciaDaEseguire: "da eseguire",
   tracciaNonInizializzata: "non inizializzata",
   /** Il segno davanti al valore letto, nella colonna «Scrive». */
   tracciaLetto: "← ",
@@ -1533,9 +1535,9 @@ export const it = {
   righeACapo: "Va a capo e continua sulla riga seguente",
   righeLaFine: "Se ne tiene la fine, preceduta da «…»",
   caratteriPerRiga: "Caratteri di una riga della console",
-  // Il menu dei linguaggi, nella stessa scheda: quali linguaggi hanno una linguetta nella colonna del codice, e in che ordine.
+  // Il menu dei linguaggi, nella stessa scheda: quali linguaggi hanno una scheda nella colonna del codice, e in che ordine.
   linguaggiDelCodice: "Linguaggi del codice generato",
-  linguaggiSpiegazione: "Le linguette della colonna del codice, nell'ordine di questo elenco: ▲ e ▼ spostano un linguaggio.",
+  linguaggiSpiegazione: "Nella colonna del codice ogni linguaggio attivo ha la sua scheda, nell'ordine di questo elenco: ▲ e ▼ spostano un linguaggio.",
   linguaggioSu: "Sposta {linguaggio} in alto",
   linguaggioGiu: "Sposta {linguaggio} in basso",
   almenoUnLinguaggio: "Almeno un linguaggio resta nel menu.",

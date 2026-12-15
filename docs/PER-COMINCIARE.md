@@ -68,9 +68,9 @@ Si apre la scheda «Test» con il test già pronto, col valore `7` e l'output at
 
 ## 7. Il codice generato
 
-Premi **Codice** nella barra: a destra del flowchart compare il programma scritto in pseudocodice, in Python e in C, una linguetta per linguaggio. Il codice segue ogni modifica del flowchart, e durante l'esecuzione passo passo evidenzia la riga del blocco corrente.
+Premi **Codice** nella barra: a destra del flowchart compare il programma scritto in pseudocodice, in Python e in C, una scheda per linguaggio. Il codice segue ogni modifica del flowchart, e durante l'esecuzione passo passo evidenzia la riga del blocco corrente.
 
-![Il codice Python del programma, con la linguetta Python nel riquadro rosso](img/it/12-codice.png)
+![Il codice Python del programma, con la scheda Python nel riquadro rosso](img/it/12-codice.png)
 
 ## 8. E adesso
 

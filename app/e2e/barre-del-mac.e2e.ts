@@ -2,6 +2,9 @@
 // scorre, e chi non vede la barra non sa che c'è altro da vedere. Sul Mac AlgoDesign le disegna sempre, di partenza; in
 // Impostazioni › «Generale», solo sul Mac, la scelta «Barre di scorrimento»: «Sempre visibili» o «Solo mentre scorri».
 // Scritto prima del codice: un passo che l'app non ha ferma la prova col marcatore «SCENARIO BARRE DEL MAC».
+// Con «Solo mentre scorri» la barra, quando compare, passa sopra ciò che c'è: in fondo alla tabella di traccia resta una
+// striscia vuota, e la riga «▶» non si copre, come l'ultimo blocco del flowchart, che ha già il suo margine; con «Sempre
+// visibili» la barra ha il suo posto e la striscia non c'è.
 //
 // Il Mac qui è imitato: il nome con cui si presenta il browser del Mac (l'app lo legge da `navigator.userAgent`) e le barre sovrapposte di
 // Chromium, che come quelle di macOS non prendono spazio e compaiono solo mentre si scorre. Il WebKit vero del Mac le
@@ -12,7 +15,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { it } from "../i18n/it";
 import { apriVuota, costruisciFinzione } from "./pagina";
-import { quiete } from "./stati-dell-app";
+import { carica, quiete } from "./stati-dell-app";
 
 test.beforeAll(costruisciFinzione);
 test.use({
@@ -76,4 +79,39 @@ test("le barre di scorrimento sul Mac: sempre visibili di partenza, «Solo mentr
   await f.getByRole("button", { name: it.progettoConferma, exact: true }).click();
   await expect(f).toBeHidden();
   await passo("con «Solo mentre scorri» le barre sovrapposte", async () => JSON.stringify(await spazioDellaBarra(page)) === JSON.stringify({ spazio: 0, scorre: true }), async () => JSON.stringify(await spazioDellaBarra(page)));
+});
+
+/** Lo spazio, in pixel, che una barra sovrapposta può occupare in fondo a una zona: quella di Chromium ne prende 14 col
+ * puntatore del mouse sopra, quella di macOS al più 16. */
+const SPAZIO_DELLA_BARRA = 15;
+
+test("con «Solo mentre scorri» la barra non copre la riga «▶» né l'ultimo blocco del flowchart; con «Sempre visibili» nessuna striscia", async ({ page }) => {
+  /** In pausa: la luce fra la riga «▶», dove l'ha portata l'app, e il fondo di ciò che si vede della tabella; scorsa la vista del
+   * flowchart fino in fondo, quella fra «Fine» e il fondo della vista. */
+  const luci = async (barre: "scorrendo" | "sempre") => {
+    await carica(page, "pausa", { barreDiScorrimento: barre });
+    await quiete(page, 400);
+    return page.evaluate(() => {
+      const riga = document.querySelector("tr[data-prossima]")!;
+      const zona = riga.closest("table")!.parentElement!;
+      const fine = [...document.querySelectorAll("svg text")].find((t) => t.textContent === "Fine")!.parentElement!;
+      let vista: HTMLElement = fine.closest("svg")!.parentElement!;
+      while (getComputedStyle(vista).overflowY !== "auto") vista = vista.parentElement!;
+      vista.style.scrollBehavior = "auto";
+      vista.scrollTop = vista.scrollHeight;
+      const fondo = (z: HTMLElement) => z.getBoundingClientRect().top + z.clientTop + z.clientHeight;
+      return {
+        scorronoDiLato: zona.scrollWidth > zona.clientWidth && vista.scrollWidth > vista.clientWidth,
+        riga: Math.round(fondo(zona) - riga.getBoundingClientRect().bottom),
+        fine: Math.round(fondo(vista) - fine.getBoundingClientRect().bottom),
+      };
+    });
+  };
+  const sempre = await luci("sempre");
+  const scorrendo = await luci("scorrendo");
+  console.log(`[barre del Mac] luce sotto la riga «▶» e sotto «Fine»: sempre visibili ${JSON.stringify(sempre)}, solo mentre scorri ${JSON.stringify(scorrendo)}`);
+  expect([sempre.scorronoDiLato, scorrendo.scorronoDiLato], "PREMESSA: tabella e flowchart scorrono di lato, la barra orizzontale c'è").toEqual([true, true]);
+  expect(Math.abs(sempre.riga), "con «Sempre visibili» la riga «▶» sta in fondo, senza striscia").toBeLessThanOrEqual(1);
+  expect(scorrendo.fine, "sotto «Fine» lo spazio della barra").toBeGreaterThanOrEqual(SPAZIO_DELLA_BARRA);
+  await passo("sotto la riga «▶» lo spazio della barra", async () => scorrendo.riga >= SPAZIO_DELLA_BARRA, async () => JSON.stringify(scorrendo));
 });

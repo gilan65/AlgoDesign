@@ -112,7 +112,7 @@ Con `--lingua en` i nomi dei file sono `media (TypeScript and JavaScript).html` 
 Lo strumento non scrive nulla e si ferma con una riga `ERRORE`, per esempio se il file non si legge o non è un progetto valido, se il progetto ha errori (una riga per errore), se la cartella di `-o` non c'è, o se il programma non ci sta in «Accademico»:
 
 ```text
-ERRORE media.algo non ci sta in «Accademico»: mancano 4 cose (l'elenco è nell'app, nella linguetta «Accademico»)
+ERRORE media.algo non ci sta in «Accademico»: mancano 4 cose (l'elenco è nell'app, nella scheda «Accademico» del codice)
 ```
 
 Le due pagine si scrivono insieme o per niente. Un linguaggio sconosciuto, lo stesso linguaggio scritto due volte o un'opzione sbagliata fanno scrivere il motivo e l'aiuto.
