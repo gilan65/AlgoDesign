@@ -70,6 +70,7 @@ const TESTI_INGLESI = [
   "docs/STUDENT-GUIDE.md",
   "rilascio/linux/README-OF-ALGODESIGN-TOOLS.md",
   "rilascio/macos/README-OF-ALGODESIGN-TOOLS.md",
+  "rilascio/macos/finestra/sfondo-en.html",
   "rilascio/windows/README-OF-ALGODESIGN-CORE.md",
   "rilascio/windows/README-OF-ALGODESIGN-TOOLS.md",
 ];
