@@ -5,6 +5,7 @@
 <!-- Lo sfondo della finestra del disco del Mac (il .dmg): i passi del primo avvio, nei colori dell'«Ardesia». Da qui
      `bun ./strumenti/mac/finestra-del-disco.ts --sfondo` (da app/) fa sfondo.png e sfondo@2x.png e ne scrive le
      impronte e le misure in sfondo.json; la prova `strumenti/mac/finestra-del-disco.test.ts` pretende che corrispondano.
+     La stessa finestra in inglese è sfondo-en.html (un file `.dmg` per lingua): gli stessi passi, con gli stessi numeri.
      Lo spazio in alto è per l'icona dell'app e il suo nome, che disegna il Finder. I passi stanno nei primi 210 punti:
      le Impostazioni di Sistema si aprono più a destra (misurato a 229 punti su macOS 27). Gli stessi passi, in testo,
      stanno sulla pagina di scaricamento e nelle guide: VoiceOver non legge un'immagine. -->
@@ -18,7 +19,8 @@
   ol { margin: 0 0 6px 16px; padding: 0; }
   li { margin: 0 0 3px; }
   .dopo { margin: 0 0 6px; }
-  .en { margin: 0; border-top: 1px solid #7a8799; padding-top: 4px; font-size: 11px; color: #465265; }
+  .altra-lingua { margin: 0; border-top: 1px solid #7a8799; padding-top: 4px; font-size: 11px; color: #465265; }
+  .intero { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -28,13 +30,14 @@
   <ol>
     <li>Doppio clic sull'icona qui sopra (non trascinarla).</li>
     <li>Il Mac dice che non l'ha aperta: fai clic su <b>Fine</b> (o <b>OK</b>).</li>
-    <li>La mela in alto a sinistra › Impostazioni di Sistema; in Cerca scrivi «sicurezza», scegli «Impostazioni di sicurezza» (con «Privacy e sicurezza» sotto): <b>Apri comunque</b>.</li>
-    <li>Di nuovo <b>Apri comunque</b>, mai «Sposta nel Cestino»; poi il nome e la password di chi amministra il Mac (su macOS 13 e 14 prima la password, poi <b>Apri</b>).</li>
+    <li>La mela in alto a sinistra › Impostazioni di Sistema; in Cerca scrivi «sicurezza», scegli «Impostazioni di sicurezza» (con «Privacy e sicurezza» sotto): <b>Apri comunque</b>. Se non c'è, ripeti dal passo 1.</li>
+    <li>Se il Mac chiede conferma, di nuovo <b>Apri comunque</b>.</li>
+    <li>Scrivi il nome e la password di chi amministra il Mac; se poi compare <b>Apri</b>, fai clic lì.</li>
     <li>In AlgoDesign fai clic su <b>Copia in Applicazioni e riapri</b>.</li>
   </ol>
-  <p class="dopo"><b>Le volte dopo</b>: apri AlgoDesign con Spotlight (⌘&nbsp;Spazio, poi scrivi AlgoDesign) o da Applicazioni, non da qui.</p>
+  <p class="dopo"><b>Le volte dopo</b>: apri AlgoDesign con Spotlight (⌘&nbsp;Spazio, poi scrivi AlgoDesign) o da Applicazioni, non dal file scaricato.</p>
   <p class="dopo">Le guide e gli altri file sono più in basso: scorri la finestra.</p>
-  <p class="en">English: the steps are in README.md below, “On the Mac”.</p>
+  <p class="altra-lingua" lang="en">English: download the file ending in <span class="intero">“-en.dmg”</span>.</p>
 </div>
 </body>
 </html>

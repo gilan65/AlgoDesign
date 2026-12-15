@@ -35,7 +35,9 @@ async function passo(cosa: string, fatto: () => Promise<boolean>, dettaglio?: ()
 
 const DI_TUTTI = "/Applications/AlgoDesign.app";
 const DELL_UTENTE = "/Users/mario/Applications/AlgoDesign.app";
-const PROPONI = "Per ritrovare AlgoDesign la prossima volta senza rifare questi passi, mettila fra le tue app.";
+const PROPONI = "Metti AlgoDesign fra le tue app: la prossima volta si apre subito, senza la password.";
+// Chi non amministra il Mac: il Finder non mostra la cartella Applicazioni dell'utente (misurato sul Mac), Spotlight sì.
+const CON_SPOTLIGHT = "La prossima volta la ritrovi con Spotlight (⌘ Spazio, poi scrivi AlgoDesign).";
 const FATTO = "Fatto: la prossima volta apri AlgoDesign da Applicazioni, non dal file scaricato.";
 
 async function apriLApp(page: Page, copia?: Record<string, unknown>, altro: Record<string, unknown> = {}): Promise<void> {
@@ -142,8 +144,9 @@ test("chi non può scrivere in Applicazioni: la copia nella cartella Applicazion
   await apriLApp(page, { caso: "fatta", destinazione: DELL_UTENTE, inizio: "mario" });
   // Il Finder non mostra la cartella Applicazioni dell'utente (misurato sul Mac): «Fatto» dice come ritrovarla.
   await passo("«Fatto» dice come ritrovarla la prossima volta", async () => avviso(page).getByText("Fatto: la prossima volta apri AlgoDesign con Spotlight (⌘ Spazio, poi scrivi AlgoDesign), non dal file scaricato.", { exact: true }).isVisible());
-  await pulsante(page, "Mostra in Applicazioni").click();
-  await passo("«Mostra in Applicazioni» mostra quella copia", async () => JSON.stringify((await finzione(page)).mostrate) === JSON.stringify([DELL_UTENTE]));
+  await passo("«Mostra nel Finder» col suggerimento, nessun «Mostra in Applicazioni»", async () => (await conSuggerimento(page, "Mostra nel Finder")) && (await pulsante(page, "Mostra in Applicazioni").count()) === 0);
+  await pulsante(page, "Mostra nel Finder").click();
+  await passo("«Mostra nel Finder» mostra quella copia", async () => JSON.stringify((await finzione(page)).mostrate) === JSON.stringify([DELL_UTENTE]));
 });
 
 test("la stessa versione già fra le app: nessuna copia, «Apri da Applicazioni»", async ({ page }) => {
@@ -153,6 +156,18 @@ test("la stessa versione già fra le app: nessuna copia, «Apri da Applicazioni�
   await pulsante(page, "Apri da Applicazioni").click();
   await passo("aperta quella fra le app, e questa chiusa, senza copiare", async () => riaperta(0)(page), async () => JSON.stringify(await finzione(page)));
 });
+
+for (const { nome, copia, testo } of [
+  { nome: "la stessa versione", copia: { caso: "giaPresente", destinazione: DELL_UTENTE, inizio: "mario" }, testo: `AlgoDesign è già fra le tue app: apri quella. ${CON_SPOTLIGHT}` },
+  { nome: "una versione più nuova", copia: { caso: "piuNuova", destinazione: DELL_UTENTE, inizio: "mario", versione: "1.2.0", propria: "1.1.1" }, testo: `Fra le tue app c'è già AlgoDesign 1.2.0, più nuova di questa (1.1.1): apri quella. ${CON_SPOTLIGHT}` },
+])
+  test(`chi non può scrivere in Applicazioni, con ${nome} già fra le sue app: l'avviso manda a Spotlight, mai a una cartella che il Finder non mostra`, async ({ page }) => {
+    await apriLApp(page, copia);
+    await passo("l'avviso dice di aprire quella, e Spotlight per la prossima volta", async () => avviso(page).getByText(testo, { exact: true }).isVisible(), async () => (await avviso(page).textContent()) ?? "");
+    await passo("«Apri quella fra le tue app» col suggerimento, nessun «Apri da Applicazioni»", async () => (await conSuggerimento(page, "Apri quella fra le tue app")) && (await pulsante(page, "Apri da Applicazioni").count()) === 0);
+    await pulsante(page, "Apri quella fra le tue app").click();
+    await passo("aperta quella fra le app, e questa chiusa, senza copiare", async () => riaperta(0)(page), async () => JSON.stringify(await finzione(page)));
+  });
 
 test("la stessa versione fra le app ma trascinata col Finder (col segno): si propone di copiarla al suo posto", async ({ page }) => {
   await apriLApp(page, { caso: "conSegno", destinazione: DI_TUTTI, inizio: null });

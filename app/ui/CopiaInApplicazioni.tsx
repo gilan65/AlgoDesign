@@ -92,7 +92,9 @@ export function CopiaInApplicazioni({ testi, percorso, esci }: Props) {
       });
   };
 
-  const da = stato.caso === "nessuna" ? "" : stato.inizio === null ? testi.copiaInApplicazioniDaApplicazioni : riempi(testi.copiaInApplicazioniDallaCartellaDellUtente, { inizio: stato.inizio });
+  // La cartella delle app dell'utente (chi non amministra il Mac): il Finder non la mostra in «Applicazioni» (misurato), Spotlight
+  // sì; fra le app recenti del Dock non entra (misurato su macOS 27). I testi mandano a Spotlight, mai a quella cartella.
+  const dellUtente = stato.caso !== "nessuna" && stato.inizio !== null;
   const quale = (versione: string | null) => (versione === null ? testi.copiaInApplicazioniQualeSconosciuta : riempi(testi.copiaInApplicazioniQuale, { versione }));
   const pulsante = (nome: string, suggerimento: string, azione: () => void, principale = false) => (
     <button key={nome} type="button" className={`${stili.pulsanteDellaCopia} ${principale ? stili.principale : ""}`} title={suggerimento} disabled={inCorso} onClick={azione}>
@@ -102,7 +104,7 @@ export function CopiaInApplicazioni({ testi, percorso, esci }: Props) {
   const nonOra = pulsante(testi.copiaInApplicazioniNonOra, testi.copiaInApplicazioniNonOraSuggerimento, () => setNascosto(true));
   // «Chiudi» dopo la copia (l'app resta fra le app) e dopo un errore (la proposta torna alla prossima apertura dal file).
   const chiudi = pulsante(testi.copiaInApplicazioniChiudi, errore === null ? testi.copiaInApplicazioniChiudiSuggerimento : testi.copiaInApplicazioniNonOraSuggerimento, () => setNascosto(true));
-  const apri = pulsante(testi.copiaInApplicazioniApri, testi.copiaInApplicazioniApriSuggerimento, riapri, true);
+  const apri = pulsante(dellUtente ? testi.copiaInApplicazioniApriUtente : testi.copiaInApplicazioniApri, testi.copiaInApplicazioniApriSuggerimento, riapri, true);
   const copiaQui = pulsante(testi.copiaInApplicazioniCopia, testi.copiaInApplicazioniCopiaSuggerimento, copia, true);
 
   let testo: string | null = null;
@@ -139,19 +141,18 @@ export function CopiaInApplicazioni({ testi, percorso, esci }: Props) {
         pulsanti = [pulsante(testi.copiaInApplicazioniControlla, testi.copiaInApplicazioniControllaSuggerimento, () => chiedi(true), true), nonOra];
         break;
       case "giaPresente":
-        testo = riempi(testi.copiaInApplicazioniGiaPresente, { da });
+        testo = dellUtente ? testi.copiaInApplicazioniGiaPresenteUtente : testi.copiaInApplicazioniGiaPresente;
         pulsanti = [apri, nonOra];
         break;
       case "piuNuova":
-        testo = riempi(testi.copiaInApplicazioniPiuNuova, { versione: stato.versione, propria: stato.propria, da });
+        testo = riempi(dellUtente ? testi.copiaInApplicazioniPiuNuovaUtente : testi.copiaInApplicazioniPiuNuova, { versione: stato.versione, propria: stato.propria });
         pulsanti = [apri, nonOra];
         break;
       case "fatta": {
         const destinazione = stato.destinazione;
-        // Nella cartella delle app dell'utente il Finder non la mostra in «Applicazioni» (misurato): Spotlight sì; fra le app recenti del Dock non entra (misurato su macOS 27).
-        testo = stato.inizio === null ? riempi(testi.copiaInApplicazioniFatta, { da }) : testi.copiaInApplicazioniFattaUtente;
+        testo = dellUtente ? testi.copiaInApplicazioniFattaUtente : testi.copiaInApplicazioniFatta;
         pulsanti = [
-          pulsante(testi.copiaInApplicazioniMostra, testi.copiaInApplicazioniMostraSuggerimento, () => {
+          pulsante(dellUtente ? testi.copiaInApplicazioniMostraUtente : testi.copiaInApplicazioniMostra, testi.copiaInApplicazioniMostraSuggerimento, () => {
             mostraNellaCartella(destinazione).catch((e: unknown) => setErrore({ testo: riempi(testi.mostraNellaCartellaErrore, { dettaglio: erroreDelFile(e).dettaglio }), dettaglio: "", riprova: null }));
           }),
           chiudi,

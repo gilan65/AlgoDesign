@@ -13,9 +13,13 @@
 // Il disco lo fa `dmgbuild` (`archivio.ts`, clausola DISCO), che scrive la disposizione (`.DS_Store`) e lo sfondo
 // (`.background.tiff`, dai due PNG) senza il Finder, quindi anche su una macchina senza schermo.
 //
-// Con `--sfondo` (da `app/`, `bun ./strumenti/mac/finestra-del-disco.ts --sfondo`) fa i due PNG dello sfondo da
-// `rilascio/macos/finestra/sfondo.html` con Chromium, e scrive in `sfondo.json` le loro impronte, quella della sorgente e
-// dove finisce il testo; la prova `finestra-del-disco.test.ts` pretende che corrispondano.
+// La finestra è un'immagine, disegnata prima che l'app parta: non può seguire la lingua del Mac. Ce n'è una per lingua, coi
+// passi uguali e gli stessi numeri (`sfondo.html` in italiano, `sfondo-en.html` in inglese); l'ultima riga di ognuna dice,
+// nell'altra lingua, quale file scaricare.
+//
+// Con `--sfondo` (da `app/`, `bun ./strumenti/mac/finestra-del-disco.ts --sfondo`) fa per ogni lingua i due PNG dello
+// sfondo da `rilascio/macos/finestra/sfondo*.html` con Chromium, e scrive in `sfondo*.json` le loro impronte, quella della
+// sorgente e dove finisce il testo; la prova `finestra-del-disco.test.ts` pretende che corrispondano.
 //
 // Che cosa NON guarda: come il Finder disegna davvero la finestra (lo mostrano le fotografie nei Mac virtuali); la
 // larghezza vera dei nomi sotto le icone (si tiene una distanza fra le colonne che basta ai nomi del pacchetto).
@@ -28,6 +32,16 @@ import { elencoDelMac } from "../elenco-del-pacchetto";
 
 /** La cartella con la sorgente dello sfondo, i due PNG e le loro misure. */
 export const cartellaDellaFinestra = join(import.meta.dir, "..", "..", "..", "rilascio", "macos", "finestra");
+
+/** Le lingue della finestra dei passi. */
+export const lingueDellaFinestra = ["it", "en"] as const;
+export type LinguaDellaFinestra = (typeof lingueDellaFinestra)[number];
+
+/** I file dello sfondo di una lingua: la sorgente, i due PNG (`dmgbuild` trova da sé quello a 2x) e le loro misure. */
+export function fileDelloSfondo(lingua: LinguaDellaFinestra): { sorgente: string; png: string; png2x: string; misure: string } {
+  const nome = join(cartellaDellaFinestra, lingua === "it" ? "sfondo" : `sfondo-${lingua}`);
+  return { sorgente: `${nome}.html`, png: `${nome}.png`, png2x: `${nome}@2x.png`, misure: `${nome}.json` };
+}
 
 /** La finestra: `y` grande la porta sotto la barra dei menu; larghezza e altezza comprendono la barra del titolo. */
 export const finestra = { x: 0, y: 2000, larghezza: 340, altezza: 612, barraDelTitolo: 32 } as const;
@@ -91,13 +105,14 @@ export function difettiDellePosizioni(posizioni: ReadonlyMap<string, Posizione>,
   return difetti;
 }
 
-/** Le impostazioni di `dmgbuild` (in JSON) per il disco della cartella data: la finestra, lo sfondo, le voci al loro posto. */
-export function impostazioniDiDmgbuild(cartellaDelDisco: string, voci: readonly string[] = vociDelDisco()): Record<string, unknown> {
+/** Le impostazioni di `dmgbuild` (in JSON) per il disco della cartella data: la finestra, lo sfondo nella lingua data, le
+ * voci al loro posto. */
+export function impostazioniDiDmgbuild(cartellaDelDisco: string, voci: readonly string[] = vociDelDisco(), lingua: LinguaDellaFinestra = "it"): Record<string, unknown> {
   const posizioni = posizioniDelleVoci(voci);
   return {
     title: "AlgoDesign",
     format: "UDZO",
-    background: join(cartellaDellaFinestra, "sfondo.png"),
+    background: fileDelloSfondo(lingua).png,
     "show-status-bar": false,
     "show-tab-view": false,
     "show-toolbar": false,
@@ -128,13 +143,13 @@ export function dimensioniDelPng(b: Uint8Array): { larghezza: number; altezza: n
   return { larghezza: d.getUint32(16), altezza: d.getUint32(20) };
 }
 
-/** Le misure scritte da `--sfondo` in `sfondo.json`. */
+/** Le misure scritte da `--sfondo` in `sfondo*.json`. */
 export type MisureDelloSfondo = { sorgente: string; png: string; png2x: string; fineDelTesto: number; destraDelTesto: number };
 
-/** Fa i due PNG dalla sorgente con Chromium e ne scrive impronte e misure. */
-async function faiLoSfondo(): Promise<void> {
+/** Fa i due PNG di una lingua dalla sorgente con Chromium e ne scrive impronte e misure. */
+async function faiLoSfondo(lingua: LinguaDellaFinestra): Promise<void> {
   const { chromium } = await import("@playwright/test");
-  const sorgente = join(cartellaDellaFinestra, "sfondo.html");
+  const { sorgente, png, png2x, misure: fileDelleMisure } = fileDelloSfondo(lingua);
   const browser = await chromium.launch();
   const misure: Partial<MisureDelloSfondo> = { sorgente: improntaDelTesto(readFileSync(sorgente, "utf8")) };
   try {
@@ -148,7 +163,7 @@ async function faiLoSfondo(): Promise<void> {
         const destra = Math.max(...[...r.getClientRects()].map((x) => x.right));
         return { fine: Math.ceil(passi.getBoundingClientRect().bottom), destra: Math.ceil(destra) };
       });
-      const file = join(cartellaDellaFinestra, scala === 1 ? "sfondo.png" : "sfondo@2x.png");
+      const file = scala === 1 ? png : png2x;
       await page.screenshot({ path: file });
       const b = readFileSync(file);
       if (scala === 1) Object.assign(misure, { png: impronta(b), fineDelTesto: m.fine, destraDelTesto: m.destra });
@@ -159,7 +174,7 @@ async function faiLoSfondo(): Promise<void> {
   } finally {
     await browser.close();
   }
-  writeFileSync(join(cartellaDellaFinestra, "sfondo.json"), `${JSON.stringify(misure, null, 2)}\n`);
+  writeFileSync(fileDelleMisure, `${JSON.stringify(misure, null, 2)}\n`);
 }
 
 if (import.meta.main) {
@@ -167,5 +182,5 @@ if (import.meta.main) {
     console.error("uso: bun ./strumenti/mac/finestra-del-disco.ts --sfondo");
     process.exit(2);
   }
-  await faiLoSfondo();
+  for (const lingua of lingueDellaFinestra) await faiLoSfondo(lingua);
 }

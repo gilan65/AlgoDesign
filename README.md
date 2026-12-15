@@ -10,9 +10,9 @@
 
 **Start in 3 steps**
 
-1. Download the file for your system (for the Mac, the disk ending in `.dmg`).
-2. On Windows and Linux extract it wherever you like: the Desktop, a documents folder, a USB stick. On the Mac double-click the disk: a small window opens at the top left, with the steps.
-3. On Windows and Linux open the folder `AlgoDesign-1.1.0` and double-click `AlgoDesign.exe` or `AlgoDesign.AppImage`; on the Mac double-click `AlgoDesign` in the window of the disk.
+1. Download the file for your system (for the Mac, the one ending in `.dmg`).
+2. On Windows and Linux extract it wherever you like: the Desktop, a documents folder, a USB stick. On the Mac double-click the downloaded file: a small window opens at the top left, with the steps.
+3. On Windows and Linux open the folder `AlgoDesign-1.1.0` and double-click `AlgoDesign.exe` or `AlgoDesign.AppImage`; on the Mac double-click `AlgoDesign` in the window with the steps.
 
 Then open an example from the **Project** menu, “Examples…”, or follow the getting-started guide, [`GETTING-STARTED.md`](docs/GETTING-STARTED.md). At the first start Windows and macOS warn you because the app is not signed: what to do is explained in [“Download and start”](#download-and-start); on the Mac, never choose “Move to Trash”.
 
@@ -47,7 +47,7 @@ To begin, the **getting-started guide**, [`GETTING-STARTED.md`](docs/GETTING-STA
 
 ## Download and start
 
-AlgoDesign is downloaded from the releases page, https://github.com/gilan65/AlgoDesign/releases: for Windows the zip `AlgoDesign-1.1.0-windows-x64.zip`, for Linux the archive `AlgoDesign-1.1.0-linux-x64.tar.gz`, for macOS the disk `AlgoDesign-1.1.0-macos-universal.dmg`, each with its fingerprint, the `.sha256` file next to it. Among the other files there is also the zip for macOS, `AlgoDesign-1.1.0-macos-universal.zip`, with the same content as the disk: it is for those who look for it, and whoever downloads AlgoDesign for the Mac uses the disk.
+AlgoDesign is downloaded from the releases page, https://github.com/gilan65/AlgoDesign/releases: for Windows the zip `AlgoDesign-1.1.0-windows-x64.zip`, for Linux the archive `AlgoDesign-1.1.0-linux-x64.tar.gz`, for macOS the file `AlgoDesign-1.1.0-macos-universal.dmg`, each with its fingerprint, the `.sha256` file next to it. Among the other files there is also the zip for macOS, `AlgoDesign-1.1.0-macos-universal.zip`, with the same content as the `.dmg` file: it is for those who look for it, and whoever downloads AlgoDesign for the Mac uses the `.dmg` file.
 
 **Where the files come from.** Every file on the releases page has a provenance attestation: it says that the file was built on GitHub, by the `release` workflow of this repository, from the version's tag, and that it has not changed since. With the GitHub CLI you check it with `gh attestation verify <file name> -R gilan65/AlgoDesign`. It is not code signing: Windows and macOS still warn you the first time you start AlgoDesign.
 
@@ -85,19 +85,22 @@ On Linux too AlgoDesign is portable, with the `data` folder next to the AppImage
 
 ### On the Mac
 
-For the Mac there are two files with the same app: the disk `AlgoDesign-1.1.0-macos-universal.dmg`, which opens with a window showing the steps and offers to copy AlgoDesign among your apps, and the zip `AlgoDesign-1.1.0-macos-universal.zip`. You will need the name and the password of whoever administers the Mac (for example a parent), once for each new version.
+For the Mac there are two files with the same app: the file `AlgoDesign-1.1.0-macos-universal.dmg`, which opens with a window showing the steps and offers to copy AlgoDesign among your apps, and the zip `AlgoDesign-1.1.0-macos-universal.zip`. You will need the name and password of whoever manages the Mac (for example a parent), once for each new version.
 
-**With the disk (`.dmg`)**
+**With the `.dmg` file**
 
-1. Download the disk `AlgoDesign-1.1.0-macos-universal.dmg`; if Safari asks whether to allow the download, choose “Allow”. Then click the downloads button at the top right of Safari, the circle with the downward arrow (with another browser, open the Downloads folder) and double-click the disk. If you want to check its fingerprint: in the Terminal, `shasum -a 256 <disk name>` computes the code to compare with the `.sha256` file.
-2. A small window opens at the top left with these steps, in Italian: double-click `AlgoDesign` (do not drag it): it is the same for Macs with Apple chips and for those with Intel processors.
-3. macOS blocks it, because it is not signed by Apple: click “Done” (or “OK”).
-4. Right after: the Apple menu (the apple at the top left), System Settings; in the Search field type “security” and click “Security settings”, the one with “Privacy & Security” underneath: the “Security” section opens; there click “Open Anyway”; in the window that asks for confirmation, choose “Open Anyway” again and type the name and the password of whoever administers the Mac (on macOS 13 and 14 first the name and the password, then “Open”). If “Open Anyway” is no longer there, double-click AlgoDesign in the window of the disk again and come back here.
-5. AlgoDesign opens and, at the top of its window, offers to put itself among your apps: click “Copy to Applications and reopen”. AlgoDesign copies itself into the Applications folder and reopens from there.
+Download the file `AlgoDesign-1.1.0-macos-universal.dmg`; if Safari asks whether to allow the download, choose “Allow”. Then click the downloads button at the top right of Safari, the circle with the downward arrow (with another browser, open the Downloads folder) and double-click the downloaded file: a small window opens at the top left with these same steps. If you want to check its fingerprint: in the Terminal, `shasum -a 256 <file name>` computes the code to compare with the `.sha256` file.
+
+1. In the window with the steps double-click `AlgoDesign` (do not drag it): it is the same for Macs with Apple chips and for those with Intel processors.
+2. The Mac says it was not opened, because it is not signed by Apple: click “Done” (or “OK”). On macOS 13 and 14 the window talks about updating the software: nothing needs updating.
+3. Right after: the Apple menu (the apple at the top left), System Settings; in the Search field type “security” and click “Security settings”, the one with “Privacy & Security” underneath: the “Security” section opens; there click “Open Anyway”. If “Open Anyway” is no longer there, double-click AlgoDesign in the window with the steps again and come back here.
+4. If the Mac asks for confirmation, “Open Anyway” again.
+5. Type the name and password of whoever manages the Mac; if “Open” then appears, click it.
+6. AlgoDesign opens and, at the top of its window, offers to put itself among your apps: click “Copy to Applications and reopen”. AlgoDesign copies itself into the Applications folder and reopens from there.
 
 <p><img src="docs/img/en/mac-1-non-aperta.png" width="220" alt="The macOS window “AlgoDesign” Not Opened, with only the “Done” button"> <img src="docs/img/en/mac-2-apri-comunque.png" width="420" alt="System Settings, Privacy &amp; Security: “AlgoDesign” was blocked to protect your Mac, with the “Open Anyway” button"> <img src="docs/img/en/mac-3-vuoi-aprire.png" width="220" alt="The macOS window Open “AlgoDesign”?, with the “Open Anyway” and “Done” buttons"></p>
 
-*The windows of macOS 27, with AlgoDesign opened from the disk; on macOS 13 and 14 the words are different, the steps the same.*
+*The windows of macOS 27, with AlgoDesign opened from the `.dmg` file; on macOS 13 and 14 the words are different, the steps the same.*
 
 <p><img src="docs/img/en/mac-4-copia.png" width="640" alt="At the top of the AlgoDesign window: To find AlgoDesign again next time without repeating these steps, put it among your apps, with the “Copy to Applications and reopen” and “Not now” buttons"></p>
 
@@ -105,19 +108,19 @@ For the Mac there are two files with the same app: the disk `AlgoDesign-1.1.0-ma
 
 1. Download the zip `AlgoDesign-1.1.0-macos-universal.zip`. Safari extracts it by itself into the Downloads folder and moves the zip to the Trash: that is normal. With another browser, double-click the zip in the Downloads folder.
 2. Open the folder `AlgoDesign-1.1.0` and double-click `AlgoDesign`. In the window “AlgoDesign” Not Opened choose “Done”. ⚠️ With the zip this window also offers **“Move to Trash”, and it is the blue button: do not choose it**, it throws the app away. On macOS 13 and 14 the window says that “AlgoDesign” can't be opened and talks about updating the software: choose “OK”, nothing needs updating.
-3. Right after, in System Settings, as in step 4 of the disk: the search “security”, “Security settings”, “Open Anyway”. In the window Open “AlgoDesign”? choose “Open Anyway” again, not “Move to Trash” (here too it is the blue button), and type the name and the password of whoever administers the Mac.
+3. Right after, in System Settings, as in step 3 of the `.dmg` file: the search “security”, “Security settings”, “Open Anyway”. In the window Open “AlgoDesign”? choose “Open Anyway” again, not “Move to Trash” (here too it is the blue button). Then type the name and password of whoever manages the Mac; if “Open” then appears, click it.
 
 If you have already moved it to the Trash, open the Trash, right-click `AlgoDesign` and choose “Put Back”, then start again from step 2.
 
 <p><img src="docs/img/en/mac-zip-1-non-aperta.png" width="220" alt="With the zip, the macOS window “AlgoDesign” Not Opened, with the “Move to Trash” button, in blue, and “Done”"> <img src="docs/img/en/mac-zip-3-vuoi-aprire.png" width="220" alt="With the zip, the macOS window Open “AlgoDesign”?, with the “Move to Trash” button, in blue, “Open Anyway” and “Done”"></p>
 
-**The following times** open AlgoDesign from the Applications folder (or from the Dock, or with Spotlight: ⌘ Space, then type AlgoDesign), not from the disk: opened again from the disk after a restart, macOS blocks it again and asks for the password. With the zip, if you have not copied it among your apps, the following times a double-click on AlgoDesign in the folder where you opened it is enough.
+**Next time** open AlgoDesign from the Applications folder (or from the Dock, or with Spotlight: ⌘ Space, then type AlgoDesign), not from the downloaded file: opened again from that file after a restart, macOS blocks it again and asks for the password. With the zip, if you have not copied it among your apps, the following times a double-click on AlgoDesign in the folder where you opened it is enough.
 
-**If you do not administer the Mac**, AlgoDesign copies itself into the Applications folder of your user, which the Finder does not show among the Applications: the next times open it with Spotlight, as the message after the copy says. If an older version is in the Applications folder of the Mac, macOS asks for the name and the password of whoever administers the Mac to replace it: its window speaks of a “script started by AlgoDesign”, which is the copy of the app, and you allow the access.
+**If you do not manage the Mac**, AlgoDesign copies itself into the Applications folder of your user, which the Finder does not show among the Applications: the next times open it with Spotlight, as the message after the copy says. If an older version is in the Applications folder of the Mac, to replace it macOS asks for the name and password of whoever manages the Mac: the request comes from AlgoDesign, which puts the new version in place of the old one, and you can accept it.
 
 **Older copies.** If you used an earlier version of AlgoDesign from a folder (for example the zip extracted in Downloads), move that folder to the Trash: with more copies on the Mac, Spotlight may open the old one.
 
-AlgoDesign is not installed: it is a single app copied into the Applications folder with your consent, and it is removed by moving it to the Trash. The preferences and the examples are in the user's Library, not in a `data` folder. How to open it the first time, step by step, what stays on the Mac and how to remove it, and what is different on the Mac from Windows, such as printing, is in the file `ALGODESIGN-PER-MAC.md` (in Italian) inside the disk. The command-line tool for the Mac is in a separate zip, `AlgoDesign-Tools-1.1.0-macos-universal.zip`, and is used from the Terminal with `./algodesign-tools`.
+AlgoDesign is not installed: it is a single app copied into the Applications folder with your consent, and it is removed by moving it to the Trash. The preferences and the examples are in the user's Library, not in a `data` folder. How to open it the first time, step by step, what stays on the Mac and how to remove it, and what is different on the Mac from Windows, such as printing, is in the file `ALGODESIGN-PER-MAC.md` (in Italian), further down in the window with the steps. The command-line tool for the Mac is in a separate zip, `AlgoDesign-Tools-1.1.0-macos-universal.zip`, and is used from the Terminal with `./algodesign-tools`.
 
 ## Requirements
 
@@ -139,7 +142,7 @@ On Linux:
 On the Mac:
 
 - **macOS 13.3 Ventura or later**, on a Mac with an Apple chip or an Intel processor. On an older macOS, macOS does not open the app and says so.
-- **No installer**: the app copies itself into the Applications folder when asked; the name and the password of an administrator of the Mac are needed once for each new version, to unblock it at the first start.
+- **No installer**: the app copies itself into the Applications folder when asked; the name and password of whoever manages the Mac are needed once for each new version, to unblock it at the first start.
 - **Disk space**: about 25 MB (the app is 22 MB).
 
 On all three:
