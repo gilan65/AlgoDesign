@@ -117,6 +117,7 @@ export function TabellaDeiRecord({
                 title={suoi.length > 0 ? suoi.map((s) => testoDelSegno(s, testi)).join("\n") : undefined}
                 tabIndex={0}
                 className={stili.riga}
+                data-si-apre={modifica ? "" : undefined}
                 onDoubleClick={modifica ? () => modifica.apri(indice) : undefined}
                 onKeyDown={modifica ? (e) => tasto(e, indice) : undefined}
                 onContextMenu={modifica ? menuSu(indice) : undefined}

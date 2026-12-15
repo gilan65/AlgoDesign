@@ -153,9 +153,14 @@ function difetto(r: Risultato): string | undefined {
   const letto = leggi(r.progetto);
   if (!letto.ok) return `il lettore rifiuta: ${JSON.stringify(letto.errori)}`;
   const riaperto = apri(salva(r.progetto));
-  if (!riaperto.ok || !Bun.deepEquals(riaperto.progetto, r.progetto, true)) return "salvato e riaperto, è diverso";
+  if (!riaperto.ok || !Bun.deepEquals(riaperto.progetto, senzaSimboli(r.progetto), true)) return "salvato e riaperto, è diverso";
   return undefined;
 }
+
+/** Il valore senza le proprietà col nome di un simbolo: il ricordo del nome che le regole hanno (`nomi.ts`) vale finché il
+ * progetto è aperto, e nel file non c'è. */
+const senzaSimboli = (v: unknown): unknown =>
+  Array.isArray(v) ? v.map(senzaSimboli) : typeof v === "object" && v !== null ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, senzaSimboli(x)])) : v;
 
 // ---------------------------------------------------------------------------------- il modello sempre leggibile
 

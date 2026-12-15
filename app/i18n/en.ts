@@ -902,6 +902,7 @@ export const en: Dizionario = {
   casoDatiDi: "Working data of {nome}",
   casoOutputFunzione: "Expected output (what it writes, then “→ value” for what it returns, or “name = value” for each parameter by reference or output parameter)",
   casoDatoMancante: "{dato} (not a data item)",
+  regoleColNomeDiPrima: "The rules still use “{nome}”: correct the name of the data item and they change by themselves.",
   casoValoriRestano: "In the test cases, the inputs that go to “{nome}” stay as they were: a data item with that name also receives a read {dove}. If an input belonged to the renamed data item, choose “{nuovo}” in the test case.",
   casoValoriRestanoIn: "in “{nome}”",
   casoValoriRestanoNelProgramma: "in the main program",

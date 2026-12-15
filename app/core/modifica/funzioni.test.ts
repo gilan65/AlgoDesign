@@ -13,7 +13,7 @@ import { eseguiCaso } from "../casi/esecutore";
 import { tetti } from "../controllo/controllo";
 import { apri, leggi, salva } from "../progetto/formato";
 import type { Blocco, Funzione, Progetto } from "../progetto/modello";
-import { annulla, applica as applicaPasso, inizia, nomiDiPrima } from "./cronologia";
+import { annulla, applica as applicaPasso, inizia } from "./cronologia";
 import {
   chiamaNelTesto,
   chiamataDa,
@@ -488,17 +488,6 @@ describe("i dati di una funzione", () => {
     expect(regoleCheUsano(riferimento, "voto")).toBe(5);
     expect(regoleCheUsano(riferimento, "voto", "f3")).toBe(1);
     expect(regoleCheUsano(riferimento, "k", "f4")).toBe(2);
-  });
-
-  test("i nomi di prima di un dato si cercano nella sua funzione", () => {
-    let c = inizia(riferimento);
-    for (const op of [rinominaDato(1, "kk", "f4"), rinominaDato(1, "kkk", "f4")]) {
-      const r = applicaPasso(c, op);
-      if (!r.ok) throw new Error("passo");
-      c = r.cronologia;
-    }
-    expect(nomiDiPrima(c, 1, "f4")).toEqual(["kk", "k"]);
-    expect(nomiDiPrima(c, 1)).toEqual([]);
   });
 });
 

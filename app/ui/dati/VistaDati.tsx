@@ -368,6 +368,7 @@ function Tabella({
                 {...segno}
                 tabIndex={0}
                 className={stili.riga}
+                data-si-apre={modifica ? "" : undefined}
                 onDoubleClick={modifica ? () => modifica.apri(indice) : undefined}
                 onKeyDown={modifica ? (e) => tasto(e, indice) : undefined}
                 onContextMenu={modifica ? menuSu(indice) : undefined}

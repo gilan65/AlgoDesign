@@ -16,6 +16,7 @@ import { nomeValidoNelFile } from "../controllo/controllo";
 import { paroleTolleranti, type Parola } from "../espressioni/analizzatore";
 import { valorePredefinito, type Blocco, type Funzione, type Progetto, type TipoRestituito, type VoceDiUnaFunzione } from "../progetto/modello";
 import { conIdNuovi, idDelBlocco, idUsati, primoLibero, sottoblocchi } from "./identificatori";
+import { nomeDelleRegole } from "./nomi";
 import { nomeDellaCopia, valida, type Operazione, type Risultato } from "./operazioni";
 import { conTestiPropri, eUnaParolaSola, seguitaDaParentesi, testiPropri } from "./rinomina";
 
@@ -462,7 +463,7 @@ function vociAiParametri(f: Funzione, voci: readonly VoceDiUnaFunzione[]) {
     }
     for (let k = 0; k < (d.size ?? 1); k++) {
       const v = voci[i];
-      if (v === undefined || v.data !== d.name) return undefined;
+      if (v === undefined || v.data !== nomeDelleRegole(d)) return undefined;
       pezzo.push(v);
       i++;
       if (v.each === true) break;

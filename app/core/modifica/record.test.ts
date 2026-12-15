@@ -9,7 +9,8 @@ import { apri } from "../progetto/formato";
 import { usaLeTabelle, type Blocco, type Progetto } from "../progetto/modello";
 import { primoLibero } from "./identificatori";
 import type { Operazione, Risultato } from "./operazioni";
-import { aggiungiRecord, cambiaRecord, duplicaRecord, eliminaRecord, recordNuovo, rinominaICampiNelTesto, spostaRecord, usiDelRecord } from "./record";
+import { aggiungiRecord, cambiaRecord, duplicaRecord, eliminaRecord, recordNuovo, spostaRecord, usiDelRecord } from "./record";
+import { rinominaICampiNelTesto } from "./rinomina";
 
 const daFile = (nome: string): Progetto => {
   const a = apri(readFileSync(join(import.meta.dir, "..", "..", "casi", "tipi", `${nome}.algo`), "utf8"));

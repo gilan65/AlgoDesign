@@ -22,11 +22,11 @@
 // che l'ha appena ottenuto); le voci di un caso destinate a un dato che non c'è (il caso le mostra, il file si apre).
 
 import type { EsitoDelCaso } from "../casi/esito";
-import { datiLettiAltrove, datiLettiNellaRadice } from "../casi/voci";
 import { leggi, nomeCheSiConfonde, type ErroreDiApertura } from "../progetto/formato";
 import { nonSiAttendono, type Atteso, type Blocco, type CasoDiUnaFunzione, type CasoDUso, type Dato, type Funzione, type Metadati, type Opzioni, type Progetto } from "../progetto/modello";
 import { conIdNuovi, idDelBlocco, idDellaPrincipale, primoLibero, sottoblocchi } from "./identificatori";
-import { conTesti, eUnaParolaSola, nomina, rinominaNelTesto, testiPropri } from "./rinomina";
+import { alPostoDi, coiNomiBuoniNelleRegole, coiNomiDelleRegole, coiRicordiDi, destinatari, senzaRicordo, voceDellaRadice } from "./nomi";
+import { nomina, testiPropri } from "./rinomina";
 
 export type Ramo = "body" | "then" | "else";
 
@@ -84,10 +84,12 @@ export const poi =
     return r.ok ? dopo(r.progetto, r.prossimo) : r;
   };
 
-/** Il progetto candidato passa dal lettore: è il modello che si restituisce. */
+/** Il progetto candidato passa dal lettore: è il modello che si restituisce. Prima, i nomi dei dati, dei record e dei campi
+ * che sono diventati buoni arrivano alle regole; gli altri tengono il ricordo del nome che le regole hanno (`nomi.ts`). */
 export function valida(p: Progetto, prossimo: number): Risultato {
-  const esito = leggi(p);
-  return esito.ok ? { ok: true, progetto: esito.progetto, prossimo } : { ok: false, rifiuto: { motivo: "illeggibile", errori: esito.errori } };
+  const candidato = coiNomiBuoniNelleRegole(p);
+  const esito = leggi(candidato);
+  return esito.ok ? { ok: true, progetto: coiRicordiDi(candidato, esito.progetto), prossimo } : { ok: false, rifiuto: { motivo: "illeggibile", errori: esito.errori } };
 }
 
 /** L'oggetto senza le chiavi a `undefined`: un facoltativo senza valore non c'è. */
@@ -432,22 +434,11 @@ export const campi =
 export const funzioneDi = (p: Progetto, funzione?: string): Funzione | undefined =>
   funzione === undefined ? p.functions.find((f) => f.kind === "main") : p.functions.find((f) => f.id === funzione);
 
-/** Il progetto coi dati della funzione `id` cambiati, e il suo corpo e la sua fine con `corpo` (le regole). */
-function cambiaDati(p: Progetto, id: string, cambia: (d: readonly Dato[]) => readonly Dato[], corpo?: (b: Blocco) => Blocco, fine?: (t: string) => string): Progetto {
-  return {
-    ...p,
-    functions: p.functions.map((f) =>
-      f.id === id
-        ? {
-            ...f,
-            data: cambia(f.data),
-            body: corpo ? f.body.map(corpo) : f.body,
-            end: fine && f.end.return_value !== undefined ? { ...f.end, return_value: fine(f.end.return_value) } : f.end,
-          }
-        : f,
-    ),
-  };
-}
+/** Il progetto coi dati della funzione `id` cambiati. */
+const cambiaDati = (p: Progetto, id: string, cambia: (d: readonly Dato[]) => readonly Dato[]): Progetto => ({
+  ...p,
+  functions: p.functions.map((f) => (f.id === id ? { ...f, data: cambia(f.data) } : f)),
+});
 
 const esiste = (f: Funzione | undefined, indice: number): f is Funzione => f !== undefined && Number.isInteger(indice) && indice >= 0 && indice < f.data.length;
 
@@ -470,36 +461,18 @@ export const modificaDato =
     const f = funzioneDi(p, funzione);
     if (!esiste(f, indice)) return no("dato_inesistente");
     return valida(
-      cambiaDati(p, f.id, (dati) => dati.map((d, i) => (i === indice ? senzaVuoti({ ...attributi, name: d.name }) : d))),
+      cambiaDati(p, f.id, (dati) => dati.map((d, i) => (i === indice ? alPostoDi(d, senzaVuoti({ ...attributi, name: d.name })) : d))),
       prossimo,
     );
   };
 
-/** I dati, per `id` della funzione, a cui le voci `nome` dei casi della radice `r` possono andare: quelli con quel nome che
- * una lettura riceve, nella radice stessa e nelle procedure che chiama. */
-const destinatari = (p: Progetto, r: Funzione, nome: string): string[] => [
-  ...(datiLettiNellaRadice(p, r.id).includes(nome) ? [r.id] : []),
-  ...datiLettiAltrove(p, r.id).flatMap((g) => (g.dati.includes(nome) ? [g.funzione] : [])),
-];
-
-/** Che cosa fanno le voci dei casi della radice `r` rinominando il dato in posizione `indice` di `f`: seguono, se possono
- * essere solo di quel dato (anche nessuno, per i casi di `f` stessa); restano, se un altro dato con quel nome riceve una
- * lettura dalla stessa radice (la voce potrebbe essere sua: il nome da solo non lo dice); non lo riguardano, se la
- * radice non arriva al dato. */
-function voceDellaRadice(p: Progetto, f: Funzione, indice: number, r: Funzione): "segue" | "resta" | "fuori" {
-  const d = f.data[indice]!;
-  const letto = (d.parameter === undefined || d.parameter === "value") && f.kind === "procedure";
-  if (r.id !== f.id && !letto) return "fuori";
-  const a = destinatari(p, r, d.name);
-  if (r.id !== f.id && !a.includes(f.id)) return "fuori";
-  return a.every((x) => x === f.id) ? "segue" : "resta";
-}
-
 /** Le radici in cui, rinominando il dato in posizione `indice` (della funzione `funzione`; il programma principale, senza),
- * le voci dei casi col suo nome restano com'erano perché un altro dato con quel nome riceve una lettura: per ognuna i
+ * le voci dei casi col suo nome (quello che le regole gli danno) restano com'erano perché un altro dato con quel nome
+ * riceve una lettura: per ognuna i
  * nomi delle altre funzioni a cui una voce può andare (`null` per il programma principale). Solo le radici che hanno
  * davvero una voce con quel nome. */
-export function vociCheRestano(p: Progetto, indice: number, funzione?: string): { readonly radice: string | null; readonly altre: readonly (string | null)[] }[] {
+export function vociCheRestano(inVista: Progetto, indice: number, funzione?: string): { readonly radice: string | null; readonly altre: readonly (string | null)[] }[] {
+  const p = coiNomiDelleRegole(inVista);
   const f = funzioneDi(p, funzione);
   if (!esiste(f, indice)) return [];
   const nome = f.data[indice]!.name;
@@ -524,36 +497,17 @@ export function vociCheRestano(p: Progetto, indice: number, funzione?: string): 
  * regole cambiano solo se il nome nuovo si legge come un nome solo (un nome con uno spazio o con una lettera accentata
  * spezzerebbe le regole: lì il dato mostra l'errore), se nessun altro dato porta ancora il nome vecchio (le regole
  * restano sue) e se il nome nuovo non è già di un altro dato della funzione, di una costante comune o di una procedura o
- * funzione: le regole dei due si fonderebbero, e Annulla non saprebbe più quali erano di chi (lì il dato mostra l'errore
- * del nome doppio). Le regole delle altre funzioni non si toccano: i loro dati sono altri, anche con lo stesso nome.
+ * funzione: le regole dei due si fonderebbero (lì il dato mostra l'errore del nome doppio). Il dato ricorda intanto il nome
+ * che le regole hanno, e appena il suo è buono le regole lo prendono (`nomi.ts`, da `valida`). Le regole delle altre
+ * funzioni non si toccano: i loro dati sono altri, anche con lo stesso nome.
  */
 export const rinominaDato =
   (indice: number, nuovo: string, funzione?: string): Operazione =>
   (p, prossimo) => {
     const f = funzioneDi(p, funzione);
     if (!esiste(f, indice)) return no("dato_inesistente");
-    const vecchio = f.data[indice]!.name;
-    const altri = [...f.data.filter((_, i) => i !== indice), ...(p.shared_constants ?? [])];
-    const occupato = altri.some((d) => d.name === nuovo) || p.functions.some((x) => x.name === nuovo);
-    const regole = eUnaParolaSola(nuovo) && !altri.some((d) => d.name === vecchio) && !occupato;
-    const nelTesto = (t: string) => rinominaNelTesto(t, vecchio, nuovo);
-    const rinominato = cambiaDati(
-      p,
-      f.id,
-      (dati) => dati.map((d, i) => (i === indice ? { ...d, name: nuovo } : d)),
-      regole ? (b) => conTesti(b, nelTesto) : undefined,
-      regole ? nelTesto : undefined,
-    );
-    if (!regole) return valida(rinominato, prossimo);
-    const voci = <V extends { readonly data: string }>(c: CasoDUso<V>): CasoDUso<V> => ({ ...c, inputs: c.inputs.map((x) => (x.data === vecchio ? { ...x, data: nuovo } : x)) });
-    const segue = (r: Funzione) => voceDellaRadice(p, f, indice, r) === "segue";
-    const delProgramma = p.functions.find((x) => x.kind === "main");
     return valida(
-      {
-        ...rinominato,
-        ...(p.test_cases && delProgramma && segue(delProgramma) ? { test_cases: p.test_cases.map(voci) } : {}),
-        functions: rinominato.functions.map((x) => (x.kind !== "main" && x.test_cases && segue(x) ? { ...x, test_cases: x.test_cases.map(voci) } : x)),
-      },
+      cambiaDati(p, f.id, (dati) => dati.map((d, i) => (i === indice ? alPostoDi(d, { ...d, name: nuovo }) : d))),
       prossimo,
     );
   };
@@ -604,7 +558,7 @@ export const duplicaDato =
     if (!esiste(f, indice)) return no("dato_inesistente");
     const d = f.data[indice]!;
     if (d.parameter !== undefined) return no("parametro");
-    const copia = { ...d, name: nomeDellaCopia(new Set([...f.data, ...(p.shared_constants ?? [])].map((x) => x.name)), d.name) };
+    const copia = { ...senzaRicordo(d), name: nomeDellaCopia(new Set([...f.data, ...(p.shared_constants ?? [])].map((x) => x.name)), d.name) };
     return valida(
       cambiaDati(p, f.id, (dati) => [...dati.slice(0, indice + 1), copia, ...dati.slice(indice + 1)]),
       prossimo,
@@ -655,15 +609,8 @@ export const cambiaComune =
   (indice: number, d: Dato): Operazione =>
   (p, prossimo) => {
     if (!esisteLaComune(p, indice)) return no("dato_inesistente");
-    const comuni = comuniDi(p);
-    const vecchio = comuni[indice]!.name;
-    const altre = comuni.filter((_, i) => i !== indice);
-    const occupato = [...altre, ...p.functions.flatMap((f) => f.data)].some((x) => x.name === d.name) || p.functions.some((f) => f.name === d.name);
-    const regole = d.name !== vecchio && eUnaParolaSola(d.name) && !altre.some((x) => x.name === vecchio) && !occupato;
-    const nelTesto = (t: string) => rinominaNelTesto(t, vecchio, d.name);
-    const rinominato = regole ? funzioniDellaComune(p, vecchio).reduce((q, f) => cambiaDati(q, f.id, (x) => x, (b) => conTesti(b, nelTesto), nelTesto), p) : p;
     return valida(
-      conComuni(rinominato, comuni.map((x, i) => (i === indice ? senzaVuoti(d) : x))),
+      conComuni(p, comuniDi(p).map((x, i) => (i === indice ? alPostoDi(x, senzaVuoti(d)) : x))),
       prossimo,
     );
   };
@@ -686,7 +633,7 @@ export const duplicaComune =
     if (!esisteLaComune(p, indice)) return no("dato_inesistente");
     const comuni = comuniDi(p);
     const d = comuni[indice]!;
-    const copia = { ...d, name: nomeDellaCopia(new Set([...comuni, ...p.functions.flatMap((f) => f.data)].map((x) => x.name)), d.name) };
+    const copia = { ...senzaRicordo(d), name: nomeDellaCopia(new Set([...comuni, ...p.functions.flatMap((f) => f.data)].map((x) => x.name)), d.name) };
     return valida(
       conComuni(p, [...comuni.slice(0, indice + 1), copia, ...comuni.slice(indice + 1)]),
       prossimo,

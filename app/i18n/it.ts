@@ -1033,6 +1033,9 @@ export const it = {
   casoDatiDi: "Dati di lavoro di {nome}",
   casoOutputFunzione: "Output atteso (ciò che scrive, poi «→ valore» per ciò che restituisce, o «nome = valore» per ogni parametro per riferimento o di uscita)",
   casoDatoMancante: "{dato} (non è un dato)",
+  /** Dopo la conferma di un dato col nome che le regole non possono prendere (vuoto, con uno spazio, già di un altro), se
+   * qualche regola lo usa: il nome che hanno ancora. */
+  regoleColNomeDiPrima: "Le regole usano ancora «{nome}»: correggi il nome del dato e cambiano da sole.",
   /** Dopo la rinomina di un dato che una lettura riceve, se un altro dato con quel nome riceve una lettura dalla stessa
    * radice: i valori dei casi restano. {dove}: le parti `casoValoriRestanoIn` e `casoValoriRestanoNelProgramma` unite. */
   casoValoriRestano: "Nei test i valori che vanno a «{nome}» restano com'erano: un dato con quel nome riceve una lettura anche {dove}. Se un valore era del dato rinominato, scegli «{nuovo}» nel test.",
