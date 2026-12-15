@@ -16,6 +16,12 @@
 // - la pressione di un pulsante del mouse che non è il primo (il tasto destro), né il fuoco che sposta: apre un menu
 //   dove sta il puntatore, e i campi confermati alla pressione si chiuderebbero e porterebbero sotto il puntatore
 //   un'altra riga prima del menu (misurato: il menu si apriva sul caso salito sotto il puntatore).
+//
+// IL DOPPIO CLIC su un'altra riga (un dato, un record, un test): la prima pressione conferma, la scheda si chiude e le righe
+// sotto di lei salgono; la seconda cadrebbe su un'altra riga e aprirebbe quella, o nulla (misurato: dal primo test al
+// secondo si apriva il terzo, dal primo record al secondo un dato). Le righe che si aprono col doppio clic portano
+// `data-si-apre`, e il doppio clic apre quella premuta la prima volta. I blocchi del flowchart no: i campi di un blocco
+// gli stanno sopra, e chiudendosi non spostano nulla.
 import { useEffect, useRef, type RefObject } from "react";
 import { sulMac } from "./piattaforma";
 
@@ -28,6 +34,48 @@ function sullaBarra(e: PointerEvent): boolean {
   const x = e.clientX - r.left - toccato.clientLeft;
   const y = e.clientY - r.top - toccato.clientTop;
   return (toccato.scrollHeight > toccato.clientHeight && x >= toccato.clientWidth) || (toccato.scrollWidth > toccato.clientWidth && y >= toccato.clientHeight);
+}
+
+/** La riga che si apre col doppio clic sotto la pressione, se non cade su un suo comando (il segno, il «⋯», una casella), che
+ * fa il suo lavoro. */
+const chiSiApre = (n: EventTarget | null): Element | null => (n instanceof Element && !n.closest("button, input, select, a") ? n.closest("[data-si-apre]") : null);
+
+/** Il doppio clic cominciato con una pressione che ha confermato i campi aperti: la riga premuta la prima volta, e quella
+ * dell'ultima pressione, finché non si sa se comincia un clic nuovo. */
+let gesto: { premuta: Element | null; ultima: Element | null } | null = null;
+
+function seguiIlDoppioClic(premuta: Element | null): void {
+  if (gesto) {
+    gesto.ultima = premuta;
+    return;
+  }
+  if (!premuta) return;
+  const g = (gesto = { premuta: null as Element | null, ultima: premuta as Element | null });
+  const finisci = () => {
+    gesto = null;
+    document.removeEventListener("mousedown", secondo, true);
+    document.removeEventListener("click", secondo, true);
+    document.removeEventListener("dblclick", secondo, true);
+  };
+  // `detail` conta i clic nello stesso punto: 1 un clic nuovo, 2 il secondo di un doppio clic. Il secondo non arriva a ciò
+  // che è salito sotto il puntatore del mouse (un'altra riga, «Aggiungi un dato»).
+  const secondo = (e: MouseEvent) => {
+    if (e.type === "mousedown" && e.detail < 2) {
+      g.premuta = g.ultima;
+      g.ultima = null;
+      if (!g.premuta) finisci();
+      return;
+    }
+    if (e.detail < 2) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type !== "dblclick") return;
+    finisci();
+    if (g.premuta?.isConnected) g.premuta.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true, detail: 2 }));
+  };
+  document.addEventListener("mousedown", secondo, true);
+  document.addEventListener("click", secondo, true);
+  document.addEventListener("dblclick", secondo, true);
 }
 
 export function useConfermaFuori(modulo: RefObject<HTMLElement | null>, conferma: (torna: boolean) => void): void {
@@ -51,7 +99,9 @@ export function useConfermaFuori(modulo: RefObject<HTMLElement | null>, conferma
       if (secondario) return;
       // Sulla barra di scorrimento come dentro: nemmeno il fuoco che eventualmente esce conferma.
       clicDentro = dentro(e.target) || sullaBarra(e);
-      if (!clicDentro && !conferma(e.target)) confermaOra.current(false);
+      if (clicDentro || conferma(e.target)) return;
+      seguiIlDoppioClic(chiSiApre(e.target));
+      confermaOra.current(false);
     };
     const tasto = () => {
       clicDentro = false;

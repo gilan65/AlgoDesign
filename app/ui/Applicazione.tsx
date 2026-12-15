@@ -33,7 +33,8 @@ import { Esecuzione, nomeDellaRichiesta, type Comando, type LivelloDellaPila } f
 import { Riesecuzione, siRipartiDa, type EsitoDellaRipartenza } from "../core/esecuzione/ripartenza";
 import type { Origine, Riga } from "../core/interprete/interprete";
 import { csv, TabellaMostrata, type ChiamataNelWatch, type DatoNelWatch, type Traccia } from "../core/esecuzione/traccia";
-import { annulla, applica, inizia, nomiDiPrima, ripeti, siAnnulla, siRipete, type Cronologia } from "../core/modifica/cronologia";
+import { annulla, applica, inizia, ripeti, siAnnulla, siRipete, type Cronologia } from "../core/modifica/cronologia";
+import { nomeDelleRegole } from "../core/modifica/nomi";
 import { Tabs } from "@ark-ui/react/tabs";
 import type { EsitoDelCaso } from "../core/casi/esito";
 import { datiLettiAltrove, datiLettiNellaRadice } from "../core/casi/voci";
@@ -2872,13 +2873,13 @@ export function Applicazione({
     }
     // Una costante comune senza più la casella «globale» che altre funzioni usano: prima gli attributi, poi la finestra
     // chiede se toglierla dalle comuni (le altre funzioni mostreranno un errore).
-    const vecchio = comune ? costantiComuni?.[indice]?.name : undefined;
-    const chi = comune && !bozza.globale && vecchio !== undefined ? funzioniCheUsano(progetto, vecchio).filter((id) => id !== mostrata.id) : [];
+    const vecchia = comune ? costantiComuni?.[indice] : undefined;
+    const chi = vecchia !== undefined && !bozza.globale ? funzioniCheUsano(progetto, nomeDelleRegole(vecchia)).filter((id) => id !== mostrata.id) : [];
     const chiede = chi.length > 0;
     const dopo = chiede ? { comune, indice } : doveDopo(progetto, { indice, comune }, bozza);
     const fuoco = torna && modoDati === "scheda" ? rigaDelDato(dopo.indice, dopo.comune) : null;
     const op = passoDelDato(progetto, { indice, comune }, bozza, chiede);
-    const voci = op ? avvisoDelleVociCheRestano(progetto, indice, comune, bozza) : null;
+    const voci = op ? avvisoDellaRinomina(progetto, op, indice, comune, dopo, bozza) : null;
     if (op && !modifica(op)) return false;
     if (voci !== null) setAvviso(voci);
     setAggiunto(null);
@@ -2887,13 +2888,25 @@ export function Applicazione({
     else if (fuoco) setFuocoDato(fuoco);
     return true;
   }
+  /** Che cosa dire dopo il passo `op` che conferma un dato, che sta poi in `dopo`: se il suo nome non è buono, il nome che le
+   * regole hanno ancora (solo se lo usano: correggendolo cambiano da sole, e non vanno riscritte); se no, le voci dei casi
+   * che restano. */
+  function avvisoDellaRinomina(p: Progetto, op: Operazione, indice: number, comune: boolean, dopo: { readonly comune: boolean; readonly indice: number }, bozza: BozzaDelDato): string | null {
+    const r = op(p, cronologia.prossimo);
+    const d = r.ok ? (dopo.comune ? (r.progetto.shared_constants ?? []) : datiDi(r.progetto, mostrata.id))[dopo.indice] : undefined;
+    const nome = d && nomeDelleRegole(d);
+    if (r.ok && d && nome !== undefined && nome !== d.name && (dopo.comune ? regoleCheUsanoLaComune(r.progetto, nome) : regoleCheUsano(r.progetto, nome, mostrata.id)) > 0)
+      return riempi(testi.regoleColNomeDiPrima, { nome });
+    return avvisoDelleVociCheRestano(p, indice, comune, bozza);
+  }
   /** Rinominando un dato che una lettura riceve, i valori dei casi restano dove un altro dato con quel nome la riceve
    * dalla stessa radice: l'avviso dice dove. Si calcola sul progetto di prima del passo (dopo il nome è già quello
-   * nuovo), da ogni conferma del dato: Invio, il clic fuori e i comandi che confermano i campi aperti. */
+   * nuovo). */
   function avvisoDelleVociCheRestano(p: Progetto, indice: number, comune: boolean, bozza: BozzaDelDato): string | null {
     if (comune) return null;
     const nome = datoDaBozza(bozza).name;
-    const vecchioNome = datiDi(p, mostrata.id)[indice]?.name;
+    const vecchio = datiDi(p, mostrata.id)[indice];
+    const vecchioNome = vecchio && nomeDelleRegole(vecchio);
     const restano = vecchioNome !== undefined && vecchioNome !== nome && eUnaParolaSola(nome) ? vociCheRestano(p, indice, mostrata.id) : [];
     if (restano.length === 0) return null;
     const luoghi = [...new Set(restano.flatMap((r) => r.altre))].map((a) => (a === null ? testi.casoValoriRestanoNelProgramma : riempi(testi.casoValoriRestanoIn, { nome: a })));
@@ -3029,15 +3042,14 @@ export function Applicazione({
       return;
     }
     if (comune) {
-      const regole = regoleCheUsanoLaComune(c.presente, d.name);
+      const regole = regoleCheUsanoLaComune(c.presente, nomeDelleRegole(d));
       if (regole > 0 || sempre) setEliminando({ indice, nome: d.name, regole, comune });
       else eliminaIlDato({ indice, nome: d.name, regole, comune }, c);
       return;
     }
-    // Le regole si contano anche coi nomi che il dato aveva prima e che nessun dato porta più: un nome nuovo che
-    // non è una parola sola non entra nelle regole, che restano scritte col nome vecchio, e il dato è usato lo stesso.
-    const definiti = new Set([...datiDi(c.presente, mostrata.id), ...(c.presente.shared_constants ?? [])].map((x) => x.name));
-    const regole = regoleCheUsano(c.presente, [d.name, ...nomiDiPrima(c, indice, mostrata.id).filter((n) => !definiti.has(n))], mostrata.id);
+    // Le regole si contano col nome che hanno del dato: un nome che non possono prendere (con uno spazio, già di un
+    // altro) non ci entra, restano scritte col nome di prima, e il dato è usato lo stesso.
+    const regole = regoleCheUsano(c.presente, nomeDelleRegole(d), mostrata.id);
     // Un parametro: anche le chiamate della sua funzione, che hanno un argomento per lui.
     const chiamate = d.parameter === undefined ? undefined : { funzione: mostrata.name ?? "", n: chiamateDi(c.presente, mostrata.name ?? "").length };
     const daEliminare = { indice, nome: d.name, regole, ...(chiamate ? { chiamate } : {}) };
@@ -3327,7 +3339,7 @@ export function Applicazione({
       const passo = passoDelDato(c.presente, { indice, comune }, bozza);
       if (!comune && aggiunto?.indice === indice && stessoDato(aggiunto.vuoto, datoDaBozza(bozza))) c = aggiunto.prima;
       else if (passo) {
-        voci = avvisoDelleVociCheRestano(c.presente, indice, comune, bozza);
+        voci = avvisoDellaRinomina(c.presente, passo, indice, comune, doveDopo(c.presente, { indice, comune }, bozza), bozza);
         unPasso(passo, "dati");
       }
     }

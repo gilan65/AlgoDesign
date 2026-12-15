@@ -1,0 +1,175 @@
+// Un dato rinominato porta sempre con sé le regole, anche passando da un nome sbagliato, e il doppio clic su un'altra riga
+// apre quella riga, nei motori veri.
+//
+// - Tre dati di un flowchart già disegnato (i lati di un triangolo) rinominati a, b, c, nella scheda e nelle celle, con un
+//   nome sbagliato di mezzo (già di un altro dato, vuoto, con uno spazio, con un accento, con una cifra davanti), scritto
+//   nella riga sbagliata, o scambiato con quello di un altro. I nomi si leggono dalla vista dei dati, le regole dai nomi
+//   accessibili dei blocchi, e ogni regola deve dire il nome del suo dato. Controllo positivo: al nome di mezzo la stessa
+//   lettura trova le regole che non sono ancora cambiate.
+// - Al nome di mezzo la riga di stato dice quale nome hanno ancora le regole; corretto il nome, la frase non c'è più; con un
+//   nome buono, o un dato che nessuna regola usa, non c'è mai.
+// - Lo stesso coi dati aggiunti nella sessione, e salvando a metà.
+// - Il doppio clic vero (due pressioni nello stesso punto) sul nome di un'altra riga con la scheda di una aperta e un testo
+//   scritto: un dato, un record, un test. La scheda che si apre è quella della riga premuta, e il testo scritto resta.
+//
+// CHE COSA NON GUARDA: i parametri, le costanti comuni, i campi dei record e le voci dei test (le stesse operazioni, nel
+// nucleo: `core/modifica/nomi.test.ts`); il doppio clic col tocco su uno schermo.
+
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { it } from "../i18n/it";
+import { riempi } from "../i18n/lingue";
+import { apriVuota, costruisciFinzione } from "./pagina";
+import { quiete } from "./stati-dell-app";
+
+test.beforeAll(costruisciFinzione);
+
+const FILE = "C:\\Utenti\\prova\\triangolo.algo";
+const LATI = ["primo_lato", "secondo_lato", "terzo_lato"] as const;
+const scrivi = (id: string, testo: string) => ({ id, kind: "write", values: [testo], newline: true });
+
+/** Il flowchart già disegnato coi tre lati; senza `dati`, le regole ci sono e i dati si aggiungono nella sessione. */
+const triangolo = (dati: boolean) =>
+  JSON.stringify({
+    format: "algodesign",
+    schema_version: 2,
+    metadata: { name: "triangolo" },
+    functions: [
+      {
+        id: "f1",
+        kind: "main",
+        data: dati ? LATI.map((name) => ({ name, type: "integer", role: "input" })) : [],
+        body: [
+          ...LATI.map((target, i) => ({ id: `b${i + 1}`, kind: "read", target })),
+          { id: "b4", kind: "if", condition: `${LATI[0]} == ${LATI[1]} and ${LATI[1]} == ${LATI[2]}`, then: [scrivi("b5", '"equilatero"')], else: [scrivi("b6", '"altro"')] },
+        ],
+        end: { id: "b7" },
+      },
+    ],
+  });
+
+async function comincia(page: Page, modo: "scheda" | "celle", file: string): Promise<void> {
+  await apriVuota(page, { lingua: "it", modoDeiDati: modo }, { argomento: FILE, file: { [FILE]: file } });
+  await expect(page.getByRole("status")).toContainText("triangolo.algo");
+  await quiete(page);
+}
+
+const riga = (page: Page, i: number) => page.locator("tr[data-dato]").nth(i);
+const nomeNellaCella = (page: Page, i: number) => page.getByRole("textbox", { name: riempi(it.campoDellaRiga, { campo: it.datiNome, n: String(i + 1) }), exact: true });
+
+async function rinomina(page: Page, modo: "scheda" | "celle", i: number, nome: string): Promise<void> {
+  if (modo === "celle") await nomeNellaCella(page, i).fill(nome);
+  else {
+    await riga(page, i).focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("form").getByRole("textbox", { name: it.datiNome, exact: true }).fill(nome);
+  }
+  await page.keyboard.press("Enter");
+  if (modo === "scheda") await expect(page.getByRole("form")).toHaveCount(0);
+  await quiete(page);
+}
+
+/** I nomi dei dati nella vista, e quelli che le tre Letture e la condizione nominano nel flowchart. */
+async function leggi(page: Page, modo: "scheda" | "celle"): Promise<{ dati: string[]; letture: string[]; condizione: string[] }> {
+  const righe = page.locator("tr[data-dato]");
+  const dati = modo === "celle" ? await righe.locator("th input").evaluateAll((cs) => cs.map((c) => (c as HTMLInputElement).value)) : await righe.evaluateAll((rs) => rs.map((r) => r.querySelector("th [class*=nome]")?.textContent ?? ""));
+  const parole = async (id: string, quali: RegExp) => [...(await page.locator(`[data-blocco="${id}"]`).getAttribute("aria-label"))!.matchAll(quali)].map((m) => m[1]!);
+  const letture: string[] = [];
+  for (const id of ["b1", "b2", "b3"]) letture.push((await parole(id, /([\p{L}\d_]+)\P{L}*$/gu)).join());
+  return { dati, letture, condizione: [...new Set(await parole("b4", /\b([a-z_]+)\b(?=\s*==|\s+and\b|\W*$)/g))] };
+}
+
+/** Le sequenze di nomi (la riga, il nome scritto), e i nomi alla fine. */
+const SEQUENZE: Record<string, { passi: readonly (readonly [number, string])[]; fine: readonly string[] }> = {
+  "senza sviste": { passi: [[0, "a"], [1, "b"], [2, "c"]], fine: ["a", "b", "c"] },
+  "il secondo e il terzo scritti «a»": { passi: [[0, "a"], [1, "a"], [2, "a"], [1, "b"], [2, "c"]], fine: ["a", "b", "c"] },
+  "con uno spazio": { passi: [[0, "a"], [1, "lato b"], [1, "b"], [2, "c"]], fine: ["a", "b", "c"] },
+  "con un accento": { passi: [[0, "a"], [1, "è"], [1, "b"], [2, "c"]], fine: ["a", "b", "c"] },
+  "con una cifra davanti": { passi: [[0, "a"], [1, "2l"], [1, "b"], [2, "c"]], fine: ["a", "b", "c"] },
+  "svuotato": { passi: [[0, "a"], [1, ""], [1, "b"], [2, "c"]], fine: ["a", "b", "c"] },
+  "«b» scritto prima nella riga sbagliata": { passi: [[0, "b"], [1, "b"], [0, "a"], [2, "c"]], fine: ["a", "b", "c"] },
+  "due nomi scambiati": { passi: [[0, "a"], [1, "b"], [2, "c"], [0, "b"], [1, "a"]], fine: ["b", "a", "c"] },
+};
+
+for (const modo of ["scheda", "celle"] as const)
+  test(`${modo === "scheda" ? "nella scheda" : "nelle celle"}, un dato rinominato passando da un nome sbagliato porta con sé le regole`, async ({ page }, info) => {
+    test.setTimeout(120_000);
+    const sbagliate: string[] = [];
+    const frase = (nome: string) => page.getByText(riempi(it.regoleColNomeDiPrima, { nome }), { exact: true });
+    const qualunqueFrase = page.getByText(/^Le regole usano ancora «/);
+    for (const [nome, { passi, fine }] of Object.entries(SEQUENZE)) {
+      await comincia(page, modo, triangolo(true));
+      for (const [i, n] of passi) await rinomina(page, modo, i, n);
+      const l = await leggi(page, modo);
+      if (JSON.stringify(l) !== JSON.stringify({ dati: fine, letture: fine, condizione: fine })) sbagliate.push(`${nome}: ${JSON.stringify(l)}`);
+      if ((await qualunqueFrase.count()) > 0) sbagliate.push(`${nome}: alla fine la frase c'è ancora`);
+    }
+    // Controllo positivo: fermandosi al nome di mezzo, le regole del secondo dato hanno ancora il nome di prima.
+    await comincia(page, modo, triangolo(true));
+    await rinomina(page, modo, 0, "a");
+    expect(await qualunqueFrase.count(), "la frase c'è con un nome buono").toBe(0);
+    await rinomina(page, modo, 0, LATI[0]);
+    await rinomina(page, modo, 1, "2l");
+    await expect(frase(LATI[1])).toBeVisible();
+    const aMeta = await leggi(page, modo);
+    console.log(`[${info.project.name}] rinomina, ${modo}: sequenze ${Object.keys(SEQUENZE).length}, sbagliate ${sbagliate.length}; al nome di mezzo ${JSON.stringify(aMeta)}`);
+    expect(sbagliate).toEqual([]);
+    expect(aMeta).toEqual({ dati: [LATI[0], "2l", LATI[2]], letture: [...LATI], condizione: [...LATI] });
+  });
+
+test("lo stesso coi dati aggiunti nella sessione, e salvando mentre un nome è sbagliato", async ({ page }) => {
+  await comincia(page, "scheda", triangolo(false));
+  for (const n of LATI) {
+    await page.getByRole("button", { name: it.aggiungiDato, exact: true }).click();
+    await page.getByRole("form").getByRole("textbox", { name: it.datiNome, exact: true }).fill(n);
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("form")).toHaveCount(0);
+  }
+  await rinomina(page, "scheda", 0, "a");
+  await rinomina(page, "scheda", 1, "a");
+  await rinomina(page, "scheda", 2, "a");
+  await page.keyboard.press("Control+s");
+  await quiete(page);
+  await rinomina(page, "scheda", 1, "b");
+  await rinomina(page, "scheda", 2, "c");
+  expect(await leggi(page, "scheda")).toEqual({ dati: ["a", "b", "c"], letture: ["a", "b", "c"], condizione: ["a", "b", "c"] });
+});
+
+test("il doppio clic su un'altra riga, con la scheda di una aperta, apre quella riga: un dato, un record, un test", async ({ page }, info) => {
+  test.setTimeout(120_000);
+  const progetto = JSON.stringify({
+    format: "algodesign",
+    schema_version: 2,
+    metadata: { name: "triangolo" },
+    records: ["uno", "due", "tre"].map((name) => ({ name, fields: [{ name: "n", type: "integer" }] })),
+    functions: [{ id: "f1", kind: "main", data: ["x", "y", "z"].map((name) => ({ name, type: "integer", initial: "1" })), body: [scrivi("b1", "x"), scrivi("b2", "y"), scrivi("b3", "z")], end: { id: "b4" } }],
+    test_cases: ["t1", "t2", "t3"].map((name) => ({ name, inputs: [], expected: { output: "1\n1\n1\n" } })),
+  });
+  /** Due pressioni nello stesso punto, quello in cui il testo si vede adesso: `dblclick` di un elemento lo cercherebbe di nuovo. */
+  async function doppioClic(testo: Locator): Promise<void> {
+    await testo.scrollIntoViewIfNeeded();
+    const q = (await testo.boundingBox())!;
+    await page.mouse.dblclick(q.x + q.width / 2, q.y + q.height / 2);
+    await quiete(page);
+  }
+  const tabelle = [
+    { genere: "dato", righe: "tr[data-dato] th [class*=nome]", nomi: ["x", "y", "z"], titolo: it.modificaDelDato, campo: it.datiNome },
+    { genere: "record", righe: "tr[data-record] th", nomi: ["uno", "due", "tre"], titolo: it.modificaDelRecord, campo: it.recordNome },
+    { genere: "test", righe: "tr[data-caso] th", nomi: ["t1", "t2", "t3"], titolo: it.modificaDelCaso, campo: it.casoNome },
+  ];
+  const sbagliate: string[] = [];
+  let provate = 0;
+  for (const { genere, righe, nomi, titolo, campo } of tabelle)
+    for (const [da, a] of [[0, 1], [0, 2], [1, 2], [2, 0]] as const) {
+      await comincia(page, "scheda", progetto);
+      if (genere === "test") await page.getByRole("tab", { name: /^Test \(\d+\)$/ }).click();
+      await doppioClic(page.locator(righe).nth(da));
+      await page.getByRole("form").getByRole("textbox", { name: campo, exact: true }).fill("scritto");
+      await doppioClic(page.locator(righe).nth(a));
+      const aperte = await page.getByRole("form").evaluateAll((fs) => fs.map((f) => f.getAttribute("aria-label")));
+      const testi = await page.locator(righe).allTextContents();
+      if (aperte.join() !== riempi(titolo, { nome: nomi[a]! }) || !testi[da]!.includes("scritto") || testi.length !== nomi.length) sbagliate.push(`${genere} ${da} → ${a}: aperte [${aperte.join()}], righe [${testi.join()}]`);
+      provate++;
+    }
+  console.log(`[${info.project.name}] doppio clic su un'altra riga: ${provate} provate, sbagliate ${sbagliate.length}`);
+  expect(sbagliate).toEqual([]);
+});

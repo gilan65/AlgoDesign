@@ -46,6 +46,47 @@ export function rinominaNelTesto(testo: string, vecchio: string, nuovo: string):
   return fuori + c.slice(fatto).join("");
 }
 
+const segno = (p: Parola | undefined, testo: string) => p?.genere === "segno" && p.testo === testo;
+
+/** La posizione della parentesi che apre quella chiusa in `j` (`]` con `[`, `)` con `(`), anche con altre annidate. */
+function apertaDa(ps: readonly Parola[], j: number, chiusa: string, aperta: string): number {
+  let profondita = 0;
+  for (; j >= 0; j--) {
+    if (segno(ps[j], chiusa)) profondita++;
+    else if (segno(ps[j], aperta) && --profondita === 0) return j;
+  }
+  return -1;
+}
+
+/** Ciò di cui la parola in posizione `k` è il campo: il nome del dato (`a` in `a.voto`, `t` in `t[i].voto`, sopra gli
+ * indici fra parentesi quadre), o `f()` per il risultato della funzione `f` (`f(a).voto`, `f(x)[i].voto`); nessuno per il
+ * campo di un campo. */
+const baseDelCampo = (ps: readonly Parola[], k: number): string | undefined => {
+  if (!segno(ps[k - 1], ".")) return undefined;
+  let j = k - 2;
+  while (j >= 0 && segno(ps[j], "]")) j = apertaDa(ps, j, "]", "[") - 1;
+  const chiamata = j >= 0 && segno(ps[j], ")");
+  if (chiamata) j = apertaDa(ps, j, ")", "(") - 1;
+  return j >= 0 && ps[j]!.genere === "nome" && !segno(ps[j - 1], ".") ? (chiamata ? `${ps[j]!.testo}()` : ps[j]!.testo) : undefined;
+};
+
+/** Il testo con ogni campo di un dato di `basi` rinominato secondo `nomi` (vecchio → nuovo), in un passo solo: due campi
+ * scambiati di nome si scambiano davvero. */
+export function rinominaICampiNelTesto(testo: string, basi: ReadonlySet<string>, nomi: ReadonlyMap<string, string>): string {
+  const ps = paroleTolleranti(testo);
+  const c = Array.from(testo);
+  let fuori = "";
+  let fatto = 0;
+  ps.forEach((x, k) => {
+    const nuovo = x.genere === "nome" ? nomi.get(x.testo) : undefined;
+    const base = baseDelCampo(ps, k);
+    if (nuovo === undefined || base === undefined || !basi.has(base)) return;
+    fuori += c.slice(fatto, x.da).join("") + nuovo;
+    fatto = x.a;
+  });
+  return fuori + c.slice(fatto).join("");
+}
+
 /** Vero se il testo nomina il dato `nome` (come parola). */
 export const nomina = (testo: string, nome: string): boolean => comeDato(paroleTolleranti(testo), nome).length > 0;
 

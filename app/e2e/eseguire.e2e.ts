@@ -315,9 +315,12 @@ test.describe("gli scenari del compito Eseguire, alla misura del portatile del l
     await dati.click();
     await expect(dati).toHaveAttribute("aria-expanded", "false");
     await page.keyboard.press("F5");
-    const valori = { n: ["3"], voto: ["7", "8", "6"] };
-    await expect.poll(async () => (await rispondi(page, valori)) || (await page.getByRole("textbox", { name: /^Valore di/ }).count()) === 0, { timeout: 10_000 }).toBe(true);
-    for (let i = 0; i < 6; i++) if (!(await rispondi(page, valori))) await page.waitForTimeout(200);
+    // Ogni valore nel suo campo, quando il campo è vuoto: subito dopo Invio quello di prima può essere ancora lì col suo testo.
+    for (const [dato, valore] of [["n", "3"], ["voto", "7"], ["voto", "8"], ["voto", "6"]] as const) {
+      await expect(valoreDi(page, dato)).toHaveValue("");
+      await valoreDi(page, dato).fill(valore);
+      await valoreDi(page, dato).press("Enter");
+    }
     await expect(page.locator("[data-stato-esecuzione]")).toHaveText(it.statoFinita);
     await passo("la vista dei dati ancora chiusa a esecuzione finita", async () => (await dati.getAttribute("aria-expanded")) === "false");
   });

@@ -8,13 +8,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { apri } from "../progetto/formato";
 import type { Blocco, Progetto } from "../progetto/modello";
-import { annulla, applica, inizia, nomiDiPrima, passiDaAnnullare, ripeti, siAnnulla, siRipete, type Cronologia } from "./cronologia";
+import { annulla, applica, inizia, passiDaAnnullare, ripeti, siAnnulla, siRipete, type Cronologia } from "./cronologia";
 import {
   aggiungiDato,
   cambiaDato,
   campi,
-  duplicaDato,
-  spostaDato,
   dove,
   elimina,
   eliminaDato,
@@ -206,46 +204,6 @@ test("un identificatore annullato non torna: il numero libero non va mai indietr
   const via = applica(c, elimina("b9"));
   if (!via.ok) throw new Error("elimina");
   expect(trova(annulla(via.cronologia).presente, "b9")).toEqual(trova(riferimento, "b9"));
-});
-
-test("i nomi di prima di un dato: si risale la cronologia anche oltre un dato aggiunto o tolto, e ci si ferma dove il dato nasce", () => {
-  const passi = (operazioni: readonly Operazione[]) =>
-    operazioni.reduce((c, op) => {
-      const e = applica(c, op);
-      if (!e.ok) throw new Error("passo rifiutato");
-      return e.cronologia;
-    }, inizia(riferimento));
-  // «contati» (posizione 3) rinominato due volte, poi un dato aggiunto in fondo e il primo tolto: ora sta in posizione 2.
-  const c = passi([rinominaDato(3, "conta ti"), rinominaDato(3, ""), aggiungiDato({ name: "k", type: "integer" }), eliminaDato(0)]);
-  expect(c.presente.functions[0]!.data[2]!.name).toBe("");
-  expect(nomiDiPrima(c, 2)).toEqual(["conta ti", "contati"]);
-  // Il dato aggiunto nasce in un passo: nessun nome di prima; un dato mai rinominato nemmeno.
-  expect(nomiDiPrima(c, 7)).toEqual([]);
-  expect(nomiDiPrima(c, 0)).toEqual([]);
-  expect(nomiDiPrima(inizia(riferimento), 3)).toEqual([]);
-  expect(nomiDiPrima(c, 99)).toEqual([]);
-  // Controllo positivo dello spostamento: la posizione 2 senza tener conto del dato tolto sarebbe stata «media».
-  expect(c.passato.at(-1)!.functions[0]!.data[2]!.name).toBe("media");
-});
-
-test("i nomi di prima di un dato spostato su o giù, e oltre un dato duplicato sopra di lui", () => {
-  const passi = (operazioni: readonly Operazione[]) =>
-    operazioni.reduce((c, op) => {
-      const e = applica(c, op);
-      if (!e.ok) throw new Error("passo rifiutato");
-      return e.cronologia;
-    }, inizia(riferimento));
-  // «contati» (posizione 3) rinominato, spostato su (in posizione 2) e poi, duplicato «voto» sopra, in posizione 3.
-  const c = passi([rinominaDato(3, "conta ti"), spostaDato(3, -1), duplicaDato(1)]);
-  expect(c.presente.functions[0]!.data.map((d) => d.name).slice(0, 5)).toEqual(["n", "voto", "voto_2", "conta ti", "media"]);
-  expect(nomiDiPrima(c, 3)).toEqual(["contati"]);
-  // «media», scavalcato dallo spostamento, non ha avuto altri nomi; la copia nasce col duplicato.
-  expect(nomiDiPrima(c, 4)).toEqual([]);
-  expect(nomiDiPrima(c, 2)).toEqual([]);
-  // E giù: «voto» spostato sotto «media».
-  const giu = passi([rinominaDato(1, "punti"), spostaDato(1, 1)]);
-  expect(nomiDiPrima(giu, 2)).toEqual(["voto"]);
-  expect(nomiDiPrima(giu, 1)).toEqual([]);
 });
 
 test(`i passi da annullare sono al più ${passiDaAnnullare}: oltre si dimentica il più vecchio`, () => {

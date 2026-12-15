@@ -342,6 +342,7 @@ export function VistaCasi({
                   onFocus={(e) => e.target === e.currentTarget && scegli(indice)}
                   // Il clic sulla casella seleziona il caso, non lo sceglie: l'esito sotto di lui non si apre.
                   onClick={(e) => !(e.target as Element).closest("input") && scegli(indice)}
+                  data-si-apre={modifica ? "" : undefined}
                   onDoubleClick={modifica ? (e) => !(e.target as Element).closest("input") && modifica.apri(indice) : undefined}
                   onKeyDown={(e) => tasto(e, indice)}
                   onContextMenu={menuSu(indice)}

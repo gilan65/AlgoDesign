@@ -17,10 +17,9 @@
 // con una Scrittura), che cambiano con loro; le regole di validità dei record (nome, campi doppi, lunghezze), che sono
 // del controllo statico.
 
-import { paroleTolleranti, type Parola } from "../espressioni/analizzatore";
 import type { Dato, DefinizioneDelRecord, Funzione, Progetto } from "../progetto/modello";
+import { alPostoDi, nomeDelleRegole, senzaRicordo } from "./nomi";
 import { nomeDellaCopia, valida, type Operazione, type Risultato } from "./operazioni";
-import { conTesti, eUnaParolaSola } from "./rinomina";
 
 const nessuno: Risultato = { ok: false, rifiuto: { motivo: "record_inesistente" } };
 
@@ -48,55 +47,6 @@ export const aggiungiRecord =
   (p, prossimo) =>
     valida(conRecord(p, [...recordDi(p), pulito(r)]), prossimo);
 
-const segno = (p: Parola | undefined, testo: string) => p?.genere === "segno" && p.testo === testo;
-
-/** La posizione della parentesi che apre quella chiusa in `j` (`]` con `[`, `)` con `(`), anche con altre annidate. */
-function apertaDa(ps: readonly Parola[], j: number, chiusa: string, aperta: string): number {
-  let profondita = 0;
-  for (; j >= 0; j--) {
-    if (segno(ps[j], chiusa)) profondita++;
-    else if (segno(ps[j], aperta) && --profondita === 0) return j;
-  }
-  return -1;
-}
-
-/** Ciò di cui la parola in posizione `k` è il campo: il nome del dato (`a` in `a.voto`, `t` in `t[i].voto`, sopra gli
- * indici fra parentesi quadre), o `f()` per il risultato della funzione `f` (`f(a).voto`, `f(x)[i].voto`); nessuno per il
- * campo di un campo. */
-const baseDelCampo = (ps: readonly Parola[], k: number): string | undefined => {
-  if (!segno(ps[k - 1], ".")) return undefined;
-  let j = k - 2;
-  while (j >= 0 && segno(ps[j], "]")) j = apertaDa(ps, j, "]", "[") - 1;
-  const chiamata = j >= 0 && segno(ps[j], ")");
-  if (chiamata) j = apertaDa(ps, j, ")", "(") - 1;
-  return j >= 0 && ps[j]!.genere === "nome" && !segno(ps[j - 1], ".") ? (chiamata ? `${ps[j]!.testo}()` : ps[j]!.testo) : undefined;
-};
-
-/** Il testo con ogni campo di un dato di `basi` rinominato secondo `nomi` (vecchio → nuovo), in un passo solo: due campi
- * scambiati di nome si scambiano davvero. */
-export function rinominaICampiNelTesto(testo: string, basi: ReadonlySet<string>, nomi: ReadonlyMap<string, string>): string {
-  const ps = paroleTolleranti(testo);
-  const c = Array.from(testo);
-  let fuori = "";
-  let fatto = 0;
-  ps.forEach((x, k) => {
-    const nuovo = x.genere === "nome" ? nomi.get(x.testo) : undefined;
-    const base = baseDelCampo(ps, k);
-    if (nuovo === undefined || base === undefined || !basi.has(base)) return;
-    fuori += c.slice(fatto, x.da).join("") + nuovo;
-    fatto = x.a;
-  });
-  return fuori + c.slice(fatto).join("");
-}
-
-/** I nomi dei dati del record `nome` che le regole della funzione vedono: i suoi e le costanti comuni che nessun suo dato
- * copre. */
-function datiDelRecordIn(f: Funzione, comuni: readonly Dato[], nome: string): ReadonlySet<string> {
-  const suoi = new Set(f.data.map((d) => d.name));
-  const delRecord = (d: Dato) => d.type === "record" && d.record === nome;
-  return new Set([...f.data.filter(delRecord), ...comuni.filter((d) => !suoi.has(d.name) && delRecord(d))].map((d) => d.name));
-}
-
 /**
  * Il record in quella posizione per intero, in un passo solo (la scheda conferma nome e campi insieme). `origini[k]` è la
  * posizione che il campo `k` aveva prima (assente per un campo nuovo): un campo con un'origine e un nome diverso è
@@ -110,26 +60,23 @@ export const cambiaRecord =
     if (!esiste(p, indice)) return nessuno;
     const records = recordDi(p);
     const prima = records[indice]!;
-    const altri = records.filter((_, i) => i !== indice);
-    const rinominato = r.name !== prima.name && !altri.some((x) => x.name === prima.name || x.name === r.name);
-    const daNome = rinominato ? r.name : prima.name;
-    const tipo = <D extends Dato>(d: D): D => (rinominato && d.type === "record" && d.record === prima.name ? { ...d, record: r.name } : d);
-
-    // I campi rinominati: dall'origine al nome nuovo, se valido e unico nel record.
-    const nomi = new Map<string, string>();
-    r.fields.forEach((c, k) => {
-      const j = origini[k];
-      const vecchio = j === undefined ? undefined : prima.fields[j]?.name;
-      const unico = r.fields.filter((x) => x.name === c.name).length === 1;
-      if (vecchio !== undefined && vecchio !== c.name && eUnaParolaSola(c.name) && unico) nomi.set(vecchio, c.name);
+    // I nomi cambiati, del record e dei campi, arrivano ai dati e alle regole passando da `valida` (nomi.ts).
+    const nuovo = pulito(r);
+    const dopo = alPostoDi(prima, {
+      ...nuovo,
+      fields: nuovo.fields.map((c, k) => {
+        const origine = origini[k] === undefined ? undefined : prima.fields[origini[k]!];
+        return origine === undefined ? c : alPostoDi(origine, c);
+      }),
     });
+    const suoNome = nomeDelleRegole(prima);
 
     // I valori nell'ordine dei campi: il campo `k` prende il valore del campo da cui viene; uno nuovo nessuno. Un elenco
     // che non ha un valore per campo di prima resta com'è (il controllo dice già la lunghezza).
     const stessoOrdine = r.fields.length === prima.fields.length && origini.every((j, k) => j === k);
     const riordina = <T>(xs: readonly T[], vuoto: T): readonly T[] => (xs.length === prima.fields.length ? r.fields.map((_, k) => (origini[k] === undefined ? vuoto : xs[origini[k]!]!)) : xs);
     const conIValori = <D extends Dato>(d: D): D => {
-      if (stessoOrdine || d.type !== "record" || d.record !== daNome || d.initial === undefined) return d;
+      if (stessoOrdine || d.type !== "record" || d.record !== suoNome || d.initial === undefined) return d;
       const v = d.initial;
       const elenco = (x: unknown): x is readonly string[] => Array.isArray(x) && x.every((y) => typeof y === "string");
       if (d.size === undefined) return elenco(v) ? { ...d, initial: riordina(v, "") } : d;
@@ -141,18 +88,18 @@ export const cambiaRecord =
      * riordinate al loro posto; un gruppo che non ha una voce per campo, o con le voci non una dopo l'altra (un caso
      * scritto apposta col dato sbagliato), resta com'è. */
     const conLeVoci = (f: Funzione): Funzione => {
-      const parametri = f.data.filter((d) => d.type === "record" && d.record === daNome && d.parameter !== undefined && d.parameter !== "out");
+      const parametri = f.data.filter((d) => d.type === "record" && d.record === suoNome && d.parameter !== undefined && d.parameter !== "out");
       if (stessoOrdine || parametri.length === 0 || f.test_cases === undefined) return f;
       const test_cases = f.test_cases.map((c) => {
         const gruppi = new Map(
           parametri.flatMap((d) => {
-            const posti = c.inputs.flatMap((v, i) => (v.data === d.name ? [i] : []));
+            const posti = c.inputs.flatMap((v, i) => (v.data === nomeDelleRegole(d) ? [i] : []));
             const n = d.size ?? 1;
             const contigue = posti.length > 0 && posti.at(-1)! - posti[0]! + 1 === posti.length;
             if (posti.length !== n * prima.fields.length || !contigue) return [];
             const suoi = posti.map((i) => c.inputs[i]!);
-            const nuove = Array.from({ length: n }, (_, i) => riordina(suoi.slice(i * prima.fields.length, (i + 1) * prima.fields.length), { data: d.name })).flat();
-            return [[d.name, nuove] as const];
+            const nuove = Array.from({ length: n }, (_, i) => riordina(suoi.slice(i * prima.fields.length, (i + 1) * prima.fields.length), { data: nomeDelleRegole(d) })).flat();
+            return [[nomeDelleRegole(d), nuove] as const];
           }),
         );
         const scritti = new Set<string>();
@@ -168,38 +115,12 @@ export const cambiaRecord =
       return { ...f, test_cases };
     };
 
-    // Le funzioni che restituiscono il record (o una sua tabella): il campo del loro risultato, `f(a).voto`.
-    const restituiscono = p.functions.filter((f) => f.return_type === "record" && f.return_record === prima.name && f.name !== undefined).map((f) => `${f.name}()`);
-    const comuni = (p.shared_constants ?? []).map(tipo).map(conIValori);
-    /** L'output atteso dei casi di una funzione che restituisce il record (o una sua tabella): le righe del risultato,
-     * `→ .voto = 7` e `→ [0].voto = 7`, col nome nuovo del campo; il resto dell'output resta. */
-    const conGliAttesi = (f: Funzione): Funzione => {
-      if (nomi.size === 0 || f.return_type !== "record" || f.return_record !== daNome || f.test_cases === undefined) return f;
-      const riga = (o: string) => o.replace(/^(→ (?:\[\d+\])*\.)([^ =\n]+)( = )/gm, (tutto, prima_: string, campo: string, dopo: string) => (nomi.has(campo) ? `${prima_}${nomi.get(campo)}${dopo}` : tutto));
-      return { ...f, test_cases: f.test_cases.map((c) => (c.expected.output === undefined ? c : { ...c, expected: { ...c.expected, output: riga(c.expected.output) } })) };
-    };
-    const functions = p.functions.map((f) => {
-      const g: Funzione = conGliAttesi(
-        conLeVoci({
-          ...f,
-          data: f.data.map(tipo).map(conIValori),
-          ...(rinominato && f.return_type === "record" && f.return_record === prima.name ? { return_record: r.name } : {}),
-        }),
-      );
-      if (nomi.size === 0) return g;
-      const basi = new Set([...datiDelRecordIn(g, comuni, daNome), ...restituiscono]);
-      if (basi.size === 0) return g;
-      const nelTesto = (t: string) => rinominaICampiNelTesto(t, basi, nomi);
-      return {
-        ...g,
-        body: g.body.map((b) => conTesti(b, nelTesto)),
-        end: g.end.return_value === undefined ? g.end : { ...g.end, return_value: nelTesto(g.end.return_value) },
-      };
-    });
+    const comuni = (p.shared_constants ?? []).map(conIValori);
+    const functions = p.functions.map((f) => conLeVoci({ ...f, data: f.data.map(conIValori) }));
     const { shared_constants: _, ...senza } = p;
     const conLeComuni = comuni.length === 0 ? senza : { ...senza, shared_constants: comuni };
     return valida(
-      conRecord({ ...conLeComuni, functions }, records.map((x, i) => (i === indice ? pulito(r) : x))),
+      conRecord({ ...conLeComuni, functions }, records.map((x, i) => (i === indice ? dopo : x))),
       prossimo,
     );
   };
@@ -221,7 +142,8 @@ export const duplicaRecord =
       ...(p.shared_constants ?? []).map((d) => d.name),
       ...p.functions.flatMap((f) => [...f.data.map((d) => d.name), ...(f.name === undefined ? [] : [f.name])]),
     ]);
-    const copia = { ...records[indice]!, name: nomeDellaCopia(usati, records[indice]!.name) };
+    const r = records[indice]!;
+    const copia = { ...senzaRicordo(r), name: nomeDellaCopia(usati, r.name), fields: r.fields.map(senzaRicordo) };
     return valida(conRecord(p, [...records.slice(0, indice + 1), copia, ...records.slice(indice + 1)]), prossimo);
   };
 
