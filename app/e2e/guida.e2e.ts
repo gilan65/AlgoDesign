@@ -94,6 +94,9 @@ test.describe("gli scenari del compito, alla misura del portatile del laboratori
     await page.keyboard.press("F10");
     const barretta = page.getByRole("toolbar", { name: it.barrettaEsecuzione, exact: true });
     await expect(barretta).toBeVisible();
+    // Al primo passo la striscia della pausa compare sopra il flowchart un fotogramma dopo la barretta, e la sposta in basso:
+    // il suo posto si misura con la striscia già lì.
+    await expect(page.locator("[data-striscia-della-pausa]")).toBeVisible();
     const prima = (await barretta.boundingBox())!;
     let gesti = 0;
     gesti++;
@@ -183,13 +186,27 @@ test("Esc premuto subito col menu «Aiuto» aperto sopra la guida chiude il menu
   await apriLaGuida(page);
   await guida(page).getByRole("navigation", { name: it.guidaIndice, exact: true }).getByRole("button", { name: capitoliIt[4]!, exact: true }).click();
   await expect(guida(page).locator("article h2").nth(4)).toBeFocused();
+  // Il caso del difetto, senza dipendere dai tempi: Esc arriva alla guida nell'istante in cui il menu compare, prima che il
+  // menu prenda il fuoco. La guida lo lascia passare e resta aperta (sulla 1.0.1 la guida si chiudeva). Lo manda la pagina:
+  // da fuori arriverebbe qualche volta dopo, quando il menu ha già il fuoco ed Esc lo chiude.
+  await page.evaluate(() => {
+    const osserva = new MutationObserver(() => {
+      if (!document.querySelector('[role="menu"]')) return;
+      osserva.disconnect();
+      const testo = document.querySelector("[data-finestra-guida] article")!;
+      document.documentElement.dataset.escPrimaDelFuoco = String(document.activeElement?.closest("[data-finestra-guida]") != null);
+      testo.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    });
+    osserva.observe(document.body, { childList: true, subtree: true, attributes: true });
+  });
   await pulsanteDellAiuto(page).click();
-  await expect(page.getByRole("menu", { name: it.menuAiuto, exact: true })).toBeVisible();
-  // Il caso del difetto, senza dipendere dai tempi: Esc arrivato alla guida (il fuoco ancora lì, prima che il menu lo
-  // prenda) col menu aperto. La guida lo lascia passare e resta aperta (sulla 1.0.1 la guida si chiudeva).
-  await guida(page).evaluate((g) => void g.querySelector("article")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
+  const menu = page.getByRole("menu", { name: it.menuAiuto, exact: true });
+  await expect(menu).toBeVisible();
+  // La premessa: l'Esc è partito, col fuoco ancora nella guida.
+  await expect(page.locator("html")).toHaveAttribute("data-esc-prima-del-fuoco", "true");
   await expect(guida(page)).toBeVisible();
-  // Poi Esc vero chiude il menu, e la guida resta.
+  // Poi Esc vero, col fuoco nel menu, chiude il menu, e la guida resta.
+  await expect.poll(() => menu.evaluate((m) => m.contains(document.activeElement))).toBe(true);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(guida(page)).toBeVisible();
@@ -286,6 +303,9 @@ test.describe("alla misura del portatile del laboratorio", () => {
     await page.keyboard.press("F10");
     const barretta = page.getByRole("toolbar", { name: it.barrettaEsecuzione, exact: true });
     await expect(barretta).toBeVisible();
+    // Al primo passo la striscia della pausa compare sopra il flowchart un fotogramma dopo la barretta, e la sposta in basso:
+    // il suo posto si misura con la striscia già lì.
+    await expect(page.locator("[data-striscia-della-pausa]")).toBeVisible();
     const prima = (await barretta.boundingBox())!;
     await apriLaGuida(page);
     // Premessa: dove nasce, la barretta sta (almeno in parte) dove si apre la guida.
