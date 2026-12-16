@@ -107,7 +107,8 @@ function Scelte({ cosa, iniziali, testi, stampa }: { cosa: DaStampare; iniziali:
   const nota = flowchart ? cosa.ristretti(s) : "";
   const linguaggio = s.linguaggio ?? cosa.linguaggi[0]!.id;
   const senzaCodice = stampate.codice || stampate.affiancati ? cosa.senzaCodice(linguaggio) : "";
-  const note: Partial<Record<ParteDellaStampa, string>> = { progetto: testi.stampaNotaProgetto, affiancati: testi.stampaNotaAffiancati };
+  const sistema = sistemaDelMotore();
+  const note: Partial<Record<ParteDellaStampa, string>> = { progetto: testi.stampaNotaProgetto, affiancati: sistema === "windows" ? testi.stampaNotaAffiancati : testi.stampaNotaAffiancatiInVerticale };
   // Gli affiancati si scelgono solo col flowchart e il codice.
   const spenta = (p: ParteDellaStampa) => !piene[p] || (p === "affiancati" && !(flowchart && codice));
   return (
@@ -169,7 +170,7 @@ function Scelte({ cosa, iniziali, testi, stampa }: { cosa: DaStampare; iniziali:
                 ))}
                 {!stampate.codice && piene.codice && (
                   <span className={finestra.motivoDellOpzione} data-perche="">
-                    {testi.stampaPercheVerso}
+                    {stampate.affiancati ? testi.stampaPercheVersoAffiancati : testi.stampaPercheVerso}
                   </span>
                 )}
                 {senzaCodice !== "" && (
@@ -247,7 +248,7 @@ function Scelte({ cosa, iniziali, testi, stampa }: { cosa: DaStampare; iniziali:
       </fieldset>
       {/* Il consiglio sul PDF nel piede, accanto a «Stampa»: resta in vista con lui quando le scelte scorrono. */}
       <div className={finestra.comandi}>
-        <Descrizione className={stili.consiglio}>{testi[consiglioDelSistema[sistemaDelMotore()]]}</Descrizione>
+        <Descrizione className={stili.consiglio}>{testi[consiglioDelSistema[sistema]]}</Descrizione>
         {/* Il comando principale prima di «Annulla», come in tutte le altre finestre. */}
         <button type="button" className={`${finestra.comando} ${finestra.principale}`} title={testi.stampaSuggerimento} disabled={!qualcosa} onClick={() => stampa(s)}>
           {testi.stampa}

@@ -1433,10 +1433,10 @@ export const it = {
   stampaConsiglioPdf: "Per avere un PDF, nella finestra che si apre scegli la destinazione «Salva come PDF».",
   // Su Linux al posto del consiglio: la finestra di GTK e il WebKitGTK, che non conosce i fogli con un nome né le caselle
   // del margine.
-  stampaConsiglioPdfLinux: "Per avere un PDF, nella finestra che si apre scegli «Stampa su file». Su Linux i fogli si stampano tutti nel verso scelto in quella finestra, senza l'intestazione e senza il piè di pagina.",
+  stampaConsiglioPdfLinux: "Per avere un PDF, nella finestra che si apre scegli «Stampa su file» e lascia l'orientamento «Verticale»: con «Orizzontale» i fogli restano bianchi. Su Linux tutti i fogli si stampano in verticale, anche se scegli «Su fogli orizzontali», senza l'intestazione e senza il piè di pagina.",
   // Sul Mac al posto del consiglio: il pannello di macOS, col pulsante «PDF», e il WebKit del Mac, che non conosce i fogli
   // con un nome né le caselle del margine.
-  stampaConsiglioPdfMac: "Per avere un PDF, nella finestra che si apre fai clic su «PDF». Sul Mac i fogli si stampano tutti in verticale, senza l'intestazione e senza il piè di pagina.",
+  stampaConsiglioPdfMac: "Per avere un PDF, nella finestra che si apre fai clic su «PDF». Sul Mac tutti i fogli si stampano in verticale, anche se scegli «Su fogli orizzontali», senza l'intestazione e senza il piè di pagina.",
   stampaPagina: "pagina {n} di {m}",
   stampaFoglio: "foglio {n} di {m} del flowchart",
   stampaValori: "Valori che il programma legge (input)",
@@ -1449,9 +1449,12 @@ export const it = {
   stampaOrizzontale: "Su fogli orizzontali",
   stampaAffiancati: "Flowchart e codice affiancati",
   stampaNotaAffiancati: "al posto del flowchart e del codice: su fogli orizzontali, il flowchart a sinistra e il codice a destra",
+  // Su Linux e sul Mac al posto della nota: lì i fogli si stampano tutti in verticale (misurato nel PDF).
+  stampaNotaAffiancatiInVerticale: "al posto del flowchart e del codice: il flowchart a sinistra e il codice a destra, più piccoli; una riga lunga del codice può restare tagliata",
   // Il perché accanto a una scelta spenta della «Stampa».
   stampaPercheAffiancati: "Si sceglie con «Flowchart» e «Codice in» spuntati.",
   stampaPercheVerso: "Si sceglie con «Codice in» spuntato.",
+  stampaPercheVersoAffiancati: "Non si sceglie con «Flowchart e codice affiancati».",
   stampaNotaNonCiSta: "Il programma non si scrive in {linguaggio} ({quante} da cambiare): al posto del codice si stampa l'elenco.",
   stampaNotaConErrori: "Il progetto ha errori: al posto del codice si stampa il loro elenco.",
   stampaTestaCodice: "Codice in {linguaggio}",

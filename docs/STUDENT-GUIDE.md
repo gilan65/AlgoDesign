@@ -538,9 +538,9 @@ At first only the **Flowchart** is chosen: the other parts are ticked as needed.
 
 **Print…**, at the bottom of the window, opens the Edge print window, the Windows component that draws the AlgoDesign window: there you choose the printer and see the sheets as they will come out. To get a PDF choose the destination **Save as PDF**, then **Save**, and write the file name in the Windows window. On the sheets there are only the AlgoDesign header and footer, not the date, the title and the address that Edge adds to web pages.
 
-**On Linux** **Print…** opens the print window of the system. To get a PDF choose the destination **Print to File**: the proposed name is `output.pdf`, to be changed. All sheets are printed in the orientation chosen in that window, without the header and the footer, as the AlgoDesign “Print” window also says.
+**On Linux** **Print…** opens the print window of the system. To get a PDF choose the destination **Print to File**: the proposed name is `output.pdf`, to be changed. Leave the **Orientation** on **Portrait**: with “Landscape” the sheets stay blank. All sheets are printed in portrait, even the ones that are landscape in the AlgoDesign “Print” window, without the header and the footer. So the flowchart and the code side by side are printed smaller, and a long line of the code may be cut off: to get them whole, print the flowchart and the code without putting them side by side.
 
-**On the Mac** **Print…** opens the print window of macOS: to get a PDF click **“PDF”**. All sheets are printed in portrait, without the header and the footer (§16).
+**On the Mac** **Print…** opens the print window of macOS: to get a PDF click **“PDF”**. All sheets are printed in portrait, even the ones that are landscape in the AlgoDesign “Print” window, without the header and the footer (§16).
 
 ### Exporting the flowchart
 
@@ -621,7 +621,7 @@ Opened from the downloaded file, AlgoDesign offers at the top of its window to p
 
 ### Printing
 
-**Print…** opens the print window of macOS. To get a PDF click **“PDF”**: the proposed name is “AlgoDesign”, to be changed. All sheets are printed in portrait, without the header and the footer, as the AlgoDesign “Print” window also says. From macOS 15 on, at the first print, macOS asks whether AlgoDesign may find devices on the local networks: allowing it is needed for a network printer, for a PDF it is enough not to allow it.
+**Print…** opens the print window of macOS. To get a PDF click **“PDF”**: the proposed name is “AlgoDesign”, to be changed. All sheets are printed in portrait, even the ones that are landscape in the AlgoDesign “Print” window, without the header and the footer. So the flowchart and the code side by side are printed smaller, and a long line of the code may be cut off: to get them whole, print the flowchart and the code without putting them side by side. From macOS 15 on, at the first print, macOS asks whether AlgoDesign may find devices on the local networks: allowing it is needed for a network printer, for a PDF it is enough not to allow it.
 
 ### Where the data stay
 

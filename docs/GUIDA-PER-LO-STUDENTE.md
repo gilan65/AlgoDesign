@@ -538,9 +538,9 @@ Di partenza è scelto il solo **Flowchart**: le altre parti si spuntano. Il codi
 
 **Stampa…**, in fondo alla finestra, apre la finestra di stampa di Edge, il componente di Windows che disegna la finestra di AlgoDesign: lì si sceglie la stampante e si vedono i fogli come usciranno. Per avere un PDF scegli la destinazione **Salva come PDF**, poi **Salva**, e scrivi il nome del file nella finestra di Windows. Sui fogli ci sono solo l'intestazione e il piè di pagina di AlgoDesign, non la data, il titolo e l'indirizzo che Edge aggiunge alle pagine web.
 
-**Su Linux** «Stampa…» apre la finestra di stampa del sistema. Per avere un PDF scegli la destinazione **Stampa su file**: il nome proposto è `output.pdf`, da cambiare. I fogli si stampano tutti nel verso scelto in quella finestra, senza l'intestazione e senza il piè di pagina, come dice anche la finestra «Stampa» di AlgoDesign.
+**Su Linux** «Stampa…» apre la finestra di stampa del sistema. Per avere un PDF scegli la destinazione **Stampa su file**: il nome proposto è `output.pdf`, da cambiare. Lascia l'**Orientamento** su **Verticale**: con «Orizzontale» i fogli restano bianchi. Tutti i fogli si stampano in verticale, anche quelli che nella finestra «Stampa» di AlgoDesign sono orizzontali, senza l'intestazione e senza il piè di pagina. Il flowchart e il codice affiancati si stampano quindi più piccoli, e una riga lunga del codice può restare tagliata: per averli interi, stampa il flowchart e il codice senza affiancarli.
 
-**Sul Mac** «Stampa…» apre la finestra di stampa di macOS: per avere un PDF si fa clic su **«PDF»**. I fogli si stampano tutti in verticale, senza l'intestazione e senza il piè di pagina (§16).
+**Sul Mac** «Stampa…» apre la finestra di stampa di macOS: per avere un PDF si fa clic su **«PDF»**. Tutti i fogli si stampano in verticale, anche quelli che nella finestra «Stampa» di AlgoDesign sono orizzontali, senza l'intestazione e senza il piè di pagina (§16).
 
 ### Esportare il flowchart
 
@@ -621,7 +621,7 @@ Aperta dal file scaricato, AlgoDesign propone in cima alla sua finestra di mette
 
 ### La stampa
 
-«Stampa…» apre la finestra di stampa di macOS. Per avere un PDF si fa clic su **«PDF»**: il nome proposto è «AlgoDesign», da cambiare. I fogli si stampano tutti in verticale, senza l'intestazione e senza il piè di pagina, come dice anche la finestra «Stampa» di AlgoDesign. Da macOS 15 in poi, alla prima stampa, macOS chiede se AlgoDesign può trovare i dispositivi sulle reti locali: «Consenti» serve per una stampante di rete, per un PDF basta «Non consentire».
+«Stampa…» apre la finestra di stampa di macOS. Per avere un PDF si fa clic su **«PDF»**: il nome proposto è «AlgoDesign», da cambiare. Tutti i fogli si stampano in verticale, anche quelli che nella finestra «Stampa» di AlgoDesign sono orizzontali, senza l'intestazione e senza il piè di pagina. Il flowchart e il codice affiancati si stampano quindi più piccoli, e una riga lunga del codice può restare tagliata: per averli interi, stampa il flowchart e il codice senza affiancarli. Da macOS 15 in poi, alla prima stampa, macOS chiede se AlgoDesign può trovare i dispositivi sulle reti locali: «Consenti» serve per una stampante di rete, per un PDF basta «Non consentire».
 
 ### Dove restano i dati
 

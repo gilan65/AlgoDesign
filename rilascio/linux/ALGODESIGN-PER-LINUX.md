@@ -66,7 +66,7 @@ AlgoDesign separa i due compiti: prima si **progetta** l'algoritmo come flowchar
 
 ### Che cosa è diverso
 
-- **La stampa**: un verso solo per tutti i fogli e niente intestazione né piè di pagina (le note di rilascio, «Difetti noti»). Per avere un PDF, nella finestra di stampa del sistema si sceglie «Stampa su file»: il nome proposto è `output.pdf`, non quello del progetto.
+- **La stampa**: tutti i fogli in verticale e niente intestazione né piè di pagina (le note di rilascio, «Difetti noti»). Nella finestra di stampa del sistema l'orientamento va lasciato su «Verticale»: con «Orizzontale» i fogli restano bianchi. Per avere un PDF si sceglie «Stampa su file»: il nome proposto è `output.pdf`, non quello del progetto.
 - **Le finestre per aprire e salvare un file** sono quelle del desktop (GTK), col titolo nella lingua di AlgoDesign.
 - **Le Impostazioni e la finestra «Stampa»** su uno schermo basso, come 1280 × 800, sono più alte dello schermo: «Conferma» e «Stampa…» si raggiungono scorrendo. Esc chiude le Impostazioni senza applicare le scelte.
 - **Entra ed Esci da tastiera** (F11, Maiusc+F11): se il desktop li tiene per sé, usa i pulsanti **Entra** ed **Esci** della barra.

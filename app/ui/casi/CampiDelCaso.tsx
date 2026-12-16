@@ -158,78 +158,80 @@ export function CampiDelCaso({
       </label>
       <fieldset className={stili.valori}>
         <legend className={stiliDati.etichetta}>{parametri ? testi.casoValoriFunzione : testi.casoValori}</legend>
-        {voci.length === 0 && <p className={stili.nota}>{legge || (parametri !== undefined && parametri.size > 0) ? testi.casoSenzaValoriLetti : testi.casoSenzaValori}</p>}
-        {voci.map((v, i) => {
-          const n = String(i + 1);
-          const manca = !esistenti.has(v.dato);
-          const opzioni = manca ? [...scelte, v.dato] : scelte.includes(v.dato) || dalleProcedure.has(v.dato) ? scelte : [...scelte, v.dato];
-          return (
-            <div key={i} className={stili.valore} data-mancante={manca ? "" : undefined}>
-              <span className={stili.numero}>{n}.</span>
-              <select
-                aria-label={riempi(testi.casoDatoDelValore, { n })}
-                aria-invalid={manca || undefined}
-                className={`${stiliDati.campo} ${stiliDati.codice}`}
-                value={v.dato}
-                onChange={(e) => {
-                  const dato = e.currentTarget.value;
-                  conVoci(voci.map((x, k) => (k === i ? conIlDato(x, dato, parametri) : x)));
-                }}
-              >
-                {opzioni.map((d) => (
-                  <option key={d} value={d}>
-                    {manca && d === v.dato ? riempi(testi.casoDatoMancante, { dato: d }) : d}
-                  </option>
-                ))}
-                {altrove.map((g) => (
-                  <optgroup key={g.nome} label={riempi(testi.casoDatiDi, { nome: g.nome })}>
-                    {g.dati.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-              <input
-                aria-label={riempi(testi.casoTestoDelValore, { n })}
-                className={`${stiliDati.campo} ${stiliDati.codice} ${stili.largo}`}
-                type="text"
-                spellCheck={false}
-                autoComplete="off"
-                value={v.senzaValore ? "" : v.testo}
-                disabled={v.senzaValore}
-                onChange={(e) => conVoci(voci.map((x, k) => (k === i ? { ...x, testo: e.currentTarget.value } : x)))}
-              />
-              <button type="button" className={stiliDati.togli} aria-label={riempi(testi.casoValoreSu, { n })} title={riempi(testi.casoValoreSu, { n })} disabled={i === 0} onClick={() => scambia(i, i - 1)}>
-                ↑
-              </button>
-              <button
-                type="button"
-                className={stiliDati.togli}
-                aria-label={riempi(testi.casoValoreGiu, { n })}
-                title={riempi(testi.casoValoreGiu, { n })}
-                disabled={i === voci.length - 1}
-                onClick={() => scambia(i, i + 1)}
-              >
-                ↓
-              </button>
-              <button type="button" className={stiliDati.togli} aria-label={riempi(testi.casoValoreTogli, { n })} title={riempi(testi.casoValoreTogli, { n })} onClick={() => conVoci(voci.filter((_, k) => k !== i))}>
-                ×
-              </button>
-              {/* Dopo i comandi, nella riga sotto il valore: solo sulla voce del parametro, la prima col suo nome (le altre
-                  sono letture, che un valore lo vogliono). «Senza valore» solo su una voce che lo è già (un caso scritto
-                  prima che un riferimento volesse il valore), per poterla togliere: un riferimento vuole il valore, e un
-                  parametro per uscita non ha voce. */}
-              {primaDel(i) && parametri?.get(v.dato)?.rif && v.senzaValore && casella(i, "senzaValore", testi.casoSenzaValoreBreve, testi.casoSenzaValoreN)}
-              {primaDel(i) && parametri?.get(v.dato)?.vettore && casella(i, "ognuno", testi.casoOgniElementoBreve, testi.casoOgniElementoN)}
-            </div>
-          );
-        })}
-        {/* Una voce nuova parte dal primo dato che si chiede: un parametro per uscita no. */}
-        <button type="button" className={stiliDati.comando} onClick={() => conVoci([...voci, { dato: scelte.find((s) => parametri?.get(s)?.uscita !== true) ?? scelte[0] ?? "", testo: "" }])}>
-          {testi.casoAggiungiValore}
-        </button>
+        <div className={stili.righeDeiValori}>
+          {voci.length === 0 && <p className={stili.nota}>{legge || (parametri !== undefined && parametri.size > 0) ? testi.casoSenzaValoriLetti : testi.casoSenzaValori}</p>}
+          {voci.map((v, i) => {
+            const n = String(i + 1);
+            const manca = !esistenti.has(v.dato);
+            const opzioni = manca ? [...scelte, v.dato] : scelte.includes(v.dato) || dalleProcedure.has(v.dato) ? scelte : [...scelte, v.dato];
+            return (
+              <div key={i} className={stili.valore} data-mancante={manca ? "" : undefined}>
+                <span className={stili.numero}>{n}.</span>
+                <select
+                  aria-label={riempi(testi.casoDatoDelValore, { n })}
+                  aria-invalid={manca || undefined}
+                  className={`${stiliDati.campo} ${stiliDati.codice}`}
+                  value={v.dato}
+                  onChange={(e) => {
+                    const dato = e.currentTarget.value;
+                    conVoci(voci.map((x, k) => (k === i ? conIlDato(x, dato, parametri) : x)));
+                  }}
+                >
+                  {opzioni.map((d) => (
+                    <option key={d} value={d}>
+                      {manca && d === v.dato ? riempi(testi.casoDatoMancante, { dato: d }) : d}
+                    </option>
+                  ))}
+                  {altrove.map((g) => (
+                    <optgroup key={g.nome} label={riempi(testi.casoDatiDi, { nome: g.nome })}>
+                      {g.dati.map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+                <input
+                  aria-label={riempi(testi.casoTestoDelValore, { n })}
+                  className={`${stiliDati.campo} ${stiliDati.codice} ${stili.largo}`}
+                  type="text"
+                  spellCheck={false}
+                  autoComplete="off"
+                  value={v.senzaValore ? "" : v.testo}
+                  disabled={v.senzaValore}
+                  onChange={(e) => conVoci(voci.map((x, k) => (k === i ? { ...x, testo: e.currentTarget.value } : x)))}
+                />
+                <button type="button" className={stiliDati.togli} aria-label={riempi(testi.casoValoreSu, { n })} title={riempi(testi.casoValoreSu, { n })} disabled={i === 0} onClick={() => scambia(i, i - 1)}>
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  className={stiliDati.togli}
+                  aria-label={riempi(testi.casoValoreGiu, { n })}
+                  title={riempi(testi.casoValoreGiu, { n })}
+                  disabled={i === voci.length - 1}
+                  onClick={() => scambia(i, i + 1)}
+                >
+                  ↓
+                </button>
+                <button type="button" className={stiliDati.togli} aria-label={riempi(testi.casoValoreTogli, { n })} title={riempi(testi.casoValoreTogli, { n })} onClick={() => conVoci(voci.filter((_, k) => k !== i))}>
+                  ×
+                </button>
+                {/* Dopo i comandi, nella riga sotto il valore: solo sulla voce del parametro, la prima col suo nome (le altre
+                    sono letture, che un valore lo vogliono). «Senza valore» solo su una voce che lo è già (un caso scritto
+                    prima che un riferimento volesse il valore), per poterla togliere: un riferimento vuole il valore, e un
+                    parametro per uscita non ha voce. */}
+                {primaDel(i) && parametri?.get(v.dato)?.rif && v.senzaValore && casella(i, "senzaValore", testi.casoSenzaValoreBreve, testi.casoSenzaValoreN)}
+                {primaDel(i) && parametri?.get(v.dato)?.vettore && casella(i, "ognuno", testi.casoOgniElementoBreve, testi.casoOgniElementoN)}
+              </div>
+            );
+          })}
+          {/* Una voce nuova parte dal primo dato che si chiede: un parametro per uscita no. */}
+          <button type="button" className={stiliDati.comando} onClick={() => conVoci([...voci, { dato: scelte.find((s) => parametri?.get(s)?.uscita !== true) ?? scelte[0] ?? "", testo: "" }])}>
+            {testi.casoAggiungiValore}
+          </button>
+        </div>
       </fieldset>
       <label className={stiliDati.voce}>
         <span className={stiliDati.etichetta}>{parametri ? testi.casoOutputFunzione : testi.casoOutput}</span>
