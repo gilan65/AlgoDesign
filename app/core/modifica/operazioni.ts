@@ -25,7 +25,7 @@ import type { EsitoDelCaso } from "../casi/esito";
 import { leggi, nomeCheSiConfonde, type ErroreDiApertura } from "../progetto/formato";
 import { nonSiAttendono, type Atteso, type Blocco, type CasoDiUnaFunzione, type CasoDUso, type Dato, type Funzione, type Metadati, type Opzioni, type Progetto } from "../progetto/modello";
 import { conIdNuovi, idDelBlocco, idDellaPrincipale, primoLibero, sottoblocchi } from "./identificatori";
-import { alPostoDi, coiNomiBuoniNelleRegole, coiNomiDelleRegole, coiRicordiDi, destinatari, senzaRicordo, voceDellaRadice } from "./nomi";
+import { alPostoDi, coiNomiBuoniNelleRegole, coiNomiDelleRegole, coiRicordiDi, destinatari, nomeDelleRegole, senzaRicordo, voceDellaRadice } from "./nomi";
 import { nomina, testiPropri } from "./rinomina";
 
 export type Ramo = "body" | "then" | "else";
@@ -598,8 +598,9 @@ function conComuni(p: Progetto, comuni: readonly Dato[]): Progetto {
   return comuni.length === 0 ? senza : { ...senza, shared_constants: comuni };
 }
 
-/** Le funzioni a cui la costante comune `nome` appartiene: quelle senza un dato loro con lo stesso nome. */
-const funzioniDellaComune = (p: Progetto, nome: string) => p.functions.filter((f) => !f.data.some((d) => d.name === nome));
+/** Le funzioni a cui la costante comune (con uno qualunque dei nomi dati) appartiene: quelle le cui regole non danno quel nome
+ * a un dato loro (`nomeDelleRegole`: il nome in vista può essere un altro). */
+const funzioniDellaComune = (p: Progetto, nomi: readonly string[]) => p.functions.filter((f) => !f.data.some((d) => nomi.includes(nomeDelleRegole(d))));
 
 /** La costante comune in quella posizione per intero; se il nome cambia, nello stesso passo le regole di ogni funzione a
  * cui appartiene, con ciò che restituisce, alle condizioni di `rinominaDato` (un nome solo, nessun'altra costante comune
@@ -686,12 +687,12 @@ export const rendiDellaFunzione =
  * anche ciò che una funzione restituisce: la conferma prima di cancellarla le conta. */
 export function regoleCheUsanoLaComune(p: Progetto, nome: string | readonly string[]): number {
   const nomi = typeof nome === "string" ? [nome] : nome;
-  return p.functions.filter((f) => !f.data.some((d) => nomi.includes(d.name))).reduce((n, f) => n + regoleCheUsano(p, nomi, f.id), 0);
+  return funzioniDellaComune(p, nomi).reduce((n, f) => n + regoleCheUsano(p, nomi, f.id), 0);
 }
 
 /** Gli `id` delle funzioni che usano la costante comune `nome`: quelle a cui appartiene con almeno una regola che la nomina. */
 export function funzioniCheUsano(p: Progetto, nome: string): string[] {
-  return funzioniDellaComune(p, nome)
+  return funzioniDellaComune(p, [nome])
     .filter((f) => regoleCheUsano(p, nome, f.id) > 0)
     .map((f) => f.id);
 }

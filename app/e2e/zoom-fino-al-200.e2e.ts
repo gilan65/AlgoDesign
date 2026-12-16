@@ -292,6 +292,30 @@ for (const stato of STATI_DELL_APP.filter((s) => ["Esempi", "Impostazioni › Ge
     }
   });
 
+// Lo stesso per il nome di un gruppo di esempi, che è il nome di una cartella: una parola sola lunga non porta fuori dalla
+// finestra il suo «Elimina gruppo» né l'elenco dei gruppi in fondo.
+const GRUPPO_LUNGO = "Esercizi_di_informatica_classe_3B_2026_2027_verifiche_di_recupero_aprile";
+test("il nome lungo di un gruppo di esempi lascia nella finestra i suoi comandi", async ({ page }) => {
+  await carica(page, "esempio");
+  await page.evaluate((g) => Object.assign(window.__finzione__, { esempi: { [`${g}/`]: "" } }), GRUPPO_LUNGO);
+  const radice = (await STATI_DELL_APP.find((s) => s.nome === "Esempi")!.apri(page))!;
+  const elimina = radice.getByRole("button", { name: it.esempiEliminaGruppo, exact: true });
+  await expect(elimina).toHaveCount(1);
+  const rotture: string[] = [];
+  for (const passo of PASSI_DELLO_ZOOM) {
+    await page.setViewportSize(finestraAl(fattoreDelloZoom(passo)));
+    await quiete(page);
+    const esito = await radice.evaluate((f) => {
+      const destra = f.getBoundingClientRect().left + f.clientLeft + f.clientWidth + 1;
+      const pezzi = [...f.querySelectorAll("button, select, input, [data-gruppo]")].filter((e) => (e as HTMLElement).checkVisibility());
+      return { guardati: pezzi.length, escono: pezzi.filter((e) => e.getBoundingClientRect().right > destra).map((e) => `${e.tagName} «${(e.textContent ?? "").slice(0, 24)}»`) };
+    });
+    expect(esito.guardati).toBeGreaterThan(3);
+    if (esito.escono.length > 0) rotture.push(`al ${passo}%: ${esito.escono.join(", ")}`);
+  }
+  expect(rotture).toEqual([]);
+});
+
 test("il controllo positivo del rilevatore dei titoli a capo senza motivo: i titoli larghi quanto la parola più lunga", async ({ page }) => {
   const stato = STATI_DELL_APP.find((s) => s.nome === "stampa")!;
   await carica(page, stato.base);

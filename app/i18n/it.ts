@@ -1036,6 +1036,7 @@ export const it = {
   /** Dopo la conferma di un dato col nome che le regole non possono prendere (vuoto, con uno spazio, già di un altro), se
    * qualche regola lo usa: il nome che hanno ancora. */
   regoleColNomeDiPrima: "Le regole usano ancora «{nome}»: correggi il nome del dato e cambiano da sole.",
+  regoleInAttesaDiUnAltro: "Le regole usano ancora «{nome}»: cambiano da sole quando correggi il nome dell'altro dato, quello che prima si chiamava «{altro}».",
   /** Dopo la rinomina di un dato che una lettura riceve, se un altro dato con quel nome riceve una lettura dalla stessa
    * radice: i valori dei casi restano. {dove}: le parti `casoValoriRestanoIn` e `casoValoriRestanoNelProgramma` unite. */
   casoValoriRestano: "Nei test i valori che vanno a «{nome}» restano com'erano: un dato con quel nome riceve una lettura anche {dove}. Se un valore era del dato rinominato, scegli «{nuovo}» nel test.",
@@ -1222,6 +1223,8 @@ export const it = {
   copiaInApplicazioniQualeSconosciuta: "un'altra versione di AlgoDesign",
   copiaInApplicazioniChiudiPrima: "{quale}, la versione fra le tue app, è aperta: chiudila (⌘Q nella sua finestra), poi qui comparirà «Sostituisci».",
   copiaInApplicazioniAncoraAperta: "{quale} è ancora aperta.",
+  copiaInApplicazioniChiudiPrimaSconosciuta: "La versione di AlgoDesign fra le tue app è aperta: chiudila (⌘Q nella sua finestra), poi qui comparirà «Sostituisci».",
+  copiaInApplicazioniAncoraApertaSconosciuta: "È ancora aperta.",
   copiaInApplicazioniControlla: "Controlla di nuovo",
   copiaInApplicazioniControllaSuggerimento: "Guarda di nuovo se la versione vecchia è chiusa: quando lo è, propone di sostituirla",
   copiaInApplicazioniRiprova: "Riprova",

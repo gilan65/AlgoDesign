@@ -15,6 +15,7 @@ import { riempi } from "../../i18n/lingue";
 import type { SegnalazioneMostrata } from "../disegno/EditorDelBlocco";
 import stiliDeiCampi from "../disegno/EditorDelBlocco.module.css";
 import { useConfermaFuori } from "../fuori";
+import { useSchedaInVista } from "./inVista";
 import { tastoCheElimina } from "../modifiche";
 import { Segnalazioni } from "./CampiDelDato";
 import { azioniDellaRiga, MenuDellaRiga } from "./MenuDellaRiga";
@@ -170,6 +171,7 @@ function SchedaDelRecord({
 }): ReactElement {
   const modulo = useRef<HTMLFormElement>(null);
   useConfermaFuori(modulo, modifica.conferma);
+  useSchedaInVista(modulo);
   const [conGuida, setConGuida] = useState(false);
   useEffect(() => {
     modulo.current?.querySelector<HTMLElement>("input")?.focus();
@@ -206,82 +208,84 @@ function SchedaDelRecord({
           onChange={(e) => modifica.cambia({ ...bozza, nome: e.currentTarget.value })}
         />
       </label>
-      <table className={stili.campiDelRecord}>
-        <thead>
-          <tr>
-            <th scope="col">{testi.recordCampo}</th>
-            <th scope="col">{testi.datiTipo}</th>
-            <th scope="col">{testi.campoLunghezza}</th>
-            <th scope="col">
-              <span className={stili.nascosto}>{testi.comandiDellaRiga}</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {bozza.campi.map((c, k) => {
-            const n = String(k + 1);
-            const chi = c.nome || testi.datoSenzaNome;
-            return (
-              <tr key={k} data-campo-del-record={k}>
-                <td>
-                  <input
-                    aria-label={riempi(testi.recordNomeDelCampo, { n })}
-                    className={`${stili.campo} ${stili.codice}`}
-                    spellCheck={false}
-                    autoComplete="off"
-                    value={c.nome}
-                    onChange={(e) => cambiaCampo(k, { nome: e.currentTarget.value })}
-                  />
-                </td>
-                <td>
-                  <select aria-label={riempi(testi.recordTipoDelCampo, { n })} className={stili.campo} value={c.tipo} onChange={(e) => cambiaCampo(k, { tipo: e.currentTarget.value as Tipo })}>
-                    {tipi.map((t) => (
-                      <option key={t} value={t}>
-                        {testi[nomiDeiTipi[t]]}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-                <td>
-                  {c.tipo === "string" ? (
+      <div className={stili.campiCheScorrono}>
+        <table className={stili.campiDelRecord}>
+          <thead>
+            <tr>
+              <th scope="col">{testi.recordCampo}</th>
+              <th scope="col">{testi.datiTipo}</th>
+              <th scope="col">{testi.campoLunghezza}</th>
+              <th scope="col">
+                <span className={stili.nascosto}>{testi.comandiDellaRiga}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {bozza.campi.map((c, k) => {
+              const n = String(k + 1);
+              const chi = c.nome || testi.datoSenzaNome;
+              return (
+                <tr key={k} data-campo-del-record={k}>
+                  <td>
                     <input
-                      aria-label={riempi(testi.recordLunghezzaDelCampo, { n })}
-                      className={stili.campo}
-                      type="number"
-                      step={1}
-                      min={1}
-                      value={c.lunghezza}
-                      onChange={(e) => cambiaCampo(k, { lunghezza: e.currentTarget.value })}
+                      aria-label={riempi(testi.recordNomeDelCampo, { n })}
+                      className={`${stili.campo} ${stili.codice}`}
+                      spellCheck={false}
+                      autoComplete="off"
+                      value={c.nome}
+                      onChange={(e) => cambiaCampo(k, { nome: e.currentTarget.value })}
                     />
-                  ) : (
-                    <span aria-hidden="true">—</span>
-                  )}
-                </td>
-                <td>
-                  <span className={stili.insieme}>
-                    <button type="button" className={stili.togli} aria-label={riempi(testi.recordSuIlCampo, { nome: chi })} title={riempi(testi.recordSuIlCampo, { nome: chi })} disabled={k === 0} onClick={() => modifica.cambia(spostaCampo(bozza, k, -1))}>
-                      ↑
-                    </button>
-                    <button
-                      type="button"
-                      className={stili.togli}
-                      aria-label={riempi(testi.recordGiuIlCampo, { nome: chi })}
-                      title={riempi(testi.recordGiuIlCampo, { nome: chi })}
-                      disabled={k === bozza.campi.length - 1}
-                      onClick={() => modifica.cambia(spostaCampo(bozza, k, 1))}
-                    >
-                      ↓
-                    </button>
-                    <button type="button" className={stili.togli} aria-label={riempi(testi.recordEliminaIlCampo, { nome: chi })} title={riempi(testi.recordEliminaIlCampo, { nome: chi })} onClick={() => modifica.cambia({ ...bozza, campi: bozza.campi.filter((_, i) => i !== k) })}>
-                      ×
-                    </button>
-                  </span>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                  </td>
+                  <td>
+                    <select aria-label={riempi(testi.recordTipoDelCampo, { n })} className={stili.campo} value={c.tipo} onChange={(e) => cambiaCampo(k, { tipo: e.currentTarget.value as Tipo })}>
+                      {tipi.map((t) => (
+                        <option key={t} value={t}>
+                          {testi[nomiDeiTipi[t]]}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>
+                    {c.tipo === "string" ? (
+                      <input
+                        aria-label={riempi(testi.recordLunghezzaDelCampo, { n })}
+                        className={stili.campo}
+                        type="number"
+                        step={1}
+                        min={1}
+                        value={c.lunghezza}
+                        onChange={(e) => cambiaCampo(k, { lunghezza: e.currentTarget.value })}
+                      />
+                    ) : (
+                      <span aria-hidden="true">—</span>
+                    )}
+                  </td>
+                  <td>
+                    <span className={stili.insieme}>
+                      <button type="button" className={stili.togli} aria-label={riempi(testi.recordSuIlCampo, { nome: chi })} title={riempi(testi.recordSuIlCampo, { nome: chi })} disabled={k === 0} onClick={() => modifica.cambia(spostaCampo(bozza, k, -1))}>
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className={stili.togli}
+                        aria-label={riempi(testi.recordGiuIlCampo, { nome: chi })}
+                        title={riempi(testi.recordGiuIlCampo, { nome: chi })}
+                        disabled={k === bozza.campi.length - 1}
+                        onClick={() => modifica.cambia(spostaCampo(bozza, k, 1))}
+                      >
+                        ↓
+                      </button>
+                      <button type="button" className={stili.togli} aria-label={riempi(testi.recordEliminaIlCampo, { nome: chi })} title={riempi(testi.recordEliminaIlCampo, { nome: chi })} onClick={() => modifica.cambia({ ...bozza, campi: bozza.campi.filter((_, i) => i !== k) })}>
+                        ×
+                      </button>
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
       <div>
         <button type="button" className={stili.comando} onClick={() => modifica.cambia({ ...bozza, campi: [...bozza.campi, campoNuovo] })}>
           {testi.recordAggiungiCampo}
@@ -292,21 +296,23 @@ function SchedaDelRecord({
           {testi.guidaRecord}
         </p>
       )}
-      <Segnalazioni segnalazioni={modifica.candidato} testi={testi} />
-      <div className={stili.comandi}>
-        <button type="button" className={stiliDeiCampi.aiuto} aria-label={testi.suggerimenti} title={testi.suggerimenti} aria-expanded={conGuida} onClick={() => setConGuida((g) => !g)}>
-          ?
-        </button>
-        <button type="submit" className={stili.comando}>
-          {testi.conferma}
-        </button>
-        <button type="button" className={stili.comando} onClick={modifica.rinuncia}>
-          {testi.rinuncia}
-        </button>
-        {/* Come nel modulo di un dato: «Elimina» staccato, in fondo a destra e in rosso. */}
-        <button type="button" className={`${stili.comando} ${stili.eliminaStaccato}`} onClick={elimina}>
-          {testi.recordElimina}
-        </button>
+      <div className={stili.piedeDellaScheda} data-piede-della-scheda="">
+        <Segnalazioni segnalazioni={modifica.candidato} testi={testi} />
+        <div className={stili.comandi}>
+          <button type="button" className={stiliDeiCampi.aiuto} aria-label={testi.suggerimenti} title={testi.suggerimenti} aria-expanded={conGuida} onClick={() => setConGuida((g) => !g)}>
+            ?
+          </button>
+          <button type="submit" className={stili.comando}>
+            {testi.conferma}
+          </button>
+          <button type="button" className={stili.comando} onClick={modifica.rinuncia}>
+            {testi.rinuncia}
+          </button>
+          {/* Come nel modulo di un dato: «Elimina» staccato, in fondo a destra e in rosso. */}
+          <button type="button" className={`${stili.comando} ${stili.eliminaStaccato}`} onClick={elimina}>
+            {testi.recordElimina}
+          </button>
+        </div>
       </div>
     </form>
   );

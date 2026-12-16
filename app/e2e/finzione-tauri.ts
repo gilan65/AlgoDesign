@@ -252,12 +252,17 @@ mockIPC((comando, argomenti) => {
     case "stato_della_copia":
       return f.copia ?? { caso: "nessuna" };
     case "copia_in_applicazioni":
-      // Il guscio vero copia e basta: la riapertura e la chiusura le chiede poi l'interfaccia.
+      // Il guscio vero copia e basta: la riapertura e la chiusura le chiede poi l'interfaccia. Come lui (`copia.rs`,
+      // `che_cosa_fare`): copia solo dove c'è da copiare, e dopo la copia la stessa versione è fra le app.
       if (f.copiaRifiutata != null) return Promise.reject(f.copiaRifiutata);
+      if (!["proponi", "sostituisci", "conSegno"].includes(f.copia?.caso as string)) return Promise.reject({ genere: "altro", dettaglio: `niente da copiare (${String(f.copia?.caso)})` });
       f.copieFatte = (f.copieFatte ?? 0) + 1;
+      f.copia = { caso: "giaPresente", destinazione: f.copia!.destinazione, inizio: f.copia!.inizio };
       return null;
     case "apri_da_applicazioni":
-      // Il guscio vero apre quella fra le app (col progetto, se c'è) quando questa è uscita: l'interfaccia poi la chiude.
+      // Il guscio vero apre quella fra le app (col progetto, se c'è) quando questa è uscita: l'interfaccia poi la chiude. Se
+      // fra le app non c'è, rifiuta.
+      if (!["giaPresente", "piuNuova"].includes(f.copia?.caso as string)) return Promise.reject({ genere: "altro", dettaglio: `niente da aprire (${String(f.copia?.caso)})` });
       f.aperteDaApplicazioni = (f.aperteDaApplicazioni ?? 0) + 1;
       f.progettoDaRiaprire = (a.percorso as string | null | undefined) ?? null;
       return null;

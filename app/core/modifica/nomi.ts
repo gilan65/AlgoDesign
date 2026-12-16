@@ -12,8 +12,12 @@
 // Le rinomine che diventano buone insieme si applicano INSIEME (due dati che si scambiano il nome), su un progetto in cui
 // ogni dato ha il nome che le regole gli danno: lì i nomi non si confondono.
 //
-// Che cosa NON guarda: le regole scritte dall'utente mentre il nome era cattivo, che sono di chi porta in vista il nome che
-// nominano; le voci dei casi che possono essere di un altro dato, che restano (`voceDellaRadice`).
+// Che cosa NON distingue: una regola scritta mentre un dato aspetta il nome che le regole danno ancora a un altro. Le regole
+// sono testi, e i due nomi lì sono uguali: quando l'altro dato viene corretto, la regola nuova segue lui con quelle vecchie
+// (con `x` e `y`: il secondo diventa `2l`, il primo `y`, si scrive una regola con `y`, il secondo diventa `w`: la regola
+// nuova dice `w`). Fino alla correzione il programma ha errori e non parte, e il blocco mostra il nome che ha preso. Senza
+// un dato che aspetta, una regola nuova è di chi porta in vista il nome che nomina. Restano poi le voci dei casi che
+// possono essere di un altro dato (`voceDellaRadice`).
 
 import { datiLettiAltrove, datiLettiNellaRadice } from "../casi/voci";
 import type { Blocco, CasoDUso, Dato, DefinizioneDelRecord, Funzione, Progetto } from "../progetto/modello";

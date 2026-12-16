@@ -103,6 +103,13 @@
   scrollbar-color: var(--colore-barra-di-scorrimento) transparent;
 }
 
+/* Sul Mac con le barre «Solo mentre scorri» la barra compare sopra ciò che c'è: in fondo una striscia vuota alta quanto lei,
+   come nella tabella di traccia, o copre l'ultima riga del codice. */
+:root[data-barre="scorrendo"] .codice {
+  padding-block-end: 16px;
+  scroll-padding-block-end: 16px;
+}
+
 /* Sul Mac non con la scelta «Solo mentre scorri» delle Impostazioni (`segnaLeBarre`). */
 :root:not([data-barre="scorrendo"]) .codice::-webkit-scrollbar {
   inline-size: 12px;

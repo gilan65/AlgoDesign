@@ -31,11 +31,12 @@
 // rossa la porta.
 //
 // Che cosa questo collaudo NON guarda:
-// - nel modo predefinito, WebKit: un difetto che si vede solo lì lo trova il modo completo, alla chiusura del blocco;
+// - nel modo predefinito, WebKit: se ne controlla il solo elenco delle prove, senza eseguirle; un difetto che si vede solo
+//   lì lo trova il modo completo, o la CI a ogni release;
 // - in nessun modo, il WebKit di Linux e quello di macOS: il completo su Windows usa il WebKit di Playwright per
 //   Windows, che si comporta in modo diverso (il clic su un pulsante non gli dà il fuoco, come su macOS e non come
-//   su Linux; il riquadro dei campi copre un «+» con tempi diversi). Sul WebKit di Linux corre solo l'AppImage
-//   della prova Linux; le prove di Playwright in WebKit per Linux e macOS non le lancia nessuno strumento;
+//   su Linux; il riquadro dei campi copre un «+» con tempi diversi). Le prove di Playwright in WebKit per Linux e per
+//   macOS le lancia `strumenti/webkit.ts` nella CI, una volta per release; su WebKitGTK corre solo la prova Linux;
 // - del guscio Tauri, tutto ciò che non è nei test Rust: la finestra, la WebView, il collegamento dei
 //   comandi a Tauri (`generate_handler`, lo stato condiviso), il giro con `tauri dev`;
 // - il prodotto: il build di release, la lingua ritrovata dopo il riavvio e le tracce nel profilo
@@ -1279,7 +1280,7 @@ async function portaPlaywright(): Promise<void> {
 // in meno fa rosso.
 const proveAttesePerSpec: Record<string, number> = {
   "barra.e2e.ts": 15,
-  "barre-del-mac.e2e.ts": 2,
+  "barre-del-mac.e2e.ts": 3,
   "bordi-dei-campi.e2e.ts": 48,
   "casi-funzioni-segnalare.e2e.ts": 9,
   "casi.e2e.ts": 8,
@@ -1289,10 +1290,10 @@ const proveAttesePerSpec: Record<string, number> = {
   "consegna-codice-file.e2e.ts": 6,
   "colori.e2e.ts": 3,
   "contrasto-dei-testi.e2e.ts": 48,
-  "copia-in-applicazioni.e2e.ts": 17,
+  "copia-in-applicazioni.e2e.ts": 19,
   "costruire.e2e.ts": 14,
   "costruzione.e2e.ts": 8,
-  "dati.e2e.ts": 3,
+  "dati.e2e.ts": 5,
   "dimensione.e2e.ts": 5,
   "dimensione-invariati.e2e.ts": 1,
   "disegno.e2e.ts": 9,
@@ -1300,6 +1301,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "editor-dei-cicli.e2e.ts": 7,
   "editor.e2e.ts": 5,
   "errori-dell-app.e2e.ts": 7,
+  "errori-in-vista.e2e.ts": 5,
   "esecuzione.e2e.ts": 12,
   "eseguire.e2e.ts": 11,
   "esporta.e2e.ts": 6,
@@ -1327,7 +1329,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "pila-lunga.e2e.ts": 2,
   "punti.e2e.ts": 1,
   "programmi-pesanti.e2e.ts": 20,
-  "rinomina-dati.e2e.ts": 4,
+  "rinomina-dati.e2e.ts": 5,
   "scelta.e2e.ts": 3,
   "in-registrazione.e2e.ts": 11,
   "segnala.e2e.ts": 4,
@@ -1342,7 +1344,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "valori-modificati.e2e.ts": 8,
   "watch.e2e.ts": 7,
   "zoom-alto.e2e.ts": 9,
-  "zoom-fino-al-200.e2e.ts": 30,
+  "zoom-fino-al-200.e2e.ts": 31,
 };
 
 /** Le prove che un bersaglio (`sviluppo`, `anteprima`: la fine del nome del progetto) non corre, per spec: quelle con

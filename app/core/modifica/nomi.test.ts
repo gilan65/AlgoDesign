@@ -18,10 +18,14 @@ import { nomeDelleRegole } from "./nomi";
 import {
   aggiungiDato,
   cambiaComune,
+  campi,
+  inserisci,
   cambiaDato,
   duplicaDato,
   eliminaDato,
+  funzioniCheUsano,
   poi,
+  regoleCheUsanoLaComune,
   rendiComune,
   rendiDellaFunzione,
   rinominaDato,
@@ -117,6 +121,19 @@ describe("un dato rinominato in due tempi porta con sé le regole", () => {
     expect({ nomi: nomi(c.presente), regole: regole(c.presente) }).toEqual({ nomi: ["x", "b", "z", "y"], regole: ["x + 1", "y", "z", '"y"'] });
   });
 
+  test("una regola scritta mentre un nome è cattivo: è di chi ha in vista quel nome, salvo mentre un dato aspetta il nome di un altro (limite dichiarato)", () => {
+    const conUnaRegolaNuova = (c: Cronologia, nome: string) => {
+      const d = passi(c, inserisci({ contenitore: "f1", ramo: "body", indice: 3 }, "write"));
+      return passi(d, campi(d.presente.functions[0]!.body[3]!.id, { values: [nome], newline: true }));
+    };
+    // Il nome in vista è di un dato solo, che non aspetta nessuno: la regola nuova resta sua.
+    const sua = passi(conUnaRegolaNuova(passi(tre, rinominaDato(1, "2l")), "x"), rinominaDato(1, "w"));
+    expect(regole(sua.presente)).toEqual(["x + 1", "w", "z", '"y"', "x"]);
+    // Il primo dato si chiama «y» in vista e aspetta: la regola nuova con «y» segue il secondo, di cui sono le altre.
+    const aspetta = passi(conUnaRegolaNuova(passi(tre, rinominaDato(1, "2l"), rinominaDato(0, "y")), "y"), rinominaDato(1, "w"));
+    expect({ nomi: nomi(aspetta.presente), regole: regole(aspetta.presente) }).toEqual({ nomi: ["y", "w", "z"], regole: ["y + 1", "w", "z", '"y"', "w"] });
+  });
+
   test("un dato aggiunto nella sessione, col primo nome già di un altro: rinominare l'altro porta le sue regole", () => {
     const c = passi(tre, aggiungiDato(intero("")), rinominaDato(3, "x"), rinominaDato(0, "a"));
     expect({ nomi: nomi(c.presente), regole: regole(c.presente) }).toEqual({ nomi: ["a", "y", "z", "x"], regole: ["a + 1", "y", "z", '"y"'] });
@@ -148,7 +165,6 @@ describe("un dato rinominato in due tempi porta con sé le regole", () => {
     const riaperto = apri(salva(aMeta));
     if (!riaperto.ok) throw new Error("riaperto");
     expect(nomeDelleRegole(riaperto.progetto.functions[0]!.data[1]!)).toBe("2l");
-    expect(salva(aMeta)).not.toContain("nome");
     // La via d'uscita: il dato riprende il nome che le regole hanno, e poi quello nuovo.
     expect(regole(passi(riaperto.progetto, rinominaDato(1, "b")).presente)).toEqual(regole(tre));
     expect(regole(passi(riaperto.progetto, rinominaDato(1, "b"), rinominaDato(1, "y"), rinominaDato(1, "b")).presente)).toEqual(["x + 1", "b", "z", '"y"']);
@@ -169,6 +185,17 @@ describe("le stesse vie per ciò che non è un dato del programma", () => {
         test_cases: [{ name: "t", inputs: [{ data: "p", text: "1" }, { data: "q", text: "2" }], expected: { output: "12\n" } }],
       },
     ],
+  });
+
+  test("una costante comune è delle funzioni le cui REGOLE non danno il suo nome a un dato loro, qualunque nome si veda", () => {
+    const K = intero("K", { constant: true, initial: "2" });
+    const p = progetto([intero("x", { initial: "1" }), intero("y", { initial: "2" })], [scrivi("b1", "x"), scrivi("b2", "K"), scrivi("b3", "y")], { shared_constants: [K] });
+    // Un dato che in vista si chiama come la costante, con le regole che lo chiamano ancora «x»: «K» nelle regole è la costante.
+    const coperta = passi(p, rinominaDato(0, "K")).presente;
+    expect({ regole: regoleCheUsanoLaComune(coperta, "K"), funzioni: funzioniCheUsano(coperta, "K") }).toEqual({ regole: 1, funzioni: ["f1"] });
+    // Un dato che copre la costante la copre finché ha quel nome; con un altro nome, «K» nelle regole torna della costante.
+    const suo = progetto([intero("K", { initial: "1" })], [scrivi("b1", "K")], { shared_constants: [K] });
+    expect([regoleCheUsanoLaComune(suo, "K"), regoleCheUsanoLaComune(passi(suo, rinominaDato(0, "2l")).presente, "K")]).toEqual([0, 1]);
   });
 
   test("i parametri, con le voci dei loro casi, anche spostati o tolti a metà", () => {

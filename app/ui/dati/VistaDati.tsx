@@ -22,7 +22,7 @@
 // segnano (`aria-invalid` per un errore), e il testo è la sua descrizione accessibile. Le righe sono in
 // ordine di posizione, la chiave è la posizione: due dati con lo stesso nome sono due righe, e il secondo
 // mostra l'errore.
-import { useContext, useId, useState, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
+import { Fragment, useContext, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
 import type { TestiDelDisegno, ValoreRipetuto } from "../../core/disegno/impaginazione";
 import type { Dato, DefinizioneDelRecord, GenereDiFunzione } from "../../core/progetto/modello";
 import type { Dizionario } from "../../i18n/it";
@@ -31,6 +31,7 @@ import type { SegnalazioneMostrata } from "../disegno/EditorDelBlocco";
 import { campoDiTesto, tastoCheElimina } from "../modifiche";
 import { bozzaDi, type BozzaDelDato, type Natura } from "./bozza";
 import { campiDelDato, nomiDelleNature, SchedaDelDato, Segnalazioni } from "./CampiDelDato";
+import { useRigaSopraGliErrori } from "./inVista";
 import { azioniDellaRiga, MenuDellaRiga } from "./MenuDellaRiga";
 import { chiaveDellaRiga, rigaDelDato } from "./righe";
 import { TabellaDeiRecord, type ModificaDeiRecord } from "./TabellaDeiRecord";
@@ -92,6 +93,27 @@ function Attributo({ valore, testi, codice = false }: { valore: string | undefin
 export interface ValoriMostrati {
   readonly testi: TestiDelDisegno;
   readonly ripetuto: ValoreRipetuto;
+}
+
+/** Quante lettere ha al più un nome che resta sempre su una riga («insufficienti»); uno più lungo ci resta se c'è posto. */
+const NOME_CORTO = 13;
+
+/** Il nome di un dato: dove non ci sta va a capo dopo un trattino basso («misura_secondo_» e «lato»), prima che a metà parola. */
+function NomeDelDato({ nome }: { nome: string }): ReactElement {
+  return (
+    <span className={stili.nome} data-lungo={[...nome].length > NOME_CORTO ? "" : undefined}>
+      {nome.split("_").map((parte, k) => (
+        <Fragment key={k}>
+          {k > 0 && (
+            <>
+              _<wbr />
+            </>
+          )}
+          {parte}
+        </Fragment>
+      ))}
+    </span>
+  );
 }
 
 /** Il tasto Menu, o Maiusc con F10: aprono il menu della riga. */
@@ -199,6 +221,8 @@ function Tabella({
       </button>
     );
   const nature = parametri ? modifica?.nature.parametri : modifica?.nature.dati;
+  // Nelle celle il campo del nome è largo quanto il nome più lungo della tabella, anche mentre lo si scrive: si legge intero.
+  const lettere = celle ? Math.max(0, ...righe.map(({ indice, dato }) => [...(modifica?.inModifica?.indice === indice ? modifica.inModifica.bozza.nome : dato.name)].length)) : 0;
   const descrizioni: ReactElement[] = [];
   const [menu, setMenu] = useState<{ indice: number; x: number; y: number } | null>(null);
   const riga = (indice: number) => document.querySelector<HTMLElement>(`[data-dato="${chiaveDellaRiga(comune, indice)}"]`);
@@ -234,9 +258,9 @@ function Tabella({
         <thead>
           <tr>
             {parametri && <th scope="col">{testi.datiPosizione}</th>}
-            <th scope="col" className={stili.colonnaDelNome}>
-              {testi.datiNome}
-            </th>
+            {/* La colonna del nome senza una larghezza sua: lo spazio le viene da «Valore iniziale» su due righe e dalle altre
+                colonne, che vanno a capo fra le parole. */}
+            <th scope="col">{testi.datiNome}</th>
             <th scope="col">{testi.datiTipo}</th>
             <th scope="col" title={testi.datiNaturaSuggerimento}>
               {testi.datiNatura}
@@ -249,7 +273,7 @@ function Tabella({
             )}
             {!parametri && <th scope="col">{testi.datiRuolo}</th>}
             {modifica && (
-              <th scope="col">
+              <th scope="col" className={stili.comandiDellaRiga}>
                 <span className={stili.nascosto}>{testi.comandiDellaRiga}</span>
               </th>
             )}
@@ -312,7 +336,7 @@ function Tabella({
                   }}
                 >
                   {parametri && <td>{posizione + 1}</td>}
-                  <th scope="row" aria-label={nomeDellaCella(suoi, dato.name)}>
+                  <th scope="row" aria-label={nomeDellaCella(suoi, dato.name)} style={{ "--lettere": lettere } as CSSProperties}>
                     {conIlSegno(suoi, c.nome)}
                   </th>
                   <td>
@@ -375,7 +399,7 @@ function Tabella({
               >
                 {parametri && <td>{posizione + 1}</td>}
                 <th scope="row" aria-label={nomeDellaCella(suoi, dato.name)}>
-                  {conIlSegno(suoi, <span className={stili.nome}>{riga.nome}</span>)}
+                  {conIlSegno(suoi, <NomeDelDato nome={riga.nome} />)}
                 </th>
                 <td>{riga.tipo}</td>
                 <td>{dato.parameter === undefined ? riga.natura : testi[nomiDelleNature[dato.parameter]]}</td>
@@ -440,10 +464,18 @@ function Tabella({
           }}
         />
       )}
-      {celle && modifica?.inModifica && righe.some((r) => r.indice === modifica.inModifica?.indice) && modifica.candidato.length > 0 && (
-        <Segnalazioni segnalazioni={modifica.candidato} testi={testi} />
-      )}
     </>
+  );
+}
+
+/** Gli errori del dato che si scrive nelle celle: sotto la vista, che scorre di lato, e fermi in fondo al pannello. */
+function ErroriDelleCelle({ segnalazioni, testi }: { segnalazioni: readonly SegnalazioneMostrata[]; testi: Dizionario }): ReactElement {
+  const errori = useRef<HTMLDivElement>(null);
+  useRigaSopraGliErrori(errori);
+  return (
+    <div ref={errori} className={stili.erroriDelleCelle}>
+      <Segnalazioni segnalazioni={segnalazioni} testi={testi} />
+    </div>
   );
 }
 
@@ -506,48 +538,53 @@ export function VistaDati({
       {testo}
     </button>
   );
+  // Le celle in cui si sta scrivendo: del dato della funzione o di una costante comune.
+  const scritte = [modifica, modificaComuni].find((m) => m?.modo === "celle" && m.inModifica && m.candidato.length > 0);
   return (
-    <div className={stili.vista}>
-      {records.length > 0 && <TabellaDeiRecord records={records} segni={segniDeiRecord ?? nessuno} testi={testi} modifica={modificaRecord} />}
-      {aggiungiRecord && pulsante(testi.aggiungiRecord, aggiungiRecord, "data-aggiungi-record")}
-      {costantiComuni.length > 0 && (
+    <>
+      <div className={stili.vista} data-celle={modifica?.modo === "celle" ? "" : undefined}>
+        {records.length > 0 && <TabellaDeiRecord records={records} segni={segniDeiRecord ?? nessuno} testi={testi} modifica={modificaRecord} />}
+        {aggiungiRecord && pulsante(testi.aggiungiRecord, aggiungiRecord, "data-aggiungi-record")}
+        {costantiComuni.length > 0 && (
+          <Tabella
+            titolo={`${testi.costantiComuni}: ${progetto}`}
+            righe={costantiComuni.map((dato, indice) => ({ indice, dato }))}
+            comune
+            segni={segni?.comuni ?? nessuno}
+            testi={testi}
+            valori={valori}
+            modifica={modificaComuni}
+            records={nomiDeiRecord}
+          />
+        )}
+        {genere !== "main" && (
+          <Tabella
+            titolo={`${testi.parametri}: ${nome}`}
+            righe={righe.filter((r) => r.dato.parameter !== undefined)}
+            comune={false}
+            parametri
+            piede={restituisce}
+            segni={segni?.dati ?? nessuno}
+            testi={testi}
+            valori={valori}
+            modifica={modifica}
+            records={nomiDeiRecord}
+          />
+        )}
+        {modifica?.aggiungiParametro && genere !== "main" && pulsante(testi.aggiungiParametro, modifica.aggiungiParametro, "data-aggiungi-parametro")}
         <Tabella
-          titolo={`${testi.costantiComuni}: ${progetto}`}
-          righe={costantiComuni.map((dato, indice) => ({ indice, dato }))}
-          comune
-          segni={segni?.comuni ?? nessuno}
-          testi={testi}
-          valori={valori}
-          modifica={modificaComuni}
-          records={nomiDeiRecord}
-        />
-      )}
-      {genere !== "main" && (
-        <Tabella
-          titolo={`${testi.parametri}: ${nome}`}
-          righe={righe.filter((r) => r.dato.parameter !== undefined)}
+          titolo={genere === "main" ? riempi(testi.datiDelProgetto, { nome }) : `${testi.dati}: ${nome}`}
+          righe={righe.filter((r) => r.dato.parameter === undefined)}
           comune={false}
-          parametri
-          piede={restituisce}
           segni={segni?.dati ?? nessuno}
           testi={testi}
           valori={valori}
           modifica={modifica}
           records={nomiDeiRecord}
         />
-      )}
-      {modifica?.aggiungiParametro && genere !== "main" && pulsante(testi.aggiungiParametro, modifica.aggiungiParametro, "data-aggiungi-parametro")}
-      <Tabella
-        titolo={genere === "main" ? riempi(testi.datiDelProgetto, { nome }) : `${testi.dati}: ${nome}`}
-        righe={righe.filter((r) => r.dato.parameter === undefined)}
-        comune={false}
-        segni={segni?.dati ?? nessuno}
-        testi={testi}
-        valori={valori}
-        modifica={modifica}
-        records={nomiDeiRecord}
-      />
-      {modifica && pulsante(testi.aggiungiDato, modifica.aggiungi, "data-aggiungi")}
-    </div>
+        {modifica && pulsante(testi.aggiungiDato, modifica.aggiungi, "data-aggiungi")}
+      </div>
+      {scritte && <ErroriDelleCelle segnalazioni={scritte.candidato} testi={testi} />}
+    </>
   );
 }

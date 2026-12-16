@@ -9,12 +9,18 @@
 //
 // L'a capo dei nomi (l'ultima prova del file), sullo scheduler del corpus con un nome lungo senza spazi aggiunto: il nome
 // di un dato sta su una riga e cedono le altre colonne, anche fra i parametri; il nome lungo va a capo dentro la sua
-// colonna e la vista non scorre di lato; dove la tabella intera ci sta su una riga, nessuna cella va a capo.
+// colonna e la vista non scorre di lato; dove la tabella intera ci sta su una riga, nessuna cella va a capo. Col carattere
+// del sistema e con tre più larghi imposti alla pagina: Arial (largo su «SUFFICIENZA» come quello del Mac: 92,6 pixel
+// contro i 92,5 letti sulla fotografia di Safari), Tahoma e Verdana (largo come il DejaVu Sans di Linux). Con quest'ultimo
+// il nome resta su una riga ma la tabella, coi nomi aggiunti, è più larga del pannello e scorre: si stampa, non si giudica.
+//
+// Un nome lungo col trattino basso, coi dati di un triangolo: nel pannello allargato sta su una riga; in quello di partenza,
+// se va a capo, si spezza dopo un trattino basso.
 //
 // CHE COSA NON GUARDA:
 // - nell'appaiamento, i dati delle funzioni che non sono il programma principale, e i parametri (tappa 3): l'a capo
 //   dei nomi li guarda, senza appaiarli;
-// - l'a capo dei nomi nel modo «celle» (i campi hanno la loro larghezza) e con la scheda aperta sotto la riga;
+// - l'a capo dei nomi con la scheda aperta sotto la riga;
 // - la disposizione delle due viste (la guarda `finestra.e2e.ts`) né il contrasto della tabella, che usa
 //   i colori del testo dell'interfaccia;
 // - come un lettore di schermo vero legge la tabella: qui il nome accessibile delle celle col trattino.
@@ -32,7 +38,7 @@ import { riempi } from "../i18n/lingue";
 import { misuraIlCorpus } from "../strumenti/corpus";
 import { rigaDelDato, type RigaDelDato } from "../ui/dati/righe";
 import { testiDelDisegno } from "../ui/disegno/testi";
-import { apri, apriEsempio, apriVuota, costruisciFinzione, scegliLingua } from "./pagina";
+import { aggiungiStile, apri, apriEsempio, apriVuota, costruisciFinzione, scegliLingua } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 
@@ -245,6 +251,7 @@ function schedulerConINomi(): string {
   const p = JSON.parse(readFileSync(fileURLToPath(new URL("../casi/tipi/scheduler-dei-processi.algo", import.meta.url)), "utf8"));
   p.functions[0].data.unshift(
     { name: "SUFFICIENZA", type: "integer", constant: true, initial: "6" },
+    { name: "insufficienti", type: "integer" },
     { name: "messaggio", type: "string", initial: '"il tempo medio di attesa dei processi"' },
     { name: NOME_LUNGO, type: "integer" },
   );
@@ -282,7 +289,18 @@ async function aCapo(page: Page) {
     for (const [e, p] of toccati) e.style.setProperty(p, p === "width" ? "max-content" : "nowrap", "important");
     const naturale = Math.max(...tabelle.map((t) => t.getBoundingClientRect().width));
     for (const [e, p, valore, priorita] of toccati) (valore === "" ? e.style.removeProperty(p) : e.style.setProperty(p, valore, priorita));
+    // Quanto è largo «SUFFICIENZA» col carattere della pagina, senza tetto.
+    const suff = nomi.map((th) => [...th.querySelectorAll<HTMLElement>("span")].findLast((x) => testo(x) === "SUFFICIENZA")).find((x) => x !== undefined);
+    let larghezza: number | null = null;
+    if (suff) {
+      suff.style.setProperty("max-inline-size", "none", "important");
+      suff.style.setProperty("white-space", "nowrap", "important");
+      larghezza = Math.round(suff.getBoundingClientRect().width * 10) / 10;
+      suff.style.removeProperty("max-inline-size");
+      suff.style.removeProperty("white-space");
+    }
     return {
+      larghezza,
       visibile: vista.clientWidth,
       contenuto: vista.scrollWidth,
       naturale: Math.round(naturale),
@@ -295,18 +313,26 @@ async function aCapo(page: Page) {
 }
 
 test("il nome di un dato sta su una riga e cedono le altre colonne, anche fra i parametri; un nome lungo senza spazi va a capo dentro il pannello", async ({ page }, info) => {
-  test.setTimeout(120_000);
+  // 10 s al più nella corsa intera (16/12) col solo carattere del sistema: coi quattro caratteri le viste sono quattro
+  // volte tante, e il limite è quattro volte quei 40 s.
+  test.setTimeout(180_000);
   const visti: string[] = [];
   const rossi: string[] = [];
   let conPosto = 0;
   const finestre = [[1093, 614], [1280, 800]] as const;
   const pannelli = ["di partenza", "al massimo"] as const;
   const funzioni = JSON.parse(schedulerConINomi()).functions.length;
+  const caratteri = ["del sistema", "Arial", "Tahoma", "Verdana"] as const;
+  /** Oltre, il carattere è uno di quelli con cui la tabella non può stare nel pannello. */
+  const LARGHISSIMO = 100;
+  for (const carattere of caratteri)
   for (const [larga, alta] of finestre) {
     await page.setViewportSize({ width: larga, height: alta });
     await apriVuota(page, { lingua: "it" }, { esempi: { "1 scheduler.algo": schedulerConINomi() } });
     await apriEsempio(page, 0);
     await expect(page.getByRole("table", { name: riempi(it.datiDelProgetto, { nome: "Lo scheduler - versione completata" }), exact: true })).toBeVisible();
+    if (carattere !== "del sistema") await aggiungiStile(page, `:root { --carattere: "${carattere}", sans-serif !important; }`);
+    let larghissimo = false;
     for (const pannello of pannelli) {
       if (pannello === "al massimo") {
         await page.getByRole("separator", { name: it.larghezzaPannello, exact: true }).focus();
@@ -325,9 +351,10 @@ test("il nome di un dato sta su una riga e cedono le altre colonne, anche fra i 
         }
         await page.waitForTimeout(150);
         const m = await aCapo(page);
-        const dove = `${larga}×${alta}, pannello ${pannello}, ${k === 0 ? "programma" : `procedura ${k}`}`;
+        if (m.larghezza !== null) larghissimo = m.larghezza > LARGHISSIMO;
+        const dove = `carattere ${carattere}${m.larghezza === null ? "" : ` («SUFFICIENZA» ${m.larghezza})`}, ${larga}×${alta}, pannello ${pannello}, ${k === 0 ? "programma" : `procedura ${k}`}`;
         visti.push(`${dove}: vista ${m.visibile}/${m.contenuto}, tabella su una riga ${m.naturale}, nomi ${m.nomi}`);
-        if (m.contenuto > m.visibile + 1) rossi.push(`${dove}: la vista scorre di lato (${m.contenuto} su ${m.visibile})`);
+        if (m.contenuto > m.visibile + 1 && !larghissimo) rossi.push(`${dove}: la vista scorre di lato (${m.contenuto} su ${m.visibile})`);
         if (m.nomiACapo.length > 0) rossi.push(`${dove}: nomi a capo ${m.nomiACapo.join(", ")}`);
         if (m.naturale <= m.visibile) {
           conPosto++;
@@ -343,8 +370,71 @@ test("il nome di un dato sta su una riga e cedono le altre colonne, anche fra i 
   console.log(`[${info.project.name}] a capo dei nomi, rossi ${rossi.length}:\n  ${rossi.join("\n  ")}`);
   // Le premesse: il programma e ogni procedura del file, in ogni finestra e a ogni larghezza del pannello; almeno una
   // vista in cui la tabella intera ci sta, perché il ramo «c'è posto» sia provato.
-  expect(visti).toHaveLength(finestre.length * pannelli.length * funzioni);
+  expect(visti).toHaveLength(caratteri.length * finestre.length * pannelli.length * funzioni);
   expect(funzioni).toBeGreaterThan(1);
   expect(conPosto).toBeGreaterThan(0);
   expect(rossi).toEqual([]);
+});
+
+test("un nome lungo usa lo spazio che c'è; dove manca si spezza dopo un trattino basso, mai a metà parola", async ({ page }) => {
+  const nomi = ["misura_primo_lato", "misura_secondo_lato", "misura_terzo_lato"];
+  const triangolo = JSON.stringify({
+    format: "algodesign",
+    schema_version: 2,
+    metadata: { name: "triangolo" },
+    functions: [{ id: "f1", kind: "main", data: nomi.map((name) => ({ name, type: "integer", role: "input" })), body: [], end: { id: "e" } }],
+  });
+  await page.setViewportSize({ width: 1093, height: 614 });
+  const P = "C:/triangolo.algo";
+  await apriVuota(page, { lingua: "it" }, { argomento: P, file: { [P]: triangolo } });
+  await expect(page.getByRole("status")).toContainText("triangolo.algo");
+  /** Le righe in cui ogni nome si legge: i caratteri raggruppati per altezza. */
+  const righe = () =>
+    page.locator("tr[data-dato] th [class*=nome]").evaluateAll((es) =>
+      es.map((e) => {
+        const viste: string[] = [];
+        let cima = Number.NaN;
+        const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+        for (let n = w.nextNode(); n; n = w.nextNode())
+          for (let i = 0; i < n.textContent!.length; i++) {
+            const r = document.createRange();
+            r.setStart(n, i);
+            r.setEnd(n, i + 1);
+            const t = Math.round(r.getBoundingClientRect().top);
+            if (t !== cima) viste.push("");
+            cima = t;
+            viste[viste.length - 1] += n.textContent![i]!;
+          }
+        return viste;
+      }),
+    );
+  const partenza = await righe();
+  await page.getByRole("separator", { name: it.larghezzaPannello, exact: true }).focus();
+  await page.keyboard.press("End");
+  await page.waitForTimeout(150);
+  const allargato = await righe();
+  console.log(`[nomi lunghi] di partenza ${JSON.stringify(partenza)}; allargato ${JSON.stringify(allargato)}`);
+  expect(partenza.map((r) => r.join(""))).toEqual(nomi);
+  expect(partenza.flatMap((r) => r.slice(0, -1)).filter((r) => !r.endsWith("_"))).toEqual([]);
+  expect(allargato).toEqual(nomi.map((n) => [n]));
+});
+
+test("nelle celle un nome lungo si legge intero nel suo campo, anche mentre lo si scrive", async ({ page }) => {
+  const nomi = ["misura_primo_lato", "misura_secondo_lato", "x"];
+  const file = JSON.stringify({
+    format: "algodesign",
+    schema_version: 2,
+    metadata: { name: "triangolo" },
+    functions: [{ id: "f1", kind: "main", data: nomi.map((name) => ({ name, type: "integer", role: "input" })), body: [], end: { id: "e" } }],
+  });
+  await page.setViewportSize({ width: 1093, height: 614 });
+  await apriVuota(page, { lingua: "it", modoDeiDati: "celle" }, { argomento: "C:/triangolo.algo", file: { "C:/triangolo.algo": file } });
+  await expect(page.getByRole("status")).toContainText("triangolo.algo");
+  const tagliati = () => page.locator("tr[data-dato] th input").evaluateAll((cs) => cs.filter((c) => c.scrollWidth > c.clientWidth).map((c) => (c as HTMLInputElement).value));
+  expect(await tagliati()).toEqual([]);
+  await page.locator("tr[data-dato] th input").last().fill("somma_dei_tre_lati_misurati");
+  expect(await tagliati()).toEqual([]);
+  // Il controllo positivo: nel campo stretto di prima la stessa misura li trova tagliati.
+  await aggiungiStile(page, "tr[data-dato] th input { width: 7.5rem !important; }");
+  expect((await tagliati()).length).toBe(nomi.length);
 });
