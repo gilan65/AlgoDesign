@@ -15,7 +15,6 @@ import {
   impostazioniDiDmgbuild,
   impronta,
   improntaDelTesto,
-  lingueDellaFinestra,
   type MisureDelloSfondo,
   posizioniDelleVoci,
   sfondo,
@@ -52,17 +51,14 @@ test("le impostazioni di dmgbuild: la finestra misurata, lo sfondo della cartell
   const cartella = join("dist", "1.2.3-macos");
   const i = impostazioniDiDmgbuild(cartella) as { window: unknown; background: string; contents: { x: number; y: number; type: string; path: string }[] };
   expect(i.window).toEqual({ position: { x: finestra.x, y: finestra.y }, size: { width: finestra.larghezza, height: finestra.altezza } });
-  expect(i.background).toBe(fileDelloSfondo("it").png);
-  // In inglese cambia il solo sfondo.
-  expect(impostazioniDiDmgbuild(cartella, vociDelDisco(), "en")).toEqual({ ...i, background: fileDelloSfondo("en").png });
-  expect(fileDelloSfondo("en").png).not.toBe(i.background);
+  expect(i.background).toBe(fileDelloSfondo.png);
   const posizioni = posizioniDelleVoci();
   expect(i.contents).toEqual([...posizioni].map(([v, p]) => ({ x: p.x, y: p.y, type: "file", path: join(cartella, v) })));
   expect(i.contents.length).toBe(vociDelDisco().length);
 });
 
-test.each([...lingueDellaFinestra])("lo sfondo (%s): i due PNG fatti dalla sorgente di oggi, alle misure della finestra, col testo nello spazio dei passi", (lingua) => {
-  const file = fileDelloSfondo(lingua);
+test("lo sfondo: i due PNG fatti dalla sorgente di oggi, alle misure della finestra, col testo nello spazio dei passi", () => {
+  const file = fileDelloSfondo;
   const misure = JSON.parse(readFileSync(file.misure, "utf8")) as MisureDelloSfondo;
   const sorgente = readFileSync(file.sorgente, "utf8");
   const png = readFileSync(file.png);
@@ -77,9 +73,9 @@ test.each([...lingueDellaFinestra])("lo sfondo (%s): i due PNG fatti dalla sorge
   expect(misure.fineDelTesto).toBeLessThanOrEqual(sfondo.altezza);
   expect(misure.destraDelTesto).toBeLessThanOrEqual(sfondo.larghezzaDeiPassi);
   // La riga che dice dove sono le altre voci, fuori dalla vista.
-  expect(sorgente).toContain({ it: "Le guide e gli altri file sono più in basso: scorri la finestra.", en: "The guides and the other files are further down: scroll the window." }[lingua]);
-  // L'ultima riga manda chi legge l'altra lingua al suo file.
-  expect(sorgente).toContain({ it: "-en.dmg", en: "-it.dmg" }[lingua]);
+  expect(sorgente).toContain("Le guide e gli altri file sono più in basso: scorri la finestra.");
+  // L'ultima riga manda chi legge l'inglese alla pagina che si apre col README in inglese.
+  expect(sorgente).toMatch(/lang="en">English: the same steps are at [^\n]*github\.com\/gilan65\/AlgoDesign</);
   // Controlli positivi: una sorgente cambiata ha un'altra impronta (anche coi soli fine riga di Windows no); un file che
   // non è un PNG non ha dimensioni.
   expect(improntaDelTesto(`${sorgente} `)).not.toBe(misure.sorgente);
@@ -87,11 +83,29 @@ test.each([...lingueDellaFinestra])("lo sfondo (%s): i due PNG fatti dalla sorge
   expect(dimensioniDelPng(Buffer.from(sorgente))).toBeUndefined();
 });
 
-test("i passi sono gli stessi nelle due lingue: lo stesso numero, e i pulsanti in grassetto uno per uno allo stesso passo", () => {
-  const passi = (lingua: (typeof lingueDellaFinestra)[number]) =>
-    [...readFileSync(fileDelloSfondo(lingua).sorgente, "utf8").matchAll(/<li>(.*?)<\/li>/g)].map((m) => [...m[1]!.matchAll(/<b>(.*?)<\/b>/g)].map((b) => b[1]!));
-  expect(passi("it")).toEqual([[], ["Fine", "OK"], ["Apri comunque"], ["Apri comunque"], ["Apri"], ["Copia in Applicazioni e riapri"]]);
-  expect(passi("en")).toEqual([[], ["Done", "OK"], ["Open Anyway"], ["Open Anyway"], ["Open"], ["Copy to Applications and reopen"]]);
+test("i passi della finestra sono quelli dei due README: lo stesso numero, e i pulsanti uno per uno allo stesso passo", () => {
+  const pulsanti = {
+    it: [[], ["Fine", "OK"], ["Apri comunque"], ["Apri comunque"], ["Apri"], ["Copia in Applicazioni e riapri"]],
+    en: [[], ["Done", "OK"], ["Open Anyway"], ["Open Anyway"], ["Open"], ["Copy to Applications and reopen"]],
+  };
+  const dellaFinestra = [...readFileSync(fileDelloSfondo.sorgente, "utf8").matchAll(/<li>(.*?)<\/li>/g)].map((m) => [...m[1]!.matchAll(/<b>(.*?)<\/b>/g)].map((b) => b[1]!));
+  expect(dellaFinestra).toEqual(pulsanti.it);
   // L'ultimo pulsante è quello dell'avviso dell'app, con le sue parole.
-  expect([passi("it").at(-1), passi("en").at(-1)]).toEqual([[it.copiaInApplicazioniCopia], [en.copiaInApplicazioniCopia]]);
+  expect([pulsanti.it.at(-1), pulsanti.en.at(-1)]).toEqual([[it.copiaInApplicazioniCopia], [en.copiaInApplicazioniCopia]]);
+  // I passi numerati dei due README fra il titolo del file `.dmg` e quello dello zip: chi legge l'inglese ha solo quelli.
+  const radice = join(import.meta.dir, "..", "..", "..");
+  const delReadme = (testo: string, da: string, a: string) => {
+    const [inizio, fine] = [testo.indexOf(da), testo.indexOf(a)];
+    expect([inizio > 0, fine > inizio]).toEqual([true, true]);
+    return testo.slice(inizio, fine).split(/\r?\n/).filter((r) => /^\d+\. /.test(r));
+  };
+  const senzaPulsante = (passi: readonly string[], attesi: readonly (readonly string[])[], [apre, chiude]: readonly [string, string]) =>
+    attesi.flatMap((p, i) => p.filter((b) => !(passi[i] ?? "").includes(`${apre}${b}${chiude}`)).map((b) => `passo ${i + 1}: ${b}`));
+  const inItaliano = delReadme(readFileSync(join(radice, "LEGGIMI.md"), "utf8"), "**Col file `.dmg`**", "**Con lo zip**");
+  const inInglese = delReadme(readFileSync(join(radice, "README.md"), "utf8"), "**With the `.dmg` file**", "**With the zip**");
+  expect([inItaliano.length, inInglese.length]).toEqual([dellaFinestra.length, dellaFinestra.length]);
+  expect(senzaPulsante(inItaliano, pulsanti.it, ["«", "»"])).toEqual([]);
+  expect(senzaPulsante(inInglese, pulsanti.en, ["“", "”"])).toEqual([]);
+  // Controllo positivo: tolto il primo passo, ogni pulsante si cerca un passo più in là, e il confronto lo dice.
+  expect(senzaPulsante(inInglese.slice(1), pulsanti.en, ["“", "”"])).toContain("passo 2: Done");
 });
