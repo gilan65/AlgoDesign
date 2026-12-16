@@ -6,7 +6,7 @@
 
 ![AlgoDesign paused at a breakpoint: the flowchart with the current block, the value of a data item under the mouse pointer, the Python code with the current line highlighted and the console](docs/img/en/finestra-in-pausa.png)
 
-**Download version 1.1.0:** [Windows](https://github.com/gilan65/AlgoDesign/releases/download/v1.1.0/AlgoDesign-1.1.0-windows-x64.zip) · [Linux](https://github.com/gilan65/AlgoDesign/releases/download/v1.1.0/AlgoDesign-1.1.0-linux-x64.tar.gz) · [macOS](https://github.com/gilan65/AlgoDesign/releases/download/v1.1.0/AlgoDesign-1.1.0-macos-universal.dmg) · [all files and earlier versions](https://github.com/gilan65/AlgoDesign/releases)
+**Download version 1.1.0:** [Windows](https://github.com/gilan65/AlgoDesign/releases/download/v1.1.0/AlgoDesign-1.1.0-windows-x64.zip) · [Linux](https://github.com/gilan65/AlgoDesign/releases/download/v1.1.0/AlgoDesign-1.1.0-linux-x64.tar.gz) · [macOS](https://github.com/gilan65/AlgoDesign/releases/download/v1.1.0-mac.1/AlgoDesign-1.1.0-macos-universal.dmg) · [all files and earlier versions](https://github.com/gilan65/AlgoDesign/releases)
 
 **Start in 3 steps**
 
