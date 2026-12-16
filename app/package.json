@@ -1,7 +1,7 @@
 {
   "name": "algodesign",
-  "version": "1.1.0",
-  "dataDiRilascio": "2026-12-10",
+  "version": "1.1.1",
+  "dataDiRilascio": "2026-12-18",
   "private": true,
   "type": "module",
   "scripts": {

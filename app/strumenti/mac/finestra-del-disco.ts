@@ -1,6 +1,6 @@
 // La finestra del disco del Mac (il `.dmg`): dove si apre, quanto è grande, lo sfondo coi passi del primo avvio e dove
 // stanno le voci. In vista la sola app, in alto, coi passi sotto; le altre voci più in basso, fuori dalla vista (la guida
-// del Mac e la cartella delle guide per prime), e una riga dello sfondo che lo dice: la finestra serve mentre Gatekeeper e
+// del Mac nelle due lingue e la cartella delle guide per prime), e una riga dello sfondo che lo dice: la finestra serve mentre Gatekeeper e
 // le Impostazioni di Sistema sono aperti, e deve restare tutta leggibile accanto a loro.
 //
 // Misurato nel Finder di macOS 27, su uno schermo di 1291 punti:
@@ -54,7 +54,7 @@ export const icone = { dimensione: 64, testo: 12, larghezzaDelNome: 160, altezza
 export const app = "AlgoDesign.app";
 
 /** Le voci fuori dalla vista che vengono per prime. */
-export const vociPerPrime: readonly string[] = ["ALGODESIGN-PER-MAC.md", "guide"];
+export const vociPerPrime: readonly string[] = ["ALGODESIGN-PER-MAC.md", "ALGODESIGN-FOR-MAC.md", "guide"];
 
 const inVista = { x: 105, y: 52 };
 const colonne = [85, 255] as const;

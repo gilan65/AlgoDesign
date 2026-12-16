@@ -2,6 +2,30 @@
 
 Le novità e le correzioni di ogni versione, dalla più recente. Il dettaglio di una versione è nelle sue note di rilascio (`NOTE-DI-RILASCIO.md`); come si usa AlgoDesign è nella guida per lo studente (`GUIDA-PER-LO-STUDENTE.md`).
 
+## 1.1.1, 18 dicembre 2026
+
+Una versione con solo correzioni, per Windows, Linux e Mac. Le due più importanti: un dato rinominato cambia sempre nome anche nelle regole e, sul Mac, il primo avvio non finisce più nel Cestino.
+
+### Correzioni su tutti i sistemi
+
+- **Rinominare un dato** cambia sempre il nome anche nelle regole. Prima, se scrivevi un nome che non va bene (già usato, vuoto o con uno spazio) e poi lo correggevi, il flowchart restava col nome vecchio. Vale anche per i parametri, i record e i loro campi; una frase dice se le regole sono cambiate o che cosa manca.
+- **Con la scheda di un dato aperta**, il doppio clic su un altro dato apre proprio quello, e il clic sul suo segno d'errore o sul suo menu «⋯» non si perde più. Lo stesso vale per i record e per i test.
+- **L'errore e i pulsanti «Conferma» e «Annulla»** restano in vista nella scheda di un dato, di un record o di un test, anche sullo schermo piccolo di un portatile.
+- **La vista dei dati si legge meglio**: il nome di un dato non si spezza più a metà parola quando c'è posto, una riga sotto i dati dice come si modificano, e quando c'è un solo avviso o errore la riga di stato ha «Leggi l'avviso» o «Leggi l'errore». I messaggi sul flowchart vanno in un angolo dove non coprono i blocchi, se ce n'è uno libero.
+- **La finestra non scorre più tutta intera** quando l'elenco dei dati è lungo: scorre solo la vista dei dati.
+- **Nella tabella di traccia**, in pausa, la riga «▶» della prossima azione dice «da eseguire». Prima le sue celle erano vuote, e sembrava che i valori si fossero persi.
+- **Nelle finestre**, il percorso lungo di una cartella e il nome lungo di un gruppo di esempi vanno a capo invece di uscire dal bordo.
+- **Le parole e i segni**: le parti di una finestra fra cui si passa con un clic si chiamano sempre «schede», e la freccia di «Apri recenti» è più visibile.
+- **La guida per lo studente** spiega come si passa da un carattere al suo codice e da una lettera minuscola alla maiuscola.
+
+### Correzioni sul Mac e su Linux
+
+- **Il primo avvio sul Mac non finisce più nel Cestino.** AlgoDesign per il Mac si scarica in un file `.dmg`, che si apre con una finestra piccola coi sei passi da fare: aperta da lì, macOS non propone più di spostarla nel Cestino. Alla prima apertura AlgoDesign si offre di copiarsi fra le tue app: le volte dopo si apre subito, senza la password. I passi, con le figure, sono anche nel README; lo zip c'è ancora, fra gli altri file.
+- **Su macOS 13** i titoli dentro le finestre, come «Stampa» e le Impostazioni, stanno su una riga, e quelle finestre non scorrono più di lato.
+- **Sul Mac**, con le barre di scorrimento visibili solo mentre si scorre, l'ultima riga della tabella di traccia e quella del codice non restano più coperte.
+- **La stampa su Linux e sul Mac**: la finestra «Stampa» e le guide dicono com'è davvero, cioè che tutti i fogli si stampano in verticale. Su Linux, nella finestra di stampa del sistema, l'orientamento va lasciato su «Verticale»: prima AlgoDesign diceva che si poteva cambiare, ma con «Orizzontale» i fogli restano bianchi.
+- **La guida per Linux e quella per il Mac** ci sono anche in inglese: `ALGODESIGN-FOR-LINUX.md` e `ALGODESIGN-FOR-MAC.md`.
+
 ## 1.1.0, 10 dicembre 2026
 
 Una versione più semplice da usare e più leggibile, sui tre sistemi: ogni compito è stato rivisto dal primo progetto alla consegna e arrivano lo schermo proiettato per la LIM e le opzioni per l'inclusione, pensate per chi vede poco o legge con fatica.

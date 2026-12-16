@@ -18,7 +18,7 @@ AlgoDesign separa i due compiti: prima si **progetta** l'algoritmo come flowchar
 
 ## Com'è fatto
 
-- **Un'app sola, `AlgoDesign`**, per i Mac con chip Apple e per quelli con processore Intel. Non ha un programma d'installazione: aperta dal file scaricato la prima volta, si copia da sé nella cartella Applicazioni, se glielo chiedi, e si toglie spostandola nel Cestino.
+- **Un'app sola, `AlgoDesign`**, per i Mac con chip Apple e per quelli con processore Intel. Non ha un programma d'installazione: aperta dal file scaricato la prima volta, propone di copiarsi nella cartella Applicazioni, e si toglie spostandola nel Cestino.
 - **Le preferenze, gli esempi e i dati della finestra** stanno nella cartella Libreria dell'utente, come per le altre app del Mac: sul Mac non c'è la cartella `data` delle versioni per Windows e per Linux. Dove stanno, e come toglierli, lo dice più sotto «Che cosa resta sul Mac».
 - Interfaccia in **italiano** e **inglese**; il menu in cima allo schermo è nella lingua di AlgoDesign, le finestre di macOS per aprire e salvare un file nella lingua del sistema se è l'italiano o l'inglese, altrimenti in inglese.
 
@@ -34,7 +34,7 @@ Se vuoi controllare l'impronta del file: il file `.sha256` accanto al file `.dmg
 
 1. Nella finestra coi passi fai doppio clic su `AlgoDesign` (non trascinarla: più sotto il perché).
 2. Il Mac dice che non l'ha aperta: fai clic su **«Fine»** (o **«OK»**). Da macOS 15 in poi la finestra dice «AlgoDesign non è stata aperta»; su macOS 13 e 14 «Impossibile aprire "AlgoDesign" perché Apple non può verificare la presenza di malware.», e parla di aggiornare il software: non serve aggiornare nulla.
-3. Subito dopo apri le Impostazioni di Sistema dal menu Apple (la mela in alto a sinistra); nel campo Cerca scrivi «sicurezza» e fai clic su «Impostazioni di sicurezza», quella con «Privacy e sicurezza» scritto sotto (su macOS 13 «Impostazioni sicurezza»): si apre la sezione «Sicurezza» (la voce «Privacy e sicurezza» della colonna di sinistra, su macOS 27, sta sotto le altre e non si vede senza scorrere). Accanto a «Il Mac ha bloccato AlgoDesign per garantire la sicurezza.» (su macOS 13 e 14 «L'utilizzo di "AlgoDesign" è stato bloccato perché non proviene da uno sviluppatore identificato.») fai clic su **«Apri comunque»**. Se «Apri comunque» non c'è (può succedere se si torna alle Impostazioni molto più tardi, per esempio quando arriva chi amministra il Mac), rifai il doppio clic su AlgoDesign nella finestra coi passi, scegli di nuovo «Fine» (o «OK») e torna alle Impostazioni.
+3. Subito dopo apri le Impostazioni di Sistema dal menu Apple (la mela in alto a sinistra). Nel campo Cerca scrivi «sicurezza» e fai clic su «Impostazioni di sicurezza», quella con «Privacy e sicurezza» scritto sotto (su macOS 13 «Impostazioni sicurezza»). Nella sezione «Sicurezza» che si apre, accanto a «Il Mac ha bloccato AlgoDesign per garantire la sicurezza.», fai clic su **«Apri comunque»**. Su macOS 13 e 14 la frase è «L'utilizzo di "AlgoDesign" è stato bloccato perché non proviene da uno sviluppatore identificato.». Se «Apri comunque» non c'è (può succedere se si torna alle Impostazioni molto più tardi, per esempio quando arriva chi amministra il Mac), rifai il doppio clic su AlgoDesign nella finestra coi passi, scegli di nuovo «Fine» (o «OK») e torna alle Impostazioni.
 4. Se il Mac chiede conferma, «Vuoi aprire AlgoDesign?», di nuovo **«Apri comunque»** (su macOS 13 e 14 non lo chiede).
 5. Scrivi il nome e la password di chi amministra il Mac; se poi compare **«Apri»** (su macOS 13 e 14), fai clic lì.
 6. In cima alla finestra di AlgoDesign fai clic su **«Copia in Applicazioni e riapri»**: AlgoDesign si copia nella cartella Applicazioni e si riapre da lì.
@@ -66,8 +66,9 @@ Se vuoi controllare l'impronta del file: il file `.sha256` accanto al file `.dmg
 
 ### Che cosa è stato provato
 
-- **Come lo usa chi impara**, su macOS 13.3 e su macOS 27, in italiano, e su macOS 27 in inglese, in Mac virtuali su un Mac con chip Apple: lo zip scaricato con Safari, lo sblocco al primo avvio, l'uscita con ⌘Q con modifiche non salvate, un file aperto dal Terminale, le finestre per aprire e salvare un file, la stampa in PDF, l'esportazione del flowchart in PNG, il Tab nelle finestre, lo strumento a riga di comando nel Terminale.
-- **Su macOS 13.2.1**, la versione appena più vecchia: il rifiuto di macOS.
+- **Il primo avvio col file `.dmg`**, su macOS 13.3 e su macOS 27, in Mac virtuali su un Mac con chip Apple, come lo farebbe chi non l'ha mai usato: il file scaricato con Safari e con Chrome, lo sblocco nelle Impostazioni di Sistema, la copia in Applicazioni, la riapertura da lì dopo un riavvio. Su macOS 27 anche con un utente che non amministra il Mac, che ritrova AlgoDesign con Spotlight.
+- **L'uso**, su macOS 13.3 e su macOS 27, in italiano, e su macOS 27 in inglese, negli stessi Mac virtuali, con la versione 1.1.0: l'uscita con ⌘Q con modifiche non salvate, un file aperto dal Terminale, le finestre per aprire e salvare un file, la stampa in PDF, l'esportazione del flowchart in PNG, il Tab nelle finestre, lo strumento a riga di comando nel Terminale.
+- **Su macOS 13.2.1**, la versione appena più vecchia, con la versione 1.1.0: il rifiuto di macOS.
 - **Su macOS 15 con chip Apple, con prove automatiche**: l'avvio, anche nella parte per i processori Intel (con Rosetta), l'uscita e i menu coi tasti veri, e le prove dell'interfaccia, che usano l'applicazione come farebbe una persona.
 
 ### Che cosa è diverso
@@ -76,7 +77,7 @@ Se vuoi controllare l'impronta del file: il file `.sha256` accanto al file `.dmg
 - **Il menu in cima allo schermo** ha tre voci: AlgoDesign (Informazioni, Impostazioni ed Esci), Modifica e Finestra. Gli altri comandi stanno nella barra dentro la finestra.
 - **La stampa**: «Stampa…» apre la finestra di stampa di macOS. Per avere un PDF fai clic su «PDF»: il nome proposto è «AlgoDesign», da cambiare. I fogli si stampano tutti in verticale, senza l'intestazione e senza il piè di pagina (le note di rilascio, «Difetti noti»). Da macOS 15 in poi, alla prima stampa, macOS chiede «Vuoi consentire a AlgoDesign di trovare i dispositivi sulle reti locali?»: «Consenti» serve per una stampante di rete; per un PDF basta «Non consentire».
 - **Il Tab** passa solo fra i campi, e salta i pulsanti, finché nelle Impostazioni di Sistema, «Tastiera», non si accende «Navigazione da tastiera»: è una scelta di macOS, che vale per tutte le app.
-- **Le finestre per aprire e salvare un file** sono quelle di macOS, nella lingua del sistema, provate in italiano.
+- **Le finestre per aprire e salvare un file** sono quelle di macOS, nella lingua del sistema.
 
 ### Non provato
 
@@ -93,7 +94,7 @@ AlgoDesign tiene i suoi dati nella Libreria dell'utente, in quattro posti col su
 - `~/Library/Caches/io.github.gilan65.algodesign` e `~/Library/WebKit/io.github.gilan65.algodesign`: i dati della finestra;
 - `~/Library/Preferences/io.github.gilan65.algodesign.plist`: le impostazioni che macOS tiene per ogni app.
 
-I file che salvi stanno dove li metti tu. **Per togliere AlgoDesign** dal Mac: sposta nel Cestino AlgoDesign dalla cartella Applicazioni (o da quella del tuo utente, se lì l'ha copiata), e il file scaricato da Download; poi nel Finder scegli «Vai», «Vai alla cartella…», scrivi `~/Library` e sposta nel Cestino quei quattro elementi. Le risposte date al Terminale per le cartelle Documenti e Download restano nelle Impostazioni di Sistema, «Privacy e sicurezza», «File e cartelle».
+I file che salvi stanno dove li metti tu. **Per togliere AlgoDesign** dal Mac: sposta nel Cestino AlgoDesign dalla cartella Applicazioni e il file scaricato da Download; poi nel Finder scegli «Vai», «Vai alla cartella…», scrivi `~/Library` e sposta nel Cestino quei quattro elementi. Se non amministri il Mac, AlgoDesign sta nella cartella Applicazioni del tuo utente: si apre allo stesso modo, scrivendo `~/Applications`. Le risposte date al Terminale per le cartelle Documenti e Download restano nelle Impostazioni di Sistema, «Privacy e sicurezza», «File e cartelle».
 
 ### Se qualcosa non va
 

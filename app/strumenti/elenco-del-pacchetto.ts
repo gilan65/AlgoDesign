@@ -127,6 +127,7 @@ export const elencoDiLinux: readonly string[] = [
   "README.md",
   "LEGGIMI.md",
   "ALGODESIGN-PER-LINUX.md",
+  "ALGODESIGN-FOR-LINUX.md",
   "NOTE-DI-RILASCIO.md",
   `${cartellaDelleGuide}/`,
   "CHANGELOG.md",
@@ -137,10 +138,11 @@ export const elencoDiLinux: readonly string[] = [
 ];
 
 /** I testi per l'utente di Linux, letti dalla cartella data allo strumento coi segnaposto sostituiti: quello che dice come
- * si avvia AlgoDesign su Linux e i suoi limiti e le note di rilascio al primo livello, e quello della cartella delle
+ * si avvia AlgoDesign su Linux e i suoi limiti, nelle due lingue, e le note di rilascio al primo livello, e quello della cartella delle
  * librerie di sistema, che dentro l'archivio si chiama `CONTENUTO-DELLA-CARTELLA.md`. */
 export const testiDiLinux: Readonly<Record<string, string>> = {
   "ALGODESIGN-PER-LINUX.md": "ALGODESIGN-PER-LINUX.md",
+  "ALGODESIGN-FOR-LINUX.md": "ALGODESIGN-FOR-LINUX.md",
   "NOTE-DI-RILASCIO.md": "NOTE-DI-RILASCIO.md",
   "LICENZE-DELLE-LIBRERIE-DI-SISTEMA.md": `${cartellaDelleLibrerieDiSistema}/CONTENUTO-DELLA-CARTELLA.md`,
 };
@@ -198,12 +200,13 @@ export function nomiDelloStrumentoDiLinux(testoDelPackageJson: string): { versio
 }
 
 /** Le voci al primo livello dell'archivio del Mac (`archivio.ts`): le stesse di Windows con l'app al posto dell'eseguibile,
- * più il testo del Mac. Niente `data/`: sul Mac i dati stanno nella Libreria dell'utente, l'app non è portabile. */
-export const elencoDelMac: readonly string[] = elencoDelPacchetto.flatMap((v) => (v === "AlgoDesign.exe" ? ["AlgoDesign.app/", "ALGODESIGN-PER-MAC.md"] : v === "data/" ? [] : [v]));
+ * più il testo del Mac nelle due lingue. Niente `data/`: sul Mac i dati stanno nella Libreria dell'utente, l'app non è portabile. */
+export const elencoDelMac: readonly string[] = elencoDelPacchetto.flatMap((v) => (v === "AlgoDesign.exe" ? ["AlgoDesign.app/", "ALGODESIGN-PER-MAC.md", "ALGODESIGN-FOR-MAC.md"] : v === "data/" ? [] : [v]));
 
 /** I testi per l'utente del Mac, letti dalla cartella data allo strumento coi segnaposto sostituiti. */
 export const testiDelMac: Readonly<Record<string, string>> = {
   "ALGODESIGN-PER-MAC.md": "ALGODESIGN-PER-MAC.md",
+  "ALGODESIGN-FOR-MAC.md": "ALGODESIGN-FOR-MAC.md",
   "NOTE-DI-RILASCIO.md": "NOTE-DI-RILASCIO.md",
 };
 
