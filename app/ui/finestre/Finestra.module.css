@@ -22,9 +22,15 @@
   grid-template-columns: minmax(0px, 1fr);
   row-gap: 0.75rem;
   box-sizing: border-box;
-  width: min(30rem, calc(100vw - 2rem));
+  --larghezza: min(30rem, 100vw - 2rem);
+  width: var(--larghezza);
   max-height: calc(100vh - 2rem);
-  overflow: auto;
+  /* Di lato non scorre mai: il WebKit di macOS 13 somma alla larghezza che scorre il margine negativo del piede fisso, e
+     sotto la finestra compariva una barra orizzontale (misurato in Safari 16.4: 18 px). Un contenuto più largo di lei
+     resterebbe quindi tagliato: la colonna qui sopra lo stringe, e una parola più lunga della riga si spezza (il percorso
+     di un file). */
+  overflow: hidden auto;
+  overflow-wrap: break-word;
   /* Le barre sempre visibili, nella finestra e in ogni parte che scorre dentro di lei (la proprietà si eredita): senza un
      colore la WebView2 di Windows 11 usa le barre sottili che compaiono solo al passaggio del mouse, e chi guarda la
      «Stampa» a 614 pixel non sa che sotto ci sono altre voci. Il WebKit del Mac non legge `scrollbar-color`: per lui le
@@ -38,13 +44,13 @@
   box-shadow: 0px 8px 24px rgb(0 0 0 / 0.25);
 }
 
-.larga {
-  width: min(40rem, calc(100vw - 2rem));
+.finestra.larga {
+  --larghezza: min(40rem, 100vw - 2rem);
 }
 
 /* Una tabella con molte colonne e i comandi su ogni riga («Procedure e funzioni…»). */
-.piena {
-  width: min(66rem, calc(100vw - 2rem));
+.finestra.piena {
+  --larghezza: min(66rem, 100vw - 2rem);
 }
 
 .titolo {
@@ -96,7 +102,6 @@
 .conElenco {
   display: flex;
   flex-direction: column;
-  overflow: auto;
 }
 
 .conElenco > * {
@@ -220,6 +225,16 @@
 /* Un riquadro di gruppo dentro una finestra si stringe con lei (di suo un `fieldset` non scende sotto il suo contenuto). */
 .finestra fieldset {
   min-inline-size: 0px;
+}
+
+/* Il titolo di un gruppo su una riga, finché ci sta: nel WebKit di macOS 13 il titolo di un `fieldset` a griglia è largo
+   quanto la sua parola più lunga, e andava a capo in una colonna stretta (misurato in Safari 16.4; negli altri motori no).
+   Il massimo è la finestra meno ciò che sta ai lati del gruppo più interno (i riempimenti, i bordi, la barra), in misure
+   assolute: una percentuale in quel motore vale zero. */
+.finestra legend {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(var(--larghezza) - 6.5rem);
 }
 
 .voce {
@@ -382,6 +397,7 @@ textarea.campo {
    dall'altra (erano 3), perché ogni etichetta stia più vicina al suo pallino che a quello accanto. */
 .scelta {
   display: grid;
+  grid-template-columns: minmax(0px, 1fr);
   row-gap: 0.5rem;
   margin: 0px;
   padding: 0.3rem 0.6rem 0.5rem;

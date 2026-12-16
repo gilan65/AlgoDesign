@@ -1,7 +1,8 @@
 // Tutto raggiungibile fino al 200% nel portatile del laboratorio (1093 × 614): per ogni stato dell'app (`stati-dell-app.ts`)
 // e per ogni passo della dimensione dell'interfaccia (`PASSI_DELLO_ZOOM` di `ui/zoom.ts`), nessun comando fuori dalla
 // finestra che non si raggiunga scorrendo, nessun testo tagliato in più rispetto al 100%, nessuna finestra che esce, coi
-// pulsanti in fondo nascosti o che scorre di lato (un contenuto più largo di lei), la barra al più su due righe, la finestra principale che non scorre, la tabella di
+// pulsanti in fondo nascosti o più stretta del suo contenuto, nessun titolo di un gruppo a capo quando su una riga ci
+// sta, il percorso lungo di una cartella leggibile per intero, la barra al più su due righe, la finestra principale che non scorre, la tabella di
 // traccia senza una colonna a metà sotto le colonne ferme, e nessun testo della finestra principale disegnato sopra la
 // riga di stato (una parte che trabocca dal suo posto).
 // Lo zoom della pagina (quello del guscio, `SetZoomFactor`) fa vedere alla pagina una finestra più piccola in pixel CSS:
@@ -10,13 +11,16 @@
 // Il controllo positivo, a parte: un testo della barra stretto a 12 pixel si conta tagliato, un pulsante spostato fuori
 // dalla finestra si conta fuori, la tabella fatta scorrere a metà di una colonna si conta a metà, un testo posato sopra
 // la riga di stato si conta sopra (il traboccare vero, la console al 175% e al 200%, l'ha preso rosso prima del codice).
-// CHE COSA NON GUARDA: il rapporto dei pixel (resta 1: la disposizione dipende dai soli pixel CSS); il testo dentro il
+// CHE COSA NON GUARDA: il WebKit di macOS 13 (Safari 16.4), il solo motore dove un titolo di gruppo si stringe alla sua
+// parola più lunga e il piede fisso fa comparire una barra orizzontale: in Chromium e nel WebKit di oggi i due difetti non
+// ci sono, quindi qui si prova che la correzione non rompe nulla, non che serva; il rapporto dei pixel (resta 1: la disposizione dipende dai soli pixel CSS); il testo dentro il
 // flowchart (`e2e/disegno.e2e.ts`); i testi già tagliati al 100% (stampati, restano alle prove delle loro viste); i
 // testi tenuti fuori dalla vista di proposito per gli ausili (larghi un pixel o ritagliati); gli stati che
 // `stati-dell-app.ts` non visita; il tema scuro; l'inglese; la WebView2 vera (la prova sull'eseguibile).
 import { expect, test, type Page } from "@playwright/test";
 import { PASSI_DELLO_ZOOM, fattoreDelloZoom } from "../ui/zoom";
-import { costruisciFinzione } from "./pagina";
+import { it } from "../i18n/it";
+import { aggiungiStile, costruisciFinzione } from "./pagina";
 import { carica, quiete, STATI_DELL_APP } from "./stati-dell-app";
 
 test.beforeAll(costruisciFinzione);
@@ -37,6 +41,9 @@ export interface Misura {
   sopraLaRiga: string[];
   /** Il testo della guida, aperta, più largo della sua colonna (una parola lunga, una tabella): scorre di lato. */
   guidaDiLato: boolean;
+  /** I titoli dei gruppi (`legend`) visibili, e quelli a capo benché su una riga ci stiano. */
+  titoli: number;
+  titoliStretti: string[];
   testi: number;
 }
 
@@ -95,7 +102,7 @@ export function misura(radice: Element | null): Misura {
     finestra = {
       esce: q.right > innerWidth + 1 || q.bottom > innerHeight + 1 || q.left < -1 || q.top < -1,
       pulsantiInFondoVisibili: qf ? qf.bottom <= innerHeight + 1 && qf.top >= -1 : null,
-      // Una finestra che scorre di lato: un contenuto più largo di lei, e i campi che escono a destra sotto la barra.
+      // Un contenuto più largo della finestra, che di lato non scorre: ciò che esce a destra resta tagliato.
       scorreDiLato: radice.scrollWidth > radice.clientWidth + 1,
     };
   }
@@ -137,8 +144,32 @@ export function misura(radice: Element | null): Misura {
       if (bottom > q.top + 1 && top < q.bottom - 1 && right > q.left && left < q.right && bottom > top && right > left) sopraLaRiga.push((e.textContent ?? "").trim().slice(0, 40));
     }
   }
+  // I titoli dei gruppi: le righe si contano prima di toccare lo stile (il ricalcolo rimetterebbe a posto un titolo
+  // stretto), poi la larghezza del testo tutto su una riga contro quella del gruppo.
+  const titoli = [...r.querySelectorAll<HTMLElement>("legend")].filter(visibile);
+  const righeDi = titoli.map((l) => {
+    const testo = document.createRange();
+    testo.selectNodeContents(l);
+    return new Set([...testo.getClientRects()].map((q) => Math.round(q.top))).size;
+  });
+  const titoliStretti = titoli
+    .filter((l, i) => {
+      if (righeDi[i]! <= 1) return false;
+      const gruppo = getComputedStyle(l.parentElement!);
+      const posto = l.parentElement!.clientWidth - parseFloat(gruppo.paddingLeft) - parseFloat(gruppo.paddingRight);
+      const prima = l.style.cssText;
+      l.style.setProperty("white-space", "nowrap", "important");
+      l.style.setProperty("width", "max-content", "important");
+      l.style.setProperty("max-width", "none", "important");
+      const intero = l.getBoundingClientRect().width;
+      l.style.cssText = prima;
+      return intero <= posto;
+    })
+    .map((l) => (l.textContent ?? "").trim().slice(0, 40));
   const d = document.documentElement;
   return {
+    titoli: titoli.length,
+    titoliStretti,
     tagliati,
     fuori,
     finestra,
@@ -200,7 +231,8 @@ for (const stato of STATI_DELL_APP)
       if (m.fuori.length) rotture.push(`${qui} comandi fuori: «${m.fuori.join("», «")}»`);
       if (m.finestra?.esce) rotture.push(`${qui} la finestra esce`);
       if (m.finestra?.pulsantiInFondoVisibili === false) rotture.push(`${qui} i pulsanti in fondo nascosti`);
-      if (m.finestra?.scorreDiLato) rotture.push(`${qui} la finestra scorre di lato`);
+      if (m.finestra?.scorreDiLato) rotture.push(`${qui} la finestra è più stretta del suo contenuto`);
+      if (m.titoliStretti.length) rotture.push(`${qui} titoli a capo senza motivo: «${m.titoliStretti.join("», «")}»`);
       if (m.righeDellaBarra > 2) rotture.push(`${qui} la barra su ${m.righeDellaBarra} righe`);
       if (m.paginaScorre) rotture.push(`${qui} la finestra principale scorre`);
       if (m.colonnaAMeta) rotture.push(`${qui} una colonna a metà sotto le ferme: ${m.colonnaAMeta}`);
@@ -214,7 +246,68 @@ for (const stato of STATI_DELL_APP)
     expect(rotture, `a 1093 × 614, ${stato.nome}`).toEqual([]);
   });
 
-test("il controllo positivo del rilevatore della finestra che scorre di lato: un contenuto più largo dentro «Proprietà»", async ({ page }) => {
+test("fino al 200% a 1093 × 614: i titoli dei gruppi nel modulo di un test", async ({ page }) => {
+  await carica(page, "esempio");
+  await page.getByRole("tab", { name: /^Test \(\d+\)$/ }).click();
+  await page.getByRole("button", { name: it.aggiungiCaso, exact: true }).first().click();
+  const modulo = page.locator("[data-campi-caso]");
+  await expect(modulo).toBeVisible();
+  for (const passo of PASSI_DELLO_ZOOM) {
+    await page.setViewportSize(finestraAl(fattoreDelloZoom(passo)));
+    await quiete(page);
+    const m = await page.evaluate(misura, await modulo.elementHandle());
+    expect(m.titoli, "nel modulo non c'è un titolo di gruppo: la prova non guarda nulla").toBeGreaterThan(0);
+    expect(m.titoliStretti, `titoli a capo senza motivo al ${passo}%`).toEqual([]);
+  }
+});
+
+// Una finestra non scorre di lato, quindi ciò che esce a destra non si legge più: il percorso di una cartella, una parola
+// sola lunga più della riga, va a capo dentro la finestra.
+const CARTELLA_LUNGA = `C:\\Utenti\\prova\\${"Esercizi_di_informatica_consegna_definitiva_della_classe_".repeat(2)}\\esempi`;
+for (const stato of STATI_DELL_APP.filter((s) => ["Esempi", "Impostazioni › Generale"].includes(s.nome)))
+  test(`il percorso lungo di una cartella si legge tutto: ${stato.nome}`, async ({ page }) => {
+    await carica(page, stato.base, { ...stato.salvate, cartellaEsempi: CARTELLA_LUNGA, cartellaLibrerie: CARTELLA_LUNGA });
+    await page.evaluate((c) => Object.assign(window.__finzione__, { cartellaEsempi: c }), CARTELLA_LUNGA);
+    const radice = (await stato.apri(page))!;
+    for (const passo of [PASSI_DELLO_ZOOM[0]!, PASSI_DELLO_ZOOM.at(-1)!]) {
+      await page.setViewportSize(finestraAl(fattoreDelloZoom(passo)));
+      await quiete(page);
+      const esito = await radice.evaluate((f) => {
+        const destra = f.getBoundingClientRect().left + f.clientLeft + f.clientWidth + 1;
+        const escono: string[] = [];
+        let percorsi = 0;
+        const w = document.createTreeWalker(f, NodeFilter.SHOW_TEXT);
+        for (let n = w.nextNode(); n; n = w.nextNode()) {
+          const r = document.createRange();
+          r.selectNodeContents(n);
+          const q = r.getBoundingClientRect();
+          if (q.width === 0) continue;
+          if ((n.textContent ?? "").includes("consegna_definitiva")) percorsi++;
+          if (q.right > destra) escono.push((n.textContent ?? "").trim().slice(0, 40));
+        }
+        return { percorsi, escono };
+      });
+      expect(esito.percorsi, "il percorso lungo non si vede nella finestra: la prova non guarda nulla").toBeGreaterThan(0);
+      expect(esito.escono, `testi che escono dalla finestra al ${passo}%`).toEqual([]);
+    }
+  });
+
+test("il controllo positivo del rilevatore dei titoli a capo senza motivo: i titoli larghi quanto la parola più lunga", async ({ page }) => {
+  const stato = STATI_DELL_APP.find((s) => s.nome === "stampa")!;
+  await carica(page, stato.base);
+  const radice = (await stato.apri(page))!;
+  await quiete(page);
+  const prima = await page.evaluate(misura, await radice.elementHandle());
+  // Come li disegna il WebKit di macOS 13 senza la regola del foglio di stile.
+  await aggiungiStile(page, '[role="dialog"] legend { width: min-content !important; }');
+  await quiete(page);
+  const dopo = await page.evaluate(misura, await radice.elementHandle());
+  console.log(`[zoom] controllo positivo dei titoli: ${prima.titoliStretti.length} → ${dopo.titoliStretti.length} su ${dopo.titoli}`);
+  expect(prima.titoliStretti, "i titoli di «Stampa» sono già a capo: il controllo non dice nulla").toEqual([]);
+  expect(dopo.titoliStretti, "il rilevatore dei titoli a capo senza motivo non si accende").toContain(it.stampaSpiegazione.slice(0, 40));
+});
+
+test("il controllo positivo del rilevatore della finestra più stretta del suo contenuto: un blocco largo dentro «Proprietà»", async ({ page }) => {
   const stato = STATI_DELL_APP.find((s) => s.nome === "Proprietà")!;
   await carica(page, stato.base);
   const radice = (await stato.apri(page))!;

@@ -248,13 +248,18 @@
   box-sizing: border-box;
 }
 
+/* Il gruppo non è lui la griglia, la griglia è dentro: nel WebKit di macOS 13 il titolo di un `fieldset` a griglia è largo
+   quanto la sua parola più lunga (misurato in Safari 16.4: 72 pixel su cinque righe, invece di 287 su una). */
 .valori {
-  display: grid;
-  row-gap: 0.3rem;
-  justify-items: start;
   margin: 0px;
   padding: 0px;
   border: none;
+}
+
+.righeDeiValori {
+  display: grid;
+  row-gap: 0.3rem;
+  justify-items: start;
 }
 
 .valori > legend {

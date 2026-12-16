@@ -653,3 +653,29 @@ test("[Stampa] un linguaggio che non dà il codice: «Accademico» acceso nel me
   const [intero, mezzo] = [await notaDi(areeDellaStampa), await notaDi(areeAccanto)];
   expect({ vista, premessa: mezzo !== "" && intero === "" }).toEqual({ vista: intero, premessa: true });
 });
+
+// Dove il motore stampa tutti i fogli in verticale (Linux e il Mac), la finestra non promette fogli orizzontali agli
+// affiancati; su Windows sì. Il sistema è quello che il motore dichiara.
+const SISTEMI = [
+  { nome: "Windows", userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36", nota: it.stampaNotaAffiancati, consiglio: it.stampaConsiglioPdf },
+  { nome: "Linux", userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15", nota: it.stampaNotaAffiancatiInVerticale, consiglio: it.stampaConsiglioPdfLinux },
+  { nome: "Mac", userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15", nota: it.stampaNotaAffiancatiInVerticale, consiglio: it.stampaConsiglioPdfMac },
+];
+for (const s of SISTEMI)
+  test.describe(`su ${s.nome}`, () => {
+    test.use({ userAgent: s.userAgent });
+    test(`[Stampa] su ${s.nome} la nota degli affiancati e il consiglio dicono com'è il foglio; con gli affiancati il verso del codice è spento col suo perché`, async ({ page }) => {
+      await conStampa(page);
+      await (await voceDelMenu(page, it.stampa)).click();
+      await expect(finestra(page)).toContainText(s.consiglio);
+      const nota = casella(page, it.stampaAffiancati).locator("xpath=ancestor::label");
+      await expect(nota).toHaveText(it.stampaAffiancati + s.nota);
+      await expect(finestra(page)).toContainText(it.stampaPercheVerso);
+      await casella(page, it.stampaCodice).check();
+      await expect(finestra(page)).not.toContainText(it.stampaPercheVerso);
+      await casella(page, it.stampaAffiancati).check();
+      await expect(finestra(page).getByRole("radio", { name: it.stampaOrizzontale, exact: true })).toBeDisabled();
+      await expect(finestra(page)).toContainText(it.stampaPercheVersoAffiancati);
+      await expect(finestra(page)).not.toContainText(it.stampaPercheVerso);
+    });
+  });
