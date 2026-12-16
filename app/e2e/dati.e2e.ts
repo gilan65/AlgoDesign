@@ -419,6 +419,35 @@ test("un nome lungo usa lo spazio che c'è; dove manca si spezza dopo un trattin
   expect(allargato).toEqual(nomi.map((n) => [n]));
 });
 
+test("il nome di un record sta su una riga anche con molti campi", async ({ page }) => {
+  const campi = Array.from({ length: 5 }, (_, i) => ({ name: `campo_${i + 1}`, type: "integer" }));
+  const file = JSON.stringify({
+    format: "algodesign",
+    schema_version: 2,
+    metadata: { name: "misure" },
+    records: ["Punto", "Movimento"].map((name) => ({ name, fields: campi })),
+    functions: [{ id: "f1", kind: "main", data: [], body: [], end: { id: "e" } }],
+  });
+  await page.setViewportSize({ width: 1093, height: 614 });
+  await apriVuota(page, { lingua: "it" }, { argomento: "C:/misure.algo", file: { "C:/misure.algo": file } });
+  await expect(page.locator("tr[data-record]")).toHaveCount(["Punto", "Movimento"].length);
+  const righe = () => page.locator("tr[data-record] > th").evaluateAll((ts) => ts.map((t) => {
+    // Lettera per lettera: le altezze diverse a cui cominciano.
+    const testo = document.createTreeWalker(t, NodeFilter.SHOW_TEXT).nextNode()!;
+    const cime = [...testo.textContent!].map((_, i) => {
+      const r = document.createRange();
+      r.setStart(testo, i);
+      r.setEnd(testo, i + 1);
+      return Math.round(r.getBoundingClientRect().top);
+    });
+    return new Set(cime).size;
+  }));
+  expect((await righe()).filter((n) => n !== 1), "un nome su più righe").toEqual([]);
+  // Il controllo positivo: senza il suo posto il nome si spezza, come prima.
+  await aggiungiStile(page, "tr[data-record] > th > span { inline-size: auto !important; display: inline !important; }");
+  expect(Math.max(...(await righe())), "il rilevatore non si accende").toBeGreaterThan(1);
+});
+
 test("nelle celle un nome lungo si legge intero nel suo campo, anche mentre lo si scrive", async ({ page }) => {
   const nomi = ["misura_primo_lato", "misura_secondo_lato", "x"];
   const file = JSON.stringify({

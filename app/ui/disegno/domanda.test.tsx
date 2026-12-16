@@ -256,7 +256,7 @@ test("la voce del controllo di una Scrittura unita alla sua Lettura sceglie la L
   await apriICampi("b6");
   await scrivi(campoDi("Domanda 2")!, "nomeSbagliato");
   await conferma();
-  await clic(pulsante(testi.statoMostra)!);
+  await clic((pulsante(testi.statoMostra) ?? pulsante(testi.statoLeggiErrore))!);
   const errore = testi.voceErrore.slice(0, testi.voceErrore.indexOf("{"));
   const voci = [...document.querySelectorAll(`ul[aria-label="${testi.elencoDelControllo}"] li button`)].filter((b) => b.textContent?.startsWith(errore));
   await clic(voci[0]!);

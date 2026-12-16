@@ -42,7 +42,7 @@ import { en } from "../i18n/en";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
 import { albero, bloccoDiNome, doveSta, nomeBlocco, RIFERIMENTO, riferimento, stato } from "./albero";
-import { apri, apriEsempio, conContesti, costruisciFinzione, scegliLingua } from "./pagina";
+import { apreLElenco, apri, apriEsempio, conContesti, costruisciFinzione, scegliLingua } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 test.use({ viewport: { width: 1920, height: 1080 } });
@@ -407,7 +407,7 @@ test("la riga di stato mostra esattamente errori e avvisi di «controlla», coi 
     const flowchart = flowchartDi(page, p.nome);
     await expect(flowchart).toBeVisible();
     // Senza voci il pulsante non c'è: l'elenco vuoto è un esito da confrontare, non un'attesa.
-    const mostra = riga.getByRole("button", { name: it.statoMostra, exact: true });
+    const mostra = apreLElenco(riga);
     if ((await mostra.count()) > 0) await mostra.click();
     const voluti = attesi(p.funzione);
     const visti = letto(await elenco.getByRole("listitem").allInnerTexts());
@@ -429,7 +429,7 @@ test("la riga di stato mostra esattamente errori e avvisi di «controlla», coi 
   expect(codici.has("output_never_written"), "un avviso di ruolo con un errore nel progetto").toBe(false);
 
   // Controlli positivi sull'ultimo progetto, con le voci vere: una tolta, una in più, un segno tolto.
-  await riga.getByRole("button", { name: it.statoMostra, exact: true }).click();
+  await apreLElenco(riga).click();
   const veri = await elenco.getByRole("listitem").allInnerTexts();
   const voluti = attesi(progettiConSegnalazioni.at(-1)!.funzione);
   expect(appaia(letto(veri.slice(1)), voluti).mancanti).toHaveLength(1);

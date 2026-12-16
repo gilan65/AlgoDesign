@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
 import { doveSta } from "../ui/file";
-import { apriVuota, costruisciFinzione } from "./pagina";
+import { apreLElenco, apriVuota, costruisciFinzione } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 test.use({ viewport: { width: 1600, height: 1000 } });
@@ -120,7 +120,7 @@ test("il rif senza valore: la correzione nella riga di stato si preme col clic e
   await expect(page.getByRole("status")).toHaveText(riempi(it.apertoIl, { file: "funzioni.algo" }));
   const riga = page.getByRole("region", { name: it.rigaDiStato, exact: true });
   const comando = riga.getByRole("button", { name: riempi(it.sostituisciConOut, { nome: "n" }), exact: true });
-  await riga.getByRole("button", { name: it.statoMostra, exact: true }).click();
+  await apreLElenco(riga).click();
   // Con Invio: il fuoco sul comando, poi il tasto.
   await comando.focus();
   await page.keyboard.press("Enter");

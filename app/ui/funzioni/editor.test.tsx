@@ -240,7 +240,7 @@ test("un errore su ciò che una funzione restituisce segna la sua fine, e la voc
   p.functions.find((f: { id: string }) => f.id === "f3").end.return_value = "voto + 1";
   await apriLaFinestra(JSON.stringify(p));
   // Dal programma principale: la voce dell'errore mostra la scheda di `valido` e dà il fuoco alla sua fine.
-  await clic(screen.getByRole("button", { name: testi.statoMostra }));
+  await clic(screen.getByRole("button", { name: testi.statoLeggiErrore }));
   const voce = [...document.querySelectorAll(`[aria-label="${testi.elencoDelControllo}"] button`)].find((b) => b.textContent?.includes("valido"))!;
   await clic(voce);
   await aspetta("la fine col fuoco", () => document.activeElement?.getAttribute("data-restituisce") === "b22");

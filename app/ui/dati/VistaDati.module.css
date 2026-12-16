@@ -95,11 +95,23 @@
   white-space: normal;
 }
 
-/* Il segno di un dato e il suo nome, sulla stessa riga: il nome va a capo accanto al segno. */
+/* Come si modifica un dato, in una riga sotto i comandi. */
+.comeSiModifica {
+  margin: 0px 0px 0.4rem;
+  font-size: var(--testo-nota);
+  white-space: normal;
+}
+
+/* Il nome di un dato e il suo segno, sulla stessa riga: il nome va a capo accanto al segno. */
 .segnoENome {
   display: inline-flex;
   align-items: baseline;
   column-gap: 0.2rem;
+}
+
+/* Nelle celle, il posto del segno quando non c'è: lo stesso segno, che non si vede. */
+.postoDelSegno {
+  visibility: hidden;
 }
 
 .tabella thead th {
@@ -150,11 +162,11 @@
 }
 
 /* I segni del controllo, come sui blocchi: un bollino col punto esclamativo (errore) o di domanda
-   (avviso) prima del nome, e la riga sottolineata del colore del segno. Il bollino è solo da vedere: il
+   (avviso) dopo il nome, come il segno che si tocca, e la riga sottolineata del colore del segno. Il bollino è solo da vedere: il
    suo testo alternativo è vuoto, e il lettore di schermo legge la descrizione della riga. Il testo alternativo dopo la
    barra il WebKit di Safari 16 (macOS 13) non lo conosce e scarta la dichiarazione: prima, la stessa senza la barra
    (`ripieghi-del-css.test.ts`). */
-[data-segno]:not([data-segno-cliccabile]) > th:first-child::before {
+[data-segno]:not([data-segno-cliccabile]) > th:first-child::after {
   content: "!";
   content: "!" / "";
   display: inline-grid;
@@ -162,7 +174,7 @@
   width: 1.1em;
   height: 1.1em;
   vertical-align: -0.15em;
-  margin-right: 0.35em;
+  margin-left: 0.35em;
   border-radius: 50%;
   font-weight: bold;
   color: var(--colore-su-accento);
@@ -170,7 +182,7 @@
 }
 
 /* Anche qui l'esclusione: senza, la regola dell'avviso crea da sola il bollino «?» accanto al segno che si tocca. */
-[data-segno="avviso"]:not([data-segno-cliccabile]) > th:first-child::before {
+[data-segno="avviso"]:not([data-segno-cliccabile]) > th:first-child::after {
   content: "?";
   content: "?" / "";
   background: var(--colore-avviso);
@@ -204,6 +216,14 @@
   border: 1px solid var(--disegno-bordo);
   border-radius: 6px;
   background: var(--colore-sfondo);
+}
+
+/* Di chi sono i campi. */
+.titoloDellaScheda {
+  margin: 0px;
+  font-size: var(--testo);
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 /* Il piede della scheda: gli errori e i comandi. Se la scheda è più alta del pannello resta fermo in fondo a lui, sopra i
@@ -455,7 +475,9 @@
   border-collapse: collapse;
 }
 
+/* «Lunghezza massima» su due righe: su una usciva dalla scheda. */
 .campiDelRecord th {
+  white-space: normal;
   font-size: var(--testo);
   font-weight: 600;
   text-align: left;

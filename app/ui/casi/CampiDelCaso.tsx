@@ -12,6 +12,8 @@ import type { testiDeiCodici } from "../../i18n/codici";
 import type { Dizionario } from "../../i18n/it";
 import { riempi } from "../../i18n/lingue";
 import { tastoMostrato } from "../comandi";
+import { TitoloDellaScheda } from "../dati/CampiDelDato";
+import { useSchedaInVista } from "../dati/inVista";
 import stiliDati from "../dati/VistaDati.module.css";
 import { sulMac } from "../piattaforma";
 import { useConfermaFuori } from "../fuori";
@@ -77,12 +79,12 @@ export function CampiDelCaso({
 }): ReactElement {
   const modulo = useRef<HTMLFormElement>(null);
   useConfermaFuori(modulo, conferma);
+  // Come la scheda di un dato: gli errori e i comandi sempre in vista, anche con un output atteso lungo.
+  useSchedaInVista(modulo);
   useEffect(() => {
-    // Il fuoco sul primo campo senza scorrere fin lì soltanto: la scheda scorre fino al modulo intero, «Conferma» compreso
-    // (al portatile del laboratorio, con un caso nuovo in fondo, se no se ne vedeva solo il nome).
+    // Il fuoco sul primo campo senza scorrere: ci pensa la riga sopra, che porta in vista anche i comandi.
     const campo = modulo.current?.querySelector<HTMLInputElement>("input");
     campo?.focus({ preventScroll: true });
-    modulo.current?.scrollIntoView?.({ block: "nearest" });
     if (selezionaIlNome) campo?.select();
   }, []);
 
@@ -148,6 +150,7 @@ export function CampiDelCaso({
         conferma(true);
       }}
     >
+      <TitoloDellaScheda testo={nome === "" ? null : riempi(testi.modificaDelCaso, { nome })} />
       <label className={stiliDati.voce}>
         <span className={stiliDati.etichetta}>{testi.casoNome}</span>
         {testo(testi.casoNome, bozza.nome, (v) => cambia({ ...bozza, nome: v }), true)}
@@ -253,6 +256,7 @@ export function CampiDelCaso({
       {atteso.error && <p className={stili.nota}>{riempi(testi.casoErroreAtteso, { breve: codici[atteso.error.code].breve, dove: nomeDi(atteso.error.block) })}</p>}
       {atteso.static_error && <p className={stili.nota}>{riempi(testi.casoErroreStaticoAtteso, { breve: codici[atteso.static_error.code as keyof Codici].breve, dove: nomeDi(atteso.static_error.block) })}</p>}
       {atteso.warnings && atteso.warnings.length > 0 && <p className={stili.nota}>{riempi(testi.casoAvvisiAttesi, { elenco: atteso.warnings.map(segnalazione).join("; ") })}</p>}
+      <div className={stiliDati.piedeDellaScheda} data-piede-della-scheda="">
       <ul className={stiliDati.segnalazioni} aria-label={testi.segnalazioniDelCaso} aria-live="polite">
         {problemi.map((p, i) => (
           <li key={i} className={stiliDati.errore}>
@@ -271,6 +275,7 @@ export function CampiDelCaso({
         <button type="button" className={`${stiliDati.comando} ${stiliDati.eliminaStaccato}`} onClick={elimina}>
           {testi.eliminaCaso}
         </button>
+      </div>
       </div>
     </form>
   );

@@ -51,7 +51,9 @@ export function useSchedaInVista(scheda: RefObject<HTMLElement | null>): void {
       const pannello = alta > prima ? cheScorre(s) : null;
       if (!pannello) return;
       const campo = campoColFuoco(s);
-      scorri(pannello, s, pannello.getBoundingClientRect().top + pannello.clientHeight, campo ?? s);
+      // Più alta del pannello, coi comandi fermi in fondo: resta in vista la sua cima, che dice di chi sono i campi.
+      const resta = campo && alta + 2 * MARGINE <= pannello.clientHeight ? campo : s;
+      scorri(pannello, s, pannello.getBoundingClientRect().top + pannello.clientHeight, resta);
       if (campo) sopraIlPiede(pannello, campo);
     });
     osservatore.observe(s);

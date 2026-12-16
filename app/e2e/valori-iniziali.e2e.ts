@@ -28,7 +28,7 @@ import { testiDeiCodici } from "../i18n/codici";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
 import { riferimento } from "./albero";
-import { apri, costruisciFinzione, rispondiAllAutoreSeChiede } from "./pagina";
+import { apreLElenco, apri, costruisciFinzione, rispondiAllAutoreSeChiede } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 test.use({ viewport: { width: 1920, height: 1080 } });
@@ -299,7 +299,7 @@ for (const modo of ["scheda", "celle"] as const)
     for (const id of ["b2", "b4"]) await expect(flowchart.locator(`[data-blocco="${id}"] > desc`)).toHaveText(riempi(it.segnalazioneAvviso, testo));
     // La riga di stato: due avvisi; nell'elenco una voce per blocco, ciascuna col comando che nomina il dato.
     await expect(stato).toContainText(riempi(it.statoAvvisi, { n: "2" }));
-    await stato.getByRole("button", { name: it.statoMostra, exact: true }).click();
+    await apreLElenco(stato).click();
     const elenco = stato.getByRole("list", { name: it.elencoDelControllo, exact: true });
     const comandi = elenco.getByRole("button", { name: riempi(it.daiUnValore, { nome: "somma" }), exact: true });
     await expect(comandi).toHaveCount(2);
@@ -327,7 +327,7 @@ for (const modo of ["scheda", "celle"] as const)
     await page.keyboard.press("F10");
     await expect(stato.locator("[data-stato-esecuzione]")).not.toHaveText(it.statoPronto);
     // L'elenco resta aperto com'era; se no, si apre.
-    const mostra = stato.getByRole("button", { name: it.statoMostra, exact: true });
+    const mostra = apreLElenco(stato);
     if ((await mostra.count()) > 0) await mostra.click();
     await expect(comandi).toHaveCount(2);
     for (const c of await comandi.all()) await expect(c).toBeEnabled();
