@@ -228,6 +228,8 @@ export function RigaDiStato({
       ? testi.statoNessuno
       : [errori > 0 && conteggio(errori, testi.statoErrore, testi.statoErrori), avvisi > 0 && conteggio(avvisi, testi.statoAvviso, testi.statoAvvisi), daCompletare > 0 && riempi(testi.statoDaCompletare, { n: String(daCompletare) })].filter(Boolean).join(" · ");
   const mostrato = aperto && voci.length > 0;
+  // Con una voce sola il pulsante la nomina: chi vede «1 avviso» sa dove leggere che cosa vuol dire.
+  const mostra = voci.length !== 1 || daCompletare > 0 ? testi.statoMostra : errori > 0 ? testi.statoLeggiErrore : testi.statoLeggiAvviso;
 
   return (
     <section ref={riga} aria-label={testi.rigaDiStato} className={stili.riga} data-riga-di-stato="" data-compatta={compatta ? "" : undefined}>
@@ -275,7 +277,7 @@ export function RigaDiStato({
             setAperto((a) => !a);
           }}
         >
-          {mostrato ? testi.statoNascondi : testi.statoMostra}
+          {mostrato ? testi.statoNascondi : mostra}
         </button>
       )}
       <ul id={idElenco} aria-label={testi.elencoDelControllo} className={stili.elenco} hidden={!mostrato}>

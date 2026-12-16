@@ -22,7 +22,7 @@
 // segnano (`aria-invalid` per un errore), e il testo è la sua descrizione accessibile. Le righe sono in
 // ordine di posizione, la chiave è la posizione: due dati con lo stesso nome sono due righe, e il secondo
 // mostra l'errore.
-import { Fragment, useContext, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
+import { useContext, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
 import type { TestiDelDisegno, ValoreRipetuto } from "../../core/disegno/impaginazione";
 import type { Dato, DefinizioneDelRecord, GenereDiFunzione } from "../../core/progetto/modello";
 import type { Dizionario } from "../../i18n/it";
@@ -33,6 +33,7 @@ import { bozzaDi, type BozzaDelDato, type Natura } from "./bozza";
 import { campiDelDato, nomiDelleNature, SchedaDelDato, Segnalazioni } from "./CampiDelDato";
 import { useRigaSopraGliErrori } from "./inVista";
 import { azioniDellaRiga, MenuDellaRiga } from "./MenuDellaRiga";
+import { NomeDelDato } from "./NomeDelDato";
 import { chiaveDellaRiga, rigaDelDato } from "./righe";
 import { TabellaDeiRecord, type ModificaDeiRecord } from "./TabellaDeiRecord";
 import stili from "./VistaDati.module.css";
@@ -93,27 +94,6 @@ function Attributo({ valore, testi, codice = false }: { valore: string | undefin
 export interface ValoriMostrati {
   readonly testi: TestiDelDisegno;
   readonly ripetuto: ValoreRipetuto;
-}
-
-/** Quante lettere ha al più un nome che resta sempre su una riga («insufficienti»); uno più lungo ci resta se c'è posto. */
-const NOME_CORTO = 13;
-
-/** Il nome di un dato: dove non ci sta va a capo dopo un trattino basso («misura_secondo_» e «lato»), prima che a metà parola. */
-function NomeDelDato({ nome }: { nome: string }): ReactElement {
-  return (
-    <span className={stili.nome} data-lungo={[...nome].length > NOME_CORTO ? "" : undefined}>
-      {nome.split("_").map((parte, k) => (
-        <Fragment key={k}>
-          {k > 0 && (
-            <>
-              _<wbr />
-            </>
-          )}
-          {parte}
-        </Fragment>
-      ))}
-    </span>
-  );
 }
 
 /** Il tasto Menu, o Maiusc con F10: aprono il menu della riga. */
@@ -184,15 +164,20 @@ function Tabella({
       </button>
     );
   };
-  /** Il segno e il nome sulla stessa riga: il nome lungo va a capo accanto al segno, mai sotto di lui. */
+  /** Il nome e il segno sulla stessa riga, il segno dopo: i nomi restano incolonnati, con o senza un segno. Nelle celle il suo
+   * posto c'è sempre, e quando compare le altre colonne non si spostano. */
   const conIlSegno = (suoi: readonly SegnalazioneMostrata[], nome: ReactNode) => {
     const segno = segnoDi(suoi);
-    return segno === null ? (
+    return segno === null && !celle ? (
       nome
     ) : (
       <span className={stili.segnoENome}>
-        {segno}
         <span>{nome}</span>
+        {segno ?? (
+          <span className={`${stiliDelSegno.segno} ${stili.postoDelSegno}`} aria-hidden="true">
+            <IconaDelSegno genere="errore" />
+          </span>
+        )}
       </span>
     );
   };
@@ -583,6 +568,11 @@ export function VistaDati({
           records={nomiDeiRecord}
         />
         {modifica && pulsante(testi.aggiungiDato, modifica.aggiungi, "data-aggiungi")}
+        {modifica && dati.length > 0 && (
+          <p className={stili.comeSiModifica} data-come-si-modifica="">
+            {modifica.modo === "celle" ? testi.comeSiModificanoLeCelle : testi.comeSiModificaLaScheda}
+          </p>
+        )}
       </div>
       {scritte && <ErroriDelleCelle segnalazioni={scritte.candidato} testi={testi} />}
     </>

@@ -5,6 +5,7 @@
 //   su poche righe, su molte (una in mezzo e l'ultima), e con la scheda più alta del pannello (un vettore di stringhe con le
 //   altre opzioni aperte), dove il piede resta fermo in fondo. La scheda che ci sta si vede tutta, coi suoi campi. Scrivendo e cancellando la riga non salta. Lo stesso per la
 //   scheda di un record con molti campi.
+// - LA SCHEDA DI UN TEST con un output atteso lungo: i comandi e un errore in vista, all'apertura e con una voce in più.
 // - COL TAB, campo per campo, quello col fuoco non resta mai sotto il piede.
 // - NELLE CELLE: l'errore va a capo dentro il pannello e si vede con tre righe e con dodici, anche scorsa la vista di lato; la
 //   riga in cui si scrive non gli resta sotto.
@@ -12,8 +13,7 @@
 // - Al 200% dell'interfaccia il piede non è fermo, e la scheda scorre fino ai comandi.
 // Il controllo positivo: la stessa lettura, col pannello riportato in cima e il piede sciolto, trova i comandi fuori.
 //
-// CHE COSA NON GUARDA: la scheda di un test, che si porta in vista da sola da prima (`CampiDelCaso.tsx`); altre misure della
-// finestra; il carattere del Mac (`dati.e2e.ts` prova i nomi con caratteri più larghi).
+// CHE COSA NON GUARDA: altre misure della finestra; il carattere del Mac (`dati.e2e.ts` prova i nomi con caratteri più larghi).
 
 import { expect, test, type Page } from "@playwright/test";
 import { it } from "../i18n/it";
@@ -116,6 +116,33 @@ test("nella scheda, il campo, gli errori e i comandi si vedono senza scorrere, a
   await aggiungiStile(page, "[data-piede-della-scheda] { position: static !important; }");
   await page.evaluate(() => (document.querySelector<HTMLElement>('section[class*="pannello"]')!.scrollTop = 0));
   expect((await fuori(page)).difetti.join(), "il rilevatore non si accende").toContain(it.conferma);
+});
+
+test("nella scheda di un test con un output atteso lungo i comandi si vedono senza scorrere, all'apertura e con un errore", async ({ page }, info) => {
+  const file = JSON.parse(TRE);
+  file.test_cases = [{ name: "uno", inputs: [], expected: { output: "a\n" } }, { name: "lungo", inputs: ["misura_a", "misura_b", "misura_c"].map((data) => ({ data, text: "1" })), expected: { output: Array.from({ length: 14 }, (_, i) => `riga ${i + 1}\n`).join("") } }];
+  await comincia(page, "scheda", JSON.stringify(file));
+  await page.getByRole("tab", { name: /^Test/ }).click();
+  await page.locator("tr[data-caso]").nth(1).locator("[data-nome-caso]").dblclick();
+  await expect(page.getByRole("form")).toHaveCount(1);
+  await quiete(page);
+  const aperta = await fuori(page);
+  expect(aperta.comandi, "PREMESSA: i comandi della scheda").toBe(["conferma", "annulla", "elimina"].length);
+  expect(aperta.difetti).toEqual([]);
+  const cima = await page.locator("[data-titolo-della-scheda]").evaluate((t) => t.getBoundingClientRect().top - document.querySelector('section[class*="pannello"]')!.getBoundingClientRect().top);
+  expect(cima, "il titolo della scheda, in cima, resta in vista").toBeGreaterThanOrEqual(0);
+  // Un nome già di un altro test: l'errore compare sopra i comandi.
+  await page.keyboard.press("Control+a");
+  await page.keyboard.type("uno");
+  await quiete(page);
+  const conErrore = await fuori(page);
+  console.log(`[${info.project.name}] test: aperta ${JSON.stringify(aperta)}, con l'errore ${JSON.stringify(conErrore)}`);
+  expect(conErrore.errori, "PREMESSA: un errore").toBeGreaterThan(0);
+  expect(conErrore.difetti).toEqual([]);
+  // Il controllo positivo: col piede sciolto e il pannello in cima, com'era, i comandi sono fuori.
+  await aggiungiStile(page, "[data-piede-della-scheda] { position: static !important; }");
+  await page.evaluate(() => (document.querySelector<HTMLElement>('section[class*="pannello"]')!.scrollTop = 0));
+  expect((await fuori(page)).comandi && (await fuori(page)).difetti.length, "il rilevatore non si accende").toBeGreaterThan(0);
 });
 
 test("col Tab, nella scheda più alta del pannello, il campo col fuoco non resta sotto il piede", async ({ page }) => {

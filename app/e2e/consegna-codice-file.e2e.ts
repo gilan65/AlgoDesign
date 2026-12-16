@@ -228,7 +228,7 @@ test("SCENARIO gli altri rilievi del giro: segnalare un problema, i dati di una 
   await nome.fill("media");
   await nome.press("Enter");
   await expect(page.locator("tr[data-dato]")).toHaveCount(1);
-  // Il segno e la prima riga del nome alla stessa altezza, il nome a destra del segno (prima il segno stava sopra).
+  // Il segno e la prima riga del nome alla stessa altezza, il segno a destra del nome (i nomi restano incolonnati).
   await passo("il segno del dato sulla riga del suo nome", () =>
     page.locator("tr[data-dato] th").first().evaluate((th) => {
       const segno = th.querySelector("[data-segno-della-riga]")?.getBoundingClientRect();
@@ -240,7 +240,7 @@ test("SCENARIO gli altri rilievi del giro: segnalare un problema, i dati di una 
       const nome = intervallo.getClientRects()[0];
       if (!nome) return false;
       const centro = (r: DOMRect) => r.top + r.height / 2;
-      return Math.abs(centro(segno) - centro(nome)) < nome.height / 2 && nome.left >= segno.right - 1;
+      return Math.abs(centro(segno) - centro(nome)) < nome.height / 2 && segno.left >= nome.right - 1;
     }),
   );
   await page.locator('[data-comando="funzione"]').click();

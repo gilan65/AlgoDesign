@@ -545,7 +545,7 @@ const LETTO_PRIMA = (() => {
 })();
 /** Le voci della riga di stato e i comandi della correzione sotto di esse. */
 async function vociDellaRiga(): Promise<{ voci: string[]; correzioni: string[] }> {
-  const mostra = pulsante(testi.statoMostra);
+  const mostra = pulsante(testi.statoMostra) ?? pulsante(testi.statoLeggiErrore) ?? pulsante(testi.statoLeggiAvviso);
   if (mostra) await clic(mostra);
   await giro();
   const elenco = document.querySelector(`[aria-label="${testi.elencoDelControllo}"]`)!;

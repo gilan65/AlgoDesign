@@ -16,8 +16,9 @@ import type { SegnalazioneMostrata } from "../disegno/EditorDelBlocco";
 import stiliDeiCampi from "../disegno/EditorDelBlocco.module.css";
 import { useConfermaFuori } from "../fuori";
 import { useSchedaInVista } from "./inVista";
+import { NomeDelDato } from "./NomeDelDato";
 import { tastoCheElimina } from "../modifiche";
-import { Segnalazioni } from "./CampiDelDato";
+import { Segnalazioni, TitoloDellaScheda } from "./CampiDelDato";
 import { azioniDellaRiga, MenuDellaRiga } from "./MenuDellaRiga";
 import { campoNuovo, spostaCampo, type BozzaDelRecord } from "./record";
 import { chiaveDelRecord } from "./righe";
@@ -123,7 +124,9 @@ export function TabellaDeiRecord({
                 onKeyDown={modifica ? (e) => tasto(e, indice) : undefined}
                 onContextMenu={modifica ? menuSu(indice) : undefined}
               >
-                <th scope="row">{r.name}</th>
+                <th scope="row">
+                  <NomeDelDato nome={r.name} />
+                </th>
                 <td className={stili.codice}>{r.fields.map((c) => c.name).join(", ")}</td>
               </tr>,
               inScrittura && modifica && (
@@ -197,6 +200,7 @@ function SchedaDelRecord({
         modifica.conferma(true);
       }}
     >
+      <TitoloDellaScheda testo={nome === "" ? null : riempi(testi.modificaDelRecord, { nome })} />
       <label className={stili.voce}>
         <span className={stili.etichetta}>{testi.recordNome}</span>
         <input

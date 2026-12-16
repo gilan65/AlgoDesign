@@ -194,6 +194,16 @@ const etichettato = (etichetta: string, campo: ReactNode) => (
  * esce con la tastiera, la conferma, come i campi di un blocco. Il fuoco va nel primo campo all'apertura, o in
  * quello di `primo`. Il «?» mostra, a richiesta, che cosa scrivere nei campi.
  */
+/** In cima a una scheda, di chi sono i campi: col nome sbagliato uguale a quello di un'altra riga, e l'elenco scorso, la
+ * riga da sola non lo dice. È già il nome del modulo per gli ausili. Senza nome (un dato nuovo) non c'è. */
+export function TitoloDellaScheda({ testo }: { testo: string | null }): ReactElement | null {
+  return testo === null ? null : (
+    <p className={stili.titoloDellaScheda} aria-hidden="true" data-titolo-della-scheda="">
+      {testo}
+    </p>
+  );
+}
+
 export function SchedaDelDato({
   nome,
   bozza,
@@ -258,6 +268,7 @@ export function SchedaDelDato({
         conferma(true);
       }}
     >
+      <TitoloDellaScheda testo={nome === "" ? null : riempi(testi.modificaDelDato, { nome })} />
       <div className={stili.campi}>
         {etichettato(testi.datiNome, c.nome)}
         {etichettato(testi.datiTipo, c.tipo)}

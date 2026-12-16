@@ -631,6 +631,9 @@ export const it = {
   statoNessuno: "Nessun errore, nessun avviso",
   statoFuoriTappa: "Il progetto usa un costrutto che questa versione non sa ancora eseguire.",
   statoMostra: "Mostra l'elenco",
+  /** Al posto di «Mostra l'elenco» con una voce sola: il pulsante dice che lì c'è la spiegazione. */
+  statoLeggiAvviso: "Leggi l'avviso",
+  statoLeggiErrore: "Leggi l'errore",
   statoNascondi: "Nascondi l'elenco",
   elencoDelControllo: "Elenco degli errori e degli avvisi",
   voceErrore: "Errore in «{dove}»: {breve}",
@@ -730,6 +733,9 @@ export const it = {
   // La modifica dei dati: la scheda sotto la riga, o i campi nelle celle. {nome} è il nome di un dato,
   // {campo} il nome di una colonna, {n} un numero, {tabella} la didascalia di una tabella senza il progetto.
   aggiungiDato: "Aggiungi un dato",
+  /** Sotto «Aggiungi un dato»: come si cambia un dato, nella vista a schede e in quella a celle. */
+  comeSiModificaLaScheda: "Doppio clic su un dato per modificarlo.",
+  comeSiModificanoLeCelle: "Invio conferma ciò che hai scritto, Esc lo annulla.",
   // Il flowchart vuoto del programma: sotto «Fine», finché il programma non ha blocchi. {dato} è il collegamento
   // `vuotoPrimoDato`, che apre la scheda di un dato nuovo.
   vuotoFrase: "Parti aggiungendo {dato}.",
@@ -1036,6 +1042,8 @@ export const it = {
   /** Dopo la conferma di un dato col nome che le regole non possono prendere (vuoto, con uno spazio, già di un altro), se
    * qualche regola lo usa: il nome che hanno ancora. */
   regoleColNomeDiPrima: "Le regole usano ancora «{nome}»: correggi il nome del dato e cambiano da sole.",
+  /** Dopo la conferma di un nome buono, se qualche regola usa il dato: il flowchart è cambiato con lui. */
+  regoleAggiornate: "Il dato ora si chiama «{nome}», anche nelle regole che lo usano.",
   regoleInAttesaDiUnAltro: "Le regole usano ancora «{nome}»: cambiano da sole quando correggi il nome dell'altro dato, quello che prima si chiamava «{altro}».",
   /** Dopo la rinomina di un dato che una lettura riceve, se un altro dato con quel nome riceve una lettura dalla stessa
    * radice: i valori dei casi restano. {dove}: le parti `casoValoriRestanoIn` e `casoValoriRestanoNelProgramma` unite. */

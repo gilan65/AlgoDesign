@@ -41,7 +41,7 @@ import { riempi } from "../i18n/lingue";
 import { rigaDelDato } from "../ui/dati/righe";
 import { testiDelDisegno } from "../ui/disegno/testi";
 import { albero, eUnPunto, nomeBlocco, RIFERIMENTO, riferimento, stato, type Nodo } from "./albero";
-import { apri, conContesti, costruisciFinzione } from "./pagina";
+import { apreLElenco, apri, conContesti, costruisciFinzione } from "./pagina";
 // I primi dieci numeri, scritti a pezzi (lo stesso testo): «1, 2, 3», poi i quattro seguenti, poi gli ultimi tre.
 const primiDieci = "1, 2, 3, " /* poi i quattro seguenti */ + "4, 5, 6, 7, " /* poi gli ultimi tre */ + "8, 9, 10";
 
@@ -507,7 +507,7 @@ test("un nome doppio è un errore sulla riga del secondo dato, la tabella resta 
   await page.getByRole("button", { name: it.pannelloDati, exact: true }).click();
   await expect(tabella).toBeHidden();
   const riga = page.getByRole("region", { name: it.rigaDiStato, exact: true });
-  await riga.getByRole("button", { name: it.statoMostra, exact: true }).click();
+  await apreLElenco(riga).click();
   const voce = riga.getByRole("button", { name: riempi(it.voceErrore, { dove: riempi(it.voceDelDato, { tabella: it.dati, nome: "i" }), breve }), exact: true });
   await expect(voce, "la voce del dato non porta da nessuna parte").toHaveCount(1);
   await voce.click();

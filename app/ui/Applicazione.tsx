@@ -134,6 +134,7 @@ import { disegniDiProva } from "./disegno/prova";
 import { testiDelDisegno } from "./disegno/testi";
 import { disegnoDellaFunzione, impaginaNellaLingua, opzioniDelDisegnoDa } from "./disegno/disegno-della-funzione";
 import { datiDi, fermataDel, funzioneCon, segniDelleVoci, vociDelControllo } from "./segnalazioni";
+import { angoloLibero } from "./postoDellAvviso";
 import { areaDelDisegno, limitaLaScala, MASSIMA, PASSO, scalaAdatta, VistaFlowchart } from "./disegno/VistaFlowchart";
 import { FlowchartVuoto } from "./disegno/FlowchartVuoto";
 import { bozzaDi as bozzaDelDato, conIlValoreDi, datoDaBozza, intero, stessoDato, type BozzaDelDato, type Natura } from "./dati/bozza";
@@ -1408,14 +1409,15 @@ export function Applicazione({
   // seguono l'area quando cambia (la finestra, la vista dei dati, la colonna dell'esecuzione spostate dai bordi).
   // L'area si misura quando cambia di dimensione e, finché c'è un avviso, a ogni disegno: aprire la colonna e chiudere
   // la vista dei dati insieme la sposta senza cambiarne la larghezza (misurato in WebKit).
-  const [areaDelFlowchart, setAreaDelFlowchart] = useState<{ centro: number; larghezza: number } | null>(null);
+  const [areaDelFlowchart, setAreaDelFlowchart] = useState<{ centro: number; larghezza: number; fondo: number } | null>(null);
   const misuraLArea = useRef(() => {});
   misuraLArea.current = () => {
     const r = tela.current?.getBoundingClientRect();
     if (!r) return;
     const centro = Math.round(r.left + r.width / 2);
     const larghezza = Math.round(r.width);
-    setAreaDelFlowchart((a) => (a?.centro === centro && a.larghezza === larghezza ? a : { centro, larghezza }));
+    const fondo = Math.round(r.bottom);
+    setAreaDelFlowchart((a) => (a?.centro === centro && a.larghezza === larghezza && a.fondo === fondo ? a : { centro, larghezza, fondo }));
   };
   /** Il blocco dell'esecuzione ferma da rimettere nella fascia centrale quando la vista del flowchart cambia misura: la
    * striscia della pausa compare sopra il disegno e accorcia la vista dopo che il passo ha già deciso se scorrere (sotto
@@ -1434,14 +1436,22 @@ export function Applicazione({
   useLayoutEffect(() => {
     if (avviso !== null) misuraLArea.current();
   });
-  // L'avviso si sposta trascinando la sua maniglia; la posizione scelta vale finché resta aperto: chiuso (con la ×, o da
-  // un comando che lo toglie, come ogni passo dell'esecuzione), il prossimo torna al posto calcolato.
+  // Al suo posto (in basso, al centro) l'avviso può coprire un blocco, spesso proprio quello appena cambiato: se un angolo
+  // della vista è libero va lì, stretto quanto serve. Si decide quando compare, o quando cambiano lui, il disegno, la scala
+  // o la vista, non mentre si scorre; se nessun posto è libero resta il suo, e si sposta con la maniglia.
+  const [angoloDellAvviso, setAngoloDellAvviso] = useState<{ left: number; top: number; larghezza: number } | null>(null);
+  useLayoutEffect(() => {
+    const t = tela.current;
+    const a = riquadroDellAvviso.current;
+    const nuovo = avviso === null || pausaNellaStriscia || !t || !a || areaDelFlowchart === null ? null : angoloLibero(a, t, areaDelFlowchart);
+    setAngoloDellAvviso((v) => (v?.left === nuovo?.left && v?.top === nuovo?.top && v?.larghezza === nuovo?.larghezza ? v : nuovo));
+  }, [avviso, areaDelFlowchart, disegno, scala, pausaNellaStriscia]);
+  // L'avviso si sposta trascinando la sua maniglia; la posizione scelta vale finché resta lui: chiuso (con la ×, o da
+  // un comando che lo toglie, come ogni passo dell'esecuzione) o sostituito da un altro, il prossimo torna al posto calcolato.
   const riquadroDellAvviso = useRef<HTMLDivElement>(null);
   const spostaLAvviso = useSpostabile(riquadroDellAvviso);
   const azzeraLAvviso = spostaLAvviso.azzera;
-  useEffect(() => {
-    if (avviso === null) azzeraLAvviso();
-  }, [avviso]);
+  useLayoutEffect(() => azzeraLAvviso(), [avviso]);
 
   // «Adatta alla finestra» resta valida finché non si sceglie un'altra scala: il disegno che cambia (una
   // modifica, un altro esempio, la lingua) si riadatta.
@@ -2882,6 +2892,10 @@ export function Applicazione({
     const voci = op ? avvisoDellaRinomina(progetto, op, indice, comune, dopo, bozza) : null;
     if (op && !modifica(op)) return false;
     if (voci !== null) setAvviso(voci);
+    else {
+      const fatto = op ? confermaDellaRinomina(progetto, op, indice, comune, dopo, datoDaBozza(bozza).name) : null;
+      if (fatto !== null) riscontro(fatto);
+    }
     setAggiunto(null);
     setDatoInModifica(null);
     if (chiede) setTogliendoComune({ indice, nome: datoDaBozza(bozza).name, chi });
@@ -2901,6 +2915,17 @@ export function Applicazione({
       // Se il nome scritto è buono, il dato da correggere non è lui: è quello a cui le regole danno ancora il suo nome.
       return eUnaParolaSola(d.name) && aspettaUnAltro(r.progetto, d, dopo.comune) ? riempi(testi.regoleInAttesaDiUnAltro, { nome, altro: d.name }) : [...perche, riempi(testi.regoleColNomeDiPrima, { nome })].join(" ");
     return avvisoDelleVociCheRestano(p, indice, comune, bozza);
+  }
+  /** Dopo una rinomina riuscita, se qualche regola usa il dato: lo dice, perché il flowchart cambia (i blocchi si stringono o
+   * si allargano col nome) lontano da dove si scrive. Un riscontro: si chiude da solo. */
+  function confermaDellaRinomina(p: Progetto, op: Operazione, indice: number, comune: boolean, dopo: { readonly comune: boolean; readonly indice: number }, nome: string): string | null {
+    const prima = (comune ? (p.shared_constants ?? []) : datiDi(p, mostrata.id))[indice];
+    const vecchio = prima && nomeDelleRegole(prima);
+    // Il nome è quello di prima, o nessuna regola lo usava (un dato nuovo, anche se una regola ne aspettava il nome): nulla è cambiato.
+    if (!vecchio || vecchio === nome || (comune ? regoleCheUsanoLaComune(p, vecchio) : regoleCheUsano(p, vecchio, mostrata.id)) === 0) return null;
+    const r = op(p, cronologia.prossimo);
+    const d = r.ok ? (dopo.comune ? (r.progetto.shared_constants ?? []) : datiDi(r.progetto, mostrata.id))[dopo.indice] : undefined;
+    return d && nomeDelleRegole(d) === nome && d.name === nome ? riempi(testi.regoleAggiornate, { nome }) : null;
   }
   /** Vero se il dato `d` ha un nome che in vista è solo suo ma che le regole danno ancora a un altro dato, col nome da
    * correggere: finché non lo è, le regole di `d` restano col nome di prima. */
@@ -4957,6 +4982,7 @@ export function Applicazione({
         data-solo-ausili={pausaNellaStriscia ? "" : undefined}
         style={{
           ...(areaDelFlowchart === null ? {} : { left: areaDelFlowchart.centro, maxWidth: `min(40rem, ${Math.max(0, areaDelFlowchart.larghezza - 24)}px)` }),
+          ...(angoloDellAvviso === null || pausaNellaStriscia ? {} : { left: angoloDellAvviso.left, top: angoloDellAvviso.top, bottom: "auto", translate: "none", maxWidth: angoloDellAvviso.larghezza }),
           ...(spostaLAvviso.posizione === null ? {} : { left: spostaLAvviso.posizione.x, top: spostaLAvviso.posizione.y, bottom: "auto", translate: "none" }),
         }}
       >

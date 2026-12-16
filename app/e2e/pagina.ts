@@ -307,3 +307,10 @@ export async function rispondiAllAutore(page: Page, autore = AUTORE_DELLE_PROVE)
   await domanda.getByRole("textbox").press("Enter");
   await expect(domanda).toHaveCount(0);
 }
+
+/** Il pulsante della riga di stato che apre l'elenco degli errori e degli avvisi: con una voce sola la nomina. */
+export const apreLElenco = (riga: Locator): Locator =>
+  riga
+    .getByRole("button", { name: it.statoMostra, exact: true })
+    .or(riga.getByRole("button", { name: it.statoLeggiAvviso, exact: true }))
+    .or(riga.getByRole("button", { name: it.statoLeggiErrore, exact: true }));

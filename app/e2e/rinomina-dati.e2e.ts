@@ -8,6 +8,10 @@
 //   lettura trova le regole che non sono ancora cambiate.
 // - Al nome di mezzo la riga di stato dice perché il nome non va bene e quale nome hanno ancora le regole; corretto il nome, la frase non c'è più; con un
 //   nome buono, o un dato che nessuna regola usa, non c'è mai.
+// - Riuscita la rinomina, una frase dice che le regole sono cambiate; con un dato che nessuna regola usa, no. La frase non copre
+//   nessun blocco se un angolo della vista è libero (il triangolo alla misura del portatile della scuola).
+// - Il nome di un dato resta incolonnato con gli altri quando ha il segno dell'errore, e nelle celle le altre colonne non si
+//   spostano. La vista dice come si modifica un dato, nei due modi, e la scheda di chi sono i campi.
 // - Lo stesso coi dati aggiunti nella sessione, e salvando a metà.
 // - Il doppio clic vero (due pressioni nello stesso punto) sul nome di un'altra riga con la scheda di una aperta e un testo
 //   scritto: un dato, un record, un test. La scheda che si apre è quella della riga premuta, e il testo scritto resta.
@@ -134,6 +138,66 @@ for (const modo of ["scheda", "celle"] as const)
     console.log(`[${info.project.name}] rinomina, ${modo}:sequenze ${Object.keys(SEQUENZE).length}, sbagliate ${sbagliate.length}; al nome di mezzo ${JSON.stringify(aMeta)}`);
     expect(sbagliate).toEqual([]);
     expect(aMeta).toEqual({ dati: [LATI[0], "2l", LATI[2]], letture: [...LATI], condizione: [...LATI] });
+  });
+
+for (const modo of ["scheda", "celle"] as const)
+  test(`${modo === "scheda" ? "nella scheda" : "nelle celle"}: la frase della rinomina riuscita, che non copre i blocchi, e i nomi incolonnati col segno`, async ({ page }, info) => {
+    await page.setViewportSize({ width: 1093, height: 614 });
+    const rigaDiStato = page.getByRole("region", { name: it.rigaDiStato, exact: true });
+    // Con una voce sola (coi reali il confronto dà un avviso) il pulsante della riga di stato la nomina; con più voci, l'elenco.
+    await comincia(page, modo, triangolo(true).replaceAll('"integer"', '"real"'));
+    await expect(rigaDiStato.getByRole("button", { name: it.statoLeggiAvviso, exact: true })).toBeVisible();
+    await comincia(page, modo, triangolo(true, "avanzo"));
+    await expect(page.getByText(modo === "scheda" ? it.comeSiModificaLaScheda : it.comeSiModificanoLeCelle, { exact: true })).toBeVisible();
+    const fatto = (nome: string) => page.getByText(riempi(it.regoleAggiornate, { nome }), { exact: true });
+    /** I blocchi che l'avviso copre, e quelli che coprirebbe al suo posto di prima (in basso, al centro della vista). */
+    const coperti = () =>
+      page.evaluate(() => {
+        const a = document.querySelector('output[role="status"]')!.parentElement!.getBoundingClientRect();
+        const blocchi = [...document.querySelectorAll("svg [data-blocco]")].map((b) => ({ id: b.getAttribute("data-blocco"), r: b.getBoundingClientRect() }));
+        const sotto = (x: number, y: number) => blocchi.filter(({ r }) => x < r.right && r.left < x + a.width && y < r.bottom && r.top < y + a.height).map((b) => b.id);
+        let v = document.querySelector("svg [data-blocco]")!.parentElement as Element;
+        while (!["auto", "scroll"].includes(getComputedStyle(v).overflowY)) v = v.parentElement!;
+        const t = v.getBoundingClientRect();
+        return { ora: sotto(a.left, a.top), prima: sotto(t.left + t.width / 2 - a.width / 2, innerHeight - 44 - a.height), dentro: a.left >= t.left && a.right <= t.right && a.top >= t.top && a.bottom <= t.bottom };
+      });
+    const colonne = () => page.evaluate(() => [...document.querySelectorAll("tr[data-dato]")].map((r) => {
+      const th = r.querySelector("th")!;
+      return { nome: Math.round((th.querySelector("input") ?? th.querySelector("[class*=nome]")!).getBoundingClientRect().left), tipo: Math.round(th.nextElementSibling!.getBoundingClientRect().left) };
+    }));
+    await rinomina(page, modo, 0, "a");
+    await expect(fatto("a")).toBeVisible();
+    const prima = await colonne();
+    await rinomina(page, modo, 1, "a");
+    await expect(fatto("a")).toHaveCount(0);
+    await expect(riga(page, 1).locator("[data-segno-della-riga]")).toBeVisible();
+    await expect(rigaDiStato.getByRole("button", { name: it.statoMostra, exact: true })).toBeVisible();
+    const c = await coperti();
+    const dopo = await colonne();
+    // La finestra più bassa: l'avviso resta dentro la vista, e fuori dai blocchi.
+    await page.setViewportSize({ width: 1093, height: 560 });
+    await quiete(page);
+    const bassa = await coperti();
+    expect([bassa.ora, bassa.dentro], "con la finestra più bassa").toEqual([[], true]);
+    await page.setViewportSize({ width: 1093, height: 614 });
+    await quiete(page);
+    console.log(`[${info.project.name}] ${modo}: blocchi coperti ${JSON.stringify(c)}; colonne ${JSON.stringify(prima)} -> ${JSON.stringify(dopo)}`);
+    expect(c.ora, "la frase copre un blocco").toEqual([]);
+    expect(c.dentro, "la frase esce dalla vista del flowchart").toBe(true);
+    expect(c.prima.length, "PREMESSA: al posto di prima ne copriva").toBeGreaterThan(0);
+    expect(new Set(dopo.map((r) => r.nome)).size, "i nomi incolonnati").toBe(new Set(["una colonna"]).size);
+    if (modo === "celle") expect(dopo.map((r) => r.tipo), "le altre colonne ferme").toEqual(prima.map((r) => r.tipo));
+    else {
+      await riga(page, 1).focus();
+      await page.keyboard.press("Enter");
+      await expect(page.locator("[data-titolo-della-scheda]")).toHaveText(riempi(it.modificaDelDato, { nome: "a" }));
+      await page.keyboard.press("Escape");
+    }
+    await rinomina(page, modo, 1, "b");
+    await expect(fatto("b")).toBeVisible();
+    // Un dato che nessuna regola usa: nulla da dire.
+    await rinomina(page, modo, 3, "resto");
+    expect(await fatto("resto").count()).toBe(0);
   });
 
 test("lo stesso coi dati aggiunti nella sessione, e salvando mentre un nome è sbagliato", async ({ page }) => {
