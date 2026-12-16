@@ -94,7 +94,7 @@ AlgoDesign keeps its data in the user's Library, in four places with its name, `
 - `~/Library/Caches/io.github.gilan65.algodesign` and `~/Library/WebKit/io.github.gilan65.algodesign`: the window's own data (cache and settings);
 - `~/Library/Preferences/io.github.gilan65.algodesign.plist`: the settings that macOS keeps for every app.
 
-The files you save stay where you put them. **To remove AlgoDesign** from the Mac: move AlgoDesign to the Trash from the Applications folder, and the downloaded file from Downloads; then in the Finder choose “Go”, “Go to Folder…”, type `~/Library` and move those four items to the Trash. If you do not manage the Mac, AlgoDesign is in the Applications folder of your user: you open it the same way, typing `~/Applications`. The answers given to the Terminal for the Documents and Downloads folders stay in System Settings, “Privacy & Security”, “Files & Folders”.
+The files you save stay where you put them. **To remove AlgoDesign** from the Mac: move AlgoDesign to the Trash from the Applications folder, and the downloaded file from Downloads; then in the Finder choose “Go”, “Go to Folder…”, type `~/Library` and move those four items to the Trash. If you do not manage the Mac, AlgoDesign is in the Applications folder of your user: you open it the same way, typing `~/Applications`. The answers given to the Terminal for the Documents and Downloads folders stay in System Settings, “Privacy & Security”, “Files & Folders” (“Files and Folders” on macOS 13).
 
 ### If something goes wrong
 
