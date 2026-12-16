@@ -1,5 +1,5 @@
 // I documenti che esistono in due lingue hanno la stessa forma: la guida per lo studente (`GUIDA-PER-LO-STUDENTE.md` e
-// `STUDENT-GUIDE.md`), la guida «per cominciare», la guida per segnalare un malfunzionamento, il README (`LEGGIMI.md` e `README.md`) e i testi brevi
+// `STUDENT-GUIDE.md`), la guida «per cominciare», la guida per segnalare un malfunzionamento, il README (`LEGGIMI.md` e `README.md`), le guide per Linux e per il Mac e i testi brevi
 // dei pacchetti dello strumento a riga di comando e del nucleo per Node (`rilascio/windows/`). Una modifica fatta in una lingua si porta
 // nell'altra:
 // questa prova appaia i due testi riga di forma per riga di forma, nello stesso ordine, e il primo punto dove si
@@ -28,6 +28,8 @@ export const coppie: readonly (readonly [string, string])[] = [
   ["rilascio/windows/LEGGIMI-DI-ALGODESIGN-TOOLS.md", "rilascio/windows/README-OF-ALGODESIGN-TOOLS.md"],
   ["rilascio/windows/LEGGIMI-DI-ALGODESIGN-CORE.md", "rilascio/windows/README-OF-ALGODESIGN-CORE.md"],
   ["rilascio/linux/LEGGIMI-DI-ALGODESIGN-TOOLS.md", "rilascio/linux/README-OF-ALGODESIGN-TOOLS.md"],
+  ["rilascio/linux/ALGODESIGN-PER-LINUX.md", "rilascio/linux/ALGODESIGN-FOR-LINUX.md"],
+  ["rilascio/macos/ALGODESIGN-PER-MAC.md", "rilascio/macos/ALGODESIGN-FOR-MAC.md"],
   ["rilascio/macos/LEGGIMI-DI-ALGODESIGN-TOOLS.md", "rilascio/macos/README-OF-ALGODESIGN-TOOLS.md"],
 ];
 
@@ -108,10 +110,10 @@ test("i collegamenti relativi dei documenti portano a un file che c'è, e quelli
   console.log(`collegamenti relativi: ${documenti.map((d) => `${d} ${collegamenti(leggi(d)).length}`).join(", ")}`);
   expect(rotti).toEqual([]);
   const attesi = ["LICENSE", "LICENSE-DOCS", "docs/PER-COMINCIARE.md", "docs/GETTING-STARTED.md", "docs/GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md", "docs/GUIDE-TO-REPORTING-A-MALFUNCTION.md"];
-  // Dopo la 1.0.1 i due README hanno anche il rimando alla loro sezione per scaricare, un secondo rimando alla guida per
+  // Dopo la 1.0.1 i due README hanno anche il rimando alla loro sezione per scaricare e a quella del Mac, un secondo rimando alla guida per
   // cominciare e la figura della finestra in pausa, ciascuno nella sua lingua.
-  expect(collegamenti(leggi("LEGGIMI.md")).sort()).toEqual(["README.md", ...attesi, "#scaricare-e-avviare", "docs/PER-COMINCIARE.md", "docs/img/it/finestra-in-pausa.png"].sort());
-  expect(collegamenti(leggi("README.md")).sort()).toEqual(["LEGGIMI.md", ...attesi, "#download-and-start", "docs/GETTING-STARTED.md", "docs/img/en/finestra-in-pausa.png"].sort());
+  expect(collegamenti(leggi("LEGGIMI.md")).sort()).toEqual(["README.md", ...attesi, "#scaricare-e-avviare", "#sul-mac", "docs/PER-COMINCIARE.md", "docs/img/it/finestra-in-pausa.png"].sort());
+  expect(collegamenti(leggi("README.md")).sort()).toEqual(["LEGGIMI.md", ...attesi, "#download-and-start", "#on-the-mac", "docs/GETTING-STARTED.md", "docs/img/en/finestra-in-pausa.png"].sort());
 });
 
 test("il rilevatore vede un collegamento rotto vero, e non un indirizzo internet né un blocco di codice", () => {

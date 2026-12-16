@@ -102,9 +102,11 @@ test("nei testi distribuiti non resta il nome di una versione di prova", () => {
   const testi = [
     ...Object.values(note),
     "rilascio/linux/ALGODESIGN-PER-LINUX.md",
+    "rilascio/linux/ALGODESIGN-FOR-LINUX.md",
     "rilascio/linux/LEGGIMI-DI-ALGODESIGN-TOOLS.md",
     "rilascio/linux/README-OF-ALGODESIGN-TOOLS.md",
     "rilascio/macos/ALGODESIGN-PER-MAC.md",
+    "rilascio/macos/ALGODESIGN-FOR-MAC.md",
     "rilascio/macos/LEGGIMI-DI-ALGODESIGN-TOOLS.md",
     "rilascio/macos/README-OF-ALGODESIGN-TOOLS.md",
     "README.md",

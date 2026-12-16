@@ -29,7 +29,7 @@ test("ogni voce del disco ha un posto e ogni posto una voce: in vista la sola ap
   expect(voci).toContain(app);
   expect([...posizioni.keys()].sort()).toEqual([...voci].sort());
   expect(difettiDellePosizioni(posizioni)).toEqual([]);
-  // Fuori dalla vista, per prime la guida del Mac e la cartella delle guide (la prima riga, da sinistra).
+  // Fuori dalla vista, per prime la guida del Mac nelle due lingue (la prima riga, da sinistra) e la cartella delle guide.
   const altre = [...posizioni].filter(([v]) => v !== app).sort(([, a], [, b]) => a.y - b.y || a.x - b.x).map(([v]) => v);
   expect(altre.slice(0, vociPerPrime.length)).toEqual([...vociPerPrime]);
 });

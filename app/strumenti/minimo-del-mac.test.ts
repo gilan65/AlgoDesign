@@ -13,7 +13,7 @@ test("i testi che dicono il minimo di macOS dicono il minimo misurato, ognuno al
   // «13.3 o successivo», «13.3 Ventura or later», «da macOS 13.3 in poi»: la versione prima delle parole del minimo.
   const minimi = (t: string) => [...t.matchAll(/macOS\** (\d+\.\d+)(?: [A-Z][a-z]+)?\**? (?:o successivo|or later|in poi)/g)].map((m) => m[1]!);
   const radice = join(import.meta.dir, "..", "..");
-  const testi = ["README.md", "LEGGIMI.md", ...["ALGODESIGN-PER-MAC.md", "NOTE-DI-RILASCIO.md", "LEGGIMI-DI-ALGODESIGN-TOOLS.md", "README-OF-ALGODESIGN-TOOLS.md"].map((f) => join("rilascio", "macos", f))];
+  const testi = ["README.md", "LEGGIMI.md", ...["ALGODESIGN-PER-MAC.md", "ALGODESIGN-FOR-MAC.md", "NOTE-DI-RILASCIO.md", "LEGGIMI-DI-ALGODESIGN-TOOLS.md", "README-OF-ALGODESIGN-TOOLS.md"].map((f) => join("rilascio", "macos", f))];
   const trovati = testi.map((f) => [f, [...new Set(minimi(readFileSync(join(radice, f), "utf8")))]]);
   expect(trovati).toEqual(testi.map((f) => [f, [MINIMO_MISURATO]]));
   // Controllo positivo: un altro numero si vede, nelle tre forme.

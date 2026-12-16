@@ -6,17 +6,17 @@
 
 ![AlgoDesign in pausa su un punto di interruzione: il flowchart col blocco corrente, il valore di un dato sotto il puntatore del mouse, il codice Python con la riga corrente evidenziata e la console](docs/img/it/finestra-in-pausa.png)
 
-**Scarica la versione 1.1.0:** [Windows](https://github.com/gilan65/AlgoDesign/releases/download/v1.1.0/AlgoDesign-1.1.0-windows-x64.zip) · [Linux](https://github.com/gilan65/AlgoDesign/releases/download/v1.1.0/AlgoDesign-1.1.0-linux-x64.tar.gz) · [macOS](https://github.com/gilan65/AlgoDesign/releases/download/v1.1.0-mac.1/AlgoDesign-1.1.0-macos-universal.dmg) · [tutti i file e le versioni precedenti](https://github.com/gilan65/AlgoDesign/releases)
+**Scarica la versione 1.1.1:** [Windows](https://github.com/gilan65/AlgoDesign/releases/download/v1.1.1/AlgoDesign-1.1.1-windows-x64.zip) · [Linux](https://github.com/gilan65/AlgoDesign/releases/download/v1.1.1/AlgoDesign-1.1.1-linux-x64.tar.gz) · [macOS](https://github.com/gilan65/AlgoDesign/releases/download/v1.1.1/AlgoDesign-1.1.1-macos-universal.dmg) · [tutti i file e le versioni precedenti](https://github.com/gilan65/AlgoDesign/releases)
 
 **Per cominciare, in 3 passi**
 
 1. Scarica il file del tuo sistema (per il Mac quello che finisce in `.dmg`).
 2. Su Windows e Linux estrailo dove vuoi: il Desktop, una cartella dei documenti, una chiavetta USB. Sul Mac fai doppio clic sul file scaricato: si apre in alto a sinistra una finestra piccola, coi passi.
-3. Su Windows e Linux apri la cartella `AlgoDesign-1.1.0` e fai doppio clic su `AlgoDesign.exe` o su `AlgoDesign.AppImage`; sul Mac fai doppio clic su `AlgoDesign` nella finestra coi passi.
+3. Su Windows e Linux apri la cartella `AlgoDesign-1.1.1` e fai doppio clic su `AlgoDesign.exe` o su `AlgoDesign.AppImage`; sul Mac segui i sei passi di quella finestra, che sono anche in [«Sul Mac»](#sul-mac).
 
 Poi apri un esempio dal menu **Progetto**, «Esempi…», oppure segui la guida per cominciare, [`PER-COMINCIARE.md`](docs/PER-COMINCIARE.md). Al primo avvio Windows e macOS avvisano perché l'app non è firmata: che cosa fare è spiegato in [«Scaricare e avviare»](#scaricare-e-avviare); sul Mac non scegliere mai «Sposta nel Cestino».
 
-Versione 1.1.0 del 10 dicembre 2026, per Windows 10 e 11 a 64 bit, per Linux a 64 bit e per macOS 13.3 o successivo.
+Versione 1.1.1 del 18 dicembre 2026, per Windows 10 e 11 a 64 bit, per Linux a 64 bit e per macOS 13.3 o successivo.
 
 AlgoDesign è un ambiente didattico per chi impara a programmare: prima si progetta e si prova l'algoritmo come flowchart, poi si guarda come lo stesso ragionamento diventa codice. È un'applicazione **locale e leggera**: funziona senza internet, senza un programma d'installazione e, su Windows e Linux, senza diritti di amministratore.
 
@@ -47,19 +47,19 @@ Per cominciare, la **guida «per cominciare»**, [`PER-COMINCIARE.md`](docs/PER-
 
 ## Scaricare e avviare
 
-AlgoDesign si scarica dalla pagina delle release, https://github.com/gilan65/AlgoDesign/releases: per Windows lo zip `AlgoDesign-1.1.0-windows-x64.zip`, per Linux l'archivio `AlgoDesign-1.1.0-linux-x64.tar.gz`, per macOS il file `AlgoDesign-1.1.0-macos-universal.dmg`, ognuno con la sua impronta, il file `.sha256` accanto. Fra gli altri file c'è anche lo zip per macOS, `AlgoDesign-1.1.0-macos-universal.zip`, con lo stesso contenuto del file `.dmg`: serve a chi lo cerca, e chi scarica AlgoDesign per il Mac usa il file `.dmg`.
+AlgoDesign si scarica dalla pagina delle release, https://github.com/gilan65/AlgoDesign/releases: per Windows lo zip `AlgoDesign-1.1.1-windows-x64.zip`, per Linux l'archivio `AlgoDesign-1.1.1-linux-x64.tar.gz`, per macOS il file `AlgoDesign-1.1.1-macos-universal.dmg`, ognuno con la sua impronta, il file `.sha256` accanto. Fra gli altri file c'è anche lo zip per macOS, `AlgoDesign-1.1.1-macos-universal.zip`, con lo stesso contenuto del file `.dmg`: serve a chi lo cerca, e chi scarica AlgoDesign per il Mac usa il file `.dmg`.
 
 **Da dove vengono i file.** Ogni archivio della pagina delle release (lo zip, il `.tar.gz`, il `.dmg`) ha un'attestazione di provenienza: dice che è stato costruito su GitHub, dal workflow `release` di questo repository, a partire dall'etichetta della versione e che da allora non è cambiato. Chi ha GitHub CLI la controlla con `gh attestation verify <nome del file> -R gilan65/AlgoDesign`. Non è la firma del codice: Windows e macOS avvisano lo stesso al primo avvio.
 
-**Il nucleo per Node.** C'è anche un pacchetto per tutti i sistemi, `AlgoDesign-Core-1.1.0.zip`, con la sua impronta: `algodesign-core.cjs` è il nucleo di AlgoDesign in un solo file, senza interfaccia, per aprire, controllare e tradurre in codice i progetti da un'altra applicazione con Node. Non serve per usare AlgoDesign. Come si usa lo dice il `LEGGIMI.md` del pacchetto.
+**Il nucleo per Node.** C'è anche un pacchetto per tutti i sistemi, `AlgoDesign-Core-1.1.1.zip`, con la sua impronta: `algodesign-core.cjs` è il nucleo di AlgoDesign in un solo file, senza interfaccia, per aprire, controllare e tradurre in codice i progetti da un'altra applicazione con Node. Non serve per usare AlgoDesign. Come si usa lo dice il `LEGGIMI.md` del pacchetto.
 
 ### Su Windows
 
 1. Scarica lo zip e, se vuoi, controllane l'impronta: il file `.sha256` contiene il suo codice SHA-256, che in PowerShell si calcola con `Get-FileHash <nome dello zip>` (PowerShell lo scrive in maiuscolo, il file in minuscolo: le lettere maiuscole e minuscole non contano).
-2. Estrai lo zip dove preferisci (il Desktop, una cartella dei documenti, una chiavetta): con «Estrai tutto» di Esplora file nasce una cartella col nome dello zip, con dentro la cartella `AlgoDesign-1.1.0`.
-3. Apri la cartella `AlgoDesign-1.1.0` e fai doppio clic su `AlgoDesign.exe`.
+2. Estrai lo zip dove preferisci (il Desktop, una cartella dei documenti, una chiavetta): con «Estrai tutto» di Esplora file nasce una cartella col nome dello zip, con dentro la cartella `AlgoDesign-1.1.1`.
+3. Apri la cartella `AlgoDesign-1.1.1` e fai doppio clic su `AlgoDesign.exe`.
 
-**Lo strumento a riga di comando.** Accanto allo zip di AlgoDesign c'è un pacchetto a parte, `AlgoDesign-Tools-1.1.0-windows.zip`, con la sua impronta: `algodesign-tools.exe` ha tre comandi. `accademico` legge un testo scritto in «Accademico» e ne fa una libreria di AlgoDesign, da aprire ed eseguire passo passo; `stampa` scrive da un progetto una pagina da stampare con due testi di codice affiancati e una pagina che prova il JavaScript nel browser; `flowgorithm` converte i file di Flowgorithm (`.fprg`) in progetti di AlgoDesign. Si usa da PowerShell; come, lo dicono il `LEGGIMI.md` del pacchetto e la guida ad `algodesign-tools`, che il pacchetto porta con sé.
+**Lo strumento a riga di comando.** Accanto allo zip di AlgoDesign c'è un pacchetto a parte, `AlgoDesign-Tools-1.1.1-windows.zip`, con la sua impronta: `algodesign-tools.exe` ha tre comandi. `accademico` legge un testo scritto in «Accademico» e ne fa una libreria di AlgoDesign, da aprire ed eseguire passo passo; `stampa` scrive da un progetto una pagina da stampare con due testi di codice affiancati e una pagina che prova il JavaScript nel browser; `flowgorithm` converte i file di Flowgorithm (`.fprg`) in progetti di AlgoDesign. Si usa da PowerShell; come, lo dicono il `LEGGIMI.md` del pacchetto e la guida ad `algodesign-tools`, che il pacchetto porta con sé.
 
 **L'avviso di Windows al primo avvio.** AlgoDesign non è firmato digitalmente, e Windows avvisa quando si avvia un programma non firmato scaricato da internet. Se compare la finestra «Windows ha protetto il PC», scegli «Ulteriori informazioni» e poi «Esegui comunque». Per evitarla, prima di estrarre lo zip apri le sue Proprietà (tasto destro sullo zip), segna «Sblocca» in basso nella scheda «Generale» e conferma con «OK».
 
@@ -69,7 +69,7 @@ AlgoDesign si scarica dalla pagina delle release, https://github.com/gilan65/Alg
 
 **Se Windows blocca AlgoDesign senza il pulsante «Esegui comunque».** Succede su un Windows 11 con il «Controllo intelligente delle app» (Smart App Control) attivo, che di solito c'è solo sui PC installati da poco: blocca i programmi non firmati digitalmente che Microsoft non conosce, e non permette un'eccezione per un programma solo. Per usare AlgoDesign su quel PC bisogna spegnere il controllo, in «Sicurezza di Windows», «Controllo app e browser». Spegnerlo toglie quella protezione a tutti i programmi, non solo ad AlgoDesign: su un Windows 11 aggiornato almeno ad aprile 2026 lo si riaccende quando si vuole, su uno più vecchio, una volta spento, non si riaccende senza reinstallare Windows. Se il PC non è tuo (per esempio in un laboratorio), chiedi a chi lo gestisce.
 
-**La cartella `data`.** Accanto a `AlgoDesign.exe` c'è la cartella `data`: lì AlgoDesign tiene le preferenze, gli esempi e i dati della sua finestra, e non scrive nulla di suo nel profilo dell'utente né nel registro di Windows. Per portare AlgoDesign altrove si copia l'intera cartella, anche su una chiavetta (provato su chiavette NTFS, exFAT e FAT32; su exFAT e FAT32 un file salvato sopra uno con l'estensione scritta con altre maiuscole, per esempio `media.ALGO`, tiene il nome di prima). Se la cartella `data` non c'è, AlgoDesign usa le cartelle standard del profilo dell'utente.
+**La cartella `data`.** Accanto a `AlgoDesign.exe` c'è la cartella `data`: lì AlgoDesign tiene le preferenze, gli esempi e i dati della sua finestra, e non scrive nulla di suo nel profilo dell'utente né nel registro di Windows. Per portare AlgoDesign altrove si copia l'intera cartella, anche su una chiavetta (provato su chiavette NTFS, exFAT e FAT32; su exFAT e FAT32 un file salvato sopra uno con l'estensione scritta con altre maiuscole, per esempio `media.ALGO`, tiene il nome di prima). Se la cartella `data` non c'è, AlgoDesign usa le cartelle standard del profilo dell'utente. Se hai già una versione precedente, copia il contenuto della sua cartella `data` in quella nuova prima di aprire AlgoDesign: ritrovi le tue impostazioni e gli esempi.
 
 **Le finestre per aprire e salvare un file** sono quelle di Windows, non di AlgoDesign: hanno l'aspetto e la lingua del sistema, anche quando AlgoDesign è in un'altra lingua. Prima di salvare un progetto con un nome che non può essere il nome di un file, AlgoDesign propone un altro nome, che si può cambiare.
 
@@ -78,18 +78,18 @@ Windows stesso, invece, annota nel registro dell'utente alcune cose anche per un
 ### Su Linux
 
 1. Scarica l'archivio e, se vuoi, controllane l'impronta: nel terminale, `sha256sum <nome dell'archivio>` calcola il codice da confrontare con il file `.sha256`.
-2. Estrai l'archivio dove preferisci: con il gestore dei file, tasto destro → «Estrai», nasce una cartella col nome dell'archivio, con dentro la cartella `AlgoDesign-1.1.0`; dal terminale, con `tar xzf <nome dell'archivio>`, nasce solo la seconda.
-3. Apri la cartella `AlgoDesign-1.1.0` e fai doppio clic su `AlgoDesign.AppImage`, un'AppImage che si avvia senza installarla e senza diritti di amministratore.
+2. Estrai l'archivio dove preferisci: con il gestore dei file, tasto destro → «Estrai», nasce una cartella col nome dell'archivio, con dentro la cartella `AlgoDesign-1.1.1`; dal terminale, con `tar xzf <nome dell'archivio>`, nasce solo la seconda.
+3. Apri la cartella `AlgoDesign-1.1.1` e fai doppio clic su `AlgoDesign.AppImage`, un'AppImage che si avvia senza installarla e senza diritti di amministratore.
 
-Anche su Linux AlgoDesign è portabile, con la cartella `data` accanto all'AppImage. Come si avvia, che cosa fare se l'AppImage non parte (il permesso di esecuzione, la libreria FUSE, la finestra bianca) e che cosa su Linux è diverso da Windows, come la stampa, è nel file `ALGODESIGN-PER-LINUX.md` dentro l'archivio. Lo strumento a riga di comando per Linux è in un archivio a parte, `AlgoDesign-Tools-1.1.0-linux-x64.tar.gz`, e si usa dal terminale con `./algodesign-tools`.
+Anche su Linux AlgoDesign è portabile, con la cartella `data` accanto all'AppImage. Come si avvia, che cosa fare se l'AppImage non parte (il permesso di esecuzione, la libreria FUSE, la finestra bianca) e che cosa su Linux è diverso da Windows, come la stampa, è nel file `ALGODESIGN-PER-LINUX.md` (in inglese `ALGODESIGN-FOR-LINUX.md`) dentro l'archivio. Lo strumento a riga di comando per Linux è in un archivio a parte, `AlgoDesign-Tools-1.1.1-linux-x64.tar.gz`, e si usa dal terminale con `./algodesign-tools`.
 
 ### Sul Mac
 
-Per il Mac ci sono due file con la stessa app: il file `AlgoDesign-1.1.0-macos-universal.dmg`, che si apre con una finestra coi passi e propone di copiare AlgoDesign fra le tue app, e lo zip `AlgoDesign-1.1.0-macos-universal.zip`. Ti serviranno il nome e la password di chi amministra il Mac (per esempio un genitore), una volta per ogni versione nuova.
+Per il Mac ci sono due file con la stessa app: il file `AlgoDesign-1.1.1-macos-universal.dmg`, che si apre con una finestra coi passi e propone di copiare AlgoDesign fra le tue app, e lo zip `AlgoDesign-1.1.1-macos-universal.zip`. Ti serviranno il nome e la password di chi amministra il Mac (per esempio un genitore), una volta per ogni versione nuova.
 
 **Col file `.dmg`**
 
-Scarica il file `AlgoDesign-1.1.0-macos-universal.dmg`; se Safari chiede se consentire lo scaricamento, scegli «Consenti». Poi fai clic sul pulsante degli scaricamenti in alto a destra di Safari, il cerchio con la freccia verso il basso (con un altro browser apri la cartella Download) e fai doppio clic sul file scaricato: si apre in alto a sinistra una finestra piccola con questi stessi passi. Se vuoi controllarne l'impronta: nel Terminale, `shasum -a 256 <nome del file>` calcola il codice da confrontare con il file `.sha256`.
+Scarica il file `AlgoDesign-1.1.1-macos-universal.dmg`; se Safari chiede se consentire lo scaricamento, scegli «Consenti». Poi fai clic sul pulsante degli scaricamenti in alto a destra di Safari, il cerchio con la freccia verso il basso (con un altro browser apri la cartella Download) e fai doppio clic sul file scaricato: si apre in alto a sinistra una finestra piccola con questi stessi passi. Se vuoi controllarne l'impronta: nel Terminale, `shasum -a 256 <nome del file>` calcola il codice da confrontare con il file `.sha256`.
 
 1. Nella finestra coi passi fai doppio clic su `AlgoDesign` (non trascinarla): è la stessa per i Mac con chip Apple e per quelli con processore Intel.
 2. Il Mac dice che non l'ha aperta, perché non è firmata da Apple: fai clic su «Fine» (o «OK»). Su macOS 13 e 14 la finestra parla di aggiornare il software: non serve aggiornare nulla.
@@ -100,14 +100,14 @@ Scarica il file `AlgoDesign-1.1.0-macos-universal.dmg`; se Safari chiede se cons
 
 <p><img src="docs/img/it/mac-1-non-aperta.png" width="220" alt="La finestra di macOS «AlgoDesign non è stata aperta», col solo pulsante «Fine»"> <img src="docs/img/it/mac-2-apri-comunque.png" width="420" alt="Impostazioni di Sistema, Privacy e sicurezza: «Il Mac ha bloccato AlgoDesign per garantire la sicurezza» col pulsante «Apri comunque»"> <img src="docs/img/it/mac-3-vuoi-aprire.png" width="220" alt="La finestra di macOS «Vuoi aprire AlgoDesign?», coi pulsanti «Fine» e «Apri comunque»"></p>
 
-*Le finestre di macOS 27, con AlgoDesign aperta dal file `.dmg`; su macOS 13 e 14 le parole sono diverse, i passi gli stessi.*
+*Le finestre di macOS 27 ai passi 2, 3 e 4, con AlgoDesign aperta dal file `.dmg`; su macOS 13 e 14 le parole sono diverse, i passi gli stessi.*
 
-<p><img src="docs/img/it/mac-4-copia.png" width="640" alt="In cima alla finestra di AlgoDesign: Per ritrovare AlgoDesign la prossima volta senza rifare questi passi, mettila fra le tue app, coi pulsanti «Copia in Applicazioni e riapri» e «Non ora»"></p>
+<p><img src="docs/img/it/mac-4-copia.png" width="640" alt="In cima alla finestra di AlgoDesign: «Metti AlgoDesign fra le tue app: la prossima volta si apre subito, senza la password.», coi pulsanti «Copia in Applicazioni e riapri» e «Non ora»"></p>
 
 **Con lo zip**
 
-1. Scarica lo zip `AlgoDesign-1.1.0-macos-universal.zip`. Safari lo estrae da solo nella cartella Download e mette lo zip nel Cestino: è normale. Con un altro browser fai doppio clic sullo zip nella cartella Download.
-2. Apri la cartella `AlgoDesign-1.1.0` e fai doppio clic su `AlgoDesign`. Nella finestra «AlgoDesign non è stata aperta» scegli «Fine». ⚠️ Con lo zip questa finestra propone anche **«Sposta nel Cestino», ed è il pulsante blu: non sceglierlo**, butta via l'app. Su macOS 13 e 14 la finestra dice «Impossibile aprire "AlgoDesign"…» e parla di aggiornare il software: scegli «OK», non serve aggiornare nulla.
+1. Scarica lo zip `AlgoDesign-1.1.1-macos-universal.zip`. Safari lo estrae da solo nella cartella Download e mette lo zip nel Cestino: è normale. Con un altro browser fai doppio clic sullo zip nella cartella Download.
+2. Apri la cartella `AlgoDesign-1.1.1` e fai doppio clic su `AlgoDesign`. Nella finestra «AlgoDesign non è stata aperta» scegli «Fine». ⚠️ Con lo zip questa finestra propone anche **«Sposta nel Cestino», ed è il pulsante blu: non sceglierlo**, butta via l'app. Su macOS 13 e 14 la finestra dice «Impossibile aprire "AlgoDesign"…» e parla di aggiornare il software: scegli «OK», non serve aggiornare nulla.
 3. Subito dopo, nelle Impostazioni di Sistema, come al passo 3 del file `.dmg`: la ricerca «sicurezza», «Impostazioni di sicurezza» (su macOS 13 «Impostazioni sicurezza»), «Apri comunque». Nella finestra «Vuoi aprire AlgoDesign?» scegli di nuovo «Apri comunque», non «Sposta nel Cestino» (anche qui è il pulsante blu). Poi scrivi il nome e la password di chi amministra il Mac; se poi compare «Apri», fai clic lì.
 
 Se l'hai già spostata nel Cestino, apri il Cestino, fai clic col tasto destro su `AlgoDesign` e scegli «Ripristina», poi ricomincia dal passo 2.
@@ -120,7 +120,7 @@ Se l'hai già spostata nel Cestino, apri il Cestino, fai clic col tasto destro s
 
 **Le copie vecchie.** Se hai usato una versione precedente di AlgoDesign da una cartella (per esempio lo zip estratto in Download), sposta quella cartella nel Cestino: con più copie sul Mac, Spotlight può aprire quella vecchia.
 
-AlgoDesign non si installa: è una sola app copiata nella cartella Applicazioni col tuo consenso, e si toglie spostandola nel Cestino. Le preferenze e gli esempi stanno nella Libreria dell'utente, non in una cartella `data`. Come si apre la prima volta, passo per passo, che cosa resta sul Mac e come toglierlo, e che cosa sul Mac è diverso da Windows, come la stampa, è nel file `ALGODESIGN-PER-MAC.md`, più in basso nella finestra coi passi. Lo strumento a riga di comando per il Mac è in uno zip a parte, `AlgoDesign-Tools-1.1.0-macos-universal.zip`, e si usa dal Terminale con `./algodesign-tools`.
+AlgoDesign non si installa: è una sola app copiata nella cartella Applicazioni col tuo consenso, e si toglie spostandola nel Cestino. Le preferenze e gli esempi stanno nella Libreria dell'utente, non in una cartella `data`. Come si apre la prima volta, passo per passo, che cosa resta sul Mac e come toglierlo, e che cosa sul Mac è diverso da Windows, come la stampa, è nel file `ALGODESIGN-PER-MAC.md` (in inglese `ALGODESIGN-FOR-MAC.md`), più in basso nella finestra coi passi. Lo strumento a riga di comando per il Mac è in uno zip a parte, `AlgoDesign-Tools-1.1.1-macos-universal.zip`, e si usa dal Terminale con `./algodesign-tools`.
 
 ## Requisiti
 
@@ -142,7 +142,7 @@ Su Linux:
 Sul Mac:
 
 - **macOS 13.3 Ventura o successivo**, su un Mac con chip Apple o con processore Intel. Su un macOS più vecchio, macOS non apre l'app e lo dice.
-- **Nessun programma d'installazione**: l'app si copia da sé nella cartella Applicazioni, quando glielo chiedi; il nome e la password di chi amministra il Mac servono una volta per ogni versione nuova, per sbloccarla al primo avvio.
+- **Nessun programma d'installazione**: l'app propone di copiarsi da sé nella cartella Applicazioni; il nome e la password di chi amministra il Mac servono una volta per ogni versione nuova, per sbloccarla al primo avvio.
 - **Spazio su disco**: circa 25 MB (l'app è di 22 MB).
 
 Su tutti e tre:
@@ -159,9 +159,9 @@ Una cella che comincia con `=`, `+`, `-` o `@` e non è un numero (per esempio u
 ## Da sapere
 
 - **Dove è stata provata** questa versione, sistema per sistema:
-  - **Windows**: Windows 11 Home 26H2, con WebView2 158; l'utente senza diritti di amministratore e le chiavette NTFS, exFAT e FAT32 su una versione precedente, con la stessa cartella `data`. Windows 10 non è stato provato.
+  - **Windows**: Windows 11 Home 26H2, con WebView2 159; l'utente senza diritti di amministratore e le chiavette NTFS, exFAT e FAT32 su una versione precedente, con la stessa cartella `data`. Windows 10 non è stato provato.
   - **Linux**: Ubuntu 26.04 con il desktop GNOME (Wayland), in una macchina virtuale; l'avvio su Ubuntu 22.04 e 24.04 appena installati; su Ubuntu 22.04 e 24.04, le prove automatiche, che usano l'applicazione come farebbe una persona. Gli altri desktop e le altre distribuzioni non sono stati provati.
-  - **macOS**: macOS 13.3 e 27 in italiano e macOS 27 in inglese, in Mac virtuali su un Mac con chip Apple, come lo usa chi impara; il rifiuto su macOS 13.2.1; su macOS 15 con chip Apple, le prove automatiche, anche nella parte per Intel con Rosetta. Un Mac con processore Intel vero non è stato provato.
+  - **macOS**: macOS 13.3 e 27 in italiano e macOS 27 in inglese, in Mac virtuali su un Mac con chip Apple, come lo usa chi impara: il file `.dmg` scaricato con Safari e con Chrome, lo sblocco al primo avvio, la copia in Applicazioni e la riapertura dopo un riavvio, su macOS 27 anche con un utente che non amministra il Mac; su macOS 15 con chip Apple, le prove automatiche, anche nella parte per Intel con Rosetta; il rifiuto su macOS 13.2.1, su una versione precedente. Un Mac con processore Intel vero non è stato provato.
 - I difetti già conosciuti e non ancora corretti sono nella parte «Difetti noti» delle note di rilascio, `NOTE-DI-RILASCIO.md`, accanto al programma.
 - Non sono provati lo spegnimento o il riavvio di Windows con modifiche non salvate (prima conviene salvare) e un file trascinato sulla finestra (per aprirlo si usa «Apri»). I tasti del browser che ricaricherebbero la finestra o tornerebbero indietro (F5, Ctrl+R, «Aggiorna» e «Indietro» di certe tastiere, Alt+freccia) AlgoDesign li ferma: F5 esegue il programma.
 - Il codice generato non ha il limite delle azioni: un ciclo che non finisce, che AlgoDesign ferma dopo un milione di azioni, nel Python, nel C e nel TypeScript generati va fermato a mano.

@@ -8,7 +8,7 @@ Version of {{date}}, for macOS 13.3 or later, on Macs with Apple chips and on th
 - `stampa` reads an AlgoDesign project and writes two HTML pages: one to print with two code texts side by side and one that runs the JavaScript of the program in the browser;
 - `flowgorithm` converts Flowgorithm files (`.fprg`) into AlgoDesign projects, which open and run step by step: one file, several files or a whole folder.
 
-It needs no installation, and AlgoDesign is not needed to use it (it is needed to open the files it writes and to create the projects). AlgoDesign is downloaded separately, in its own zip, `AlgoDesign-{{versione}}-macos-universal.zip`.
+It needs no installation, and AlgoDesign is not needed to use it (it is needed to open the files it writes and to create the projects). AlgoDesign is downloaded separately, in the file `AlgoDesign-{{versione}}-macos-universal.dmg`.
 
 ## How to use it
 

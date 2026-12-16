@@ -19,7 +19,7 @@ AlgoDesign separa i due compiti: prima si **progetta** l'algoritmo come flowchar
 ## Com'è fatto
 
 - **Un solo file, `AlgoDesign.AppImage`**: un'AppImage contiene il programma e le librerie che gli servono, e si avvia senza installarla e senza diritti di amministratore.
-- **Portabile**, come la versione per Windows: accanto all'AppImage c'è la cartella `data`, dove AlgoDesign tiene le preferenze, gli esempi e i dati della sua finestra. Per portarlo altrove si copia l'intera cartella. Se la cartella `data` non c'è, AlgoDesign usa le cartelle standard dell'utente, `~/.config/io.github.gilan65.algodesign` e `~/.local/share/io.github.gilan65.algodesign`.
+- **Portabile**, come la versione per Windows: accanto all'AppImage c'è la cartella `data`, dove AlgoDesign tiene le preferenze, gli esempi e i dati della sua finestra. Per portarlo altrove si copia l'intera cartella. Se hai già una versione precedente, copia il contenuto della sua cartella `data` in quella nuova prima di aprire AlgoDesign: ritrovi le tue impostazioni e gli esempi. Se la cartella `data` non c'è, AlgoDesign usa le cartelle standard dell'utente, `~/.config/io.github.gilan65.algodesign` e `~/.local/share/io.github.gilan65.algodesign`.
 - Interfaccia in **italiano** e **inglese**.
 
 ## Scaricare e avviare
@@ -66,7 +66,7 @@ AlgoDesign separa i due compiti: prima si **progetta** l'algoritmo come flowchar
 
 ### Che cosa è diverso
 
-- **La stampa**: tutti i fogli in verticale e niente intestazione né piè di pagina (le note di rilascio, «Difetti noti»). Nella finestra di stampa del sistema l'orientamento va lasciato su «Verticale»: con «Orizzontale» i fogli restano bianchi. Per avere un PDF si sceglie «Stampa su file»: il nome proposto è `output.pdf`, non quello del progetto.
+- **La stampa**: dal menu **Progetto** «Stampa…» apre la finestra «Stampa» di AlgoDesign, e il suo pulsante «Stampa…» quella del sistema. Tutti i fogli si stampano in verticale, anche se nella prima scegli «Su fogli orizzontali», e senza intestazione né piè di pagina (le note di rilascio, «Difetti noti»). Nella finestra di stampa del sistema l'orientamento va lasciato su «Verticale»: con «Orizzontale» i fogli restano bianchi. Per avere un PDF si sceglie «Stampa su file»: il nome proposto è `output.pdf`, non quello del progetto. Per un PDF col solo flowchart c'è anche «Esporta il flowchart (immagine o PDF)…», nel menu **Progetto**: lì il foglio è verticale o orizzontale secondo la sua forma.
 - **Le finestre per aprire e salvare un file** sono quelle del desktop (GTK), col titolo nella lingua di AlgoDesign.
 - **Le Impostazioni e la finestra «Stampa»** su uno schermo basso, come 1280 × 800, sono più alte dello schermo: «Conferma» e «Stampa…» si raggiungono scorrendo. Esc chiude le Impostazioni senza applicare le scelte.
 - **Entra ed Esci da tastiera** (F11, Maiusc+F11): se il desktop li tiene per sé, usa i pulsanti **Entra** ed **Esci** della barra.

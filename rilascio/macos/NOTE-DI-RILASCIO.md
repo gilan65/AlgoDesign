@@ -1,35 +1,25 @@
 # AlgoDesign {{versione}}: note di rilascio
 
-Versione {{delData}}, per i Mac con chip Apple e per quelli con processore Intel, da macOS 13.3 in poi: si apre il file `.dmg` e si avvia l'app `AlgoDesign`, che al primo avvio si copia da sé nella cartella Applicazioni, se glielo chiedi (non c'è un programma d'installazione). Dalla stessa pagina si scaricano anche le versioni per Windows e per Linux. Come si avvia l'applicazione sul Mac, i suoi requisiti e ciò che sul Mac è diverso da Windows sono nel file `ALGODESIGN-PER-MAC.md`; la scrittura del primo algoritmo, passo per passo, è nella guida «per cominciare», `guide/PER-COMINCIARE.md` (in inglese `guide/GETTING-STARTED.md`); come si usa l'applicazione è nella guida per lo studente, `guide/GUIDA-PER-LO-STUDENTE.md` (in inglese `guide/STUDENT-GUIDE.md`), che vale anche qui, coi tasti del Mac del capitolo «Sul Mac».
+Versione {{delData}}, per i Mac con chip Apple e per quelli con processore Intel, da macOS 13.3 in poi: si apre il file `.dmg` e si avvia l'app `AlgoDesign`, che al primo avvio propone di copiarsi nella cartella Applicazioni (non c'è un programma d'installazione). Dalla stessa pagina si scaricano anche le versioni per Windows e per Linux. Come si avvia l'applicazione sul Mac, i suoi requisiti e ciò che sul Mac è diverso da Windows sono nel file `ALGODESIGN-PER-MAC.md` (in inglese `ALGODESIGN-FOR-MAC.md`); la scrittura del primo algoritmo, passo per passo, è nella guida «per cominciare», `guide/PER-COMINCIARE.md` (in inglese `guide/GETTING-STARTED.md`); come si usa l'applicazione è nella guida per lo studente, `guide/GUIDA-PER-LO-STUDENTE.md` (in inglese `guide/STUDENT-GUIDE.md`), che vale anche qui, coi tasti del Mac del capitolo «Sul Mac».
 
 ## Che cosa c'è di nuovo
 
-Rispetto alla versione 1.0.1:
+Questa versione ha solo correzioni. Le novità della 1.1.0, che trovi anche qui, sono nel registro delle modifiche, `CHANGELOG.md`.
 
-- **Più semplice da usare.** Ogni compito, dal primo progetto alla consegna, è stato rivisto perché si faccia con meno passi e meno dubbi: il flowchart vuoto dice da dove partire, «Nuovo progetto» chiede il nome e l'autore (il resto è in «Altre opzioni»), ogni riga dei dati e dei test ha il suo menu «⋯», un avviso o un errore sul blocco si apre con un clic e porta al punto giusto della guida, «Incolla» e «Rifai» sono nella barra; dove «Annulla» rimedia a un'eliminazione AlgoDesign non chiede più conferma. Al primo salvataggio chiede il nome dell'autore.
-- **L'esecuzione passo passo più chiara.** La tabella di traccia scorre fino al dato appena cambiato e lo segna, la riga «▶» in fondo dice la prossima azione e, a scelta, il riquadro «Ultimo passo» dice il prima e il dopo dell'azione eseguita, anche dentro le procedure e le funzioni. Le pause si mettono con «Pausa qui» e si tolgono tutte insieme con «Togli le pause».
-- **I test.** I «casi d'uso» ora si chiamano «test» e il risultato che ci si aspetta «output atteso».
-- **Un aspetto nuovo**, più riposante e più leggibile, con poche dimensioni del testo, sempre le stesse, chiaro o scuro come il sistema.
-- **Le opzioni per l'inclusione, pensate per chi vede poco o legge con fatica**, nelle Impostazioni, scheda «Generale»: tutta l'interfaccia ingrandita fino al 200% (anche con Ctrl + e Ctrl − o dal pulsante «Aa» nella riga di stato), il testo dei blocchi del flowchart più grande, il testo più spaziato nella guida, nella tabella di traccia e nella console. Fino al 200% ogni comando resta raggiungibile, anche in una finestra piccola. Ogni testo ha almeno il contrasto 4,5:1 chiesto dalle regole di accessibilità (WCAG 2.2, livello AA) e AlgoDesign segue il contrasto elevato di Windows, di macOS e di Linux.
-- **Lo schermo proiettato (LIM).** Una casella nelle Impostazioni rende più spesse le linee del flowchart, scrive in grassetto il testo delle forme, ingrandisce il testo della tabella di traccia, della console e della striscia della pausa; con lei «Adatta alla finestra» ingrandisce il flowchart anche oltre il 100%. È stata provata in aula.
-- **Le Impostazioni in sei schede**, con «Generale» per prima. **Il separatore dei decimali**: i reali che il programma mostra si scrivono con la virgola in italiano e col punto in inglese, oppure sempre allo stesso modo. In una Lettura un reale si scrive col punto o con la virgola.
-- **La guida** si apre al capitolo giusto da ogni «Nella guida» e con F1; «Per cominciare» la apre sul primo progetto. L'indice segna il capitolo che stai leggendo e la guida si allarga trascinandone il bordo.
-- **Il PDF del flowchart**: «Esporta il flowchart» lo salva anche in un PDF su un foglio A4; «Stampa» parte col solo flowchart.
-- **Sul Mac** un file `.algo` si apre col doppio clic nel Finder o con «Apri con» e le barre di scorrimento sono sempre visibili (o solo mentre si scorre, a scelta).
-- **I pacchetti**: le guide stanno nella cartella `guide`. Ogni file della pagina delle release ha un'attestazione di provenienza, che dice che è stato costruito su GitHub dal codice di questa versione; come controllarla è nel README.
-
-Le correzioni:
-
-- In pausa, un dato letto e poi rinominato: «Riesegui» lo riconosce: non riscrive le sue letture nella console e riapplica un valore scritto a mano.
-- Una Lettura tolta in pausa e rimessa con «Annulla»: «Riesegui» ritrova il valore che aveva letto.
-- Mentre una finestra è aperta, per esempio «Stampa», l'esecuzione animata aspetta.
-- Rinominando il campo di un record che una funzione restituisce, il nome cambia anche nell'output atteso dei test.
-- Il valore iniziale di una tabella scritto senza graffe resta giusto passando a «elenco per record».
-- Nella pagina di prova dello strumento a riga di comando, la selezione col mouse prende solo il codice.
-- Nella tabella di traccia, un valore scritto a mano in una cella fuori vista non si perde più quando si prosegue.
-- Un a capo nel nome del progetto non rompe più l'intestazione dei fogli stampati.
-- Nella scheda del dato, il campo del valore iniziale è alto come gli altri.
-- Lo strumento a riga di comando: se il disco si riempie mentre `stampa` scrive, i file di prima restano com'erano; `accademico`, con la forma `procedure`, tiene i valori iniziali.
+- **Il primo avvio sul Mac non finisce più nel Cestino.** AlgoDesign per il Mac si scarica in un file `.dmg`, che si apre con una finestra piccola coi sei passi da fare: aperta da lì, macOS non propone più di spostarla nel Cestino. Alla prima apertura AlgoDesign si offre di copiarsi fra le tue app: le volte dopo si apre subito, senza la password. I passi, con le figure, sono anche nel README; lo zip c'è ancora, fra gli altri file.
+- **Rinominare un dato** cambia sempre il nome anche nelle regole. Prima, se scrivevi un nome che non va bene (già usato, vuoto o con uno spazio) e poi lo correggevi, il flowchart restava col nome vecchio. Vale anche per i parametri, i record e i loro campi; una frase dice se le regole sono cambiate o che cosa manca.
+- **Con la scheda di un dato aperta**, il doppio clic su un altro dato apre proprio quello, e il clic sul suo segno d'errore o sul suo menu «⋯» non si perde più. Lo stesso vale per i record e per i test.
+- **L'errore e i pulsanti «Conferma» e «Annulla»** restano in vista nella scheda di un dato, di un record o di un test, anche sullo schermo piccolo di un portatile.
+- **La vista dei dati si legge meglio**: il nome di un dato non si spezza più a metà parola quando c'è posto, una riga sotto i dati dice come si modificano, e quando c'è un solo avviso o errore la riga di stato ha «Leggi l'avviso» o «Leggi l'errore». I messaggi sul flowchart vanno in un angolo dove non coprono i blocchi, se ce n'è uno libero.
+- **La finestra non scorre più tutta intera** quando l'elenco dei dati è lungo: scorre solo la vista dei dati.
+- **Nella tabella di traccia**, in pausa, la riga «▶» della prossima azione dice «da eseguire». Prima le sue celle erano vuote, e sembrava che i valori si fossero persi.
+- **Nelle finestre**, il percorso lungo di una cartella e il nome lungo di un gruppo di esempi vanno a capo invece di uscire dal bordo.
+- **Su macOS 13** i titoli dentro le finestre, come «Stampa» e le Impostazioni, stanno su una riga, e quelle finestre non scorrono più di lato.
+- **Sul Mac**, con le barre di scorrimento visibili solo mentre si scorre, l'ultima riga della tabella di traccia e quella del codice non restano più coperte.
+- **La stampa sul Mac**: la finestra «Stampa» dice che tutti i fogli si stampano in verticale, anche quando scegli «Su fogli orizzontali».
+- **Le parole e i segni**: le parti di una finestra fra cui si passa con un clic si chiamano sempre «schede», e la freccia di «Apri recenti» è più visibile.
+- **La guida per lo studente** spiega come si passa da un carattere al suo codice e da una lettera minuscola alla maiuscola.
+- **La guida per il Mac** c'è anche in inglese: `ALGODESIGN-FOR-MAC.md`.
 
 ## Che cosa c'è
 
@@ -66,7 +56,7 @@ Ciò che è previsto per le prossime versioni e che oggi non c'è. Non sono dife
 - **Al primo avvio macOS blocca AlgoDesign e lo strumento a riga di comando**, che non sono firmati da Apple: come aprirli è nel `ALGODESIGN-PER-MAC.md` e nel `LEGGIMI.md` dello strumento. ⚠️ Se una finestra di macOS propone «Sposta nel Cestino», non sceglierlo mai: butta via l'app. Le volte dopo AlgoDesign si apre dalla cartella Applicazioni, dal Dock o con Spotlight, non dal file scaricato.
 - **Il file CSV della tabella di traccia**: una cella che comincia come una formula (`=`, `+`, `-`, `@`) si scrive preceduta da un apostrofo, che LibreOffice Calc ed Excel mostrano.
 - **Le preferenze, gli esempi e i dati della finestra** stanno nella Libreria dell'utente, in quattro posti col nome `io.github.gilan65.algodesign`; i file che salvi stanno dove li metti tu. Il `ALGODESIGN-PER-MAC.md` li elenca e dice come toglierli.
-- **Da dove vengono i file**: ognuno ha un'attestazione di provenienza, che dice che è stato costruito su GitHub dal codice di questa versione e si controlla con `gh attestation verify <nome del file> -R gilan65/AlgoDesign` (il `LEGGIMI.md` lo spiega).
+- **Da dove vengono i file**: ogni archivio della pagina delle release (lo zip, il `.tar.gz`, il `.dmg`) ha un'attestazione di provenienza, che dice che è stato costruito su GitHub dal codice di questa versione e si controlla con `gh attestation verify <nome del file> -R gilan65/AlgoDesign` (il `LEGGIMI.md` lo spiega).
 
 ## Difetti noti
 
@@ -74,3 +64,4 @@ I difetti già conosciuti e non ancora corretti in questa versione. Se ne trovi 
 
 - **La stampa sul Mac.** Tutti i fogli si stampano in verticale, senza l'intestazione e senza il piè di pagina. Anche il flowchart e il codice affiancati, che su Windows vanno su fogli orizzontali: qui si stampano più piccoli, e una riga lunga del codice può restare tagliata. Per avere un PDF, in quella finestra si fa clic su «PDF»: il nome proposto è «AlgoDesign», non quello del progetto. L'avviso nella finestra «Stampa» di AlgoDesign lo ricorda.
 - **La virgola nei reali, nel codice generato.** AlgoDesign accetta un reale letto scritto con la virgola, `7,5`, come col punto; il codice generato lo legge solo col punto: lo stesso input `7,5` nel Python o nel C generati è un valore non valido. Negli input dei test che vuoi provare anche col codice generato, scrivi i reali col punto.
+- **Un avviso di troppo sui vettori.** Se riempi un vettore un elemento alla volta, in un ciclo o con una procedura, AlgoDesign può avvisare che il dato «potrebbe non avere ancora un valore» anche quando il programma è giusto. È un avviso, non un errore: il programma si esegue lo stesso. Di solito sparisce dando al vettore un valore iniziale.
