@@ -12,7 +12,7 @@
 //   da un ciclo (`e2e/vettore-riempito.ts`, lo stesso programma della prova nei motori e della prova di Windows), dato
 //   come argomento, eseguito con F5 nella forma predefinita della tabella e, scelta nelle Impostazioni, in fila: in
 //   ciascuna corsa la risposta della pagina due secondi dopo F5 e alla fine, il fotogramma più lungo dal tasto alla
-//   fine e «Ferma» entro un secondo. Qui la risposta passa da WebDriver (il giro HTTP verso tauri-driver ci entra) e
+//   fine e «Ferma» entro un secondo (il fotogramma della forma in fila entro tre: `TETTO_IN_FILA_MS`). Qui la risposta passa da WebDriver (il giro HTTP verso tauri-driver ci entra) e
 //   i fotogrammi sono quelli di Xvfb, senza GPU: non sono quelli di un desktop vero;
 // - senza-data: lo stesso eseguibile, con un cambio di lingua, deve scrivere la preferenza sotto la home.
 //   Le tracce le guarda chi lancia il giro, da fuori: `prova.ts` con `docker diff`, `prova-ci.ts` con `find -newer`.
@@ -337,11 +337,17 @@ async function tasti(sessione: string, ...codici: string[]): Promise<void> {
   await wd("POST", `/session/${sessione}/actions`, { actions: [{ type: "key", id: "tastiera", actions: azioni }] });
 }
 
+/** Il tetto del fotogramma più lungo nella forma in fila. Senza scheda grafica (il container, la VM, la CI) la riga di 1000
+ *  elementi la disegna il processore, e la prima esecuzione sana ha un fotogramma di circa un secondo (925–1050 ms nel
+ *  container, al massimo 1147 ms nella CI); la finestra ferma, il difetto che questa corsa cerca, ne aveva uno da 7905 ms in
+ *  su. Il tetto sta in mezzo, circa due volte e mezzo da tutte e due: una lentezza fra uno e tre secondi non la vede. */
+const TETTO_IN_FILA_MS = 3 * SOGLIA_MS;
+
 /** Una corsa del vettore di 1000 elementi, misurata come nella prova nei motori: la risposta della pagina (un giro di
  *  andata e ritorno, qui attraverso WebDriver) due secondi dopo F5 e alla fine, il fotogramma più lungo dal tasto alla
  *  fine (un campionatore nella pagina, acceso prima di F5, che conta anche i fotogrammi), «Ferma» dal tasto alla
  *  colonna chiusa; la riga sopra la tabella e le colonne dell'intestazione dicono la forma che si vedeva. */
-async function corsaDelVettore(sessione: string, testi: (typeof dizionari)[Lingua], forma: string, primaDiFermare?: () => Promise<void>, fotogrammaGiudicato = true) {
+async function corsaDelVettore(sessione: string, testi: (typeof dizionari)[Lingua], forma: string, primaDiFermare?: () => Promise<void>, fotogrammaColTettoSuo = false) {
   const f5 = String.fromCharCode(0xe035);
   const maiusc = String.fromCharCode(0xe008);
   const risposta = async () => {
@@ -382,15 +388,14 @@ async function corsaDelVettore(sessione: string, testi: (typeof dizionari)[Lingu
   const fermata = await attendiStato(testi.statoPronto, 120_000);
   misure.push({ cosa: "«Ferma»", ms: Date.now() - t });
   if (fermata !== testi.statoPronto) rosso("VETTORE", `${forma}: dopo «Ferma» lo stato è «${fermata}» invece di «${testi.statoPronto}»`);
-  // Il fotogramma più lungo della forma in fila non si giudica: su Linux senza scheda grafica (il container, la VM, la CI)
-  // la prima esecuzione disegna la riga di 1000 elementi in circa un secondo (925–1050 ms nel container, 1147 ms nella CI
-  // in una corsa), perché la grafica la disegna il processore; su una scheda grafica vera la misura non c'è («Non provato»
-  // in `rilascio/linux/ALGODESIGN-PER-LINUX.md`). Si stampa. Le risposte della
-  // finestra (due secondi dopo F5, alla fine, «Ferma») si giudicano sempre, come il fotogramma della forma predefinita.
-  const giudicate = fotogrammaGiudicato ? misure : misure.filter((m) => !m.cosa.startsWith("fotogramma"));
-  const descritte = `${forma}: ${misure.map((m) => `${m.cosa} ${m.ms} ms`).join(", ")}${fotogrammaGiudicato ? "" : " (il fotogramma stampato, non giudicato)"}`;
-  const peggiore = Math.max(...giudicate.map((m) => m.ms));
+  // Il fotogramma più lungo della forma in fila ha un tetto suo (`TETTO_IN_FILA_MS`), e non entra nel margine stampato. Le
+  // risposte della finestra (due secondi dopo F5, alla fine, «Ferma») si giudicano sempre con la soglia, come il
+  // fotogramma della forma predefinita.
+  const colTettoSuo = (m: { cosa: string }) => fotogrammaColTettoSuo && m.cosa.startsWith("fotogramma");
+  const descritte = `${forma}: ${misure.map((m) => `${m.cosa} ${m.ms} ms${colTettoSuo(m) ? ` (tetto ${TETTO_IN_FILA_MS})` : ""}`).join(", ")}`;
+  const peggiore = Math.max(...misure.filter((m) => !colTettoSuo(m)).map((m) => m.ms));
   if (peggiore > SOGLIA_MS) rosso("VETTORE", `la finestra non risponde entro ${SOGLIA_MS} ms: ${descritte}`);
+  if (misure.some((m) => colTettoSuo(m) && m.ms > TETTO_IN_FILA_MS)) rosso("VETTORE", `un fotogramma oltre il tetto di ${TETTO_IN_FILA_MS} ms: ${descritte}`);
   // Controllo positivo del campionatore: una corsa di più di due secondi ha disegnato dei fotogrammi.
   if (campionatore.fotogrammi < 10) rosso("VETTORE", `il campionatore dei fotogrammi non si è acceso (${campionatore.fotogrammi} fotogrammi): ${descritte}`);
   return { descritte, peggiore, ...vista };
@@ -411,7 +416,7 @@ async function giroDelVettore(lingua: Lingua): Promise<void> {
   await clicSu(sessione, `//*[@role="dialog"]//label[normalize-space()="${testi.formaInFila}"]`);
   await clicSu(sessione, `//*[@role="dialog"]//button[normalize-space()="${testi.progettoConferma}"]`);
   await attendi("la finestra delle Impostazioni chiusa", async () => ((await script(sessione, `return document.querySelector('[role="dialog"]') === null;`)) ? true : undefined), 100);
-  const inFila = await corsaDelVettore(sessione, testi, "in fila (scelta nelle Impostazioni)", uscita === undefined ? undefined : () => suggerimento(sessione), false);
+  const inFila = await corsaDelVettore(sessione, testi, "in fila (scelta nelle Impostazioni)", uscita === undefined ? undefined : () => suggerimento(sessione), true);
   await chiudi(sessione);
   if (predefinita.spiegazione === null || inFila.spiegazione === null || predefinita.spiegazione === inFila.spiegazione || inFila.colonne >= predefinita.colonne)
     rosso("VETTORE", `le due corse non hanno mostrato le due forme: riga sopra la tabella ${JSON.stringify(predefinita.spiegazione)} e ${JSON.stringify(inFila.spiegazione)}, colonne ${predefinita.colonne} e ${inFila.colonne}; ${predefinita.descritte}; ${inFila.descritte}`);

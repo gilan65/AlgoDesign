@@ -869,7 +869,7 @@ async function ambienteDiDmgbuild(): Promise<{ dir: string; python: string; dmgb
  * lo sfondo li scrive senza il Finder, anche su una macchina senza schermo. Poi il disco riletto montato in sola lettura:
  * gli stessi file con le stesse impronte, nessun collegamento al primo livello, la firma dell'app valida, la disposizione
  * e lo sfondo nascosti presenti, e la disposizione riletta dal `.DS_Store` con le posizioni attese, voce per voce. Le
- * voci nascoste del primo livello (quelle che cominciano col punto) non contano fra i file, e si stampano. */
+ * voci nascoste del primo livello (quelle che cominciano col punto) non contano fra i file: sono quelle due e nessun'altra. */
 async function discoDelMac(): Promise<{ nome: string; sha: string }> {
   const nome = nomeDelDisco();
   const disco = join(dist, nome);
@@ -902,8 +902,8 @@ async function discoDelMac(): Promise<{ nome: string; sha: string }> {
       if (collegamenti.length > 0) rosso("DISCO", `montato, collegamenti al primo livello: ${collegamenti.join(", ")} (il disco va senza il collegamento ad Applicazioni)`);
       const v = await esegui(["codesign", "--verify", "--deep", "--strict", join(montaggio, "AlgoDesign.app")]);
       if (v.codice !== 0) rosso("DISCO", `montato, la firma di AlgoDesign.app non è valida: ${v.err.trim()}`);
-      const mancanti = nascosteDellaFinestra.filter((n) => !nascoste.includes(n));
-      if (mancanti.length > 0) rosso("DISCO", `montato, manca la finestra disegnata: ${mancanti.join(", ")} (nascoste trovate: ${nascoste.join(", ") || "nessuna"})`);
+      const altreNascoste = differenzeDallElenco(nascoste, nascosteDellaFinestra);
+      if (altreNascoste.length > 0) rosso("DISCO", `montato, le voci nascoste non sono quelle della finestra disegnata: ${altreNascoste.join(", ")} (trovate: ${nascoste.join(", ") || "nessuna"})`);
       const l = await esegui([ambiente.python, "-c", lettoreDellaFinestra, join(montaggio, ".DS_Store")]);
       if (l.codice !== 0) rosso("DISCO", `la lettura della disposizione esce ${l.codice} (dettaglio nel log)`);
       lette = JSON.parse(l.out) as typeof lette;

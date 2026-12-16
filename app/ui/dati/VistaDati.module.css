@@ -4,13 +4,18 @@
   align-content: start;
   justify-items: start;
   row-gap: var(--spaziatura);
-  /* Accanto al flowchart la vista resta larga quanto le sue tabelle; in altezza si scorre. */
+  /* Accanto al flowchart la vista resta larga quanto le sue tabelle; scorre il pannello, così il piede di una scheda si
+     ferma in fondo a lui. */
   flex: none;
-  overflow: auto;
-  max-height: 100%;
-  /* Posizionata perché scorre: il testo per il lettore di schermo di ogni riga (`.nascosto`, assoluto) resta dentro di
+  /* Posizionata: il testo per il lettore di schermo di ogni riga (`.nascosto`, assoluto) resta dentro di
      lei invece di misurarsi sulla pagina e allungarla (`.pannello` in `Applicazione.module.css`). */
   position: relative;
+}
+
+/* Le celle sono più larghe del pannello: la vista scorre lei di lato, e gli errori, sotto di lei, no. */
+.vista[data-celle] {
+  overflow: auto;
+  max-height: 100%;
 }
 
 /* Su uno schermo basso (l'interfaccia ingrandita: a 1093 × 614 col 200%) lo spazio fra il titolo, la tabella e il
@@ -65,13 +70,23 @@
   overflow-wrap: anywhere;
 }
 
-/* Il tetto: un nome di circa tredici lettere («insufficienti», «SUFFICIENZA» col segno accanto, fuori dal tetto). Col
-   margine fra le colonne di 0,5rem, il programma dello scheduler del corpus (un vettore di record, tre segni) sta nei
-   384 pixel della colonna a 1093 × 614. */
+/* Il tetto di un nome fino a tredici lettere («insufficienti», «SUFFICIENZA»; il segno sta accanto, fuori dal tetto) si
+   misura nelle cifre del carattere, non in una misura fissa: col carattere del Mac, più largo di quello di Windows,
+   «SUFFICIENZA» non stava in 5,5rem e andava a capo all'ultima lettera. Dodici cifre lo tengono con ogni carattere
+   provato (il più largo rispetto alle sue cifre è Arial, 11,9). */
 .nome {
   display: inline-block;
   inline-size: max-content;
-  max-inline-size: 5.5rem;
+  max-inline-size: 12ch;
+}
+
+/* Un nome più lungo prende lo spazio che c'è, e sta su una riga se ci sta; dove manca va a capo, ma la sua colonna non
+   scende sotto questa misura. Col programma dello scheduler del corpus (un vettore di record, tre segni) la tabella sta
+   nei 384 pixel della colonna a 1093 × 614. */
+.nome[data-lungo] {
+  inline-size: auto;
+  min-inline-size: 5.5rem;
+  max-inline-size: none;
 }
 
 /* Tipo, natura e ruolo vanno a capo fra le parole («vettore di 5» sopra «Processo»): su una riga sola prendevano la
@@ -98,17 +113,24 @@
   inline-size: min-content;
 }
 
-/* La colonna del nome tiene intero un nome fino a circa tredici lettere («insufficienti», 84 pixel misurati a 15 pixel di
-   carattere; il tetto di `.nome`); uno più lungo va a capo dentro di sé. Lo spazio viene da «Valore iniziale» su due
-   righe, dalle altre colonne che vanno a capo fra le parole e dal margine fra le colonne più stretto: la tabella resta
-   nei 384 pixel della colonna, col «⋯» visibile. */
-.tabellaDeiDati th.colonnaDelNome {
-  inline-size: 5.25rem;
-}
-
 .tabellaDeiDati th,
 .tabellaDeiDati td {
-  padding-right: 0.5rem;
+  padding-right: 0.4rem;
+}
+
+/* La colonna del «⋯» è l'ultima: niente margine alla sua destra, nemmeno nell'intestazione. */
+.tabellaDeiDati .comandiDellaRiga,
+.tabellaDeiDati th.comandiDellaRiga {
+  padding-right: 0px;
+}
+
+/* Il contorno della riga scelta è dentro la riga (tre pixel): il nome comincia dopo di lui, o la sua prima lettera resta
+   tagliata dal blu. */
+.tabellaDeiDati th:first-child,
+.tabellaDeiDati td:first-child:not([colspan]),
+.tabella:has([data-record]) > thead th:first-child,
+.tabella [data-record] > th {
+  padding-left: 4px;
 }
 
 /* Il valore iniziale è un letterale del file: nel carattere del codice. */
@@ -169,13 +191,46 @@
 }
 
 .scheda {
-  display: grid;
+  /* In colonna, non a griglia: il piede fermo si muove dentro la scheda, e in una griglia solo dentro la sua riga. */
+  display: flex;
+  flex-direction: column;
   row-gap: 0.5rem;
-  max-width: 34rem;
+  /* Larga quanto la tabella, senza allargarla: ciò che ha dentro non conta nella misura della tabella, e la scheda di un
+     record coi suoi campi non esce dal pannello. */
+  box-sizing: border-box;
+  inline-size: 0px;
+  min-inline-size: min(100%, 34rem);
   padding: 0.6rem 0.7rem;
   border: 1px solid var(--disegno-bordo);
   border-radius: 6px;
   background: var(--colore-sfondo);
+}
+
+/* Il piede della scheda: gli errori e i comandi. Se la scheda è più alta del pannello resta fermo in fondo a lui, sopra i
+   campi che scorrono (`inVista.ts` ci porta sopra quello in cui si scrive); il fondo va da bordo a bordo. */
+.piedeDellaScheda {
+  display: grid;
+  row-gap: 0.5rem;
+  margin: 0px -0.7rem -0.6rem;
+  padding: 0px 0.7rem 0.6rem;
+  border-radius: 0px 0px 6px 6px;
+  background: var(--colore-sfondo);
+}
+
+.erroriDelleCelle {
+  display: grid;
+  row-gap: 0.3rem;
+  margin-top: 0.5rem;
+  padding-block: 0.3rem;
+  background: var(--colore-sfondo);
+}
+
+@media (min-height: 451px) {
+  .piedeDellaScheda,
+  .erroriDelleCelle {
+    position: sticky;
+    bottom: 0px;
+  }
 }
 
 /* Ogni voce alta quanto il suo contenuto, in cima alla riga: stirata all'altezza della voce più alta (il Ruolo con la
@@ -279,9 +334,6 @@
 
 /* Il «⋯» in fondo alla riga: i comandi del tasto destro anche per chi non lo conosce. Tenue a riposo, pieno con il
    puntatore del mouse sulla riga o col fuoco; il bersaglio di almeno 24 pixel. */
-.comandiDellaRiga {
-  padding-right: 0px;
-}
 
 .puntini {
   min-inline-size: 24px;
@@ -357,6 +409,12 @@
   width: 7.5rem;
 }
 
+/* Il campo del nome tiene intero il nome più lungo della tabella (`--lettere`), fino a trenta lettere. Nel carattere del
+   codice ogni lettera è larga una cifra; in più il riempimento, il bordo e il cursore. */
+.rigaACelle > th input[type="text"] {
+  width: max(7.5rem, calc(min(var(--lettere), 30) * 1ch + 1.25rem));
+}
+
 .rigaACelle input[type="number"] {
   width: 4rem;
 }
@@ -378,6 +436,18 @@
   column-gap: 0.3rem;
   font-size: var(--testo);
   padding-block: 0.25rem;
+}
+
+/* La tabella dei record larga quanto il pannello, come quella dei dati: la sua scheda prende quella larghezza. */
+.tabella[data-record-tabella] {
+  width: 100%;
+}
+
+/* I campi di un record, se non stanno nella scheda, scorrono di lato da soli: il nome, gli errori e i comandi restano fermi. */
+.campiCheScorrono {
+  overflow-x: auto;
+  /* Posizionato perché scorre: il testo nascosto dell'intestazione (`.nascosto`, assoluto) resta dentro di lui. */
+  position: relative;
 }
 
 /* I campi di un record nella sua scheda: una riga per campo, stretta. */

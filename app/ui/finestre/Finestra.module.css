@@ -556,6 +556,9 @@ textarea.campo {
   column-gap: 0.4rem;
   align-items: baseline;
   flex: 1;
+  /* Il nome è quello di una cartella: una parola sola lunga va a capo e non spinge «Elimina il gruppo» fuori dalla finestra. */
+  min-inline-size: 0px;
+  overflow-wrap: anywhere;
   font: inherit;
   font-weight: 600;
   text-align: start;
@@ -583,6 +586,12 @@ textarea.campo {
   display: flex;
   align-items: center;
   column-gap: 0.4rem;
+  max-inline-size: 100%;
+}
+
+/* L'elenco dei gruppi, largo quanto il nome più lungo, si stringe nella riga. */
+.inLinea > select {
+  min-inline-size: 0px;
 }
 
 .errori {

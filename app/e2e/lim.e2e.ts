@@ -426,5 +426,7 @@ test("[Impostazioni] con la casella ogni «+» «Grandi» lascia almeno 5 pixel 
   console.log(`[LIM] luce fra i «+» e le unioni: senza la casella ${JSON.stringify(senza)}; con ${JSON.stringify(con)}`);
   // Il denominatore: «+» e unioni ci sono, e almeno un «+» sta sulla linea di un'unione.
   expect({ piu: con.piu > 0, unioni: con.unioni > 0, coppie: con.luci.length > 0 }).toEqual({ piu: true, unioni: true, coppie: true });
+  // Il controllo positivo: senza la casella la stessa misura trova il «+» attaccato all'unione (1,2 pixel, il disegno di sempre).
+  expect(senza.luci.filter((l) => l < 5).length, "il rilevatore non trova la luce stretta del disegno di sempre").toBeGreaterThan(0);
   expect(con.luci.filter((l) => l < 5)).toEqual([]);
 });

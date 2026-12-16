@@ -18,6 +18,7 @@ import type { SegnalazioneMostrata } from "../disegno/EditorDelBlocco";
 import stiliDeiCampi from "../disegno/EditorDelBlocco.module.css";
 import { segnoDellElenco, segnoDellEspressione } from "../chiusura";
 import { useConfermaFuori } from "../fuori";
+import { useSchedaInVista } from "./inVista";
 import { NellaGuida, Spiegazione } from "../Spiegazione";
 import { AltreOpzioni } from "../finestre/AltreOpzioni";
 import { conNatura, conRipetuto, naturaDi, type BozzaDelDato, type Natura } from "./bozza";
@@ -225,6 +226,7 @@ export function SchedaDelDato({
 }): ReactElement {
   const modulo = useRef<HTMLFormElement>(null);
   useConfermaFuori(modulo, conferma);
+  useSchedaInVista(modulo);
   const [conGuida, setConGuida] = useState(false);
   // «Altre opzioni»: la Forma, la Natura (dove si sceglie solo fra variabile e costante; dove c'è anche come si passa un
   // parametro, resta in vista) e la lunghezza di una stringa. Si aprono da sé se il dato ne usa una, poi le apre e le
@@ -291,30 +293,32 @@ export function SchedaDelDato({
           {testi.guidaDato}
         </p>
       )}
-      <Segnalazioni segnalazioni={segnalazioni} testi={testi} />
-      <div className={stili.comandi}>
-        <button
-          type="button"
-          className={stiliDeiCampi.aiuto}
-          aria-label={testi.suggerimenti}
-          title={testi.suggerimenti}
-          aria-expanded={conGuida}
-          onClick={() => setConGuida((g) => !g)}
-        >
-          ?
-        </button>
-        <button type="submit" className={stili.comando}>
-          {testi.conferma}
-        </button>
-        <button type="button" className={stili.comando} onClick={rinuncia}>
-          {testi.rinuncia}
-        </button>
-        {/* «Elimina il dato» staccato, in fondo a destra e in rosso (solo per un dato già scritto). */}
-        {elimina && (
-          <button type="button" className={`${stili.comando} ${stili.eliminaStaccato}`} onClick={elimina}>
-            {testi.eliminaDato}
+      <div className={stili.piedeDellaScheda} data-piede-della-scheda="">
+        <Segnalazioni segnalazioni={segnalazioni} testi={testi} />
+        <div className={stili.comandi}>
+          <button
+            type="button"
+            className={stiliDeiCampi.aiuto}
+            aria-label={testi.suggerimenti}
+            title={testi.suggerimenti}
+            aria-expanded={conGuida}
+            onClick={() => setConGuida((g) => !g)}
+          >
+            ?
           </button>
-        )}
+          <button type="submit" className={stili.comando}>
+            {testi.conferma}
+          </button>
+          <button type="button" className={stili.comando} onClick={rinuncia}>
+            {testi.rinuncia}
+          </button>
+          {/* «Elimina il dato» staccato, in fondo a destra e in rosso (solo per un dato già scritto). */}
+          {elimina && (
+            <button type="button" className={`${stili.comando} ${stili.eliminaStaccato}`} onClick={elimina}>
+              {testi.eliminaDato}
+            </button>
+          )}
+        </div>
       </div>
     </form>
   );

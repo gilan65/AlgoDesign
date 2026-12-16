@@ -2888,16 +2888,25 @@ export function Applicazione({
     else if (fuoco) setFuocoDato(fuoco);
     return true;
   }
-  /** Che cosa dire dopo il passo `op` che conferma un dato, che sta poi in `dopo`: se il suo nome non è buono, il nome che le
-   * regole hanno ancora (solo se lo usano: correggendolo cambiano da sole, e non vanno riscritte); se no, le voci dei casi
+  /** Che cosa dire dopo il passo `op` che conferma un dato, che sta poi in `dopo`: se il suo nome non è buono, perché non lo è e il nome
+   * che le regole hanno ancora (solo se lo usano: correggendolo cambiano da sole, e non vanno riscritte); se no, le voci dei casi
    * che restano. */
   function avvisoDellaRinomina(p: Progetto, op: Operazione, indice: number, comune: boolean, dopo: { readonly comune: boolean; readonly indice: number }, bozza: BozzaDelDato): string | null {
     const r = op(p, cronologia.prossimo);
     const d = r.ok ? (dopo.comune ? (r.progetto.shared_constants ?? []) : datiDi(r.progetto, mostrata.id))[dopo.indice] : undefined;
     const nome = d && nomeDelleRegole(d);
+    // Prima il perché (uno spazio, un nome già usato): i campi si sono chiusi, e con loro il suo messaggio.
+    const perche = candidatoDelDato.filter((s) => s.codice === "invalid_name").map((s) => s.breve);
     if (r.ok && d && nome !== undefined && nome !== d.name && (dopo.comune ? regoleCheUsanoLaComune(r.progetto, nome) : regoleCheUsano(r.progetto, nome, mostrata.id)) > 0)
-      return riempi(testi.regoleColNomeDiPrima, { nome });
+      // Se il nome scritto è buono, il dato da correggere non è lui: è quello a cui le regole danno ancora il suo nome.
+      return eUnaParolaSola(d.name) && aspettaUnAltro(r.progetto, d, dopo.comune) ? riempi(testi.regoleInAttesaDiUnAltro, { nome, altro: d.name }) : [...perche, riempi(testi.regoleColNomeDiPrima, { nome })].join(" ");
     return avvisoDelleVociCheRestano(p, indice, comune, bozza);
+  }
+  /** Vero se il dato `d` ha un nome che in vista è solo suo ma che le regole danno ancora a un altro dato, col nome da
+   * correggere: finché non lo è, le regole di `d` restano col nome di prima. */
+  function aspettaUnAltro(p: Progetto, d: Dato, comune: boolean): boolean {
+    const vicini = [...(p.shared_constants ?? []), ...(comune ? p.functions.flatMap((f) => f.data) : datiDi(p, mostrata.id))].filter((x) => x !== d);
+    return !vicini.some((x) => x.name === d.name) && vicini.some((x) => nomeDelleRegole(x) === d.name);
   }
   /** Rinominando un dato che una lettura riceve, i valori dei casi restano dove un altro dato con quel nome la riceve
    * dalla stessa radice: l'avviso dice dove. Si calcola sul progetto di prima del passo (dopo il nome è già quello
@@ -3000,7 +3009,8 @@ export function Applicazione({
     if (!c) return;
     const r = c.presente.records?.[indice];
     if (!r) return;
-    const usi = usiDelRecord(c.presente, r.name);
+    // Come per un dato: i dati di quel tipo lo nominano ancora col nome di prima, se quello in vista è già di un altro.
+    const usi = usiDelRecord(c.presente, nomeDelleRegole(r));
     if (usi > 0 || sempre) setEliminandoRecord({ indice, nome: r.name, usi });
     else eliminaIlRecord(indice, c);
   }

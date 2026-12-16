@@ -6,7 +6,7 @@
 //   nella riga sbagliata, o scambiato con quello di un altro. I nomi si leggono dalla vista dei dati, le regole dai nomi
 //   accessibili dei blocchi, e ogni regola deve dire il nome del suo dato. Controllo positivo: al nome di mezzo la stessa
 //   lettura trova le regole che non sono ancora cambiate.
-// - Al nome di mezzo la riga di stato dice quale nome hanno ancora le regole; corretto il nome, la frase non c'è più; con un
+// - Al nome di mezzo la riga di stato dice perché il nome non va bene e quale nome hanno ancora le regole; corretto il nome, la frase non c'è più; con un
 //   nome buono, o un dato che nessuna regola usa, non c'è mai.
 // - Lo stesso coi dati aggiunti nella sessione, e salvando a metà.
 // - Il doppio clic vero (due pressioni nello stesso punto) sul nome di un'altra riga con la scheda di una aperta e un testo
@@ -28,7 +28,7 @@ const LATI = ["primo_lato", "secondo_lato", "terzo_lato"] as const;
 const scrivi = (id: string, testo: string) => ({ id, kind: "write", values: [testo], newline: true });
 
 /** Il flowchart già disegnato coi tre lati; senza `dati`, le regole ci sono e i dati si aggiungono nella sessione. */
-const triangolo = (dati: boolean) =>
+const triangolo = (dati: boolean, maiUsato?: string) =>
   JSON.stringify({
     format: "algodesign",
     schema_version: 2,
@@ -37,7 +37,7 @@ const triangolo = (dati: boolean) =>
       {
         id: "f1",
         kind: "main",
-        data: dati ? LATI.map((name) => ({ name, type: "integer", role: "input" })) : [],
+        data: dati ? [...LATI, ...(maiUsato === undefined ? [] : [maiUsato])].map((name) => ({ name, type: "integer", role: "input" })) : [],
         body: [
           ...LATI.map((target, i) => ({ id: `b${i + 1}`, kind: "read", target })),
           { id: "b4", kind: "if", condition: `${LATI[0]} == ${LATI[1]} and ${LATI[1]} == ${LATI[2]}`, then: [scrivi("b5", '"equilatero"')], else: [scrivi("b6", '"altro"')] },
@@ -92,10 +92,12 @@ const SEQUENZE: Record<string, { passi: readonly (readonly [number, string])[]; 
 
 for (const modo of ["scheda", "celle"] as const)
   test(`${modo === "scheda" ? "nella scheda" : "nelle celle"}, un dato rinominato passando da un nome sbagliato porta con sé le regole`, async ({ page }, info) => {
+    // 17 s al più nella corsa intera (16/12): il limite è sette volte tanto.
     test.setTimeout(120_000);
     const sbagliate: string[] = [];
-    const frase = (nome: string) => page.getByText(riempi(it.regoleColNomeDiPrima, { nome }), { exact: true });
-    const qualunqueFrase = page.getByText(/^Le regole usano ancora «/);
+    /** La frase in fondo: perché il nome non va bene, poi il nome che le regole hanno ancora. */
+    const frase = (nome: string, perche = "") => page.getByText(`${perche}${riempi(it.regoleColNomeDiPrima, { nome })}`, { exact: true });
+    const qualunqueFrase = page.getByText(/Le regole usano ancora «/);
     for (const [nome, { passi, fine }] of Object.entries(SEQUENZE)) {
       await comincia(page, modo, triangolo(true));
       for (const [i, n] of passi) await rinomina(page, modo, i, n);
@@ -109,9 +111,27 @@ for (const modo of ["scheda", "celle"] as const)
     expect(await qualunqueFrase.count(), "la frase c'è con un nome buono").toBe(0);
     await rinomina(page, modo, 0, LATI[0]);
     await rinomina(page, modo, 1, "2l");
-    await expect(frase(LATI[1])).toBeVisible();
+    await expect(frase(LATI[1], "Il nome comincia con una cifra. ")).toBeVisible();
     const aMeta = await leggi(page, modo);
-    console.log(`[${info.project.name}] rinomina, ${modo}: sequenze ${Object.keys(SEQUENZE).length}, sbagliate ${sbagliate.length}; al nome di mezzo ${JSON.stringify(aMeta)}`);
+    for (const [sbagliato, perche] of [["lato b", "Nel nome c'è uno spazio. "], [LATI[0], `C'è già un altro dato, o una costante comune, che si chiama «${LATI[0]}». `]] as const) {
+      await rinomina(page, modo, 1, sbagliato);
+      await expect(frase(LATI[1], perche), `«${sbagliato}»: la frase dice perché`).toBeVisible();
+    }
+    // Un dato che nessuna regola usa, con un nome sbagliato: l'errore sul dato c'è, la frase no.
+    await comincia(page, modo, triangolo(true, "avanzo"));
+    await rinomina(page, modo, 3, "2l");
+    await expect(riga(page, 3)).toHaveAttribute("aria-invalid", "true");
+    expect(await qualunqueFrase.count(), "la frase c'è per un dato che nessuna regola usa").toBe(0);
+    // Un nome buono che le regole danno ancora a un altro dato: la frase manda a correggere l'altro, non questo.
+    await comincia(page, modo, triangolo(true));
+    await rinomina(page, modo, 1, "2l");
+    await rinomina(page, modo, 0, LATI[1]);
+    await expect(page.getByText(riempi(it.regoleInAttesaDiUnAltro, { nome: LATI[0], altro: LATI[1] }), { exact: true })).toBeVisible();
+    expect(await frase(LATI[0]).count(), "la frase manda a correggere il dato che ha già il nome buono").toBe(0);
+    await rinomina(page, modo, 1, "b");
+    expect(await leggi(page, modo)).toEqual({ dati: [LATI[1], "b", LATI[2]], letture: [LATI[1], "b", LATI[2]], condizione: [LATI[1], "b", LATI[2]] });
+    expect(await qualunqueFrase.count(), "corretto l'altro, la frase c'è ancora").toBe(0);
+    console.log(`[${info.project.name}] rinomina, ${modo}:sequenze ${Object.keys(SEQUENZE).length}, sbagliate ${sbagliate.length}; al nome di mezzo ${JSON.stringify(aMeta)}`);
     expect(sbagliate).toEqual([]);
     expect(aMeta).toEqual({ dati: [LATI[0], "2l", LATI[2]], letture: [...LATI], condizione: [...LATI] });
   });
@@ -134,7 +154,59 @@ test("lo stesso coi dati aggiunti nella sessione, e salvando mentre un nome è s
   expect(await leggi(page, "scheda")).toEqual({ dati: ["a", "b", "c"], letture: ["a", "b", "c"], condizione: ["a", "b", "c"] });
 });
 
+test("con la scheda di una riga aperta, la pressione sul segno d'errore o sul «⋯» di un'altra riga fa il suo lavoro, e il testo scritto resta", async ({ page }, info) => {
+  // Quattro dati, il terzo e il primo con uno spazio nel nome: il segno d'errore sopra e sotto la scheda aperta.
+  const progetto = JSON.stringify({
+    format: "algodesign",
+    schema_version: 2,
+    metadata: { name: "triangolo" },
+    functions: [{ id: "f1", kind: "main", data: ["lato a", "b", "lato c", "d"].map((name) => ({ name, type: "integer", role: "input" })), body: [], end: { id: "b1" } }],
+  });
+  /** Una pressione vera al centro del comando, con un tempo fra giù e su: le righe si spostano in mezzo. */
+  async function premi(comando: Locator): Promise<boolean> {
+    await comando.scrollIntoViewIfNeeded();
+    const q = (await comando.boundingBox())!;
+    await page.mouse.move(q.x + q.width / 2, q.y + q.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(80);
+    const spostato = Math.abs(((await comando.boundingBox())?.y ?? 0) - q.y) > q.height / 2;
+    await page.mouse.up();
+    await quiete(page);
+    return spostato;
+  }
+  const sbagliate: string[] = [];
+  let spostati = 0;
+  for (const [aperta, premuta] of [[1, 2], [3, 0], [1, 0]] as const)
+    for (const che of ["segno", "puntini"] as const) {
+      await comincia(page, "scheda", progetto);
+      await riga(page, aperta).focus();
+      await page.keyboard.press("Enter");
+      await page.getByRole("form").getByRole("textbox", { name: it.datiNome, exact: true }).fill("scritto");
+      if (await premi(riga(page, premuta).locator(che === "segno" ? "[data-segno-della-riga]" : "[data-comandi-della-riga]"))) spostati++;
+      const segno = await page.locator("[data-riquadro-del-segno]").count();
+      const menu = await page.getByRole("menu").evaluateAll((ms) => ms.filter((m) => (m as HTMLElement).checkVisibility()).map((m) => m.getAttribute("aria-label")));
+      const nome = await riga(page, aperta).locator("th [class*=nome]").first().textContent();
+      const giusto = che === "segno" ? segno === 1 && menu.length === 0 : segno === 0 && menu.length === 1;
+      if (!giusto || nome !== "scritto" || (await page.getByRole("form").count()) !== 0) sbagliate.push(`${che} della riga ${premuta}, aperta la ${aperta}: riquadri ${segno}, menu [${menu.join()}], nome «${nome}»`);
+    }
+  // Lasciata fuori dal comando, la pressione è annullata, come ogni clic.
+  await comincia(page, "scheda", progetto);
+  await riga(page, 1).focus();
+  await page.keyboard.press("Enter");
+  const q = (await riga(page, 0).locator("[data-segno-della-riga]").boundingBox())!;
+  await page.mouse.move(q.x + q.width / 2, q.y + q.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(q.x + 300, q.y + 200);
+  await page.mouse.up();
+  await quiete(page);
+  console.log(`[${info.project.name}] pressione su un comando di un'altra riga: spostati ${spostati} su 6, sbagliate ${sbagliate.length}`);
+  expect(sbagliate).toEqual([]);
+  expect(await page.locator("[data-riquadro-del-segno]").count(), "una pressione lasciata altrove ha aperto il riquadro").toBe(0);
+  expect(spostati, "nessun comando si è spostato sotto la pressione: la prova non guarda nulla").toBeGreaterThan(0);
+});
+
 test("il doppio clic su un'altra riga, con la scheda di una aperta, apre quella riga: un dato, un record, un test", async ({ page }, info) => {
+  // 14 s al più nella corsa intera (16/12).
   test.setTimeout(120_000);
   const progetto = JSON.stringify({
     format: "algodesign",

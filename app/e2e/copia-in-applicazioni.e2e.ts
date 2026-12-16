@@ -76,6 +76,8 @@ test("dal disco: l'avviso propone la copia; «Non ora» lo nasconde, e torna all
   await passo("l'avviso in cima, sopra la barra", async () => a !== null && b !== null && a.y < 2 && a.y + a.height <= b.y + 1, async () => JSON.stringify({ a, b }));
   await pulsante(page, "Non ora").click();
   await passo("«Non ora» nasconde l'avviso", async () => (await avviso(page).count()) === 0);
+  // Il pulsante premuto non c'è più: il fuoco va al primo comando della barra, non al corpo della pagina.
+  await passo("il fuoco al primo comando della barra", async () => page.evaluate(() => document.activeElement === document.querySelector("header button:not([disabled])")), async () => page.evaluate(() => document.activeElement?.tagName ?? "nessuno"));
   expect(await finzione(page)).toMatchObject({ copie: 0, chiusa: false });
   // Alla prossima apertura dal disco torna.
   await apriLApp(page, { caso: "proponi", destinazione: DI_TUTTI, inizio: null });
@@ -122,10 +124,12 @@ test("con un progetto modificato la copia chiede prima di chiudere, come la X; a
     const f = await finzione(page);
     return f.copie === 1 && f.aperte === 0 && !f.chiusa;
   }, async () => JSON.stringify(await finzione(page)));
-  // Di nuovo, con «Non salvare»: la riapertura e la chiusura.
-  await pulsante(page, "Copia in Applicazioni e riapri").click();
+  // La copia ora c'è: l'avviso non la propone di nuovo, e porta a quella.
+  await passo("l'avviso dice che AlgoDesign è già fra le app, senza «Copia in Applicazioni e riapri»", async () => ((await avviso(page).textContent()) ?? "").startsWith("AlgoDesign è già fra le tue app") && (await pulsante(page, "Copia in Applicazioni e riapri").count()) === 0, async () => (await avviso(page).textContent()) ?? "");
+  // Da lì, con «Non salvare»: la riapertura e la chiusura, senza un'altra copia.
+  await pulsante(page, "Apri da Applicazioni").click();
   await page.getByRole("alertdialog").getByRole("button", { name: it.modificheNonSalvare, exact: true }).click();
-  await passo("con «Non salvare», la riapertura e la chiusura", async () => riaperta(2)(page), async () => JSON.stringify(await finzione(page)));
+  await passo("con «Non salvare», la riapertura e la chiusura", async () => riaperta(1)(page), async () => JSON.stringify(await finzione(page)));
 });
 
 test("la copia riaperta dice «Fatto», con «Mostra in Applicazioni» e «Chiudi»", async ({ page }) => {
@@ -195,6 +199,13 @@ test("una versione vecchia fra le app: «Sostituisci la versione 1.1.0»; aperta
   await passo("la copia, la riapertura e la chiusura", async () => riaperta(1)(page), async () => JSON.stringify(await finzione(page)));
 });
 
+test("una versione che non si legge, aperta: le frasi cominciano con la maiuscola e dicono di chiuderla", async ({ page }) => {
+  await apriLApp(page, { caso: "chiudiPrima", destinazione: DI_TUTTI, inizio: null, versione: null });
+  await passo("chiudere quella fra le app", async () => ((await avviso(page).textContent()) ?? "").startsWith("La versione di AlgoDesign fra le tue app è aperta: chiudila"), async () => (await avviso(page).textContent()) ?? "");
+  await pulsante(page, "Controlla di nuovo").click();
+  await passo("ancora aperta", async () => ((await avviso(page).textContent()) ?? "").includes("«Sostituisci». È ancora aperta."), async () => (await avviso(page).textContent()) ?? "");
+});
+
 test("una versione vecchia che l'utente non può sostituire: serve chi amministra il Mac; annullata la password, torna la proposta", async ({ page }) => {
   await apriLApp(page, { caso: "sostituisci", destinazione: DI_TUTTI, inizio: null, versione: "1.1.0", amministratore: true }, { copiaRifiutata: { genere: "annullata", dettaglio: "User canceled. (-128)" } });
   await passo("l'avviso dice che serve chi amministra il Mac", async () => ((await avviso(page).textContent()) ?? "").includes("il nome e la password di chi amministra il Mac"));
@@ -241,6 +252,21 @@ test("la copia senza il permesso di scrivere dice a chi chiedere, senza un «Rip
     return t.includes("Non hai il permesso di scrivere") && t.includes("chi amministra il Mac") && !t.includes("os error");
   });
   await passo("nessun «Riprova», e «Chiudi»", async () => (await pulsante(page, "Riprova").count()) === 0 && (await pulsante(page, "Chiudi").count()) === 1);
+});
+
+test("con l'interfaccia al 200% l'avviso più lungo lascia posto al flowchart, e i suoi comandi si raggiungono", async ({ page }) => {
+  await page.setViewportSize({ width: Math.floor(1093 / 2), height: Math.floor(614 / 2) });
+  await apriLApp(page, { caso: "sostituisci", destinazione: DI_TUTTI, inizio: null, versione: "1.1.0", amministratore: true });
+  await passo("l'avviso visibile", async () => avviso(page).isVisible());
+  const alta = (await avviso(page).boundingBox())!.height;
+  await passo("l'avviso al più un terzo della finestra", async () => alta <= 307 / 3 + 1, async () => `${alta} pixel su 307`);
+  for (const nome of ["Sostituisci la versione 1.1.0", "Non ora"]) {
+    await pulsante(page, nome).focus();
+    await passo(`«${nome}» col fuoco si vede intero`, async () => {
+      const [p, a] = [(await pulsante(page, nome).boundingBox())!, (await avviso(page).boundingBox())!];
+      return p.y >= a.y - 1 && p.y + p.height <= a.y + a.height + 1;
+    });
+  }
 });
 
 test("insieme alla striscia della pausa: tutte e due visibili, una sopra l'altra senza coprirsi", async ({ page }) => {

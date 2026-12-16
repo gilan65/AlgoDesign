@@ -14,6 +14,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { testiDeiCodici, testiDelleCause, testiSulRisultato } from "./codici";
 import { it } from "./it";
+import { testiDelleMancanze } from "./mancanze";
 import { testiDeiMotivi } from "./motivi";
 
 const radice = join(import.meta.dir, "..", "..");
@@ -31,6 +32,7 @@ const deiDizionari = [
   ...stringhe(testiSulRisultato.it, "sulRisultato"),
   ...stringhe(testiDelleCause.it, "cause"),
   ...stringhe(testiDeiMotivi.it, "motivi"),
+  ...stringhe(testiDelleMancanze.it, "mancanze"),
 ];
 
 test("nessun testo italiano dice ancora «caso d'uso»", () => {

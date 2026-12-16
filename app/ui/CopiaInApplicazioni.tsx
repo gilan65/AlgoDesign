@@ -101,9 +101,15 @@ export function CopiaInApplicazioni({ testi, percorso, esci }: Props) {
       {nome}
     </button>
   );
-  const nonOra = pulsante(testi.copiaInApplicazioniNonOra, testi.copiaInApplicazioniNonOraSuggerimento, () => setNascosto(true));
+  // L'avviso sparisce col pulsante premuto: il fuoco passa al primo comando della barra, subito sotto, invece di cadere sul
+  // corpo della pagina (chi usa la tastiera ricomincerebbe da capo).
+  const nascondi = () => {
+    setNascosto(true);
+    document.querySelector<HTMLElement>("header button:not([disabled])")?.focus();
+  };
+  const nonOra = pulsante(testi.copiaInApplicazioniNonOra, testi.copiaInApplicazioniNonOraSuggerimento, nascondi);
   // «Chiudi» dopo la copia (l'app resta fra le app) e dopo un errore (la proposta torna alla prossima apertura dal file).
-  const chiudi = pulsante(testi.copiaInApplicazioniChiudi, errore === null ? testi.copiaInApplicazioniChiudiSuggerimento : testi.copiaInApplicazioniNonOraSuggerimento, () => setNascosto(true));
+  const chiudi = pulsante(testi.copiaInApplicazioniChiudi, errore === null ? testi.copiaInApplicazioniChiudiSuggerimento : testi.copiaInApplicazioniNonOraSuggerimento, nascondi);
   const apri = pulsante(dellUtente ? testi.copiaInApplicazioniApriUtente : testi.copiaInApplicazioniApri, testi.copiaInApplicazioniApriSuggerimento, riapri, true);
   const copiaQui = pulsante(testi.copiaInApplicazioniCopia, testi.copiaInApplicazioniCopiaSuggerimento, copia, true);
 
@@ -136,8 +142,8 @@ export function CopiaInApplicazioni({ testi, percorso, esci }: Props) {
         ];
         break;
       case "chiudiPrima":
-        testo = riempi(testi.copiaInApplicazioniChiudiPrima, { quale: quale(stato.versione) });
-        if (ancoraAperta) testo += ` ${riempi(testi.copiaInApplicazioniAncoraAperta, { quale: quale(stato.versione) })}`;
+        testo = stato.versione === null ? testi.copiaInApplicazioniChiudiPrimaSconosciuta : riempi(testi.copiaInApplicazioniChiudiPrima, { quale: quale(stato.versione) });
+        if (ancoraAperta) testo += ` ${stato.versione === null ? testi.copiaInApplicazioniAncoraApertaSconosciuta : riempi(testi.copiaInApplicazioniAncoraAperta, { quale: quale(stato.versione) })}`;
         pulsanti = [pulsante(testi.copiaInApplicazioniControlla, testi.copiaInApplicazioniControllaSuggerimento, () => chiedi(true), true), nonOra];
         break;
       case "giaPresente":

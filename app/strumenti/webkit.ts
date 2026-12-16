@@ -15,6 +15,8 @@
 //
 // Che cosa NON guarda:
 // - gli altri progetti della configurazione;
+// - le prove del solo Chromium (`solo-chromium.ts`): qui si controlla che nell'elenco non ci siano; che la dichiarazione
+//   sia quella giusta, col controllo positivo, lo prova la porta «elenco» del collaudo;
 // - quante prove ci devono essere: le conta il collaudo, spec per spec, con l'atteso scritto nel suo codice; qui le
 //   elencate e le eseguite si confrontano fra loro, e il numero si stampa;
 // - il motore degli utenti: il WebKit di Playwright non è WebKitGTK (lo vede la prova sul prodotto di Linux) né il

@@ -111,10 +111,11 @@ test("la guida: niente cornice col mouse, la tabella nella colonna", async ({ pa
   // testo scorre di lato con la sua barra: è la forma prevista quando la tabella non entra (spezzare le parole nelle celle
   // era stato scartato). Lì basta che il riquadro scorra lui (la barra è la sua, in fondo) e che il suo fondo sia dentro
   // la finestra. Lo spazio della barra non si misura: nel WebKit di Playwright per Linux, come in GNOME, le barre sono
-  // sovrapposte e non ne prendono (misurato: 0 pixel).
+  // sovrapposte e non ne prendono (misurato: 0 pixel). L'eccesso ha un tetto, tre volte quello misurato (8 pixel): una
+  // parola o una figura che esce di molto è un difetto anche lì.
   const linux = await page.evaluate(() => navigator.platform.startsWith("Linux"));
   const scorreConLaBarraInVista = (a: Element, suLinux: boolean) =>
-    a.scrollWidth <= a.clientWidth || (suLinux && ["auto", "scroll"].includes(getComputedStyle(a).overflowX) && a.getBoundingClientRect().bottom <= window.innerHeight);
+    a.scrollWidth <= a.clientWidth || (suLinux && a.scrollWidth - a.clientWidth <= 24 && ["auto", "scroll"].includes(getComputedStyle(a).overflowX) && a.getBoundingClientRect().bottom <= window.innerHeight);
   await passo(
     linux ? "il testo della guida al 100% non scorre di lato, o scorre lui con la sua barra in vista (Linux)" : "il testo della guida non scorre di lato al 100%",
     async () => testo.evaluate(scorreConLaBarraInVista, linux),

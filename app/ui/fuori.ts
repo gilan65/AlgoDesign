@@ -21,7 +21,8 @@
 // sotto di lei salgono; la seconda cadrebbe su un'altra riga e aprirebbe quella, o nulla (misurato: dal primo test al
 // secondo si apriva il terzo, dal primo record al secondo un dato). Le righe che si aprono col doppio clic portano
 // `data-si-apre`, e il doppio clic apre quella premuta la prima volta. I blocchi del flowchart no: i campi di un blocco
-// gli stanno sopra, e chiudendosi non spostano nulla.
+// gli stanno sopra, e chiudendosi non spostano nulla. Lo stesso per una pressione sola su un comando di quelle righe (il
+// segno d'errore, il «⋯»): il rilascio cadrebbe su un'altra riga, e il clic è del comando premuto (`seguiLaPressione`).
 import { useEffect, useRef, type RefObject } from "react";
 import { sulMac } from "./piattaforma";
 
@@ -78,6 +79,33 @@ function seguiIlDoppioClic(premuta: Element | null): void {
   document.addEventListener("dblclick", secondo, true);
 }
 
+/** Il comando di una riga che si apre (il segno d'errore, il «⋯», la casella di un test) premuto con una scheda aperta: la
+ * conferma la chiude e sposta le righe, e il rilascio cade su un'altra. Se il puntatore del mouse si alza dove il comando
+ * era, il clic è suo. */
+function seguiLaPressione(premuto: EventTarget | null): void {
+  const comando = premuto instanceof Element && premuto.closest("[data-si-apre]") ? premuto.closest<HTMLElement>("button, input") : null;
+  if (!comando) return;
+  const r = comando.getBoundingClientRect();
+  const alRilascio = (e: PointerEvent) => {
+    document.removeEventListener("pointerup", alRilascio, true);
+    document.removeEventListener("pointercancel", alRilascio, true);
+    const li = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (e.type !== "pointerup" || !li || comando.contains(e.target as Node)) return;
+    // Il clic che il motore manda a ciò che è salito lì non arriva a nessuno (in alcuni casi non lo manda affatto).
+    const altrui = (c: MouseEvent) => {
+      c.preventDefault();
+      c.stopPropagation();
+    };
+    document.addEventListener("click", altrui, { capture: true, once: true });
+    setTimeout(() => {
+      document.removeEventListener("click", altrui, true);
+      if (comando.isConnected) comando.click();
+    }, 0);
+  };
+  document.addEventListener("pointerup", alRilascio, true);
+  document.addEventListener("pointercancel", alRilascio, true);
+}
+
 export function useConfermaFuori(modulo: RefObject<HTMLElement | null>, conferma: (torna: boolean) => void): void {
   // La conferma più recente, letta dagli ascoltatori senza registrarli di nuovo a ogni tasto.
   const confermaOra = useRef(conferma);
@@ -101,6 +129,7 @@ export function useConfermaFuori(modulo: RefObject<HTMLElement | null>, conferma
       clicDentro = dentro(e.target) || sullaBarra(e);
       if (clicDentro || conferma(e.target)) return;
       seguiIlDoppioClic(chiSiApre(e.target));
+      seguiLaPressione(e.target);
       confermaOra.current(false);
     };
     const tasto = () => {

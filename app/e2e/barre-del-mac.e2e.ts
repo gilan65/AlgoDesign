@@ -115,3 +115,32 @@ test("con «Solo mentre scorri» la barra non copre la riga «▶» né l'ultimo
   expect(scorrendo.fine, "sotto «Fine» lo spazio della barra").toBeGreaterThanOrEqual(SPAZIO_DELLA_BARRA);
   await passo("sotto la riga «▶» lo spazio della barra", async () => scorrendo.riga >= SPAZIO_DELLA_BARRA, async () => JSON.stringify(scorrendo));
 });
+
+test("con «Solo mentre scorri» la barra non copre l'ultima riga del codice generato; con «Sempre visibili» nessuna striscia", async ({ page }) => {
+  /** Il codice scorso fino in fondo: la luce fra l'ultima riga e il fondo di ciò che si vede. */
+  const luce = async (barre: "scorrendo" | "sempre") => {
+    await carica(page, "esempio", { barreDiScorrimento: barre });
+    await page.getByRole("button", { name: it.pannelloCodice, exact: true }).click();
+    const codice = page.locator("pre").first();
+    await expect(codice).toBeVisible();
+    await quiete(page, 400);
+    return codice.evaluate((c) => {
+      c.scrollTop = c.scrollHeight;
+      const testi = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
+      let fondo = 0;
+      for (let n = testi.nextNode(); n; n = testi.nextNode()) {
+        if (!(n.textContent ?? "").trim()) continue;
+        const r = document.createRange();
+        r.selectNodeContents(n);
+        fondo = Math.max(fondo, r.getBoundingClientRect().bottom);
+      }
+      return { scorreInGiu: c.scrollHeight > c.clientHeight, scorreDiLato: c.scrollWidth > c.clientWidth, luce: Math.round(c.getBoundingClientRect().top + c.clientTop + c.clientHeight - fondo) };
+    });
+  };
+  const sempre = await luce("sempre");
+  const scorrendo = await luce("scorrendo");
+  console.log(`[barre del Mac] luce sotto l'ultima riga del codice: sempre visibili ${JSON.stringify(sempre)}, solo mentre scorri ${JSON.stringify(scorrendo)}`);
+  expect([scorrendo.scorreInGiu, sempre.scorreInGiu], "PREMESSA: il codice scorre in giù").toEqual([true, true]);
+  expect(sempre.luce, "con «Sempre visibili» il solo margine di sempre").toBeLessThan(SPAZIO_DELLA_BARRA);
+  await passo("sotto l'ultima riga del codice lo spazio della barra", async () => scorrendo.luce >= SPAZIO_DELLA_BARRA, async () => JSON.stringify(scorrendo));
+});
