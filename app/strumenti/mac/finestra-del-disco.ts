@@ -42,10 +42,10 @@ export const fileDelloSfondo = {
 } as const;
 
 /** La finestra: `y` grande la porta sotto la barra dei menu; larghezza e altezza comprendono la barra del titolo. */
-export const finestra = { x: 0, y: 2000, larghezza: 340, altezza: 612, barraDelTitolo: 32 } as const;
+export const finestra = { x: 0, y: 2000, larghezza: 340, altezza: 660, barraDelTitolo: 32 } as const;
 
 /** Lo sfondo: largo quanto la finestra, alto quanto il suo contenuto; i passi nei primi 210 punti. */
-export const sfondo = { larghezza: 340, altezza: 580, larghezzaDeiPassi: 210, spazioDellIcona: 112 } as const;
+export const sfondo = { larghezza: 340, altezza: 628, larghezzaDeiPassi: 210, spazioDellIcona: 112 } as const;
 
 /** Le icone e i loro nomi, e lo spazio che un nome occupa sotto l'icona (a capo dal Finder). */
 export const icone = { dimensione: 64, testo: 12, larghezzaDelNome: 160, altezzaConIlNome: 110 } as const;
@@ -58,7 +58,7 @@ export const vociPerPrime: readonly string[] = ["ALGODESIGN-PER-MAC.md", "ALGODE
 
 const inVista = { x: 105, y: 52 };
 const colonne = [85, 255] as const;
-const primaRigaFuori = 660;
+const primaRigaFuori = 708;
 const passoDiRiga = 120;
 
 export type Posizione = { readonly x: number; readonly y: number };

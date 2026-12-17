@@ -21,7 +21,8 @@ Una versione con solo correzioni, per Windows, Linux e Mac. Le due più importan
 ### Correzioni sul Mac e su Linux
 
 - **Il primo avvio sul Mac non finisce più nel Cestino.** AlgoDesign per il Mac si scarica in un file `.dmg`, che si apre con una finestra piccola coi sei passi da fare: aperta da lì, macOS non propone più di spostarla nel Cestino. Alla prima apertura AlgoDesign si offre di copiarsi fra le tue app: le volte dopo si apre subito, senza la password. I passi, con le figure, sono anche nel README; lo zip c'è ancora, fra gli altri file.
-- **Su macOS 13** i titoli dentro le finestre, come «Stampa» e le Impostazioni, stanno su una riga, e quelle finestre non scorrono più di lato.
+- **Su macOS 13** i titoli dentro le finestre, come «Stampa» e le Impostazioni, stanno su una riga, e quelle finestre non scorrono più di lato. Negli «Esempi», cercando, gli esempi trovati non finiscono più fuori vista.
+- **Sul Mac**, dove si cerca o si scrive un nome, macOS non cambia più da sé ciò che scrivi (per esempio «media» in «Media»), e negli «Esempi» il clic su «Apri» non va più perso. Coi nomi lunghi la vista dei dati non scorre più di lato.
 - **Sul Mac**, con le barre di scorrimento visibili solo mentre si scorre, l'ultima riga della tabella di traccia e quella del codice non restano più coperte.
 - **La stampa su Linux e sul Mac**: la finestra «Stampa» e le guide dicono com'è davvero, cioè che tutti i fogli si stampano in verticale. Su Linux, nella finestra di stampa del sistema, l'orientamento va lasciato su «Verticale»: prima AlgoDesign diceva che si poteva cambiare, ma con «Orizzontale» i fogli restano bianchi.
 - **La guida per Linux e quella per il Mac** ci sono anche in inglese: `ALGODESIGN-FOR-LINUX.md` e `ALGODESIGN-FOR-MAC.md`.

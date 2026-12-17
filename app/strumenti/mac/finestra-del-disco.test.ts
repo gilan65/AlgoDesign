@@ -73,7 +73,7 @@ test("lo sfondo: i due PNG fatti dalla sorgente di oggi, alle misure della fines
   expect(misure.fineDelTesto).toBeLessThanOrEqual(sfondo.altezza);
   expect(misure.destraDelTesto).toBeLessThanOrEqual(sfondo.larghezzaDeiPassi);
   // La riga che dice dove sono le altre voci, fuori dalla vista.
-  expect(sorgente).toContain("Le guide e gli altri file sono più in basso: scorri la finestra.");
+  expect(sorgente).toContain("Le guide sono più in basso: scorri la finestra");
   // L'ultima riga manda chi legge l'inglese alla pagina che si apre col README in inglese.
   expect(sorgente).toMatch(/lang="en">English: the same steps are at [^\n]*github\.com\/gilan65\/AlgoDesign</);
   // Controlli positivi: una sorgente cambiata ha un'altra impronta (anche coi soli fine riga di Windows no); un file che
