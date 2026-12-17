@@ -149,6 +149,7 @@ function Contenuto({
         className={stili.campo}
         aria-label={testi.esempiCerca}
         placeholder={testi.esempiCerca}
+        spellCheck={false}
         value={cercato}
         onChange={(e) => setCercato(e.currentTarget.value)}
       />
@@ -207,6 +208,7 @@ function Contenuto({
             className={stili.campo}
             aria-label={testi.esempiNomeDelGruppo}
             placeholder={testi.esempiNomeDelGruppo}
+            spellCheck={false}
             aria-invalid={nuovo !== "" && !valido}
             value={nuovo}
             onChange={(e) => setNuovo(e.currentTarget.value)}

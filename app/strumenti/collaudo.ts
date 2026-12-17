@@ -1329,7 +1329,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "pila-lunga.e2e.ts": 2,
   "punti.e2e.ts": 1,
   "programmi-pesanti.e2e.ts": 20,
-  "rinomina-dati.e2e.ts": 7,
+  "rinomina-dati.e2e.ts": 8,
   "scelta.e2e.ts": 3,
   "in-registrazione.e2e.ts": 11,
   "segnala.e2e.ts": 4,

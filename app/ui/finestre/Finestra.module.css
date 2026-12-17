@@ -529,6 +529,10 @@ textarea.campo {
    chiude e, aperto, i suoi esempi rientrati. */
 .esempi {
   display: grid;
+  /* Le righe alte quanto il loro contenuto: nel WebKit di macOS 13 cercando, lettera dopo lettera, la griglia teneva
+     l'altezza di prima e la divideva fra le righe (il titolo di un gruppo alto 200 pixel invece di 32, gli esempi fuori
+     vista). Misurato in Safari 16.4; negli altri motori non cambia nulla. */
+  align-content: start;
   row-gap: 0.4rem;
 }
 

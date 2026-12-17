@@ -14,7 +14,8 @@ Questa versione ha solo correzioni. Le novità della 1.1.0, che trovi anche qui,
 - **La finestra non scorre più tutta intera** quando l'elenco dei dati è lungo: scorre solo la vista dei dati.
 - **Nella tabella di traccia**, in pausa, la riga «▶» della prossima azione dice «da eseguire». Prima le sue celle erano vuote, e sembrava che i valori si fossero persi.
 - **Nelle finestre**, il percorso lungo di una cartella e il nome lungo di un gruppo di esempi vanno a capo invece di uscire dal bordo.
-- **Su macOS 13** i titoli dentro le finestre, come «Stampa» e le Impostazioni, stanno su una riga, e quelle finestre non scorrono più di lato.
+- **Su macOS 13** i titoli dentro le finestre, come «Stampa» e le Impostazioni, stanno su una riga, e quelle finestre non scorrono più di lato. Negli «Esempi», cercando, gli esempi trovati non finiscono più fuori vista.
+- **Sul Mac**, dove si cerca o si scrive un nome, macOS non cambia più da sé ciò che scrivi (per esempio «media» in «Media»), e negli «Esempi» il clic su «Apri» non va più perso. Coi nomi lunghi la vista dei dati non scorre più di lato.
 - **Sul Mac**, con le barre di scorrimento visibili solo mentre si scorre, l'ultima riga della tabella di traccia e quella del codice non restano più coperte.
 - **La stampa sul Mac**: la finestra «Stampa» dice che tutti i fogli si stampano in verticale, anche quando scegli «Su fogli orizzontali».
 - **Le parole e i segni**: le parti di una finestra fra cui si passa con un clic si chiamano sempre «schede», e la freccia di «Apri recenti» è più visibile.
@@ -53,7 +54,7 @@ Ciò che è previsto per le prossime versioni e che oggi non c'è. Non sono dife
 - **Il Python generato** vuole Python 3.11 o successivo; il C generato si compila con un compilatore C11; il TypeScript generato si esegue con Node.js 24.
 - **La pagina di prova** è provata in Chrome, in Edge e in Firefox. In Safari non è provata: per la riga dell'errore la pagina potrebbe mostrare «?», col motivo giusto.
 - **Lo strumento a riga di comando** scrive solo i file che il comando produce e i suoi messaggi sono in italiano.
-- **Al primo avvio macOS blocca AlgoDesign e lo strumento a riga di comando**, che non sono firmati da Apple: come aprirli è nel `ALGODESIGN-PER-MAC.md` e nel `LEGGIMI.md` dello strumento. ⚠️ Se una finestra di macOS propone «Sposta nel Cestino», non sceglierlo mai: butta via l'app. Le volte dopo AlgoDesign si apre dalla cartella Applicazioni, dal Dock o con Spotlight, non dal file scaricato.
+- **Al primo avvio macOS blocca AlgoDesign e lo strumento a riga di comando**, che non sono firmati da Apple: come aprirli è nel `ALGODESIGN-PER-MAC.md` e nel `LEGGIMI.md` dello strumento. ⚠️ Se una finestra di macOS propone «Sposta nel Cestino», non sceglierlo mai: l'app finirebbe nel Cestino. Le volte dopo AlgoDesign si apre dalla cartella Applicazioni, dal Dock o con Spotlight, non dal file scaricato.
 - **Il file CSV della tabella di traccia**: una cella che comincia come una formula (`=`, `+`, `-`, `@`) si scrive preceduta da un apostrofo, che LibreOffice Calc ed Excel mostrano.
 - **Le preferenze, gli esempi e i dati della finestra** stanno nella Libreria dell'utente, in quattro posti col nome `io.github.gilan65.algodesign`; i file che salvi stanno dove li metti tu. Il `ALGODESIGN-PER-MAC.md` li elenca e dice come toglierli.
 - **Da dove vengono i file**: ogni archivio della pagina delle release (lo zip, il `.tar.gz`, il `.dmg`) ha un'attestazione di provenienza, che dice che è stato costruito su GitHub dal codice di questa versione e si controlla con `gh attestation verify <nome del file> -R gilan65/AlgoDesign` (il `LEGGIMI.md` lo spiega).

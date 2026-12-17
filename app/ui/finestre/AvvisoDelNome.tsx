@@ -48,6 +48,7 @@ function Campi({ chiesto, testi, rispondi }: { chiesto: NomeDaChiedere; testi: D
           <input
             id={`${id}-nome`}
             className={`${stili.campo} ${stili.nomeDelFile}`}
+            spellCheck={false}
             value={nome}
             aria-invalid={buono ? undefined : true}
             aria-describedby={buono ? undefined : `${id}-errore`}

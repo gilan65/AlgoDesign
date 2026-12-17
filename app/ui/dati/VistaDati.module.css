@@ -125,9 +125,11 @@
   inline-size: min-content;
 }
 
+/* Fra una colonna e l'altra poco più di cinque pixel: con sei e mezzo, coi caratteri del Mac, lo scheduler del corpus era
+   tre pixel più largo dei 384 della colonna e la vista scorreva di lato (misurato sul Mac; su Windows e Linux ci stava). */
 .tabellaDeiDati th,
 .tabellaDeiDati td {
-  padding-right: 0.4rem;
+  padding-right: 0.33rem;
 }
 
 /* La colonna del «⋯» è l'ultima: niente margine alla sua destra, nemmeno nell'intestazione. */

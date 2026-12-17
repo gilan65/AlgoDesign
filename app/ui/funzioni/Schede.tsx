@@ -366,6 +366,7 @@ function Elenco({
         value={cerca}
         aria-label={testi.cercaFunzione}
         placeholder={testi.cercaFunzioneSegnaposto}
+        spellCheck={false}
         onChange={(e) => setCerca(e.target.value)}
       />
       {procedure.length > 0 && gruppo(riempi(testi.gruppoProcedure, { n: String(procedure.length) }), procedure)}

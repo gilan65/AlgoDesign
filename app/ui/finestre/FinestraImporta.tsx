@@ -160,6 +160,7 @@ function DaDove({ cartella, librerie, testi, lingua, daUnAltroFile, aggiungi, ca
           className={stili.campo}
           aria-label={testi.importaCerca}
           placeholder={testi.importaCerca}
+          spellCheck={false}
           value={cercato}
           onChange={(e) => setCercato(e.currentTarget.value)}
         />
@@ -238,6 +239,7 @@ function DaDove({ cartella, librerie, testi, lingua, daUnAltroFile, aggiungi, ca
             className={stili.campo}
             aria-label={testi.esempiNomeDelGruppo}
             placeholder={testi.esempiNomeDelGruppo}
+            spellCheck={false}
             aria-invalid={nuovo !== "" && !valido}
             value={nuovo}
             onChange={(e) => setNuovo(e.currentTarget.value)}
@@ -392,6 +394,7 @@ function CheCosa({ sorgente, cambiaSorgente, progetto, prossimo, limiti, testi, 
                 <input
                   className={stili.campo}
                   aria-label={riempi(testi.importaNomeNuovo, { nome: v.nome })}
+                  spellCheck={false}
                   aria-invalid={errore !== undefined}
                   value={scritta?.come === "rinomina" ? scritta.nome : scelta.nome}
                   onChange={(e) => scegli(v.chiave, { come: "rinomina", nome: e.currentTarget.value })}
