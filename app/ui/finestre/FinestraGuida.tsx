@@ -303,6 +303,7 @@ function Ricerca({ testo, html, testi }: { testo: RefObject<HTMLElement | null>;
         className={stiliDellaFinestra.campo}
         aria-label={testi.guidaCerca}
         placeholder={testi.guidaCerca}
+        spellCheck={false}
         value={parola}
         onChange={(e) => setParola(e.target.value)}
         onKeyDown={(tasto) => {

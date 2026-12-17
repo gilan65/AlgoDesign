@@ -186,8 +186,7 @@ for (const modo of ["scheda", "celle"] as const)
     expect(c.dentro, "la frase esce dalla vista del flowchart").toBe(true);
     expect(c.prima.length, "PREMESSA: al posto di prima ne copriva").toBeGreaterThan(0);
     expect(new Set(dopo.map((r) => r.nome)).size, "i nomi incolonnati").toBe(new Set(["una colonna"]).size);
-    if (modo === "celle") expect(dopo.map((r) => r.tipo), "le altre colonne ferme").toEqual(prima.map((r) => r.tipo));
-    else {
+    if (modo === "scheda") {
       await riga(page, 1).focus();
       await page.keyboard.press("Enter");
       await expect(page.locator("[data-titolo-della-scheda]")).toHaveText(riempi(it.modificaDelDato, { nome: "a" }));
@@ -199,6 +198,22 @@ for (const modo of ["scheda", "celle"] as const)
     await rinomina(page, modo, 3, "resto");
     expect(await fatto("resto").count()).toBe(0);
   });
+
+test("nelle celle il primo segno di un errore non sposta le altre colonne", async ({ page }, info) => {
+  await page.setViewportSize({ width: 1093, height: 614 });
+  await comincia(page, "celle", triangolo(true));
+  const segni = page.locator("tr[data-dato] [data-segno-della-riga]");
+  await expect(segni, "PREMESSA: nessun segno, che terrebbe larga la colonna da solo").toHaveCount(0);
+  const colonne = () => page.evaluate(() => [...document.querySelectorAll("tr[data-dato] > td:nth-child(2)")].map((c) => Math.round(c.getBoundingClientRect().left * 10) / 10));
+  const senza = await colonne();
+  // L'ultimo prende il nome più lungo, quello del secondo: i campi sono larghi quanto il nome più lungo, che resta lo stesso.
+  await rinomina(page, "celle", 2, LATI[1]);
+  await expect(segni).not.toHaveCount(0);
+  const col = await colonne();
+  console.log(`[${info.project.name}] celle, la colonna del tipo senza segni ${JSON.stringify(senza)} e col segno ${JSON.stringify(col)}`);
+  expect(senza).toHaveLength(LATI.length);
+  expect(col).toEqual(senza);
+});
 
 test("lo stesso coi dati aggiunti nella sessione, e salvando mentre un nome è sbagliato", async ({ page }) => {
   await comincia(page, "scheda", triangolo(false));

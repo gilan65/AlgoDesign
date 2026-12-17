@@ -93,7 +93,7 @@ test("nella scheda, il campo, gli errori e i comandi si vedono senza scorrere, a
     await comincia(page, "scheda", file);
     await apriLaScheda(page, righe, i);
     const aperta = await fuori(page);
-    await page.keyboard.press("Control+a");
+    await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.type(sbagliato);
     await quiete(page);
     const conErrore = await fuori(page);
@@ -132,7 +132,7 @@ test("nella scheda di un test con un output atteso lungo i comandi si vedono sen
   const cima = await page.locator("[data-titolo-della-scheda]").evaluate((t) => t.getBoundingClientRect().top - document.querySelector('section[class*="pannello"]')!.getBoundingClientRect().top);
   expect(cima, "il titolo della scheda, in cima, resta in vista").toBeGreaterThanOrEqual(0);
   // Un nome già di un altro test: l'errore compare sopra i comandi.
-  await page.keyboard.press("Control+a");
+  await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type("uno");
   await quiete(page);
   const conErrore = await fuori(page);
@@ -176,7 +176,7 @@ test("nelle celle l'errore si legge intero dentro il pannello, anche con dodici 
     await comincia(page, "celle", file);
     const riga = page.locator("tr[data-dato]").nth(i);
     await riga.locator("th input").click();
-    await page.keyboard.press("Control+a");
+    await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.type(sbagliato);
     await quiete(page);
     const a = await fuori(page);
