@@ -1450,6 +1450,8 @@ export const it = {
   stampaConsiglioPdfMac: "Per avere un PDF, nella finestra che si apre fai clic su «PDF». Sul Mac tutti i fogli si stampano in verticale, anche se scegli «Su fogli orizzontali», senza l'intestazione e senza il piè di pagina.",
   // L'avviso mentre i fogli si preparano per il pannello di stampa del Mac o di Linux.
   stampaPreparazione: "Preparazione della stampa…",
+  stampaErroreTitolo: "La stampa non è stata preparata",
+  stampaErrore: "Nessun foglio è stato stampato. Riprova con «Stampa…»; se succede di nuovo, salva il progetto, poi chiudi l'applicazione e riaprila. Il sistema risponde: {dettaglio}",
   stampaPagina: "pagina {n} di {m}",
   stampaFoglio: "foglio {n} di {m} del flowchart",
   stampaValori: "Valori che il programma legge (input)",

@@ -13,8 +13,8 @@
 //! in più flussi (nessuno dei motori ne fa, misurato). Che cosa non vede: un foglio vuoto o tagliato (il testo non si legge),
 //! annotazioni, segnalibri e collegamenti, che non passano nel PDF finito.
 
-// Nessun comando lo chiama ancora: lo usano le prove.
-#![cfg_attr(not(test), allow(dead_code))]
+// Lo chiama `stampa.rs` dove il guscio stampa per gruppi; altrove lo usano solo le prove.
+#![cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
 
 use std::collections::{HashMap, HashSet};
 use std::fmt;
@@ -105,6 +105,11 @@ pub fn componi(contenuto: &[&[u8]], righe: &[&[u8]]) -> Result<Vec<u8>, Guasto> 
     uscita.scrivi(albero, &Valore::Diz(vec![(b"Type".to_vec(), nome("Pages")), (b"Count".to_vec(), quanti), (b"Kids".to_vec(), Valore::Elenco(figli))]), None);
     uscita.scrivi(info, &Valore::Diz(vec![(b"Producer".to_vec(), Valore::Atomo(b"(AlgoDesign)".to_vec()))]), None);
     Ok(uscita.chiudi(catalogo, info))
+}
+
+/// Quanti fogli ha il PDF di un gruppo.
+pub fn quanti_fogli(pdf: &[u8]) -> Result<usize, Guasto> {
+    Ok(Documento::apri(pdf)?.fogli()?.len())
 }
 
 fn apri_tutti<'a>(file: &[&'a [u8]]) -> Result<Vec<Documento<'a>>, Guasto> {

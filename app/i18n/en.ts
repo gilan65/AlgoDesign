@@ -1248,6 +1248,8 @@ export const en: Dizionario = {
   stampaConsiglioPdfLinux: "To get a PDF, choose “Print to File” in the window that opens and leave the orientation on “Portrait”: with “Landscape” the sheets stay blank. On Linux all sheets are printed in portrait, even if you choose “On landscape sheets”, without the header and the footer.",
   stampaConsiglioPdfMac: "To get a PDF, click “PDF” in the window that opens. On the Mac all sheets are printed in portrait, even if you choose “On landscape sheets”, without the header and the footer.",
   stampaPreparazione: "Preparing the print…",
+  stampaErroreTitolo: "The print was not prepared",
+  stampaErrore: "No sheets were printed. Try again with “Print…”; if it happens again, save the project, then close the application and open it again. The system replies: {dettaglio}",
   stampaPagina: "page {n} of {m}",
   stampaFoglio: "sheet {n} of {m} of the flowchart",
   stampaValori: "Values the program reads (input)",

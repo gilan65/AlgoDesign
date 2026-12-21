@@ -4,7 +4,8 @@
 // - i gruppi nell'ordine, coi versi, le larghezze e i margini; una sezione su più fogli; le righe coi numeri giusti; la pagina
 //   montata fino alla risposta del pannello, e poi fuori dal documento; una seconda stampa da capo;
 // - mentre i gruppi si preparano: il messaggio, l'esecuzione animata ferma, la guida fuori dai fogli, Ctrl+P che non fa nulla, gli altri tasti sì;
-// - un errore del guscio: la stampa del motore, con la pagina intera;
+// - il gruppo dopo si chiede solo quando il motore ha finito quello di prima, anche se `afterprint` arriva dopo la risposta o mai;
+// - un errore del guscio: sul Mac la finestra degli errori e nessuna stampa, su Linux la stampa del motore, con la pagina intera;
 // - il bordo della tabella dei dati dentro l'area; i fogli delle righe nel PDF di Chromium;
 // - su Windows `window.print()` e nessun comando; il codice stampato col carattere dell'app, anche con ↵ in fondo alla riga.
 //
@@ -37,8 +38,8 @@ const LUNGO = JSON.stringify({
 const finestra = (page: Page) => page.getByRole("dialog", { name: it.stampaTitolo, exact: true });
 const casella = (page: Page, nome: string) => finestra(page).locator("label", { has: page.locator(`xpath=./span/span[1][normalize-space(.)="${nome}"]`) }).getByRole("checkbox");
 const chiamate = (page: Page) => page.evaluate(() => window.__finzione__.stampa?.chiamate ?? []);
-/** Le stampe del motore: `window.print`, e sul Mac il comando del guscio che lo sostituisce. */
-const stampe = (page: Page) => page.evaluate(() => (window as unknown as { __stampe__: number }).__stampe__ + (window.__finzione__.stampeDelMac?.length ?? 0));
+/** Le stampe del motore (`window.print`). */
+const stampe = (page: Page) => page.evaluate(() => (window as unknown as { __stampe__: number }).__stampe__);
 const messaggio = (page: Page) => page.getByRole("status").filter({ hasText: it.stampaPreparazione });
 
 async function conIlGuscio(page: Page, stampa: Omit<StampaSimulata, "chiamate"> | null, scelte: Record<string, unknown> = {}, testo = TESTO): Promise<void> {
@@ -47,7 +48,7 @@ async function conIlGuscio(page: Page, stampa: Omit<StampaSimulata, "chiamate"> 
     window.print = () => {
       (window as unknown as { __stampe__: number }).__stampe__++;
     };
-    // Che cosa era montato all'ultimo `afterprint`, prima che l'app lo tolga (sul Mac simulato arriva subito).
+    // Che cosa era montato all'ultimo `afterprint`, prima che l'app lo tolga.
     window.addEventListener("afterprint", () => {
       const montate = [...document.querySelectorAll<HTMLElement>("[data-stampa] section")].map((x) => `${x.dataset.parte}|${x.style.width}`);
       (window as unknown as { __montate__: string[] }).__montate__ = montate;
@@ -168,21 +169,53 @@ for (const s of SISTEMI)
       await expect.poll(corrente).not.toBe(fermo);
     });
 
-    for (const [quando, dati] of [["non la sa fare", null], ["si ferma a metà", { rifiuta: "righe:0" }], ["conta un foglio di troppo", { fogliInPiu: { "contenuto:0": 1 } }], ["non apre il pannello", { rifiuta: "pannello" }]] as const)
-      test(`[Stampa a gruppi] su ${s.nome}: se il guscio ${quando} si stampa col motore, la pagina intera`, async ({ page }) => {
-        const errori: string[] = [];
-        page.on("console", (m) => m.type() === "error" && errori.push(m.text()));
-        await conIlGuscio(page, dati);
+    for (const [quando, dati, dettaglio] of [
+      ["non la sa fare", null, "la stampa per gruppi non c'è"],
+      ["si ferma a metà", { rifiuta: "righe:0" }, "il motore non stampa"],
+      ["conta un foglio di troppo", { fogliInPiu: { "contenuto:0": 1 } }, "gruppo 1: "],
+      ["non apre il pannello", { rifiuta: "pannello" }, "il pannello non si apre"],
+    ] as const)
+      if (s.nome === "Mac")
+        test(`[Stampa a gruppi] su ${s.nome}: se il guscio ${quando} lo dice la finestra degli errori, senza stampare altro`, async ({ page }) => {
+          const errori: string[] = [];
+          page.on("console", (m) => m.type() === "error" && errori.push(m.text()));
+          await conIlGuscio(page, dati);
+          await stampa(page, []);
+          const detto = page.getByRole("alertdialog", { name: it.stampaErroreTitolo, exact: true }).or(page.getByRole("dialog", { name: it.stampaErroreTitolo, exact: true }));
+          await expect(detto).toContainText(riempi(it.stampaErrore, { dettaglio }));
+          expect(await stampe(page)).toBe(0);
+          expect(errori.filter((e) => e.startsWith("stampa per gruppi non riuscita"))).toHaveLength(1);
+          await expect(messaggio(page)).toHaveCount(0);
+          await expect(page.locator("[data-stampa]")).toHaveCount(0);
+          // Chiusa la finestra, si può riprovare.
+          await page.keyboard.press("Escape");
+          await expect(detto).toHaveCount(0);
+          await expect(await voceDelMenu(page, it.stampa)).toBeEnabled();
+        });
+      else
+        test(`[Stampa a gruppi] su ${s.nome}: se il guscio ${quando} si stampa col motore, la pagina intera`, async ({ page }) => {
+          const errori: string[] = [];
+          page.on("console", (m) => m.type() === "error" && errori.push(m.text()));
+          await conIlGuscio(page, dati);
+          await stampa(page, []);
+          await expect.poll(() => stampe(page)).toBe(1);
+          await page.evaluate(() => document.querySelector("[data-stampa]") !== null && window.dispatchEvent(new Event("afterprint")));
+          const sezioni = await page.evaluate(() => (window as unknown as { __montate__: string[] }).__montate__);
+          expect(sezioni.length).toBeGreaterThan(3);
+          expect(new Set(sezioni)).toEqual(new Set(["flowchart|"]));
+          // Mai muto: l'errore è fra quelli dell'app.
+          expect(errori.filter((e) => e.startsWith("stampa per gruppi non riuscita"))).toHaveLength(1);
+          await expect(messaggio(page)).toHaveCount(0);
+          await expect(page.locator("[data-stampa]")).toHaveCount(0);
+        });
+
+    for (const fine of ["tardi", "mai"] as const)
+      test(`[Stampa a gruppi] su ${s.nome}: se \`afterprint\` arriva ${fine === "tardi" ? "dopo la risposta del guscio, il gruppo dopo lo aspetta" : "mai, la stampa arriva lo stesso al pannello"}`, async ({ page }) => {
+        await conIlGuscio(page, { fine });
         await stampa(page, []);
-        await expect.poll(() => stampe(page)).toBe(1);
-        await page.evaluate(() => document.querySelector("[data-stampa]") !== null && window.dispatchEvent(new Event("afterprint")));
-        const sezioni = await page.evaluate(() => (window as unknown as { __montate__: string[] }).__montate__);
-        expect(sezioni.length).toBeGreaterThan(3);
-        expect(new Set(sezioni)).toEqual(new Set(["flowchart|"]));
-        // Mai muto: l'errore è fra quelli dell'app.
-        expect(errori.filter((e) => e.startsWith("stampa per gruppi non riuscita"))).toHaveLength(1);
-        await expect(messaggio(page)).toHaveCount(0);
+        await expect.poll(async () => (await chiamate(page)).at(-1)?.comando, { timeout: 15_000 }).toBe("pannello");
         await expect(page.locator("[data-stampa]")).toHaveCount(0);
+        expect(await stampe(page)).toBe(0);
       });
 
     test(`[Stampa a gruppi] su ${s.nome}: il bordo della tabella dei dati sta tutto dentro l'area; i fogli delle righe, uno per foglio nel PDF`, async ({ page }) => {

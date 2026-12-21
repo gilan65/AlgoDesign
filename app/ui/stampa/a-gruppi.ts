@@ -4,19 +4,38 @@
 //
 // Il contratto col guscio (`shell/src/stampa.rs`), due comandi:
 // - `stampa_gruppo`: stampa su un file ciò che la pagina mostra adesso, col verso e i margini dati (in millimetri), senza
-//   finestre, e risponde quanti fogli sono usciti, solo quando il motore ha finito (`afterprint` compreso). `parte` è
-//   `contenuto` o `righe`, `indice` il posto del gruppo nella sua parte, da 0; il primo del contenuto comincia una stampa
-//   nuova, e ciò che resta di quella di prima si butta;
+//   finestre, e risponde quanti fogli sono usciti, quando il file è finito. `parte` è `contenuto` o `righe`, `indice` il posto
+//   del gruppo nella sua parte, da 0; il primo del contenuto comincia una stampa nuova, e ciò che resta di quella di prima
+//   si butta. Un motore che non finisce ha un limite di tempo, poi è un errore;
 // - `apri_stampa`: compone i gruppi già stampati (quanti del contenuto, quanti delle righe), apre il pannello col nome dato
-//   per il file e risponde quando il pannello si è chiuso, dopo la stampa o con «Annulla».
+//   per il file e risponde quando il pannello si è chiuso, dopo la stampa o con «Annulla»; un errore solo se non si è aperto.
 // Un errore di uno dei due ferma tutto e torna a chi ha chiesto la stampa.
+//
+// `afterprint` lo manda il motore alla pagina a ogni gruppo, prima o dopo la risposta del guscio (l'ordine non è fisso,
+// misurato sul Mac), e il guscio non lo vede: lo si aspetta qui, perché la pagina non cambi mentre il motore la stampa.
 //
 // CHE COSA NON FA: decidere i gruppi (`gruppi.ts`), disegnarli (`mostra`, di chi chiama).
 import { invoke } from "@tauri-apps/api/core";
 import { sistemaDelMotore } from "../piattaforma";
 import { fogliDelleSezioni, gruppiDellaStampa, gruppiDiRighe, type RigheDelFoglio } from "./gruppi";
 import { MARGINI, type Sezione } from "./parti";
-import { marginiInMillimetri, type Margini } from "./stampa-del-mac";
+
+export type Margini = { sopra: number; destra: number; sotto: number; sinistra: number };
+
+/** I margini in millimetri da una regola `margin` di uno, due, tre o quattro valori, ognuno in `mm`. */
+export function marginiInMillimetri(regola: string): Margini {
+  const valori = regola
+    .trim()
+    .split(/\s+/)
+    .map((p) => {
+      const m = /^(\d+(?:\.\d+)?)mm$/.exec(p);
+      if (!m) throw new Error(`margine non in millimetri: ${p}`);
+      return Number(m[1]);
+    });
+  if (valori.length > 4) throw new Error(`troppi valori nel margine: ${regola}`);
+  const [sopra, destra = sopra, sotto = sopra, sinistra = destra] = valori as [number, number?, number?, number?];
+  return { sopra, destra, sotto, sinistra };
+}
 
 /** Che cosa mostra la pagina stampata: tutto (la stampa del motore), le sezioni di un gruppo, o le sole righe. */
 export type VistaDellaStampa =
@@ -38,8 +57,15 @@ export const siStampaAGruppi = () => nelGuscio() && unVersoPerStampa();
 export const marginiDelContenuto: Margini = { ...marginiInMillimetri(MARGINI), sotto: 17 };
 const nessunMargine: Margini = { sopra: 0, destra: 0, sotto: 0, sinistra: 0 };
 
-const stampaIlGruppo = (parte: "contenuto" | "righe", indice: number, orizzontale: boolean, m: Margini) =>
-  invoke<number>("stampa_gruppo", { parte, indice, orizzontale, sopra: m.sopra, destra: m.destra, sotto: m.sotto, sinistra: m.sinistra });
+/** Quanto si aspetta `afterprint` dopo la risposta del guscio: il file è già finito, e di solito è già arrivato. */
+const ATTESA_DI_AFTERPRINT = 1000;
+
+async function stampaIlGruppo(parte: "contenuto" | "righe", indice: number, orizzontale: boolean, m: Margini): Promise<number> {
+  const finito = new Promise<void>((fatto) => window.addEventListener("afterprint", () => fatto(), { once: true }));
+  const fogli = await invoke<number>("stampa_gruppo", { parte, indice, orizzontale, sopra: m.sopra, destra: m.destra, sotto: m.sotto, sinistra: m.sinistra });
+  await Promise.race([finito, new Promise<void>((fatto) => setTimeout(fatto, ATTESA_DI_AFTERPRINT))]);
+  return fogli;
+}
 
 const apriLaStampa = (contenuto: number, righe: number, nome: string) => invoke<void>("apri_stampa", { contenuto, righe, nome });
 

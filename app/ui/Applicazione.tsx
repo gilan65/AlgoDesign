@@ -2313,7 +2313,8 @@ export function Applicazione({
   /** «Stampa…» della finestra: la pagina stampata con le parti scelte (i flowchart dai fogli del nucleo, con la tavolozza
    * della carta e i segni se scelti in pausa), montata subito; dopo il suo disegno la stampa del motore, e `afterprint` la
    * smonta. Sul Mac e su Linux nel guscio la pagina si stampa a gruppi (`stampa/a-gruppi.ts`) e resta montata finché il
-   * pannello non si chiude; se il guscio risponde con un errore, la stampa del motore. */
+   * pannello non si chiude. Se il guscio risponde con un errore, su Linux stampa il motore; sul Mac l'errore si dice, perché
+   * la stampa del motore darebbe altri fogli (tutti verticali, senza numeri) a chi non lo sa. */
   async function stampaIlProgetto(s: ScelteDiStampa): Promise<void> {
     setScelteDellaStampa(s);
     setFinestra(null);
@@ -2383,6 +2384,10 @@ export function Applicazione({
         return;
       } catch (e) {
         annotaErrore("stampa per gruppi non riuscita", e);
+        if (sulMac()) {
+          setStampata(null);
+          throw e;
+        }
       }
     await mostra({ genere: "intera" });
     pronta();
@@ -4899,8 +4904,8 @@ export function Applicazione({
         cosa={finestra?.genere === "stampa" ? daStampare : null}
         scelte={{ ...scelteDellaStampa, linguaggio: linguaggioDellaStampa(scelteDellaStampa) }}
         testi={testi}
-        // Un errore prima della stampa (un disegno, le sezioni) si dice come quelli dell'esportazione.
-        stampa={(s) => void stampaIlProgetto(s).catch((e: unknown) => setErrori({ titolo: testi.stampaTitolo, voci: [{ testo: testoDellErrore(erroreDelFile(e), testi) }] }))}
+        // Un errore prima del pannello (un disegno, le sezioni, un gruppo di fogli) si dice.
+        stampa={(s) => void stampaIlProgetto(s).catch((e: unknown) => setErrori({ titolo: testi.stampaErroreTitolo, voci: [{ testo: riempi(testi.stampaErrore, { dettaglio: erroreDelFile(e).dettaglio }) }] }))}
         rinuncia={() => setFinestra(null)}
       />
       {stampata && (
