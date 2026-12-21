@@ -1335,6 +1335,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "segnala.e2e.ts": 4,
   "scorrimento.e2e.ts": 2,
   "stampa.e2e.ts": 11,
+  "stampa-a-gruppi.e2e.ts": 15,
   "progetto-file.e2e.ts": 13,
   "riesegui.e2e.ts": 18,
   "tabella.e2e.ts": 9,

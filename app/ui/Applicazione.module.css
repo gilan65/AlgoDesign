@@ -156,6 +156,11 @@
 
 /* Il messaggio di una modifica che non si applica: sopra il flowchart, in basso sopra la riga di stato,
    fuori dalla griglia (l'area del disegno non cambia). Vuoto, non si vede. */
+/* Mentre la stampa si prepara il puntatore del mouse dice l'attesa; l'app resta usabile. */
+.applicazione[data-in-attesa] {
+  cursor: progress;
+}
+
 .avviso {
   position: fixed;
   bottom: 2.75rem;

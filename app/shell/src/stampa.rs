@@ -63,6 +63,28 @@ fn apri_il_pannello(webview: *mut objc2::runtime::AnyObject, finestra: *mut objc
     }
 }
 
+/// Un gruppo di fogli della stampa sul Mac e su Linux: ciò che la pagina mostra adesso, stampato su un file col verso e i
+/// margini dati (in millimetri), senza finestre; risponde quanti fogli sono usciti, quando il motore ha finito. `parte` è
+/// `contenuto` o `righe` (le righe in alto e in basso, a margini zero), `indice` il posto del gruppo nella sua parte: il primo
+/// del contenuto comincia una stampa nuova. Il contratto intero è in `ui/stampa/a-gruppi.ts`. Finché il guscio di un sistema
+/// non la sa fare risponde con un errore, e l'interfaccia stampa col `window.print()` di quel sistema.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub fn stampa_gruppo(finestra: tauri::WebviewWindow, parte: String, indice: u32, orizzontale: bool, sopra: f64, destra: f64, sotto: f64, sinistra: f64) -> Result<u32, String> {
+    let _ = (finestra, parte, indice, orizzontale, sopra, destra, sotto, sinistra);
+    Err(SENZA_GRUPPI.to_owned())
+}
+
+/// Il pannello di stampa del sistema sul PDF composto dai gruppi già stampati (quanti del contenuto e quanti delle righe),
+/// col nome proposto per il file; risponde quando il pannello si è chiuso, dopo la stampa o con «Annulla».
+#[tauri::command]
+pub fn apri_stampa(finestra: tauri::WebviewWindow, contenuto: u32, righe: u32, nome: String) -> Result<(), String> {
+    let _ = (finestra, contenuto, righe, nome);
+    Err(SENZA_GRUPPI.to_owned())
+}
+
+const SENZA_GRUPPI: &str = "la stampa per gruppi su questo sistema non c'è";
+
 #[cfg(test)]
 mod prove {
     use super::*;

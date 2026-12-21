@@ -15,7 +15,10 @@
 // a sinistra l'SVG del flowchart sul mezzo foglio (se quel foglio ne ha), a destra il codice (se ne ha). Senza codice:
 // la frase e l'elenco (ciò che manca col suo posto, o gli errori).
 //
-// CHE COSA NON FA: stampare (`window.print` di chi la mostra); la tavolozza e il modo di colore del flowchart (gli SVG li
+// Dove si stampa per gruppi (il Mac e Linux nel guscio, `a-gruppi.ts`) mostra le sole sezioni di un gruppo, larghe quanto
+// l'area del loro foglio, o le sole righe in alto e in basso (`RigheStampate.tsx`).
+//
+// CHE COSA NON FA: stampare (lo fa chi la mostra); la tavolozza e il modo di colore del flowchart (gli SVG li
 // dà chi la mostra, con la tavolozza della carta).
 import { useLayoutEffect, type CSSProperties, type ReactElement } from "react";
 import { createPortal } from "react-dom";
@@ -26,7 +29,9 @@ import type { Dizionario } from "../../i18n/it";
 import { riempi } from "../../i18n/lingue";
 import { nomiDelleNature } from "../dati/CampiDelDato";
 import { rigaDelDato, tipoDelDato } from "../dati/righe";
-import { casiDi, comuniDi, nomeNellaStampa, regoleDeiFogli, type CodiceDelFoglio, type ScelteDiStampa, type Sezione } from "./parti";
+import { unVersoPerStampa, type VistaDellaStampa } from "./a-gruppi";
+import { casiDi, comuniDi, dataDellaStampa, larghezzaDellArea, nomeNellaStampa, regoleDeiFogli, type CodiceDelFoglio, type ScelteDiStampa, type Sezione } from "./parti";
+import { RigheStampate } from "./RigheStampate";
 import stili from "./Stampa.module.css";
 
 type Codici = (typeof testiDeiCodici)["it"];
@@ -89,6 +94,7 @@ function Tabella({ titolo, righe, piede }: { titolo?: string; righe: readonly (r
 export function PaginaStampata({
   progetto,
   sezioni,
+  vista,
   svgDelFoglio,
   svgAccanto,
   senzaCodice,
@@ -102,6 +108,8 @@ export function PaginaStampata({
 }: {
   progetto: Progetto;
   sezioni: readonly Sezione[];
+  /** Tutta la pagina, un gruppo di sezioni o le sole righe (la stampa per gruppi, `a-gruppi.ts`). */
+  vista: VistaDellaStampa;
   /** L'SVG del nucleo per un foglio del flowchart di una funzione. */
   svgDelFoglio: (f: Funzione, foglio: number) => string;
   /** L'SVG del nucleo per un foglio del flowchart di una funzione sul mezzo foglio degli affiancati. */
@@ -118,8 +126,7 @@ export function PaginaStampata({
   /** Il blocco di un errore o di un avviso in parole. */
   nomeDi: (blocco: string) => string;
 }): ReactElement {
-  const data = new Intl.DateTimeFormat(lingua, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(quando);
-  const regole = regoleDeiFogli(sezioni, testi, scelte, data);
+  const regole = regoleDeiFogli(sezioni, testi, scelte, dataDellaStampa(quando, lingua));
   useLayoutEffect(() => {
     const foglio = new CSSStyleSheet();
     foglio.replaceSync(regole);
@@ -274,12 +281,24 @@ export function PaginaStampata({
   };
 
   return createPortal(
-    <div className={stili.pagina} data-stampa="">
-      {sezioni.map((s) => (
-        <section key={s.nome} className={stili.parte} data-parte={s.parte} data-testa={s.testa} data-destra={s.destra} style={{ page: s.nome }}>
-          {contenuto(s)}
-        </section>
-      ))}
+    <div className={stili.pagina} data-stampa="" data-un-verso={unVersoPerStampa() ? "" : undefined}>
+      {vista.genere === "righe" ? (
+        <RigheStampate fogli={vista.fogli} />
+      ) : (
+        (vista.genere === "intera" ? sezioni : vista.sezioni.map((i) => sezioni[i]!)).map((s) => (
+          <section
+            key={s.nome}
+            className={stili.parte}
+            data-parte={s.parte}
+            data-testa={s.testa}
+            data-destra={s.destra}
+            // In un gruppo la larghezza la dà la sezione: il motore, senza, impagina alla larghezza sua e rimpicciolisce.
+            style={{ page: s.nome, ...(vista.genere === "gruppo" ? { width: `${larghezzaDellArea(s.orizzontale)}mm` } : {}) }}
+          >
+            {contenuto(s)}
+          </section>
+        ))
+      )}
     </div>,
     document.body,
   );

@@ -190,10 +190,13 @@ import { FinestraErrori, type VoceDiErrore } from "./finestre/FinestraErrori";
 import { FinestraEsempi } from "./finestre/FinestraEsempi";
 import { FinestraEsporta } from "./finestre/FinestraEsporta";
 import { FinestraStampa, type DaStampare } from "./stampa/FinestraStampa";
+import { siStampaAGruppi, stampaAGruppi, type VistaDellaStampa } from "./stampa/a-gruppi";
+import { righeDeiFogli } from "./stampa/gruppi";
 import { PaginaStampata } from "./stampa/PaginaStampata";
 import {
   areeAccanto,
   areeDellaStampa,
+  dataDellaStampa,
   flowchartRistretti,
   fraseSenzaCodice,
   funzioniDellaStampa,
@@ -258,6 +261,8 @@ const IN_CORSO: Esecuzione<CasoDiUnaFunzione>["stato"] = { genere: "in corso" };
 const DURATA_DELLA_FETTA = 8;
 /** Quanto resta il riscontro di un file scritto, aperto o chiuso, se nessuno lo trattiene (in millisecondi). */
 const DURATA_DEL_RISCONTRO = 10_000;
+/** Dopo quanto la preparazione della stampa ha il suo avviso (in millisecondi): prima non si nota. */
+const ATTESA_DELLA_STAMPA = 500;
 /** Il nome del progetto nuovo nelle lingue dell'app: un progetto che lo porta ancora, al salvataggio, prende quello del file. */
 const NOMI_DEL_PROGETTO_NUOVO: ReadonlySet<string> = new Set(Object.values(dizionari).map((d) => d.progettoSenzaNome));
 /** Il progetto col nome cambiato. */
@@ -492,7 +497,8 @@ export function Applicazione({
   const [finestra, setFinestra] = useState<Aperta | null>(null);
   // Le scelte di «Esporta il flowchart», ricordate per la sessione (non nelle preferenze).
   const [scelteDellEsportazione, setScelteDellEsportazione] = useState<ScelteDellEsportazione>(esportazionePredefinita);
-  // Le scelte di «Stampa», ricordate per la sessione; la pagina stampata, montata da «Stampa…» fino a `afterprint`.
+  // Le scelte di «Stampa», ricordate per la sessione; la pagina stampata, montata da «Stampa…» fino alla fine
+  // della stampa (`afterprint`, o il pannello del guscio che si chiude), con ciò che mostra.
   const [scelteDellaStampa, setScelteDellaStampa] = useState<ScelteDiStampa>(stampaPredefinita);
   const [stampata, setStampata] = useState<{
     readonly progetto: Progetto;
@@ -502,7 +508,14 @@ export function Applicazione({
     readonly senzaCodice: { readonly frase: string; readonly voci: readonly { readonly breve: string; readonly posto?: string }[] };
     readonly scelte: ScelteDiStampa;
     readonly quando: Date;
+    readonly vista: VistaDellaStampa;
+    /** Come si scrive: quello del clic, anche se mentre si stampa la lingua o il progetto cambiano. */
+    readonly resa: Pick<Parameters<typeof PaginaStampata>[0], "lingua" | "testi" | "valori" | "codici" | "nomeDi">;
   } | null>(null);
+  // Da «Stampa…» fino al pannello chiuso: l'animata è sospesa e un'altra stampa non comincia; il resto dell'app si usa,
+  // perché ciò che si stampa è quello del clic. E se la preparazione dura abbastanza da notarsi.
+  const [staStampando, setStaStampando] = useState(false);
+  const [attesaDellaStampa, setAttesaDellaStampa] = useState(false);
   const [errori, setErrori] = useState<{ titolo: string; voci: readonly VoceDiErrore[] } | null>(null);
   // La dimensione di tutta l'interfaccia: il guscio porta la pagina al passo scelto, all'avvio (la scelta ricordata) e a
   // ogni cambio (Impostazioni, tasti, pulsantino). La pagina nasce al 100%: finché la scelta è quella, non si chiede
@@ -602,7 +615,9 @@ export function Applicazione({
   // Il menu di un blocco (Taglia, Copia, Elimina), aperto col tasto destro o dalla tastiera: di quale blocco (o del blocco
   // del valore iniziale di quale dato, che si toglie come con la barra e non si taglia né si copia) e dove.
   const [menuDelBlocco, setMenuDelBlocco] = useState<{ chi: { readonly id: string } | { readonly valore: string }; x: number; y: number } | null>(null);
-  const [avviso, setAvviso] = useState<string | null>(null);
+  const [avvisoDetto, setAvviso] = useState<string | null>(null);
+  /** L'avviso mostrato: mentre la stampa si prepara è il suo, e poi torna quello che c'era. */
+  const avviso = attesaDellaStampa ? testi.stampaPreparazione : avvisoDetto;
   // Il file dell'ultimo riscontro di un salvataggio o di un'esportazione: accanto all'avviso, «Mostra nella cartella»,
   // finché l'avviso è ancora quel riscontro (un avviso nuovo lo toglie senza toccare questo stato).
   const [fileDellAvviso, setFileDellAvviso] = useState<{ avviso: string; percorso: string } | null>(null);
@@ -2238,7 +2253,7 @@ export function Applicazione({
 
   /** «Stampa…» (e Ctrl+P): disponibile quando lo è «Esporta il flowchart…»; la finestra con le scelte dell'ultima stampa
    * della sessione (prima si confermano i campi aperti, come per i comandi dei file). */
-  const stampaDisponibile = situazione !== "in corso" && tutti === null;
+  const stampaDisponibile = situazione !== "in corso" && tutti === null && !staStampando;
   function apriLaStampa(): void {
     if (!soloLettura && !confermaIApertiCampi()) return;
     setMenuDellaFunzione(null);
@@ -2282,9 +2297,11 @@ export function Applicazione({
       senzaCodice: (l) => notaSenzaCodice(generatoIn(l), testi[paroleDeiLinguaggi[l].nome], testi),
     };
   })();
-  /** Il passo del carattere del codice stampato, in millimetri: misurato col carattere del tema, o 0,6 em. */
-  const passoDelCodice = (): number => {
-    const famiglia = getComputedStyle(document.documentElement).getPropertyValue("--carattere-codice").trim();
+  /** Il passo del carattere del codice stampato, in millimetri: misurato col carattere che l'app porta, dopo averlo caricato
+   * (prima, il passo sarebbe quello del ripiego), o 0,6 em. */
+  const passoDelCodice = async (): Promise<number> => {
+    const famiglia = getComputedStyle(document.documentElement).getPropertyValue("--carattere-codice-stampato").trim();
+    if (famiglia !== "") await document.fonts?.load(`${PUNTI_DEL_CODICE}pt ${famiglia}`).catch((e: unknown) => annotaErrore("carattere del codice stampato non caricato", e));
     const c = famiglia === "" ? null : document.createElement("canvas").getContext("2d");
     if (c) {
       c.font = `${PUNTI_DEL_CODICE}pt ${famiglia}`;
@@ -2294,11 +2311,27 @@ export function Applicazione({
     return (0.6 * PUNTI_DEL_CODICE * 25.4) / 72;
   };
   /** «Stampa…» della finestra: la pagina stampata con le parti scelte (i flowchart dai fogli del nucleo, con la tavolozza
-   * della carta e i segni se scelti in pausa), montata subito; dopo il suo disegno la stampa del motore. `afterprint` la
-   * smonta. */
-  function stampaIlProgetto(s: ScelteDiStampa): void {
+   * della carta e i segni se scelti in pausa), montata subito; dopo il suo disegno la stampa del motore, e `afterprint` la
+   * smonta. Sul Mac e su Linux nel guscio la pagina si stampa a gruppi (`stampa/a-gruppi.ts`) e resta montata finché il
+   * pannello non si chiude; se il guscio risponde con un errore, la stampa del motore. */
+  async function stampaIlProgetto(s: ScelteDiStampa): Promise<void> {
     setScelteDellaStampa(s);
     setFinestra(null);
+    setStaStampando(true);
+    // Un'attesa che si nota ha il suo avviso, tolto quando il pannello si apre.
+    const avvisa = setTimeout(() => setAttesaDellaStampa(true), ATTESA_DELLA_STAMPA);
+    const pronta = () => {
+      clearTimeout(avvisa);
+      setAttesaDellaStampa(false);
+    };
+    try {
+      await preparaEStampa(s, pronta);
+    } finally {
+      pronta();
+      setStaStampando(false);
+    }
+  }
+  async function preparaEStampa(s: ScelteDiStampa, pronta: () => void): Promise<void> {
     const funzioni = funzioniDellaStampa(progetto, mostrata.id, s.tutte);
     const conSegni = inEsecuzione && s.segni;
     const tavolozza = tavolozzaDellaPagina();
@@ -2321,7 +2354,7 @@ export function Applicazione({
       frase: fraseSenzaCodice(generato, nome, erroriDelProgetto.length, testi),
       voci: generato.generato ? [] : generato.perche === "non-ci-sta" ? mancanze : generato.perche === "errori-statici" ? erroriDelProgetto : [],
     };
-    const codice = { nome, generato, misure: misureDelCodice(passoDelCodice(), generato.generato ? generato.righe.length : 0), fogliAccanto: (f: Funzione) => disegni.get(f.id)!.accanto };
+    const codice = { nome, generato, misure: misureDelCodice(await passoDelCodice(), generato.generato ? generato.righe.length : 0), fogliAccanto: (f: Funzione) => disegni.get(f.id)!.accanto };
     const sezioni = sezioniDellaStampa(progetto, funzioni, s, (f) => disegni.get(f.id)!.fogli, testi, codice);
     const svgDi = (accanto: boolean) => (f: Funzione, i: number) => {
       const x = disegni.get(f.id)!;
@@ -2336,13 +2369,29 @@ export function Applicazione({
         ...(x.segni ? { segni: x.segni } : {}),
       });
     };
-    flushSync(() => setStampata({ progetto, sezioni, svg: svgDi(false), svgAccanto: svgDi(true), senzaCodice, scelte: s, quando: new Date() }));
-    // La pagina è nel documento; il motore la impagina al disegno dopo.
-    requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
+    const quando = new Date();
+    const pagina = { progetto, sezioni, svg: svgDi(false), svgAccanto: svgDi(true), senzaCodice, scelte: s, quando, resa: { lingua, testi, valori: valoriMostrati, codici, nomeDi } };
+    /** La vista è nel documento; il motore la impagina al disegno dopo. */
+    const mostra = (vista: VistaDellaStampa) => {
+      flushSync(() => setStampata({ ...pagina, vista }));
+      return new Promise<void>((fatto) => requestAnimationFrame(() => requestAnimationFrame(() => fatto())));
+    };
+    if (siStampaAGruppi())
+      try {
+        await stampaAGruppi({ sezioni, nome: progetto.metadata.name, mostra, righe: (fogli) => righeDeiFogli(sezioni, fogli, testi, s, dataDellaStampa(quando, lingua)), pronta });
+        setStampata(null);
+        return;
+      } catch (e) {
+        annotaErrore("stampa per gruppi non riuscita", e);
+      }
+    await mostra({ genere: "intera" });
+    pronta();
+    window.print();
   }
-  // La stampa del motore finita (stampata o annullata): la pagina stampata esce dal documento.
+  // La stampa del motore finita (stampata o annullata): la pagina stampata esce dal documento. Un gruppo no: il motore manda
+  // `afterprint` a ognuno.
   useEffect(() => {
-    if (!stampata) return;
+    if (stampata?.vista.genere !== "intera") return;
     const dopo = () => setStampata(null);
     window.addEventListener("afterprint", dopo);
     return () => window.removeEventListener("afterprint", dopo);
@@ -2612,7 +2661,8 @@ export function Applicazione({
     if (s !== "pausa" && s !== "pronta") return;
     // Con una finestra aperta (la stampa, le Impostazioni, …) l'animata si sospende: dietro di lei i passi non si vedono,
     // e la stampa fotograferebbe un passo che nel frattempo è cambiato. Chiusa la finestra, riprende.
-    if (finestra !== null) return;
+    // Lo stesso mentre si stampa.
+    if (finestra !== null || staStampando) return;
     const t = setTimeout(
       () => {
         subito.current = false;
@@ -2621,7 +2671,7 @@ export function Applicazione({
       subito.current ? 0 : durataDelPasso[scelte.velocitaAnimata],
     );
     return () => clearTimeout(t);
-  }, [animata, esecuzione, giro, scelte.velocitaAnimata, programmaCambiato, campiAperti, finestra]);
+  }, [animata, esecuzione, giro, scelte.velocitaAnimata, programmaCambiato, campiAperti, finestra, staStampando]);
 
   // I tasti della finestra. Con una finestra aperta (anche l'elenco dei blocchi, il menu di un dato, la
   // conferma prima di cancellare un dato) nessuno di questi tasti fa nulla. Altrimenti:
@@ -4195,7 +4245,7 @@ export function Applicazione({
 
   return (
     // Con lo schermo proiettato, il testo di tabella di traccia e console più grande (`tema.css`, `--testo-proiettato`).
-    <div className={stili.applicazione} data-testo-proiettato={scelte.schermoProiettato ? scelte.testoProiettato : undefined}>
+    <div className={stili.applicazione} data-in-attesa={attesaDellaStampa ? "" : undefined} data-testo-proiettato={scelte.schermoProiettato ? scelte.testoProiettato : undefined}>
       <DallaGuida.Provider value={guidaDaFuori}>
       <ApriIlSegno.Provider value={apriIlSegno}>
       <ApriIlSegnoDelBlocco.Provider value={apriIlSegnoDelBlocco}>
@@ -4849,23 +4899,21 @@ export function Applicazione({
         cosa={finestra?.genere === "stampa" ? daStampare : null}
         scelte={{ ...scelteDellaStampa, linguaggio: linguaggioDellaStampa(scelteDellaStampa) }}
         testi={testi}
-        stampa={stampaIlProgetto}
+        // Un errore prima della stampa (un disegno, le sezioni) si dice come quelli dell'esportazione.
+        stampa={(s) => void stampaIlProgetto(s).catch((e: unknown) => setErrori({ titolo: testi.stampaTitolo, voci: [{ testo: testoDellErrore(erroreDelFile(e), testi) }] }))}
         rinuncia={() => setFinestra(null)}
       />
       {stampata && (
         <PaginaStampata
           progetto={stampata.progetto}
           sezioni={stampata.sezioni}
+          vista={stampata.vista}
           svgDelFoglio={stampata.svg}
           svgAccanto={stampata.svgAccanto}
           senzaCodice={stampata.senzaCodice}
           scelte={stampata.scelte}
           quando={stampata.quando}
-          lingua={lingua}
-          testi={testi}
-          valori={valoriMostrati}
-          codici={codici}
-          nomeDi={nomeDi}
+          {...stampata.resa}
         />
       )}
       <FinestraSegnala segnalazione={finestra?.genere === "segnala" ? finestra.segnalazione : null} testi={testi} salva={(s) => void salvaLaSegnalazione(s)} rinuncia={() => setFinestra(null)} attiva={attivaLaRegistrazione} />
@@ -5004,7 +5052,7 @@ export function Applicazione({
             {testi.mostraNellaCartella}
           </button>
         )}
-        {avviso !== null && !pausaNellaStriscia && (
+        {avviso !== null && !pausaNellaStriscia && !attesaDellaStampa && (
           <button type="button" className={stili.chiudiAvviso} aria-label={testi.chiudiAvviso} title={testi.chiudiAvviso} onClick={() => setAvviso(null)}>
             ×
           </button>

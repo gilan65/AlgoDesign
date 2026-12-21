@@ -1,5 +1,5 @@
 // Il file delle licenze di terze parti del pacchetto, per le piattaforme date: le librerie JavaScript che il build
-// dell'interfaccia impacchetta (lette dal suo metafile), i crate Rust dell'eseguibile per quelle piattaforme (`cargo
+// dell'interfaccia impacchetta (lette dal suo metafile), i caratteri che l'interfaccia porta con sé, i crate Rust dell'eseguibile per quelle piattaforme (`cargo
 // metadata --filter-platform`, le sole dipendenze normali, anche quelle che servono solo a compilare), la libreria
 // standard di Rust (coi testi della toolchain e l'elenco del codice di terzi che porta, `COPYRIGHT-library.html`) e le
 // librerie che un crate collega senza esserne l'autore (la libreria di Microsoft che carica WebView2). Ogni testo di
@@ -24,7 +24,7 @@ import { existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { nomiDelPacchetto } from "./elenco-del-pacchetto";
-import { collegate, testiAggiunti, testiDiBun } from "./licenze-aggiunte";
+import { caratteri, collegate, testiAggiunti, testiDiBun } from "./licenze-aggiunte";
 
 export type Esegui = (cmd: string[], cwd?: string) => Promise<{ codice: number; out: string; err: string }>;
 export type Rosso = (clausola: string, motivo: string) => never;
@@ -101,6 +101,7 @@ export async function licenzeDiTerzeParti(
   const temporanea = mkdtempSync(join(tmpdir(), "algodesign-metafile-"));
   const meta = join(temporanea, "meta.json");
   let js: Libreria[] = [];
+  let portati: Libreria[] = [];
   try {
     const b = await esegui([process.execPath, "build", "./index.html", "--outdir", join(temporanea, "dist"), "--production", `--metafile=${meta}`], radice);
     if (b.codice !== 0 || !existsSync(meta)) rosso("LICENZE", `il build dell'interfaccia col metafile esce ${b.codice} (dettaglio nel log)`);
@@ -113,6 +114,13 @@ export async function licenzeDiTerzeParti(
       pacchetti.add(primo!.startsWith("@") ? `${primo}/${secondo}` : primo!);
     }
     if (pacchetti.size === 0) rosso("LICENZE", `nessuna libreria JavaScript fra i ${ingressi.length} moduli del build: il metafile non dice ciò che ci si aspetta`);
+    // I caratteri dell'app fra i moduli del build: uno senza la sua voce è rosso, e una voce senza il suo file anche.
+    const usati = ingressi.map((i) => i.replaceAll("\\", "/")).filter((i) => !i.includes("node_modules/") && /\.(woff2?|ttf|otf)$/.test(i)).map((i) => i.slice(i.lastIndexOf("/") + 1)).sort();
+    if (usati.join() !== Object.keys(caratteri).sort().join()) rosso("LICENZE", `caratteri nel build «${usati.join(", ")}», con una licenza «${Object.keys(caratteri).sort().join(", ")}»`);
+    portati = usati.map((f) => {
+      const c = caratteri[f]!;
+      return { nome: c.nome, versione: c.versione, licenza: c.licenza, repository: c.repository, testi: [numero(leggiAggiunto(c.file), `il carattere ${c.nome}`)] };
+    });
     js = [...pacchetti].sort().map((nome) => {
       const dir = join(radice, "node_modules", nome);
       const pj = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
@@ -200,6 +208,10 @@ export async function licenzeDiTerzeParti(
     `L'interfaccia (JavaScript): ${js.length} librerie`,
     "",
     ...js.map(voce),
+    "",
+    `I caratteri che l'interfaccia porta con sé: ${portati.length}`,
+    "",
+    ...portati.map(voce),
     "",
     `Il programma (Rust): ${rust.length} librerie`,
     "",
