@@ -69,6 +69,9 @@ export interface Finzione {
   menu?: Record<string, string>[];
   /** I margini di ogni stampa chiesta al guscio sul Mac (`stampa_del_mac`), in millimetri, in ordine. */
   stampeDelMac?: { sopra: number; destra: number; sotto: number; sinistra: number }[];
+  /** La stampa per gruppi del Mac e di Linux (`stampa_gruppo`, `apri_stampa`). Assente, il guscio rifiuta, come quello che
+   * non la sa fare. */
+  stampa?: StampaSimulata;
   /** I file mostrati nella loro cartella (`mostra_nella_cartella`), in ordine. */
   mostrate?: string[];
   /** Le dimensioni dell'interfaccia chieste al guscio (`imposta_zoom`), in ordine: il fattore, 1 … 2. */
@@ -84,11 +87,36 @@ export interface Finzione {
   progettoDaRiaprire?: string | null;
 }
 
+/** Una chiamata della stampa per gruppi, con ciò che la pagina mostrava in quel momento. */
+export type ChiamataDiStampa =
+  | {
+      comando: "gruppo";
+      parte: string;
+      indice: number;
+      orizzontale: boolean;
+      margini: number[];
+      /** Le sezioni montate: la parte e l'intestazione, o per le righe le quattro scritte; e la larghezza. */
+      sezioni: { testi: string[]; larga: string }[];
+    }
+  | { comando: "pannello"; contenuto: number; righe: number; nome: string; montate: number };
+
+export interface StampaSimulata {
+  /** I fogli in più di un gruppo (una sezione lunga), per «parte:indice». */
+  fogliInPiu?: Record<string, number>;
+  /** Il comando che rifiuta: «parte:indice» o «pannello». */
+  rifiuta?: string;
+  /** I comandi che aspettano `__libera__` prima di rispondere, come un motore lento o un pannello aperto. */
+  trattieni?: string[];
+  chiamate: ChiamataDiStampa[];
+}
+
 declare global {
   interface Window {
     __finzione__: Finzione;
     /** La X della finestra, come la tratta il guscio vero (`alla_chiusura`). */
     __laX__: () => void;
+    /** Fa rispondere il comando di stampa trattenuto. */
+    __libera__?: () => void;
   }
 }
 
@@ -249,6 +277,40 @@ mockIPC((comando, argomenti) => {
       (f.stampeDelMac ??= []).push({ sopra: a.sopra as number, destra: a.destra as number, sotto: a.sotto as number, sinistra: a.sinistra as number });
       window.dispatchEvent(new Event("afterprint"));
       return null;
+    case "stampa_gruppo":
+      return (async () => {
+        const s = f.stampa;
+        if (s === undefined) throw "la stampa per gruppi non c'è";
+        const quale = `${String(a.parte)}:${String(a.indice)}`;
+        const montate = [...document.querySelectorAll<HTMLElement>("[data-stampa] section")];
+        s.chiamate.push({
+          comando: "gruppo",
+          parte: a.parte as string,
+          indice: a.indice as number,
+          orizzontale: a.orizzontale as boolean,
+          margini: [a.sopra as number, a.destra as number, a.sotto as number, a.sinistra as number],
+          sezioni: montate.map((x) => ({
+            testi: x.hasAttribute("data-righe") ? [0, 2, 3, 5].map((i) => x.querySelectorAll(":scope > div > div")[i]!.textContent!) : [x.dataset.parte!, x.dataset.testa!],
+            larga: x.style.width,
+          })),
+        });
+        // Come i motori veri: `beforeprint` e `afterprint` a ogni gruppo, senza finestre.
+        window.dispatchEvent(new Event("beforeprint"));
+        if (s.trattieni?.includes(quale)) await new Promise<void>((si) => (window.__libera__ = si));
+        window.dispatchEvent(new Event("afterprint"));
+        if (s.rifiuta === quale) throw "il motore non stampa";
+        return montate.length + (s.fogliInPiu?.[quale] ?? 0);
+      })();
+    case "apri_stampa":
+      return (async () => {
+        const s = f.stampa;
+        if (s === undefined) throw "la stampa per gruppi non c'è";
+        s.chiamate.push({ comando: "pannello", contenuto: a.contenuto as number, righe: a.righe as number, nome: a.nome as string, montate: document.querySelectorAll("[data-stampa] section").length });
+        if (s.rifiuta === "pannello") throw "il pannello non si apre";
+        // Il pannello che si chiude, con la stampa o con «Annulla», risponde allo stesso modo e senza `afterprint`.
+        if (s.trattieni?.includes("pannello")) await new Promise<void>((si) => (window.__libera__ = si));
+        return null;
+      })();
     case "stato_della_copia":
       return f.copia ?? { caso: "nessuna" };
     case "copia_in_applicazioni":

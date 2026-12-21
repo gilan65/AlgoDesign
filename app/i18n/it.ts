@@ -1448,6 +1448,8 @@ export const it = {
   // Sul Mac al posto del consiglio: il pannello di macOS, col pulsante «PDF», e il WebKit del Mac, che non conosce i fogli
   // con un nome né le caselle del margine.
   stampaConsiglioPdfMac: "Per avere un PDF, nella finestra che si apre fai clic su «PDF». Sul Mac tutti i fogli si stampano in verticale, anche se scegli «Su fogli orizzontali», senza l'intestazione e senza il piè di pagina.",
+  // L'avviso mentre i fogli si preparano per il pannello di stampa del Mac o di Linux.
+  stampaPreparazione: "Preparazione della stampa…",
   stampaPagina: "pagina {n} di {m}",
   stampaFoglio: "foglio {n} di {m} del flowchart",
   stampaValori: "Valori che il programma legge (input)",

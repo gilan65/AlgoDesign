@@ -1247,6 +1247,7 @@ export const en: Dizionario = {
   stampaConsiglioPdf: "To get a PDF, choose the destination “Save as PDF” in the window that opens.",
   stampaConsiglioPdfLinux: "To get a PDF, choose “Print to File” in the window that opens and leave the orientation on “Portrait”: with “Landscape” the sheets stay blank. On Linux all sheets are printed in portrait, even if you choose “On landscape sheets”, without the header and the footer.",
   stampaConsiglioPdfMac: "To get a PDF, click “PDF” in the window that opens. On the Mac all sheets are printed in portrait, even if you choose “On landscape sheets”, without the header and the footer.",
+  stampaPreparazione: "Preparing the print…",
   stampaPagina: "page {n} of {m}",
   stampaFoglio: "sheet {n} of {m} of the flowchart",
   stampaValori: "Values the program reads (input)",

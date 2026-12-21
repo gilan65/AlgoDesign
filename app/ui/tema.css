@@ -4,6 +4,13 @@
    lo misura una prova nel browser.
    I colori dell'interfaccia sono l'«Ardesia»: un fondo grigio-azzurro, niente bianco su fondi, tabelle e pulsanti; l'area di lavoro (il disegno, le tabelle, i
    campi) più chiara del fondo in chiaro e più scura in scuro; ogni testo almeno 4,5:1 sul suo fondo. */
+/* Il carattere del codice stampato: Cascadia Mono, il file ufficiale così com'è (la licenza in `strumenti/licenze-aggiunte/`),
+   col nome dell'app perché il motore non prenda quello del sistema, che non c'è ovunque. Si carica solo quando si stampa. */
+@font-face {
+  font-family: "AlgoDesign codice stampato";
+  src: url("./stampa/CascadiaMono-Regular.woff2") format("woff2");
+}
+
 :root {
   --colore-sfondo: #dce3eb;
   --colore-testo: #16202c;
@@ -23,6 +30,9 @@
   --carattere: system-ui, -apple-system, "Segoe UI", sans-serif;
   /* I letterali del file (valori iniziali nella vista dei dati). */
   --carattere-codice: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  /* Il codice stampato, uguale su ogni sistema: il carattere che l'app porta con sé (`@font-face` qui sotto), poi quelli
+     dello schermo per i segni che non ha (↪ e ↵). */
+  --carattere-codice-stampato: "AlgoDesign codice stampato", ui-monospace, "Cascadia Mono", Consolas, monospace;
   /* La scala del carattere, una per tutta l'app (finestre comprese): 14 px il testo, 16 il solo testo da leggere a
      lungo (la guida), 12 le etichette della barra e i tasti dei menu, 13 le note sotto un nome, 18 e 22 i titoli.
      L'interlinea dell'interfaccia e quella del testo lungo. Il testo del flowchart è della geometria del disegno

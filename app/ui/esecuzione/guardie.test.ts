@@ -68,7 +68,7 @@ const APPLICAZIONE: readonly string[] = [
   // Il programma cambiato in pausa.
   "azioneDelTasto(situazioneDeiTasti, t)",
   "programmaCambiato || campiAperti) {",
-  "scelte.velocitaAnimata, programmaCambiato, campiAperti, finestra]",
+  "scelte.velocitaAnimata, programmaCambiato, campiAperti, finestra, staStampando]",
   // «Esegui fino a qui» spenta col programma cambiato: proseguire andrebbe sul programma di prima.
   "programmaCambiato ? testi.eseguiFinoAQuiCambiato",
   "adesso === \"in pausa\" && programmaCambiato ?",

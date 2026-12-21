@@ -27,6 +27,11 @@ export const testiAggiunti: Readonly<Record<string, { file: readonly string[]; f
   "webview2-com-sys": { file: ["webview2-rs-LICENSE.txt"], fonte: "https://github.com/wravery/webview2-rs/blob/main/LICENSE" },
 };
 
+/** I caratteri che l'interfaccia porta con sé, per nome del file: il file ufficiale così com'è, col testo della sua licenza. */
+export const caratteri: Readonly<Record<string, { nome: string; versione: string; licenza: string; repository: string; file: string }>> = {
+  "CascadiaMono-Regular.woff2": { nome: "Cascadia Mono", versione: "2407.24", licenza: "OFL-1.1", repository: "https://github.com/microsoft/cascadia-code", file: "cascadia-code-LICENSE.txt" },
+};
+
 /** Le librerie che un crate collega dentro l'eseguibile, con la licenza dei loro autori. */
 export const collegate: readonly { nome: string; versione: string; licenza: string; repository: string; dentro: string; file: readonly string[] }[] = [
   {

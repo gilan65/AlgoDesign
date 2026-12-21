@@ -164,6 +164,9 @@ test("C: le predefinite stampano il solo flowchart; una parte scelta ma vuota no
 
 test("le misure del codice a 8 punti col passo di Cascadia Mono: numeri in 4 colonne con 111 righe, in 2 con 9; una colonna e una riga di margine", () => {
   expect(misureDelCodice(PASSO, 111)).toEqual({ cifre: 4, verticale: { colonne: 107, righe: 69 }, orizzontale: { colonne: 160, righe: 45 }, accanto: { colonne: 75, righe: 45 } });
+  // Col passo misurato del carattere che l'app porta, e due cifre: le colonne di Windows.
+  const m = misureDelCodice(1.6536, 32);
+  expect([m.verticale.colonne, m.orizzontale.colonne, m.accanto.colonne]).toEqual([108, 161, 76]);
   expect(misureDelCodice(PASSO, 9).accanto).toEqual({ colonne: 77, righe: 45 });
 });
 

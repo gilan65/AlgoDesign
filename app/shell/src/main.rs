@@ -62,6 +62,8 @@ fn main() {
             copia::apri_da_applicazioni,
             menu::imposta_menu,
             stampa::stampa_del_mac,
+            stampa::stampa_gruppo,
+            stampa::apri_stampa,
             zoom::imposta_zoom,
         ])
         .on_window_event(progetto::alla_chiusura)
@@ -345,14 +347,14 @@ mod prove {
     fn i_comandi_del_guscio_sono_gli_stessi_che_l_interfaccia_chiama_e_che_il_guscio_simulato_conosce() {
         let main = include_str!("main.rs");
         let guscio = [include_str!("progetto.rs"), include_str!("preferenze.rs"), include_str!("menu.rs"), include_str!("stampa.rs"), include_str!("zoom.rs"), include_str!("copia.rs")];
-        let interfaccia = [include_str!("../../ui/file.ts"), include_str!("../../ui/preferenze.ts"), include_str!("../../ui/menu.ts"), include_str!("../../ui/stampa/stampa-del-mac.ts"), include_str!("../../ui/zoom.ts"), include_str!("../../ui/copia.ts")];
+        let interfaccia = [include_str!("../../ui/file.ts"), include_str!("../../ui/preferenze.ts"), include_str!("../../ui/menu.ts"), include_str!("../../ui/stampa/stampa-del-mac.ts"), include_str!("../../ui/stampa/a-gruppi.ts"), include_str!("../../ui/zoom.ts"), include_str!("../../ui/copia.ts")];
         let finzione = include_str!("../../e2e/finzione-tauri.ts");
         let (r, d, c, s) = (registrati(main), definiti(&guscio), chiamati(&interfaccia), simulati(finzione));
         let argomenti: usize = c.values().map(BTreeSet::len).sum();
         println!("comandi: registrati {}, definiti {}, chiamati {} (con {argomenti} argomenti), simulati {}", r.len(), d.len(), c.len(), s.len());
         assert_eq!(differenze(main, &guscio, &interfaccia, finzione), Vec::<String>::new());
-        // Le premesse: i rilevatori trovano i comandi (ventisette, oggi) e gli argomenti.
-        assert_eq!([r.len(), d.len(), c.len(), s.len()], [27; 4]);
+        // Le premesse: i rilevatori trovano i comandi (ventinove, oggi) e gli argomenti.
+        assert_eq!([r.len(), d.len(), c.len(), s.len()], [29; 4]);
         assert!(argomenti >= 20, "{argomenti} argomenti chiamati");
         // Controllo positivo, un rilevatore per volta: un comando tolto dalla registrazione, un argomento rinominato
         // nell'interfaccia, un argomento letto dal guscio simulato che l'interfaccia non manda.

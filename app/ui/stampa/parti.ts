@@ -167,6 +167,8 @@ export const nomeNellaStampa = (f: Funzione, testi: Dizionario) => (f.kind === "
 const AREA_ORIZZONTALE = { larghezza: 297 - 24, altezza: 210 - 22 - 18 };
 const AREA_VERTICALE = { larghezza: 210 - 24, altezza: 297 - 22 - 18 };
 export const SOLCO = 6;
+/** La larghezza dell'area utile del foglio, in millimetri. */
+export const larghezzaDellArea = (orizzontale: boolean) => (orizzontale ? AREA_ORIZZONTALE : AREA_VERTICALE).larghezza;
 const LATO = (AREA_ORIZZONTALE.larghezza - SOLCO) / 2;
 export const PUNTI_DEL_CODICE = 8;
 export const INTERLINEA_DEL_CODICE = 1.3;
@@ -313,6 +315,10 @@ export const stringaCss = (t: string) => `"${t.replaceAll("\\", "\\\\").replaceA
 /** Uno spazio che non si vede: occupa un margine. */
 export const SPAZIO = stringaCss(String.fromCharCode(0xa0));
 const CARATTERE = "font: 8.5pt system-ui, -apple-system, \"Segoe UI\", sans-serif; color: #444444;";
+
+/** La data e l'ora della stampa, come le scrive il piè di pagina. */
+export const dataDellaStampa = (quando: Date, lingua: string) =>
+  new Intl.DateTimeFormat(lingua, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(quando);
 
 /** Le regole dei fogli: per ogni sezione la misura, i margini, l'intestazione nel margine sopra e il piè di pagina scelto
  * nel margine sotto (il numero col contatore dei fogli); i sei riquadri sempre occupati. Una regola per riga. In stampa
