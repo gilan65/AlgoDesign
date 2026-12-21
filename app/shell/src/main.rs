@@ -2,6 +2,7 @@
 // file del progetto, degli esempi e delle librerie. In release niente finestra di console accanto a quella dell'app.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod composizione;
 mod contrasto;
 mod copia;
 mod menu;
