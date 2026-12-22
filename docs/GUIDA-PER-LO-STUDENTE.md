@@ -538,9 +538,9 @@ Di partenza è scelto il solo **Flowchart**: le altre parti si spuntano. Il codi
 
 **Stampa…**, in fondo alla finestra, apre la finestra di stampa di Edge, il componente di Windows che disegna la finestra di AlgoDesign: lì si sceglie la stampante e si vedono i fogli come usciranno. Per avere un PDF scegli la destinazione **Salva come PDF**, poi **Salva**, e scrivi il nome del file nella finestra di Windows. Sui fogli ci sono solo l'intestazione e il piè di pagina di AlgoDesign, non la data, il titolo e l'indirizzo che Edge aggiunge alle pagine web.
 
-**Su Linux** «Stampa…» apre la finestra di stampa del sistema. Per avere un PDF scegli la destinazione **Stampa su file**: il nome proposto è quello del progetto. Poi fai clic su **Stampa**. I fogli sono gli stessi che su Windows, e ognuno ha già il suo verso: lì non si sceglie.
+**Su Linux** «Stampa…» apre la finestra di stampa del sistema. Per avere un PDF scegli la destinazione **Stampa su file**: il nome proposto è quello del progetto. Poi fai clic su **Stampa**. I fogli sono gli stessi che su Windows, e ognuno ha già il suo verso: lì non si sceglie. Un flowchart che si restringe per stare nel foglio può avere il testo appena più piccolo, perché il carattere del sistema è diverso.
 
-**Sul Mac** «Stampa…» apre la finestra di stampa di macOS: per avere un PDF si fa clic su **«PDF»**, e il nome proposto è quello del progetto. I fogli sono gli stessi che su Windows (§16).
+**Sul Mac** «Stampa…» apre la finestra di stampa di macOS: per avere un PDF si fa clic su **«PDF»**, e il nome proposto è quello del progetto. I fogli sono gli stessi che su Windows; un flowchart che si restringe per stare nel foglio può avere il testo appena più piccolo, perché il carattere del sistema è diverso (§16).
 
 ### Esportare il flowchart
 

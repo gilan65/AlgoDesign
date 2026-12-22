@@ -538,9 +538,9 @@ At first only the **Flowchart** is chosen: the other parts are ticked as needed.
 
 **Print…**, at the bottom of the window, opens the Edge print window, the Windows component that draws the AlgoDesign window: there you choose the printer and see the sheets as they will come out. To get a PDF choose the destination **Save as PDF**, then **Save**, and write the file name in the Windows window. On the sheets there are only the AlgoDesign header and footer, not the date, the title and the address that Edge adds to web pages.
 
-**On Linux** **Print…** opens the print window of the system. To get a PDF choose the destination **Print to File**: the proposed name is that of the project. Then click **Print**. The sheets are the same as on Windows, and each one is already portrait or landscape: it is not chosen there.
+**On Linux** **Print…** opens the print window of the system. To get a PDF choose the destination **Print to File**: the proposed name is that of the project. Then click **Print**. The sheets are the same as on Windows, and each one is already portrait or landscape: it is not chosen there. A flowchart that shrinks to fit the sheet may have slightly smaller text, because the system font is different.
 
-**On the Mac** **Print…** opens the print window of macOS: to get a PDF click **“PDF”**, and the proposed name is that of the project. The sheets are the same as on Windows (§16).
+**On the Mac** **Print…** opens the print window of macOS: to get a PDF click **“PDF”**, and the proposed name is that of the project. The sheets are the same as on Windows; a flowchart that shrinks to fit the sheet may have slightly smaller text, because the system font is different (§16).
 
 ### Exporting the flowchart
 
