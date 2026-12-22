@@ -1,0 +1,28 @@
+/* Un triangolo disegnato, pieno del colore del testo (anche nel contrasto elevato). */
+.triangolo {
+  display: inline-flex;
+  line-height: 0;
+  vertical-align: middle;
+}
+
+.triangolo > svg {
+  display: block;
+  fill: currentColor;
+}
+
+.dopo {
+  margin-inline-start: 0.35em;
+}
+
+.prima {
+  margin-inline-end: 0.35em;
+}
+
+/* Senza il triangolo del motore: la regola di oggi, e quella che serve al WebKit di macOS 13. */
+.sommario {
+  list-style: none;
+}
+
+.sommario::-webkit-details-marker {
+  display: none;
+}

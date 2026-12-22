@@ -21,6 +21,7 @@ import { righeDeiPulsanti, useFormaCompatta } from "./compatta";
 import { catalogo, delGruppo, RECENTI, suggerimento, tastoDelComando, tastoMostrato, VOCI_DEL_MENU, VOCI_DELL_AIUTO, type Comando, type IdComando } from "./comandi";
 import { icone } from "./icone";
 import type { ComandiDellaBarra } from "./preferenze";
+import { Triangolo } from "./Triangolo";
 
 /** Le azioni dei comandi in questo momento: un comando senza azione non è disponibile. */
 export type Azioni = Partial<Record<IdComando, () => void>>;
@@ -113,24 +114,11 @@ export function PulsanteDelComando({
   );
 }
 
-/** Il segno che dice «apre un menu»: un triangolo disegnato, pieno del colore del testo, 8 × 5 pixel, alto quanto la
- * punta «▶» dell'icona della «Tabella». Il carattere «▾» era di 5 × 3 pixel, troppo piccolo per accorgersene. Col testo
+/** Il segno che dice «apre un menu»: il triangolo disegnato dell'app, alto quanto la punta «▶» dell'icona della «Tabella». Col testo
  * sotto sta nell'angolo in alto a destra del pulsante, staccato dall'icona; con le sole icone subito dopo l'icona. */
-const APRE_UN_MENU = (
-  <span className={stili.freccia} aria-hidden="true">
-    <svg viewBox="0 0 8 5" width="8" height="5" focusable="false">
-      <path d="M0 0H8L4 5Z" />
-    </svg>
-  </span>
-);
+const APRE_UN_MENU = <Triangolo verso="giu" className={stili.freccia} />;
 /** Lo stesso triangolo girato verso destra, in fondo alla voce di un menu che ne apre un altro accanto («Apri recenti»). */
-const APRE_UN_SOTTOMENU = (
-  <span className={stili.freccia} aria-hidden="true">
-    <svg viewBox="0 0 5 8" width="5" height="8" focusable="false">
-      <path d="M0 0V8L5 4Z" />
-    </svg>
-  </span>
-);
+const APRE_UN_SOTTOMENU = <Triangolo verso="destra" className={stili.freccia} />;
 
 /** Un menu chiuso (che sta sparendo) non tiene il fuoco: lo restituisce a chi lo aveva (vedi il menu «Progetto»). */
 export const fuocoAChiLAveva = (e: FocusEvent<HTMLDivElement>) => {
@@ -267,7 +255,7 @@ function MenuDeiComandi({ menu, testi, azioni, stati, recenti }: { menu: keyof t
   );
 }
 
-/** «Apri recenti ▸» nel menu «Progetto»: un sottomenu coi progetti recenti, il nome del file e sotto, più piccola, la
+/** «Apri recenti» nel menu «Progetto»: un sottomenu coi progetti recenti, il nome del file e sotto, più piccola, la
  * cartella; vuoto, una voce spenta che lo dice. La voce scelta parte a menu chiuso, col fuoco sul pulsante «Progetto»,
  * come le voci del menu. Il suo `data-menu` dice che apre un menu, non che è un comando del catalogo. */
 function SottomenuDeiRecenti({ testi, recenti, pulsante }: { testi: Dizionario; recenti: Recenti; pulsante: RefObject<HTMLButtonElement | null> }): ReactElement {

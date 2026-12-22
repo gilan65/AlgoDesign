@@ -81,7 +81,7 @@ Windows stesso, invece, annota nel registro dell'utente alcune cose anche per un
 2. Estrai l'archivio dove preferisci: con il gestore dei file, tasto destro → «Estrai», nasce una cartella col nome dell'archivio, con dentro la cartella `AlgoDesign-1.1.1`; dal terminale, con `tar xzf <nome dell'archivio>`, nasce solo la seconda.
 3. Apri la cartella `AlgoDesign-1.1.1` e fai doppio clic su `AlgoDesign.AppImage`, un'AppImage che si avvia senza installarla e senza diritti di amministratore.
 
-Anche su Linux AlgoDesign è portabile, con la cartella `data` accanto all'AppImage. Come si avvia, che cosa fare se l'AppImage non parte (il permesso di esecuzione, la libreria FUSE, la finestra bianca) e che cosa su Linux è diverso da Windows, come la stampa, è nel file `ALGODESIGN-PER-LINUX.md` (in inglese `ALGODESIGN-FOR-LINUX.md`) dentro l'archivio. Lo strumento a riga di comando per Linux è in un archivio a parte, `AlgoDesign-Tools-1.1.1-linux-x64.tar.gz`, e si usa dal terminale con `./algodesign-tools`.
+Anche su Linux AlgoDesign è portabile, con la cartella `data` accanto all'AppImage. Come si avvia, che cosa fare se l'AppImage non parte (il permesso di esecuzione, la libreria FUSE, la finestra bianca) e che cosa su Linux è diverso da Windows, come le finestre per aprire e salvare un file, è nel file `ALGODESIGN-PER-LINUX.md` (in inglese `ALGODESIGN-FOR-LINUX.md`) dentro l'archivio. Lo strumento a riga di comando per Linux è in un archivio a parte, `AlgoDesign-Tools-1.1.1-linux-x64.tar.gz`, e si usa dal terminale con `./algodesign-tools`.
 
 ### Sul Mac
 
@@ -120,7 +120,7 @@ Se l'hai già spostata nel Cestino, apri il Cestino, fai clic col tasto destro s
 
 **Le copie vecchie.** Se hai usato una versione precedente di AlgoDesign da una cartella (per esempio lo zip estratto in Download), sposta quella cartella nel Cestino: con più copie sul Mac, Spotlight può aprire quella vecchia.
 
-AlgoDesign non si installa: è una sola app copiata nella cartella Applicazioni col tuo consenso, e si toglie spostandola nel Cestino. Le preferenze e gli esempi stanno nella Libreria dell'utente, non in una cartella `data`. Come si apre la prima volta, passo per passo, che cosa resta sul Mac e come toglierlo, e che cosa sul Mac è diverso da Windows, come la stampa, è nel file `ALGODESIGN-PER-MAC.md` (in inglese `ALGODESIGN-FOR-MAC.md`), più in basso nella finestra coi passi; su macOS 13 si apre col tasto destro › «Apri con» › TextEdit. Lo strumento a riga di comando per il Mac è in uno zip a parte, `AlgoDesign-Tools-1.1.1-macos-universal.zip`, e si usa dal Terminale con `./algodesign-tools`.
+AlgoDesign non si installa: è una sola app copiata nella cartella Applicazioni col tuo consenso, e si toglie spostandola nel Cestino. Le preferenze e gli esempi stanno nella Libreria dell'utente, non in una cartella `data`. Come si apre la prima volta, passo per passo, che cosa resta sul Mac e come toglierlo, e che cosa sul Mac è diverso da Windows, come i tasti, è nel file `ALGODESIGN-PER-MAC.md` (in inglese `ALGODESIGN-FOR-MAC.md`), più in basso nella finestra coi passi; su macOS 13 si apre col tasto destro › «Apri con» › TextEdit. Lo strumento a riga di comando per il Mac è in uno zip a parte, `AlgoDesign-Tools-1.1.1-macos-universal.zip`, e si usa dal Terminale con `./algodesign-tools`.
 
 ## Requisiti
 

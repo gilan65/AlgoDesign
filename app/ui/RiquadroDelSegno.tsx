@@ -1,5 +1,5 @@
 // Il riquadro di un segno (⚠ un avviso, «!» un errore) su una riga dei dati o su un blocco: al clic o al tocco sul segno,
-// sotto di lui, i testi brevi dei suoi messaggi, ognuno con «Spiegazione ▸» e «Nella guida: «<capitolo>» ›». Non è una
+// sotto di lui, i testi brevi dei suoi messaggi, ognuno con «Spiegazione» e «Nella guida: «<capitolo>» ›». Non è una
 // finestra modale: Esc, un clic fuori o di nuovo il segno lo chiudono, e il fuoco torna al segno se era dentro. Il fuoco
 // entra sul primo comando, così si legge e si usa anche dalla tastiera.
 import { createContext, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";

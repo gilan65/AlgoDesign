@@ -301,7 +301,7 @@ export const it = {
   progettoPilaFuori: "Serve un numero intero da 5 a 500.",
   progettoRiempimentoUno: "Serve un carattere solo, diverso da quello di codice 0.",
   progettoCrea: "Crea",
-  // «Altre opzioni ▸»: le voci che di solito non servono, nella finestra «Nuovo progetto» e nella scheda di un dato.
+  // «Altre opzioni»: le voci che di solito non servono, nella finestra «Nuovo progetto» e nella scheda di un dato.
   altreOpzioni: "Altre opzioni",
   altreOpzioniMostra: "Mostra le voci che di solito non servono",
   altreOpzioniNascondi: "Nasconde di nuovo queste voci",
@@ -1442,16 +1442,18 @@ export const it = {
   stampaNumeri: "il numero di pagina",
   stampaData: "la data e l'ora",
   stampaConsiglioPdf: "Per avere un PDF, nella finestra che si apre scegli la destinazione «Salva come PDF».",
-  // Su Linux al posto del consiglio: la finestra di GTK e il WebKitGTK, che non conosce i fogli con un nome né le caselle
-  // del margine.
-  stampaConsiglioPdfLinux: "Per avere un PDF, nella finestra che si apre scegli «Stampa su file» e lascia l'orientamento «Verticale»: con «Orizzontale» i fogli restano bianchi. Su Linux tutti i fogli si stampano in verticale, anche se scegli «Su fogli orizzontali», senza l'intestazione e senza il piè di pagina.",
-  // Sul Mac al posto del consiglio: il pannello di macOS, col pulsante «PDF», e il WebKit del Mac, che non conosce i fogli
-  // con un nome né le caselle del margine.
-  stampaConsiglioPdfMac: "Per avere un PDF, nella finestra che si apre fai clic su «PDF». Sul Mac tutti i fogli si stampano in verticale, anche se scegli «Su fogli orizzontali», senza l'intestazione e senza il piè di pagina.",
+  // Su Linux e sul Mac al posto del consiglio: la finestra di stampa del sistema chiama il PDF a modo suo.
+  stampaConsiglioPdfLinux: "Per avere un PDF, nella finestra che si apre scegli «Stampa su file».",
+  stampaConsiglioPdfMac: "Per avere un PDF, nella finestra che si apre fai clic su «PDF».",
   // L'avviso mentre i fogli si preparano per il pannello di stampa del Mac o di Linux.
   stampaPreparazione: "Preparazione della stampa…",
-  stampaErroreTitolo: "La stampa non è stata preparata",
-  stampaErrore: "Nessun foglio è stato stampato. Riprova con «Stampa…»; se succede di nuovo, salva il progetto, poi chiudi l'applicazione e riaprila. Il sistema risponde: {dettaglio}",
+  // La stampa che non riesce, un testo per causa: i fogli non preparati; (Linux) nessun foglio fra le pagine scelte, {n} quanti
+  // sono; (Linux) i fogli non arrivati. «Tutte le pagine» è la voce della finestra di stampa di Linux.
+  stampaErroreTitolo: "La stampa non è riuscita",
+  stampaErrore: "Nessun foglio è stato stampato. Riprova con «Stampa…»; se succede di nuovo, salva il progetto, poi chiudi l'applicazione e riaprila.",
+  stampaErroreIntervallo: "Le pagine scelte nella finestra di stampa non ci sono: i fogli sono {n}. Riprova con «Stampa…» e scegli «Tutte le pagine», oppure pagine da 1 a {n}.",
+  stampaErroreIntervalloUno: "Le pagine scelte nella finestra di stampa non ci sono: il foglio è uno solo. Riprova con «Stampa…» e scegli «Tutte le pagine».",
+  stampaErroreConsegna: "I fogli non sono arrivati al file o alla stampante. Riprova con «Stampa…»: per un PDF scegli un altro nome o un'altra cartella, per una stampante controlla che sia accesa e collegata.",
   stampaPagina: "pagina {n} di {m}",
   stampaFoglio: "foglio {n} di {m} del flowchart",
   stampaValori: "Valori che il programma legge (input)",
@@ -1464,8 +1466,6 @@ export const it = {
   stampaOrizzontale: "Su fogli orizzontali",
   stampaAffiancati: "Flowchart e codice affiancati",
   stampaNotaAffiancati: "al posto del flowchart e del codice: su fogli orizzontali, il flowchart a sinistra e il codice a destra",
-  // Su Linux e sul Mac al posto della nota: lì i fogli si stampano tutti in verticale (misurato nel PDF).
-  stampaNotaAffiancatiInVerticale: "al posto del flowchart e del codice: il flowchart a sinistra e il codice a destra, più piccoli; una riga lunga del codice può restare tagliata",
   // Il perché accanto a una scelta spenta della «Stampa».
   stampaPercheAffiancati: "Si sceglie con «Flowchart» e «Codice in» spuntati.",
   stampaPercheVerso: "Si sceglie con «Codice in» spuntato.",
@@ -1561,7 +1561,7 @@ export const it = {
   caratteriPerRiga: "Caratteri di una riga della console",
   // Il menu dei linguaggi, nella stessa scheda: quali linguaggi hanno una scheda nella colonna del codice, e in che ordine.
   linguaggiDelCodice: "Linguaggi del codice generato",
-  linguaggiSpiegazione: "Nella colonna del codice ogni linguaggio attivo ha la sua scheda, nell'ordine di questo elenco: ▲ e ▼ spostano un linguaggio.",
+  linguaggiSpiegazione: "Nella colonna del codice ogni linguaggio attivo ha la sua scheda, nell'ordine di questo elenco: ↑ e ↓ spostano un linguaggio.",
   linguaggioSu: "Sposta {linguaggio} in alto",
   linguaggioGiu: "Sposta {linguaggio} in basso",
   almenoUnLinguaggio: "Almeno un linguaggio resta nel menu.",

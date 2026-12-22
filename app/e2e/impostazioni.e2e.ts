@@ -18,7 +18,7 @@
 // - Se il guscio non dà le preferenze, l'app parte lo stesso nella lingua del sistema coi colori predefiniti, e
 //   l'errore va nella console.
 // - Un campo rotto nel file delle preferenze scarta lui solo: gli altri restano (la lingua compresa).
-// - Il menu dei linguaggi in fondo alla scheda «Generale»: ▲ ▼ col fuoco sul pulsante della riga spostata (anche in cima, dove il
+// - Il menu dei linguaggi in fondo alla scheda «Generale»: ↑ ↓ col fuoco sul pulsante della riga spostata (anche in cima, dove il
 //   pulsante non fa nulla), l'ultimo acceso che non si spegne, le linguette nell'ordine dopo «Conferma», le preferenze
 //   scritte, e le stesse linguette (mostrata la prima) dopo un riavvio con quel file.
 // - I valori iniziali nel flowchart: nascosti, i blocchi sotto «Inizio» spariscono, e tornano mostrati. Il valore
@@ -482,7 +482,7 @@ test("ogni gruppo di opzioni sta in un riquadro, con la sua domanda dentro", asy
   expect({ gruppi, senzaRiquadro: esiti }).toEqual({ gruppi: GRUPPI_DELLE_IMPOSTAZIONI, senzaRiquadro: [] });
 });
 
-test("il menu dei linguaggi: ▲ ▼ spostano una riga col fuoco sul pulsante, l'ultimo acceso non si spegne, «Conferma» dà le linguette nell'ordine e le scrive, e al riavvio tornano", async ({ page }) => {
+test("il menu dei linguaggi: ↑ ↓ spostano una riga col fuoco sul pulsante, l'ultimo acceso non si spegne, «Conferma» dà le linguette nell'ordine e le scrive, e al riavvio tornano", async ({ page }) => {
   await apriVuota(page, { lingua: "it" });
   const genera = page.getByRole("banner").getByRole("button", { name: it.pannelloCodice, exact: true });
   const linguette = () => page.getByRole("region", { name: it.codiceGenerato, exact: true }).getByRole("tab");
@@ -497,7 +497,7 @@ test("il menu dei linguaggi: ▲ ▼ spostano una riga col fuoco sul pulsante, l
   const pulsante = (nome: string, su: boolean) => menu().getByRole("button", { name: riempi(su ? it.linguaggioSu : it.linguaggioGiu, { linguaggio: nome }), exact: true });
   const casella = (nome: string) => menu().getByRole("checkbox", { name: nome, exact: true });
   expect(await righe()).toEqual(["pseudocodice", "python", "c", "accademico (spento)", "typescript (spento)"]);
-  // ▲ sul C due volte: sale in cima, e il fuoco resta sul suo ▲ (fermo, raggiungibile); dalla tastiera, Invio.
+  // ↑ sul C due volte: sale in cima, e il fuoco resta sul suo ↑ (fermo, raggiungibile); dalla tastiera, Invio.
   await pulsante(it.linguaggioC, true).click();
   await expect(pulsante(it.linguaggioC, true)).toBeFocused();
   await page.keyboard.press("Enter");

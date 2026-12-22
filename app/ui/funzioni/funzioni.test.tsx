@@ -165,7 +165,8 @@ test("le schede: il programma principale per primo, una voce dell'elenco apre la
     (e) => e.getAttribute("data-scheda") ?? (e.hasAttribute("data-nuova-funzione") ? "+" : "elenco"),
   );
   expect(fila).toEqual(["f1", "+", "elenco"]);
-  expect(document.querySelector("[data-elenco-funzioni]")?.textContent).toBe(`${riempi(testi.elencoFunzioni, { n: "3" })} ▾`);
+  // «Procedure e funzioni (3)» col triangolo dei menu della barra.
+  expect([document.querySelector("[data-elenco-funzioni]")?.textContent, document.querySelector("[data-elenco-funzioni] [data-triangolo]")?.getAttribute("data-triangolo")]).toEqual([riempi(testi.elencoFunzioni, { n: "3" }), "giu"]);
   expect(didascaliaDeiDati()).toBe(riempi(testi.datiDelProgetto, { nome: "riferimento-media-voti-funzioni" }));
   await mostra("f3");
   expect(schede()).toEqual([`${testi.schedaPrincipale}`, `[valido ${testi.genereFunzione}]`]);
@@ -661,7 +662,7 @@ test("la finestra della funzione: il vettore con gli elementi e senza valore pre
   const f = finestra()!;
   const campo = (c: string) => f.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-campo="${c}"]`);
   // La stringa: la lunghezza scritta apre da sé le opzioni avanzate.
-  expect([campo("tipo")?.value, campo("forma")?.value, f.querySelector("details")?.open, campo("lunghezza")?.value, campo("dimensione")]).toEqual(["string", "semplice", true, "20", null]);
+  expect([campo("tipo")?.value, campo("forma")?.value, f.querySelector("details")?.open, f.querySelector("summary > [data-triangolo]")?.getAttribute("data-triangolo"), campo("lunghezza")?.value, campo("dimensione")]).toEqual(["string", "semplice", true, "su", "20", null]);
   // Il vettore: gli elementi compaiono, il valore predefinito no.
   await act(async () => void fireEvent.change(campo("forma")!, { target: { value: "vettore" } }));
   await act(async () => void fireEvent.change(campo("tipo")!, { target: { value: "integer" } }));
@@ -700,7 +701,7 @@ test("una funzione nuova che restituisce una stringa: le opzioni avanzate chiuse
   const f = finestra()!;
   await clic(f.querySelector("[data-altre-opzioni]")!);
   await act(async () => void fireEvent.change(f.querySelector('[data-campo="tipo"]')!, { target: { value: "string" } }));
-  expect([f.querySelector("details")?.open, f.querySelector("summary")?.textContent, f.querySelector<HTMLInputElement>('[data-campo="predefinito"]')?.value]).toEqual([false, testi.opzioniAvanzate, '""']);
+  expect([f.querySelector("details")?.open, f.querySelector("summary > [data-triangolo]")?.getAttribute("data-triangolo"), f.querySelector("summary")?.textContent, f.querySelector<HTMLInputElement>('[data-campo="predefinito"]')?.value]).toEqual([false, "giu", testi.opzioniAvanzate, '""']);
 });
 
 test("eliminare una funzione che restituisce un vettore: si tolgono le assegnazioni che la contengono, altrove resta", async () => {

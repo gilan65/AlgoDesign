@@ -2,7 +2,7 @@
 // esatto. Lo usano la finestra e la pagina dopo un errore nel disegno: per questo nessun componente di Ark UI.
 //
 // Il testo è la stringa che si scriverà, in un `<pre>` (a differenza di un campo non tocca i fine riga, e si disegna nella metà del tempo:
-// misurato). Resta nel documento anche nascosto: «Mostra il contenuto ▸» lo mostra, e allora prende il fuoco col Tab, così scorre con
+// misurato). Resta nel documento anche nascosto: «Mostra il contenuto» lo mostra, e allora prende il fuoco col Tab, così scorre con
 // la tastiera.
 //
 // La nota dice a elenco che cosa contiene il file; con la registrazione attiva le esecuzioni (compresa l'ultima fatta prima
@@ -13,6 +13,7 @@ import { tettoDelleEsecuzioni } from "../../core/registrazione/in-registrazione"
 import type { Dizionario } from "../../i18n/it";
 import { riempi } from "../../i18n/lingue";
 import type { PerSegnalare } from "../segnalazione";
+import { SegnoDiApertura } from "../Triangolo";
 import stili from "./Finestra.module.css";
 
 export function CorpoDellaSegnalazione({ segnalazione: { testo, registrate }, testi, consiglio }: { segnalazione: PerSegnalare; testi: Dizionario; consiglio?: string | undefined }): ReactElement {
@@ -41,7 +42,8 @@ export function CorpoDellaSegnalazione({ segnalazione: { testo, registrate }, te
           data-mostra-il-contenuto=""
           onClick={() => setMostrato(!mostrato)}
         >
-          {mostrato ? `${testi.segnalaNascondiContenuto} ▾` : `${testi.segnalaMostraContenuto} ▸`}
+          {mostrato ? testi.segnalaNascondiContenuto : testi.segnalaMostraContenuto}
+          <SegnoDiApertura aperto={mostrato} />
         </button>
       </p>
       <pre className={stili.testoEsatto} tabIndex={mostrato ? 0 : -1} hidden={!mostrato} aria-label={testi.segnalaTitolo} data-testo-della-segnalazione="">

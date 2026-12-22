@@ -258,7 +258,7 @@ test("SCENARIO gli altri rilievi del giro: segnalare un problema, i dati di una 
   await passo("una frase sola senza librerie", () =>
     importa.getByText("Scegli il progetto da cui copiare procedure e funzioni: la copia è di questo progetto, se l'altro cambia questo no.", { exact: true }).isVisible(),
   );
-  await passo("le librerie dietro «Altre opzioni ▸»", async () =>
+  await passo("le librerie dietro «Altre opzioni»", async () =>
     (await importa.getByRole("button", { name: /^Altre opzioni/ }).isVisible()) && !(await importa.getByText("Gruppo", { exact: true }).isVisible()),
   );
 });

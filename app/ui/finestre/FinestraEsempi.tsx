@@ -15,6 +15,7 @@ import { riempi, type Lingua } from "../../i18n/lingue";
 import { cerca, eGruppoFornito, gruppoDi, testoDelProblema, type Esempio, type EsempiDellaCartella, type GruppoDiEsempi } from "../esempi";
 import { gruppoValido } from "../nomi";
 import { MenuNelPunto } from "../dati/MenuDellaRiga";
+import { SegnoDiApertura } from "../Triangolo";
 import { Descrizione, Finestra, Rinuncia, stili } from "./Finestra";
 
 /** La voce «Nuovo gruppo…» dell'elenco dei gruppi: una barra, che il nome di un gruppo non può avere. */
@@ -166,8 +167,8 @@ function Contenuto({
               <section key={g.nome} className={stili.gruppoDegliEsempi} data-gruppo={g.nome}>
                 <div className={stili.testaDelGruppo}>
                   <button type="button" className={stili.nomeDelGruppo} aria-expanded={aperto} onClick={cercando ? undefined : () => cambia(g.nome, !aperto)}>
-                    <span aria-hidden="true" className={stili.freccia}>
-                      {aperto ? "▾" : "▸"}
+                    <span className={stili.freccia}>
+                      <SegnoDiApertura aperto={aperto} prima />
                     </span>
                     {g.nome}
                     <span className={stili.quanti}>({g.esempi.length})</span>

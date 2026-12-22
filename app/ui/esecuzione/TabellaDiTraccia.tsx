@@ -62,6 +62,7 @@ import { dizionari, riempi, type Lingua } from "../../i18n/lingue";
 import { MenuNelPunto } from "../dati/MenuDellaRiga";
 import { tastoDellEsecuzione } from "./tasti";
 import { testiDelDisegno } from "../disegno/testi";
+import { SegnoDiApertura } from "../Triangolo";
 import type { ColonneFerme } from "../preferenze";
 import {
   colonneMostrate,
@@ -639,20 +640,26 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
       }),
     [voci, tabella],
   );
-  // La colonna del passo: quella del primo dato cambiato dall'ultima azione, nell'ordine mostrato; senza un dato cambiato,
-  // la condizione o lo scritto, se l'azione li ha. Dopo ogni passo la tabella scorre di lato fino a lei (se non si vede già
+  // La colonna del passo: quella del primo dato cambiato dall'ultima azione, nell'ordine mostrato, o il gruppo chiuso che lo
+  // contiene; senza un dato cambiato, la condizione o lo scritto, se l'azione li ha. Dopo ogni passo la tabella scorre di lato fino a lei (se non si vede già
   // intera) e la segna: l'ordine delle colonne non cambia.
   const ultimaRiga = righe.at(-1);
+  const colonnaCambiata = useMemo((): string | null => {
+    if (ultimaRiga === undefined) return null;
+    const cambia = (cella: number) => cella < tabella.colonne.length && ultimaRiga.valori[cella]!.cambiata;
+    const aperta = voci.find((v) => v.genere === "colonna" && cambia(v.m.cella));
+    const v = aperta ?? voci.find((x) => x.genere === "chiuso" && x.celle.some(cambia));
+    return v === undefined ? null : v.genere === "colonna" ? v.m.chiave : chiaveDelChiuso(v.blocco);
+  }, [ultimaRiga, voci, tabella]);
   const colonnaDelPasso = useMemo((): string | null => {
     if (ultimaRiga === undefined) return null;
+    if (colonnaCambiata !== null) return colonnaCambiata;
     const n = tabella.colonne.length;
     const colonne = voci.flatMap((v) => (v.genere === "colonna" ? [v.m] : []));
-    const cambiata = colonne.find((m) => m.cella < n && ultimaRiga.valori[m.cella]!.cambiata);
-    if (cambiata) return cambiata.chiave;
     if (ultimaRiga.condizione !== "") return colonne.find((m) => m.cella === n)?.chiave ?? null;
     if (ultimaRiga.scrive !== "") return colonne.find((m) => m.cella === n + 1)?.chiave ?? null;
     return null;
-  }, [ultimaRiga, voci, tabella]);
+  }, [ultimaRiga, colonnaCambiata, voci, tabella]);
   // Le colonne da portare in vista dopo il passo: quella del passo; ma se il passo non ha cambiato nessun dato (una
   // scelta, una scrittura) e c'è una prossima regola, le colonne dei dati che lei nomina, nell'ordine mostrato: in pausa
   // ci si chiede «che cosa farà?», e «Condizione» e «Scrive» stanno in fondo, dopo tutti i dati (misurato: a 1093 nessun
@@ -661,8 +668,7 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
     if (colonnaDelPasso === null) return [];
     const n = tabella.colonne.length;
     const colonne = voci.flatMap((v) => (v.genere === "colonna" ? [v.m] : []));
-    const datoCambiato = ultimaRiga !== undefined && colonne.some((m) => m.cella < n && ultimaRiga.valori[m.cella]!.cambiata);
-    if (datoCambiato || prossima === undefined) return [colonnaDelPasso];
+    if (colonnaCambiata !== null || prossima === undefined) return [colonnaDelPasso];
     // Il nome del dato della colonna: il gruppo, senza «funzione › » per i dati di una funzione (il testo della regola
     // nomina «n», non «fattoriale › n»).
     const dato = (cella: number) => {
@@ -676,7 +682,7 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
     const destinazione = prossima.includes("←") ? prossima.slice(0, prossima.indexOf("←")) : "";
     const cambiera = usate.find((m) => nomina(destinazione, dato(m.cella)));
     return cambiera === undefined ? usate.map((m) => m.chiave) : [...usate.filter((m) => m !== cambiera).map((m) => m.chiave), cambiera.chiave];
-  }, [colonnaDelPasso, ultimaRiga, voci, tabella, prossima]);
+  }, [colonnaDelPasso, colonnaCambiata, voci, tabella, prossima]);
   const segnoDellaColonna = useRef<HTMLDivElement>(null);
   // Il segno: un riquadro solo, sopra la colonna e alto quanto la tabella (le righe non si ridisegnano); misurato a ogni
   // disegno, perché la colonna si allarga e si sposta.
@@ -684,7 +690,7 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
     const c = contenitore.current;
     const s = segnoDellaColonna.current;
     if (!c || !s) return;
-    const th = colonnaDelPasso === null ? null : c.querySelector<HTMLElement>(`thead th[data-colonna="${CSS.escape(colonnaDelPasso)}"]`);
+    const th = colonnaDelPasso === null ? null : intestazioneDelPasso(c, colonnaDelPasso);
     const t = c.querySelector("table");
     if (!th || !t || !visibile) {
       s.hidden = true;
@@ -711,7 +717,7 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
     const x = c.scrollLeft;
     k.style.left = "0px";
     c.scrollLeft = x;
-    const ths = colonneInVista.flatMap((chiave) => c.querySelector<HTMLElement>(`thead th[data-colonna="${CSS.escape(chiave)}"]`) ?? []);
+    const ths = colonneInVista.flatMap((chiave) => intestazioneDelPasso(c, chiave) ?? []);
     if (ths.length > 0) {
       // Le colonne da mostrare come un riquadro solo, dalla sinistra della prima alla destra dell'ultima; se non ci sta,
       // l'ultima dell'elenco, la più importante (il dato che la regola cambierà).
@@ -1139,9 +1145,12 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
                       colSpan={g.voci.length}
                       rowSpan={g.voci[0]!.genere === "chiuso" ? 2 : undefined}
                       className={stili.gruppo}
+                      data-chiusa={g.voci[0]!.genere === "chiuso" ? chiaveDelChiuso(g.blocco) : undefined}
                     >
                       <button type="button" className={stili.nomeDelGruppo} aria-expanded={g.voci[0]!.genere !== "chiuso"} data-gruppo-di={g.blocco} onClick={() => apriOChiudi(g.blocco!)}>
-                        <span aria-hidden="true">{g.voci[0]!.genere === "chiuso" ? "▸" : "▾"}</span> {nomeDelGruppo(g.blocco)}
+                        {/* Le colonne si aprono di lato, non lì sotto. */}
+                        <SegnoDiApertura aperto={g.voci[0]!.genere !== "chiuso"} diLato prima />
+                        {nomeDelGruppo(g.blocco)}
                       </button>
                     </th>
                   ),
@@ -1265,7 +1274,12 @@ const classeDell = (cella: number, n: number) => (cella < n ? stili.valore : cel
 
 /** Un'intestazione delle colonne ferme a sinistra («#», «Regola» e quelle scelte). */
 const ferma = (h: HTMLElement) => getComputedStyle(h).position === "sticky" && getComputedStyle(h).left !== "auto";
-const intestazioni = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>("thead tr:last-child th")];
+/** Le intestazioni delle colonne: l'ultima riga e, coi gruppi delle funzioni, quelle che occupano le due righe («#», «Regola»,
+ * la condizione, lo scritto, un gruppo chiuso), che stanno nella prima. */
+const intestazioni = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>('thead tr:last-child th, thead th[rowspan="2"]')];
+/** La chiave della colonna sola di un gruppo chiuso, e l'intestazione di una colonna o di un gruppo chiuso dalla sua chiave. */
+const chiaveDelChiuso = (blocco: string) => `#chiuso ${blocco}`;
+const intestazioneDelPasso = (c: HTMLElement, chiave: string) => c.querySelector<HTMLElement>(`thead th[data-colonna="${CSS.escape(chiave)}"], thead th[data-chiusa="${CSS.escape(chiave)}"]`);
 
 /** Il bordo destro delle colonne ferme, nella finestra (senza contare `tranne`). */
 function bordoDelleFerme(c: HTMLElement, tranne: HTMLElement | null): number {

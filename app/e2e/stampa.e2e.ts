@@ -130,8 +130,8 @@ test("[Stampa] tutte le parti del riferimento della tappa 3: le predefinite, le 
   const prima = await page.evaluate(() => document.adoptedStyleSheets.length);
   await (await voceDelMenu(page, it.stampa)).click();
   await expect(finestra(page)).toBeVisible();
-  // Il consiglio sul PDF del sistema che il motore dichiara: su Linux «Stampa su file» e i limiti del WebKitGTK, sul Mac
-  // il pulsante «PDF» e i limiti del WebKit del Mac; gli altri testi non ci sono.
+  // Il consiglio sul PDF del sistema che il motore dichiara: su Linux «Stampa su file», sul Mac il pulsante «PDF»; gli altri
+  // testi non ci sono.
   const motore = await page.evaluate(() => navigator.userAgent);
   const consigli = [it.stampaConsiglioPdf, it.stampaConsiglioPdfLinux, it.stampaConsiglioPdfMac];
   const consiglio = motore.includes("Macintosh") ? it.stampaConsiglioPdfMac : motore.includes("Linux") ? it.stampaConsiglioPdfLinux : it.stampaConsiglioPdf;
@@ -412,7 +412,7 @@ test("[Stampa] la nota dei flowchart ristretti: ai punti scelti, coi punti del n
   await page.keyboard.press("Control+p");
   // Il flowchart da solo, sul foglio intero (senza il codice gli affiancati non escono).
   await casella(page, it.stampaCodice).uncheck();
-  // La grandezza minima del testo sta dietro «Altre opzioni ▸».
+  // La grandezza minima del testo sta dietro «Altre opzioni».
   await finestra(page).getByRole("button", { name: new RegExp(`^${it.altreOpzioni}`) }).click();
   const nota = finestra(page).locator("[data-ristretti]");
   const campo = finestra(page).getByRole("spinbutton", { name: it.stampaPunti, exact: true });
@@ -657,12 +657,12 @@ test("[Stampa] un linguaggio che non dà il codice: «Accademico» acceso nel me
   expect({ vista, premessa: mezzo !== "" && intero === "" }).toEqual({ vista: intero, premessa: true });
 });
 
-// Dove il motore stampa tutti i fogli in verticale (Linux e il Mac), la finestra non promette fogli orizzontali agli
-// affiancati; su Windows sì. Il sistema è quello che il motore dichiara.
+// I fogli sono gli stessi sui tre sistemi e la finestra dice la stessa cosa: cambia solo il consiglio sul PDF. Il sistema è quello
+// che il motore dichiara.
 const SISTEMI = [
-  { nome: "Windows", userAgent: WINDOWS, nota: it.stampaNotaAffiancati, consiglio: it.stampaConsiglioPdf },
-  { nome: "Linux", userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15", nota: it.stampaNotaAffiancatiInVerticale, consiglio: it.stampaConsiglioPdfLinux },
-  { nome: "Mac", userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15", nota: it.stampaNotaAffiancatiInVerticale, consiglio: it.stampaConsiglioPdfMac },
+  { nome: "Windows", userAgent: WINDOWS, consiglio: it.stampaConsiglioPdf },
+  { nome: "Linux", userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15", consiglio: it.stampaConsiglioPdfLinux },
+  { nome: "Mac", userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15", consiglio: it.stampaConsiglioPdfMac },
 ];
 for (const s of SISTEMI)
   test.describe(`su ${s.nome}`, () => {
@@ -672,7 +672,7 @@ for (const s of SISTEMI)
       await (await voceDelMenu(page, it.stampa)).click();
       await expect(finestra(page)).toContainText(s.consiglio);
       const nota = casella(page, it.stampaAffiancati).locator("xpath=ancestor::label");
-      await expect(nota).toHaveText(it.stampaAffiancati + s.nota);
+      await expect(nota).toHaveText(it.stampaAffiancati + it.stampaNotaAffiancati);
       await expect(finestra(page)).toContainText(it.stampaPercheVerso);
       await casella(page, it.stampaCodice).check();
       await expect(finestra(page)).not.toContainText(it.stampaPercheVerso);

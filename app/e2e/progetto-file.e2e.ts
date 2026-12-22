@@ -522,7 +522,7 @@ const gruppo = (f: Locator, nome: string) => f.locator(`section[data-gruppo="${n
 const nomeDelGruppo = (f: Locator, nome: string) => gruppo(f, nome).locator("button[aria-expanded]");
 /** I gruppi come li mostra la finestra: nome, quanti esempi, se è aperto. */
 const gruppiMostrati = (f: Locator) =>
-  f.locator("section").evaluateAll((s) => s.map((x) => `${x.querySelector("button")!.textContent!.slice(1)}${x.querySelector("button")!.getAttribute("aria-expanded") === "true" ? " aperto" : ""}`));
+  f.locator("section").evaluateAll((s) => s.map((x) => `${x.querySelector("button")!.textContent!}${x.querySelector("button")!.getAttribute("aria-expanded") === "true" ? " aperto" : ""}`));
 /** I file della cartella degli esempi del guscio simulato («gruppo/nome»), senza i segni dei gruppi. */
 const fileDegliEsempi = async (page: Page) => Object.keys((await finzione(page)).esempi ?? {}).filter((k) => !k.endsWith("/")).sort();
 /** I dodici forniti, gruppo per gruppo, come chiavi della cartella simulata. */

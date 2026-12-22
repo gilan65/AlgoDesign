@@ -21,8 +21,42 @@ use std::sync::Mutex;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::Duration;
 
+/// Un errore della stampa: il genere, che l'interfaccia dice con parole sue, e il dettaglio (`ui/stampa/errore.ts`).
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct Errore {
+    genere: &'static str,
+    dettaglio: String,
+}
+
+impl Errore {
+    /// Un guasto nostro: il dettaglio serve a chi lo cerca, l'interfaccia lo annota e non lo mostra.
+    pub fn interno(dettaglio: impl Into<String>) -> Self {
+        Errore { genere: "interno", dettaglio: dettaglio.into() }
+    }
+    /// I fogli non si sono preparati, con le parole del motore o del sistema.
+    pub fn sistema(e: impl std::fmt::Display) -> Self {
+        Errore { genere: "sistema", dettaglio: e.to_string() }
+    }
+    /// I fogli non sono arrivati al file o alla stampante scelti, con le parole del sistema.
+    #[cfg(any(test, target_os = "linux"))]
+    pub fn consegna(e: impl std::fmt::Display) -> Self {
+        Errore { genere: "consegna", dettaglio: e.to_string() }
+    }
+    /// Nessuno dei `fogli` è fra le pagine scelte: il dettaglio è quanti sono.
+    #[cfg(any(test, target_os = "linux"))]
+    fn intervallo(fogli: usize) -> Self {
+        Errore { genere: "intervallo", dettaglio: fogli.to_string() }
+    }
+}
+
+impl From<composizione::Guasto> for Errore {
+    fn from(g: composizione::Guasto) -> Self {
+        Errore::interno(g.to_string())
+    }
+}
+
 /// Come finisce un'operazione di stampa del sistema: riuscita o no (`Ok(false)` è anche «Annulla»), o perché non è partita.
-pub type Esito = Result<bool, String>;
+pub type Esito = Result<bool, Errore>;
 
 /// Quanto si aspetta il motore per un gruppo di fogli: di solito meno di un secondo. Su Linux il motore è molto più lento con
 /// tanti fogli (45 secondi per 768, in una macchina virtuale con due processori), e il limite non deve fermare chi lavora.
@@ -45,33 +79,33 @@ struct Gruppi {
 impl Gruppi {
     /// La parte dove va il gruppo, se è il suo posto. Il primo del contenuto comincia una stampa nuova: ciò che resta di
     /// quella di prima si butta.
-    fn parte(&mut self, parte: &str, indice: u32) -> Result<&mut Vec<Vec<u8>>, String> {
+    fn parte(&mut self, parte: &str, indice: u32) -> Result<&mut Vec<Vec<u8>>, Errore> {
         if parte == "contenuto" && indice == 0 {
             *self = Gruppi::default();
         }
         let dove = match parte {
             "contenuto" => &mut self.contenuto,
             "righe" => &mut self.righe,
-            altra => return Err(format!("parte della stampa sconosciuta: {altra}")),
+            altra => return Err(Errore::interno(format!("parte della stampa sconosciuta: {altra}"))),
         };
         if dove.len() != indice as usize {
-            return Err(format!("gruppo {parte} {indice} fuori posto: ce ne sono {}", dove.len()));
+            return Err(Errore::interno(format!("gruppo {parte} {indice} fuori posto: ce ne sono {}", dove.len())));
         }
         Ok(dove)
     }
 
     /// Il PDF finito, coi soli fogli `quali` se dati (`composizione::componi`).
-    fn composti(&self, quali: Option<&[usize]>) -> Result<Vec<u8>, String> {
+    fn composti(&self, quali: Option<&[usize]>) -> Result<Vec<u8>, Errore> {
         let [c, r] = [&self.contenuto, &self.righe].map(|v| v.iter().map(Vec::as_slice).collect::<Vec<_>>());
-        composizione::componi(&c, &r, quali).map_err(|e| e.to_string())
+        Ok(composizione::componi(&c, &r, quali)?)
     }
 }
 
 /// Un file nella cartella temporanea della stampa, che c'è solo per il tempo di `usa`, anche se finisce con un errore.
-fn col_file_temporaneo<T>(cartella: &Path, usa: impl FnOnce(&Path) -> Result<T, String>) -> Result<T, String> {
+fn col_file_temporaneo<T>(cartella: &Path, usa: impl FnOnce(&Path) -> Result<T, Errore>) -> Result<T, Errore> {
     // Resta solo se una stampa di prima ha scritto dopo che non la si aspettava più.
     let _ = std::fs::remove_dir_all(cartella);
-    std::fs::create_dir_all(cartella).map_err(|e| format!("la cartella temporanea della stampa: {e}"))?;
+    std::fs::create_dir_all(cartella).map_err(Errore::sistema)?;
     let esito = usa(&cartella.join("gruppo.pdf"));
     let _ = std::fs::remove_dir_all(cartella);
     esito
@@ -87,22 +121,22 @@ impl StampaInCorso {
     }
 
     /// Un gruppo: `stampa` lo scrive nel file dato, dentro `cartella`, che c'è solo per questo tempo; risponde i fogli usciti.
-    fn gruppo(&self, cartella: &Path, parte: &str, indice: u32, stampa: impl FnOnce(&Path) -> Result<(), String>) -> Result<u32, String> {
+    fn gruppo(&self, cartella: &Path, parte: &str, indice: u32, stampa: impl FnOnce(&Path) -> Result<(), Errore>) -> Result<u32, Errore> {
         self.gruppi().parte(parte, indice)?;
         let pdf = col_file_temporaneo(cartella, |file| {
             stampa(file)?;
-            std::fs::read(file).map_err(|e| format!("il PDF del gruppo: {e}"))
+            std::fs::read(file).map_err(|e| Errore::interno(format!("il PDF del gruppo: {e}")))
         })?;
-        let fogli = composizione::quanti_fogli(&pdf).map_err(|e| e.to_string())?;
+        let fogli = composizione::quanti_fogli(&pdf)?;
         self.gruppi().parte(parte, indice)?.push(pdf);
-        u32::try_from(fogli).map_err(|e| e.to_string())
+        u32::try_from(fogli).map_err(|e| Errore::interno(e.to_string()))
     }
 
     /// I gruppi stampati, che devono essere quanti l'interfaccia dice, e il loro PDF finito; i gruppi escono di qui.
-    fn composto(&self, contenuto: u32, righe: u32) -> Result<(Gruppi, Vec<u8>), String> {
+    fn composto(&self, contenuto: u32, righe: u32) -> Result<(Gruppi, Vec<u8>), Errore> {
         let g = std::mem::take(&mut *self.gruppi());
         if (g.contenuto.len(), g.righe.len()) != (contenuto as usize, righe as usize) {
-            return Err(format!("gruppi stampati {} e {}, attesi {contenuto} e {righe}", g.contenuto.len(), g.righe.len()));
+            return Err(Errore::interno(format!("gruppi stampati {} e {}, attesi {contenuto} e {righe}", g.contenuto.len(), g.righe.len())));
         }
         let pdf = g.composti(None)?;
         Ok((g, pdf))
@@ -178,24 +212,24 @@ fn cartella_della_stampa() -> PathBuf {
 }
 
 /// Aspetta la fine della stampa di un gruppo, al massimo `limite`.
-fn attendi_il_gruppo(fine: &Receiver<Esito>, limite: Duration) -> Result<(), String> {
+fn attendi_il_gruppo(fine: &Receiver<Esito>, limite: Duration) -> Result<(), Errore> {
     match fine.recv_timeout(limite) {
         Ok(Ok(true)) => Ok(()),
-        Ok(Ok(false)) => Err("il motore non ha stampato il gruppo".to_owned()),
+        Ok(Ok(false)) => Err(Errore::interno("il motore non ha stampato il gruppo")),
         Ok(Err(e)) => Err(e),
-        Err(RecvTimeoutError::Timeout) => Err(format!("il motore non ha finito di stampare in {} secondi", limite.as_secs())),
-        Err(RecvTimeoutError::Disconnected) => Err("la finestra non ha risposto alla stampa".to_owned()),
+        Err(RecvTimeoutError::Timeout) => Err(Errore::interno(format!("il motore non ha finito di stampare in {} secondi", limite.as_secs()))),
+        Err(RecvTimeoutError::Disconnected) => Err(Errore::interno("la finestra non ha risposto alla stampa")),
     }
 }
 
 /// Aspetta la chiusura del pannello: il tempo lo decide chi stampa. Se la fine non arriva e il pannello non c'è più per due
 /// sguardi di fila (`aperto`, uno ogni `ogni`), vale come chiuso: `Stampa…` non deve restare spenta fino al riavvio.
-fn attendi_la_chiusura(fine: &Receiver<Esito>, ogni: Duration, mut aperto: impl FnMut() -> bool) -> Result<(), String> {
+fn attendi_la_chiusura(fine: &Receiver<Esito>, ogni: Duration, mut aperto: impl FnMut() -> bool) -> Result<(), Errore> {
     let mut senza = 0;
     loop {
         match fine.recv_timeout(ogni) {
             Ok(esito) => return esito.map(drop),
-            Err(RecvTimeoutError::Disconnected) => return Err("la finestra non ha aperto il pannello di stampa".to_owned()),
+            Err(RecvTimeoutError::Disconnected) => return Err(Errore::interno("la finestra non ha aperto il pannello di stampa")),
             Err(RecvTimeoutError::Timeout) => {
                 senza = if aperto() { 0 } else { senza + 1 };
                 if senza == 2 {
@@ -212,7 +246,7 @@ fn attendi_la_chiusura(fine: &Receiver<Esito>, ogni: Duration, mut aperto: impl 
 /// Su Windows, dove stampa il motore, risponde con un errore.
 #[tauri::command(async)]
 #[allow(clippy::too_many_arguments)]
-pub fn stampa_gruppo(finestra: tauri::WebviewWindow, stampa: tauri::State<'_, StampaInCorso>, parte: String, indice: u32, orizzontale: bool, sopra: f64, destra: f64, sotto: f64, sinistra: f64) -> Result<u32, String> {
+pub fn stampa_gruppo(finestra: tauri::WebviewWindow, stampa: tauri::State<'_, StampaInCorso>, parte: String, indice: u32, orizzontale: bool, sopra: f64, destra: f64, sotto: f64, sinistra: f64) -> Result<u32, Errore> {
     #[cfg(any(target_os = "macos", target_os = "linux"))]
     {
         let da = std::time::Instant::now();
@@ -230,7 +264,7 @@ pub fn stampa_gruppo(finestra: tauri::WebviewWindow, stampa: tauri::State<'_, St
                     #[cfg(target_os = "linux")]
                     crate::stampa_linux::stampa_su_file(&w.inner(), &file, orizzontale, margini, dillo);
                 })
-                .map_err(|e| e.to_string())?;
+                .map_err(|e| Errore::interno(e.to_string()))?;
             attendi_il_gruppo(&fine, LIMITE_DEL_GRUPPO)
         });
         eprintln!("stampa: {parte} {indice}, fogli {fogli:?}, {} ms", da.elapsed().as_millis());
@@ -239,7 +273,7 @@ pub fn stampa_gruppo(finestra: tauri::WebviewWindow, stampa: tauri::State<'_, St
     #[cfg(not(any(target_os = "macos", target_os = "linux")))]
     {
         let _ = (finestra, stampa, parte, indice, orizzontale, sopra, destra, sotto, sinistra);
-        Err(SENZA_GRUPPI.to_owned())
+        Err(Errore::interno(SENZA_GRUPPI))
     }
 }
 
@@ -247,11 +281,11 @@ pub fn stampa_gruppo(finestra: tauri::WebviewWindow, stampa: tauri::State<'_, St
 /// col nome proposto per il file; risponde quando il pannello si è chiuso, dopo la stampa o con «Annulla». Un errore c'è
 /// solo se il pannello non si è aperto o, su Linux, se i fogli scelti lì non sono arrivati al file o alla stampante.
 #[tauri::command(async)]
-pub fn apri_stampa(finestra: tauri::WebviewWindow, stampa: tauri::State<'_, StampaInCorso>, contenuto: u32, righe: u32, nome: String) -> Result<(), String> {
+pub fn apri_stampa(finestra: tauri::WebviewWindow, stampa: tauri::State<'_, StampaInCorso>, contenuto: u32, righe: u32, nome: String) -> Result<(), Errore> {
     #[cfg(target_os = "macos")]
     {
         let da = std::time::Instant::now();
-        let (_, pdf) = stampa.composto(contenuto, righe).inspect_err(|e| eprintln!("stampa: PDF non composto: {e}"))?;
+        let (_, pdf) = stampa.composto(contenuto, righe).inspect_err(|e| eprintln!("stampa: PDF non composto: {e:?}"))?;
         eprintln!("stampa: composti {contenuto} e {righe} gruppi, {} byte, {} ms", pdf.len(), da.elapsed().as_millis());
         let (dillo, fine) = std::sync::mpsc::channel();
         finestra
@@ -259,7 +293,7 @@ pub fn apri_stampa(finestra: tauri::WebviewWindow, stampa: tauri::State<'_, Stam
                 // SAFETY: come in `stampa_gruppo`.
                 unsafe { crate::stampa_mac::apri_il_pannello(w.ns_window().cast(), &pdf, &nome, dillo) }
             })
-            .map_err(|e| e.to_string())?;
+            .map_err(|e| Errore::interno(e.to_string()))?;
         let aperto = || {
             let (dillo, c_e) = std::sync::mpsc::channel();
             // SAFETY: come sopra. Un filo principale occupato non vuol dire un pannello chiuso.
@@ -268,24 +302,24 @@ pub fn apri_stampa(finestra: tauri::WebviewWindow, stampa: tauri::State<'_, Stam
             });
             chiesto.is_ok() && c_e.recv_timeout(OGNI_QUANTO).unwrap_or(true)
         };
-        attendi_la_chiusura(&fine, OGNI_QUANTO, aperto).inspect_err(|e| eprintln!("stampa: pannello non aperto: {e}"))
+        attendi_la_chiusura(&fine, OGNI_QUANTO, aperto).inspect_err(|e| eprintln!("stampa: pannello non aperto: {e:?}"))
     }
     #[cfg(target_os = "linux")]
     {
         let da = std::time::Instant::now();
-        let (gruppi, pdf) = stampa.composto(contenuto, righe).inspect_err(|e| eprintln!("stampa: PDF non composto: {e}"))?;
-        let fogli = composizione::quanti_fogli(&pdf).map_err(|e| e.to_string())?;
+        let (gruppi, pdf) = stampa.composto(contenuto, righe).inspect_err(|e| eprintln!("stampa: PDF non composto: {e:?}"))?;
+        let fogli = composizione::quanti_fogli(&pdf)?;
         eprintln!("stampa: composti {contenuto} e {righe} gruppi, {fogli} fogli, {} byte, {} ms", pdf.len(), da.elapsed().as_millis());
         // I fogli scelti nel dialogo, in un file che `prendi` apre e che poi non c'è più.
-        let consegna = move |scelta: &Scelta, prendi: &dyn Fn(&Path) -> Result<(), String>| {
+        let consegna = move |scelta: &Scelta, prendi: &dyn Fn(&Path) -> Result<(), Errore>| {
             let quali = scelta.fogli(fogli);
             if quali.is_empty() {
-                return Err(format!("nessun foglio nell'intervallo scelto: i fogli sono {fogli}"));
+                return Err(Errore::intervallo(fogli));
             }
             let pdf = gruppi.composti(Some(&quali))?;
             eprintln!("stampa: scelti {} fogli su {fogli}, {} byte", quali.len(), pdf.len());
             col_file_temporaneo(&cartella_della_stampa(), |file| {
-                std::fs::write(file, &pdf).map_err(|e| format!("il PDF della stampa: {e}"))?;
+                std::fs::write(file, &pdf).map_err(Errore::sistema)?;
                 prendi(file)
             })
         };
@@ -293,13 +327,13 @@ pub fn apri_stampa(finestra: tauri::WebviewWindow, stampa: tauri::State<'_, Stam
         let proposto = nome_di_file(&nome);
         finestra
             .with_webview(move |w| crate::stampa_linux::apri_il_dialogo(&w.inner(), &nome, &proposto, consegna, dillo))
-            .map_err(|e| e.to_string())?;
-        attendi_la_chiusura(&fine, OGNI_QUANTO, crate::stampa_linux::dialogo_aperto).inspect_err(|e| eprintln!("stampa: non riuscita: {e}"))
+            .map_err(|e| Errore::interno(e.to_string()))?;
+        attendi_la_chiusura(&fine, OGNI_QUANTO, crate::stampa_linux::dialogo_aperto).inspect_err(|e| eprintln!("stampa: non riuscita: {e:?}"))
     }
     #[cfg(not(any(target_os = "macos", target_os = "linux")))]
     {
         let _ = (finestra, stampa, contenuto, righe, nome);
-        Err(SENZA_GRUPPI.to_owned())
+        Err(Errore::interno(SENZA_GRUPPI))
     }
 }
 
@@ -314,8 +348,8 @@ mod prove {
     const CONTENUTO: &[u8] = include_bytes!("../dati-di-prova/linux-contenuto.pdf");
     const RIGHE: &[u8] = include_bytes!("../dati-di-prova/linux-righe.pdf");
 
-    fn scrive(pdf: &[u8]) -> impl FnOnce(&Path) -> Result<(), String> + '_ {
-        move |file| std::fs::write(file, pdf).map_err(|e| e.to_string())
+    fn scrive(pdf: &[u8]) -> impl FnOnce(&Path) -> Result<(), Errore> + '_ {
+        move |file| std::fs::write(file, pdf).map_err(Errore::sistema)
     }
 
     #[test]
@@ -340,7 +374,7 @@ mod prove {
         // I fogli scelti nel dialogo si compongono dagli stessi gruppi.
         assert_eq!(composizione::quanti_fogli(&gruppi.composti(Some(&[0, 0])).unwrap()), Ok(2));
         // I gruppi sono usciti dalla memoria: un secondo pannello senza una stampa nuova non si apre.
-        assert_eq!(s.composto(1, 1).err(), Some("gruppi stampati 0 e 0, attesi 1 e 1".to_owned()));
+        assert_eq!(s.composto(1, 1).err(), Some(Errore::interno("gruppi stampati 0 e 0, attesi 1 e 1")));
         std::fs::remove_dir_all(&base).unwrap();
     }
 
@@ -353,13 +387,13 @@ mod prove {
         // Il motore scrive metà file e poi dice di no; un file che non è un PDF; un file mai scritto.
         let a_meta = |file: &Path| {
             std::fs::write(file, b"%PDF-1.3").unwrap();
-            Err("il motore non stampa".to_owned())
+            Err(Errore::sistema("il motore non stampa"))
         };
-        assert_eq!(s.gruppo(&cartella, "contenuto", 1, a_meta), Err("il motore non stampa".to_owned()));
+        assert_eq!(s.gruppo(&cartella, "contenuto", 1, a_meta), Err(Errore::sistema("il motore non stampa")));
         assert!(!cartella.exists());
         assert!(s.gruppo(&cartella, "contenuto", 1, scrive(b"niente")).is_err());
         assert!(!cartella.exists());
-        assert!(s.gruppo(&cartella, "contenuto", 1, |_| Ok(())).unwrap_err().starts_with("il PDF del gruppo"));
+        assert!(s.gruppo(&cartella, "contenuto", 1, |_| Ok(())).unwrap_err().dettaglio.starts_with("il PDF del gruppo"));
         assert!(!cartella.exists());
         // Ciò che una stampa abbandonata ha lasciato si toglie alla prossima.
         std::fs::create_dir_all(&cartella).unwrap();
@@ -374,7 +408,7 @@ mod prove {
     fn un_gruppo_fuori_posto_non_si_stampa() {
         let base = crate::cartella_di_prova("stampa-posto");
         let s = StampaInCorso::default();
-        let mai = |_: &Path| -> Result<(), String> { panic!("non si doveva stampare") };
+        let mai = |_: &Path| -> Result<(), Errore> { panic!("non si doveva stampare") };
         assert!(s.gruppo(&base, "contenuto", 1, mai).is_err());
         assert!(s.gruppo(&base, "righe", 1, mai).is_err());
         assert!(s.gruppo(&base, "copertina", 0, mai).is_err());
@@ -412,14 +446,14 @@ mod prove {
     #[test]
     fn un_motore_che_non_finisce_ha_un_limite() {
         let (dillo, fine) = channel::<Esito>();
-        assert_eq!(attendi_il_gruppo(&fine, Duration::from_millis(20)), Err("il motore non ha finito di stampare in 0 secondi".to_owned()));
+        assert_eq!(attendi_il_gruppo(&fine, Duration::from_millis(20)), Err(Errore::interno("il motore non ha finito di stampare in 0 secondi")));
         // Finisce tardi: chi lo dice non trova più nessuno, e non succede nulla.
         dillo.send(Ok(true)).unwrap();
         assert_eq!(attendi_il_gruppo(&fine, Duration::from_millis(20)), Ok(()));
         dillo.send(Ok(false)).unwrap();
         assert!(attendi_il_gruppo(&fine, Duration::from_millis(20)).is_err());
-        dillo.send(Err("manca la finestra".to_owned())).unwrap();
-        assert_eq!(attendi_il_gruppo(&fine, Duration::from_millis(20)), Err("manca la finestra".to_owned()));
+        dillo.send(Err(Errore::interno("manca la finestra"))).unwrap();
+        assert_eq!(attendi_il_gruppo(&fine, Duration::from_millis(20)), Err(Errore::interno("manca la finestra")));
         // La finestra chiusa prima di cominciare: chi doveva dirlo non c'è più.
         drop(dillo);
         assert!(attendi_il_gruppo(&fine, Duration::from_secs(60)).is_err());
@@ -446,7 +480,17 @@ mod prove {
         assert_eq!(visto.next(), None);
         // Mai aperto.
         let (dillo, fine) = channel::<Esito>();
-        dillo.send(Err("il PDF non si legge".to_owned())).unwrap();
-        assert_eq!(attendi_la_chiusura(&fine, ogni, || true), Err("il PDF non si legge".to_owned()));
+        dillo.send(Err(Errore::interno("il PDF non si legge"))).unwrap();
+        assert_eq!(attendi_la_chiusura(&fine, ogni, || true), Err(Errore::interno("il PDF non si legge")));
+    }
+
+    #[test]
+    fn gli_errori_della_stampa_arrivano_col_loro_genere() {
+        // Le chiavi e i generi che `ui/stampa/errore.ts` riconosce.
+        let json = |e: Errore| serde_json::to_string(&e).unwrap();
+        assert_eq!(json(Errore::interno("manca la finestra")), r#"{"genere":"interno","dettaglio":"manca la finestra"}"#);
+        assert_eq!(json(Errore::sistema("disco pieno")), r#"{"genere":"sistema","dettaglio":"disco pieno"}"#);
+        assert_eq!(json(Errore::consegna("Permesso negato")), r#"{"genere":"consegna","dettaglio":"Permesso negato"}"#);
+        assert_eq!(json(Errore::intervallo(3)), r#"{"genere":"intervallo","dettaglio":"3"}"#);
     }
 }

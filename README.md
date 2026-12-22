@@ -81,7 +81,7 @@ Windows itself, instead, records some things in the user registry even for a por
 2. Extract the archive wherever you like: with the file manager, right-click → “Extract”, a folder with the name of the archive is created, with the folder `AlgoDesign-1.1.1` inside; from the terminal, with `tar xzf <archive name>`, only the second one is created.
 3. Open the folder `AlgoDesign-1.1.1` and double-click `AlgoDesign.AppImage`, an AppImage that starts without installing it and without administrator rights.
 
-On Linux too AlgoDesign is portable, with the `data` folder next to the AppImage. How to start it, what to do if the AppImage does not start (the execute permission, the FUSE library, the white window) and what is different on Linux from Windows, such as printing, is in the file `ALGODESIGN-FOR-LINUX.md` (in Italian `ALGODESIGN-PER-LINUX.md`) inside the archive. The command-line tool for Linux is in a separate archive, `AlgoDesign-Tools-1.1.1-linux-x64.tar.gz`, and is used from the terminal with `./algodesign-tools`.
+On Linux too AlgoDesign is portable, with the `data` folder next to the AppImage. How to start it, what to do if the AppImage does not start (the execute permission, the FUSE library, the white window) and what is different on Linux from Windows, such as the windows to open and save a file, is in the file `ALGODESIGN-FOR-LINUX.md` (in Italian `ALGODESIGN-PER-LINUX.md`) inside the archive. The command-line tool for Linux is in a separate archive, `AlgoDesign-Tools-1.1.1-linux-x64.tar.gz`, and is used from the terminal with `./algodesign-tools`.
 
 ### On the Mac
 
@@ -120,7 +120,7 @@ If you have already moved it to the Trash, open the Trash, right-click `AlgoDesi
 
 **Older copies.** If you used an earlier version of AlgoDesign from a folder (for example the zip extracted in Downloads), move that folder to the Trash: with more copies on the Mac, Spotlight may open the old one.
 
-AlgoDesign is not installed: it is a single app copied into the Applications folder with your consent, and it is removed by moving it to the Trash. The preferences and the examples are in the user's Library, not in a `data` folder. How to open it the first time, step by step, what stays on the Mac and how to remove it, and what is different on the Mac from Windows, such as printing, is in the file `ALGODESIGN-FOR-MAC.md` (in Italian `ALGODESIGN-PER-MAC.md`), further down in the window with the steps; on macOS 13 it opens with right-click › “Open With” › TextEdit. The command-line tool for the Mac is in a separate zip, `AlgoDesign-Tools-1.1.1-macos-universal.zip`, and is used from the Terminal with `./algodesign-tools`.
+AlgoDesign is not installed: it is a single app copied into the Applications folder with your consent, and it is removed by moving it to the Trash. The preferences and the examples are in the user's Library, not in a `data` folder. How to open it the first time, step by step, what stays on the Mac and how to remove it, and what is different on the Mac from Windows, such as the keys, is in the file `ALGODESIGN-FOR-MAC.md` (in Italian `ALGODESIGN-PER-MAC.md`), further down in the window with the steps; on macOS 13 it opens with right-click › “Open With” › TextEdit. The command-line tool for the Mac is in a separate zip, `AlgoDesign-Tools-1.1.1-macos-universal.zip`, and is used from the Terminal with `./algodesign-tools`.
 
 ## Requirements
 

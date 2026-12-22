@@ -207,7 +207,7 @@ export async function costruisci(
     const finestra = page.getByRole("dialog", { name: t.progettoNuovoTitolo, exact: true });
     await aspetta(finestra, `la finestra «${t.progettoNuovoTitolo}»`);
     await finestra.getByLabel(t.progettoNome, { exact: true }).fill(p.metadata.name);
-    // La descrizione sta dietro «Altre opzioni ▸».
+    // La descrizione sta dietro «Altre opzioni».
     await finestra.getByRole("button", { name: new RegExp(`^${t.altreOpzioni}`) }).click();
     await finestra.getByLabel(t.progettoDescrizione, { exact: true }).fill(p.metadata.description ?? "");
     await finestra.getByRole("button", { name: t.progettoCrea, exact: true }).click();

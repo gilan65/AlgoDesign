@@ -1,7 +1,7 @@
 // La finestra di una procedura o di una funzione, in tre modi:
 // - NUOVA, dal menu Progetto, dall'elenco e dal «+» delle schede: che cosa fa («compie un lavoro sui dati che riceve
 //   (procedura)» o «calcola un risultato dai dati che riceve (funzione)»), il nome e, per una funzione, che cosa
-//   restituisce; la forma, la lunghezza e il valore predefinito dietro «Altre opzioni ▸», chiuse; dal pulsante
+//   restituisce; la forma, la lunghezza e il valore predefinito dietro «Altre opzioni», chiuse; dal pulsante
 //   «Funzione» solo una funzione, da «Nuova procedura…» nei campi di un salto solo una procedura (la scelta non c'è);
 // - PROPRIETÀ: che cosa fa (cambiare il genere si può: ciò che non va più bene lo segnala il controllo), che cosa
 //   restituisce, il valore predefinito;
@@ -24,6 +24,7 @@ import { riempi } from "../../i18n/lingue";
 import { segnoDellEspressione } from "../chiusura";
 import { AltreOpzioni } from "../finestre/AltreOpzioni";
 import { Finestra, Rinuncia, stili } from "../finestre/Finestra";
+import { Dettagli } from "../Triangolo";
 import propri from "./Funzioni.module.css";
 
 /** Nuova: dal pulsante «Funzione» solo una funzione; dal menu del «+» col genere già scelto (si può cambiare); da
@@ -242,10 +243,9 @@ function Campi({
       {conTipo && aVista && bozza.vettore && campoDelNumero("dimensione", bozza.matrice ? testi.campoRighe : testi.campoElementi)}
       {conTipo && aVista && bozza.vettore && bozza.matrice && campoDelNumero("colonne", testi.campoColonne)}
       {conTipo && aVista && bozza.tipo === "string" && (
-        <details className={propri.avanzate} open={avanzate} onToggle={(ev) => setAvanzate(ev.currentTarget.open)}>
-          <summary>{testi.opzioniAvanzate}</summary>
+        <Dettagli className={propri.avanzate} nome={testi.opzioniAvanzate} aperto={avanzate} cambia={setAvanzate}>
           {campoDelNumero("lunghezza", testi.campoLunghezza)}
-        </details>
+        </Dettagli>
       )}
       {conPredefinito && aVista && campoDiTesto("predefinito", testi.funzionePredefinito, testi.funzionePredefinitoAiuto)}
       <div className={stili.comandi}>

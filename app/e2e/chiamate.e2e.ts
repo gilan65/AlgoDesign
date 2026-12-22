@@ -9,6 +9,9 @@
 // - il watch su ciò che una funzione restituisce, in pausa sulla sua fine (il riquadro della fine corrente non prende il
 //   puntatore);
 // - una funzione eseguita da sola: il fuoco nella riga del parametro, ciò che restituisce nella console;
+// - la colonna del passo: a ogni pausa la cella cambiata è segnata e si vede intera, mai sotto «#» e «Regola», anche dopo un ritorno
+//   e col gruppo di una funzione chiuso, a tre larghezze; coi gruppi l'intestazione ha due righe, e le colonne ferme stanno nella
+//   prima. Un programma con due funzioni e uno con una funzione e un record;
 // - il watch sul nome di una funzione chiamata in un blocco (`casi/tappa-3/risultato-stringa.algo`): col puntatore vero,
 //   il valore che ha restituito in quel blocco.
 //
@@ -165,3 +168,57 @@ test("il watch sul nome di una funzione chiamata in un blocco: il valore che ha 
   expect([await punta("b1"), await punta("b2")]).toEqual(["saluto(…) | stringa | Ciao Anna", "saluto(…) | stringa | Ciao Bo"]);
   expect((await page.locator('[role="log"] [data-scrive]').allTextContents()).join("")).toBe("Ciao Anna B\n");
 });
+
+/** Un programma con due funzioni: al ritorno di ognuna cambia `q`, che sta a sinistra. */
+const QUADRATI = JSON.stringify({
+  format: "algodesign",
+  schema_version: 2,
+  metadata: { name: "quadrati" },
+  functions: [
+    { id: "f1", kind: "main", data: [{ name: "n", type: "integer", initial: "3" }, { name: "q", type: "integer" }], body: [{ id: "b1", kind: "assignment", target: "q", value: "quadrato(n)" }, { id: "b2", kind: "assignment", target: "q", value: "raddoppio(q)" }], end: { id: "b3" } },
+    { id: "f2", kind: "function", name: "quadrato", return_type: "integer", data: [{ name: "k", type: "integer", parameter: "value" }, { name: "r", type: "integer" }], body: [{ id: "b4", kind: "assignment", target: "r", value: "k * k" }], end: { id: "b5", return_value: "r" } },
+    { id: "f3", kind: "function", name: "raddoppio", return_type: "integer", data: [{ name: "x", type: "integer", parameter: "value" }], body: [], end: { id: "b6", return_value: "x * 2" } },
+  ],
+});
+const COL_RECORD = readFileSync(fileURLToPath(new URL("../casi/tipi/funzione-con-un-record.algo", import.meta.url)), "utf8");
+
+/** Le celle cambiate della riga corrente e la colonna segnata, contro le colonne ferme e il bordo destro della tabella. */
+const colonnaDelPasso = (page: Page) =>
+  page.evaluate(() => {
+    const t = document.querySelector("table[data-traccia]")!;
+    const c = t.parentElement!;
+    const ferme = Math.max(...[...t.querySelectorAll('tbody tr[aria-current="true"] > *')].filter((x) => getComputedStyle(x).position === "sticky").map((x) => x.getBoundingClientRect().right));
+    const fine = c.getBoundingClientRect().left + c.clientWidth;
+    const s = c.querySelector<HTMLElement>("[data-segno-della-colonna]")!;
+    const segno = s.hidden ? null : s.getBoundingClientRect();
+    const cambiate = [...t.querySelectorAll('tbody tr[aria-current="true"] > td[data-cambiata]')].map((x) => x.getBoundingClientRect());
+    const segnata = segno === null ? undefined : cambiate.find((r) => Math.abs(r.left - segno.left) < 2);
+    // Più larga del posto comincia accanto alle ferme; altrimenti si vede intera.
+    const inVista = segnata !== undefined && segnata.left >= ferme - 1.5 && (segnata.right <= fine + 1.5 || segnata.width > fine - ferme);
+    return { cambiate: cambiate.length, segnata: segnata !== undefined, inVista, regola: t.querySelector('tbody tr[aria-current="true"] > :nth-child(2)')?.textContent ?? "" };
+  });
+
+for (const [nome, testo, chiuso] of [
+  ["due funzioni", QUADRATI, null],
+  ["due funzioni, il gruppo di una chiuso", QUADRATI, "quadrato"],
+  ["una funzione e un record", COL_RECORD, null],
+] as const)
+  test(`la colonna del passo si vede intera a ogni pausa, anche dopo un ritorno: ${nome}`, async ({ page }) => {
+    for (const viewport of [{ width: 1920, height: 1000 }, { width: 1366, height: 768 }, { width: 1093, height: 614 }]) {
+      await page.setViewportSize(viewport);
+      await apriVuota(page, { lingua: "it" }, { argomento: PERCORSO, file: { [PERCORSO]: testo } });
+      await expect(page.getByRole("status")).toHaveText(riempi(it.apertoIl, { file: "tre livelli.algo" }));
+      const nascoste: string[] = [];
+      let guardate = 0;
+      for (let i = 0; i < 60 && (await stato(page).textContent()) !== it.statoFinita; i++) {
+        await premi(page, "F11");
+        const gruppo = page.locator(`button[data-gruppo-di="${chiuso ?? ""}"][aria-expanded="true"]`);
+        if ((await gruppo.count()) > 0) await gruppo.click();
+        const p = await colonnaDelPasso(page);
+        if (p.cambiate === 0) continue;
+        guardate++;
+        if (!p.segnata || !p.inVista) nascoste.push(p.regola);
+      }
+      expect({ viewport, nascoste, guardate: guardate > 3 }).toEqual({ viewport, nascoste: [], guardate: true });
+    }
+  });

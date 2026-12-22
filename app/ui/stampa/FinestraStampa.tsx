@@ -1,6 +1,6 @@
 // La finestra «Stampa»: in cima di quali procedure e funzioni (tutte, o solo quella mostrata) e, con tutte, la casella
 // «Ogni procedura e funzione in un foglio nuovo»; poi le parti nell'ordine in cui escono, ognuna con la sua casella (una
-// parte vuota è spenta e non scelta); sotto il flowchart, dietro «Altre opzioni ▸», «Adatta al foglio» e la grandezza minima
+// parte vuota è spenta e non scelta); sotto il flowchart, dietro «Altre opzioni», «Adatta al foglio» e la grandezza minima
 // del testo in punti (il campo e il cursore, legati), poi la nota dei flowchart che a quei punti non stanno in larghezza ed
 // escono più piccoli e, in pausa, la
 // casella dei segni dell'esecuzione; accanto a «Codice in» il menu dei linguaggi accesi nelle Impostazioni (vale anche per
@@ -26,8 +26,7 @@ import { partiDellaStampa, partiStampate, testoDellaParte, type ParteDellaStampa
 import stili from "./Stampa.module.css";
 
 const testoDeiColori = { colori: "esportaAColori", grigi: "esportaAGrigi", "bianco-e-nero": "esportaInBiancoENero" } as const satisfies Record<ModoDiColore, keyof Dizionario>;
-/** Il consiglio sul PDF, per il sistema che il motore dichiara: la finestra di stampa di ciascuno, e su Linux e sul Mac
- * i limiti del loro WebKit (un verso solo, niente intestazione né piè di pagina). */
+/** Il consiglio sul PDF, per il sistema che il motore dichiara: ogni finestra di stampa lo chiama a modo suo. */
 const consiglioDelSistema = { windows: "stampaConsiglioPdf", linux: "stampaConsiglioPdfLinux", macos: "stampaConsiglioPdfMac" } as const satisfies Record<Sistema, keyof Dizionario>;
 
 /** Ciò che la finestra sa del progetto: il nome della scheda mostrata, se l'esecuzione è in pausa, le parti piene, la
@@ -107,8 +106,7 @@ function Scelte({ cosa, iniziali, testi, stampa }: { cosa: DaStampare; iniziali:
   const nota = flowchart ? cosa.ristretti(s) : "";
   const linguaggio = s.linguaggio ?? cosa.linguaggi[0]!.id;
   const senzaCodice = stampate.codice || stampate.affiancati ? cosa.senzaCodice(linguaggio) : "";
-  const sistema = sistemaDelMotore();
-  const note: Partial<Record<ParteDellaStampa, string>> = { progetto: testi.stampaNotaProgetto, affiancati: sistema === "windows" ? testi.stampaNotaAffiancati : testi.stampaNotaAffiancatiInVerticale };
+  const note: Partial<Record<ParteDellaStampa, string>> = { progetto: testi.stampaNotaProgetto, affiancati: testi.stampaNotaAffiancati };
   // Gli affiancati si scelgono solo col flowchart e il codice.
   const spenta = (p: ParteDellaStampa) => !piene[p] || (p === "affiancati" && !(flowchart && codice));
   return (
@@ -182,7 +180,7 @@ function Scelte({ cosa, iniziali, testi, stampa }: { cosa: DaStampare; iniziali:
             )}
             {p === "flowchart" && (
               <div className={stili.rientro}>
-                {/* «Adatta al foglio» e la grandezza minima del testo di solito non servono: dietro «Altre opzioni ▸», così
+                {/* «Adatta al foglio» e la grandezza minima del testo di solito non servono: dietro «Altre opzioni», così
                     la finestra sta meglio nello schermo del portatile; la nota dei flowchart rimpiccioliti resta in vista. */}
                 <AltreOpzioni aperte={altre} cambia={setAltre} testi={testi} />
                 {altre && (
@@ -248,7 +246,7 @@ function Scelte({ cosa, iniziali, testi, stampa }: { cosa: DaStampare; iniziali:
       </fieldset>
       {/* Il consiglio sul PDF nel piede, accanto a «Stampa»: resta in vista con lui quando le scelte scorrono. */}
       <div className={finestra.comandi}>
-        <Descrizione className={stili.consiglio}>{testi[consiglioDelSistema[sistema]]}</Descrizione>
+        <Descrizione className={stili.consiglio}>{testi[consiglioDelSistema[sistemaDelMotore()]]}</Descrizione>
         {/* Il comando principale prima di «Annulla», come in tutte le altre finestre. */}
         <button type="button" className={`${finestra.comando} ${finestra.principale}`} title={testi.stampaSuggerimento} disabled={!qualcosa} onClick={() => stampa(s)}>
           {testi.stampa}

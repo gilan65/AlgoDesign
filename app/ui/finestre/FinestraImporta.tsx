@@ -27,6 +27,7 @@ import { riempi, type Lingua } from "../../i18n/lingue";
 import { testiDelDisegno } from "../disegno/testi";
 import { cerca, gruppoDi, testoDelProblema, type Esempio, type EsempiDellaCartella } from "../esempi";
 import { gruppoValido } from "../nomi";
+import { SegnoDiApertura } from "../Triangolo";
 import { AltreOpzioni } from "./AltreOpzioni";
 import { Descrizione, Finestra, Rinuncia, stili } from "./Finestra";
 
@@ -122,7 +123,7 @@ function DaDove({ cartella, librerie, testi, lingua, daUnAltroFile, aggiungi, ca
   const valido = scelto !== NUOVO || gruppoValido(gruppo);
   const siAggiunge = aggiungi !== undefined && valido;
   // Senza librerie la finestra dice una frase e offre «Scegli il file…»: la cartella, il gruppo e «Aggiungi il progetto
-  // aperto» stanno dietro «Altre opzioni ▸», chiusa. Con almeno una libreria si vede tutto.
+  // aperto» stanno dietro «Altre opzioni», chiusa. Con almeno una libreria si vede tutto.
   const [altre, setAltre] = useState(false);
   const delleLibrerie = !vuota || altre;
 
@@ -176,8 +177,8 @@ function DaDove({ cartella, librerie, testi, lingua, daUnAltroFile, aggiungi, ca
               <section key={g.nome} className={stili.gruppoDegliEsempi} data-gruppo={g.nome}>
                 <div className={stili.testaDelGruppo}>
                   <button type="button" className={stili.nomeDelGruppo} aria-expanded={aperto} onClick={cercando ? undefined : () => cambia(g.nome, !aperto)}>
-                    <span aria-hidden="true" className={stili.freccia}>
-                      {aperto ? "▾" : "▸"}
+                    <span className={stili.freccia}>
+                      <SegnoDiApertura aperto={aperto} prima />
                     </span>
                     {g.nome}
                     <span className={stili.quanti}>({g.esempi.length})</span>

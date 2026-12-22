@@ -110,10 +110,12 @@ const clic = (e: Element | null | undefined, cosa: string) => {
 const finita = () => statoMostrato() === it.statoFinita || statoMostrato() === it.statoFermataDaUnErrore;
 
 const tabella = () => document.querySelector<HTMLTableElement>("table[data-traccia]");
-/** Le righe dell'intestazione, cella per cella: il testo, «↕» se occupa le due righe, «×n» se copre n colonne. */
+/** Il segno di un gruppo, che si apre di lato: ▶ chiuso, ◀ aperto. */
+const segno = (e: Element) => ({ destra: "▶ ", sinistra: "◀ " })[e.querySelector("[data-triangolo]")?.getAttribute("data-triangolo") ?? ""] ?? "";
+/** Le righe dell'intestazione, cella per cella: il segno e il testo, «↕» se occupa le due righe, «×n» se copre n colonne. */
 const righeDellIntestazione = () =>
   [...(tabella()?.querySelectorAll("thead tr") ?? [])].map((tr) =>
-    [...tr.querySelectorAll("th")].map((th) => `${th.textContent ?? ""}${th.getAttribute("rowspan") === "2" ? " ↕" : ""}${Number(th.getAttribute("colspan") ?? "1") > 1 ? ` ×${th.getAttribute("colspan")}` : ""}`),
+    [...tr.querySelectorAll("th")].map((th) => `${segno(th)}${th.textContent ?? ""}${th.getAttribute("rowspan") === "2" ? " ↕" : ""}${Number(th.getAttribute("colspan") ?? "1") > 1 ? ` ×${th.getAttribute("colspan")}` : ""}`),
   );
 const righe = () => [...(tabella()?.querySelectorAll<HTMLTableRowElement>("tbody tr[data-riga]") ?? [])];
 const celle = (tr: HTMLTableRowElement) => [...tr.cells].map((c) => c.textContent ?? "").join("|");
@@ -148,7 +150,7 @@ test("i gruppi, le righe coi livelli e le riprese, e il CSV nell'ordine mostrato
   await premi("F5");
   await aspetta("la fine", finita);
   expect(righeDellIntestazione()).toEqual([
-    ["# ↕", "Regola ↕", "▾ Programma principale", "Condizione ↕", "Scrive ↕", "▾ mostra", "▾ piu_uno_del_quadrato", "▾ quadrato"],
+    ["# ↕", "Regola ↕", "◀ Programma principale", "Condizione ↕", "Scrive ↕", "◀ mostra", "◀ piu_uno_del_quadrato", "◀ quadrato"],
     ["nintero", "qintero", "xintero", "yintero"],
   ]);
   // Numero, regola, n, condizione, scritto, q, x, y; poi il livello, lo sfondo e la ripresa.
@@ -183,7 +185,7 @@ test("il clic sul nome di un gruppo lo chiude in una colonna sola con «⋯» do
   await clic(gruppo("piu_uno_del_quadrato"), "il gruppo di piu_uno_del_quadrato");
   expect(gruppo("piu_uno_del_quadrato")?.getAttribute("aria-expanded")).toBe("false");
   expect(righeDellIntestazione()).toEqual([
-    ["# ↕", "Regola ↕", "▾ Programma principale", "Condizione ↕", "Scrive ↕", "▾ mostra", "▸ piu_uno_del_quadrato ↕", "▾ quadrato"],
+    ["# ↕", "Regola ↕", "◀ Programma principale", "Condizione ↕", "Scrive ↕", "◀ mostra", "▶ piu_uno_del_quadrato ↕", "◀ quadrato"],
     ["nintero", "qintero", "yintero"],
   ]);
   // La colonna chiusa: «⋯» dalla riga 3 (il salto dentro la scrittura) alla 5, segnata solo alla 3, dove x riceve 4.
@@ -197,7 +199,7 @@ test("il clic sul nome di un gruppo lo chiude in una colonna sola con «⋯» do
   expect(righeDellIntestazione()[1]).toEqual(["nintero", "qintero", "xintero", "yintero"]);
   // Chiuso il programma principale, la condizione e lo scritto restano.
   await clic(gruppo("#radice"), "il gruppo del programma principale");
-  expect(righeDellIntestazione()[0]).toEqual(["# ↕", "Regola ↕", "▸ Programma principale ↕", "Condizione ↕", "Scrive ↕", "▾ mostra", "▾ piu_uno_del_quadrato", "▾ quadrato"]);
+  expect(righeDellIntestazione()[0]).toEqual(["# ↕", "Regola ↕", "▶ Programma principale ↕", "Condizione ↕", "Scrive ↕", "◀ mostra", "◀ piu_uno_del_quadrato", "◀ quadrato"]);
   expect(celle(righe()[1]!)).toBe("1|n ← 4|⋯|||||");
 }, 60_000);
 

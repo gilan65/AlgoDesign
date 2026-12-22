@@ -5,6 +5,7 @@
 import { useRef, type ReactElement } from "react";
 import type { Dizionario } from "../../i18n/it";
 import { riempi } from "../../i18n/lingue";
+import { Dettagli } from "../Triangolo";
 import { Finestra, Rinuncia, stili } from "./Finestra";
 
 export interface VoceDiErrore {
@@ -46,12 +47,11 @@ export function FinestraErrori({
         <>
           <p className={stili.spiegazione}>{testi.apriNonEUnProgetto}</p>
           <p className={stili.spiegazione}>{testi.fileNonSiApreCheFare}</p>
-          <details className={stili.dettagli}>
-            <summary>{testi.dettagli}</summary>
+          <Dettagli className={stili.dettagli} nome={testi.dettagli}>
             {/* La cartella: chi ha più copie con lo stesso nome (il Desktop, la chiavetta) capisce quale non si apre. */}
             {errori?.cartella !== undefined && <p className={stili.spiegazione}>{riempi(testi.fileNonSiApreCartella, { cartella: errori.cartella })}</p>}
             {voci}
-          </details>
+          </Dettagli>
         </>
       ) : (
         voci

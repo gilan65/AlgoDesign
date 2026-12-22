@@ -11,7 +11,7 @@
 //!
 //! CHE COSA NON GUARDA: una carta diversa dall'A4 scelta nel pannello (la vista disegna sulle misure del PDF).
 
-use crate::stampa::Esito;
+use crate::stampa::{Errore, Esito};
 use objc2::encode::{Encode, Encoding, RefEncode};
 use objc2::ffi::NSUInteger;
 use objc2::runtime::{AnyClass, AnyObject, Bool, ClassBuilder, Sel};
@@ -127,7 +127,7 @@ fn chi_ascolta() -> Option<*mut AnyObject> {
 /// Fa partire l'operazione come foglio della finestra; la fine arriva a `dillo`.
 unsafe fn avvia(operazione: *mut AnyObject, finestra: *mut AnyObject, dillo: Sender<Esito>) {
     let Some(ascolta) = chi_ascolta() else {
-        let _ = dillo.send(Err("chi ascolta la fine della stampa non c'è".to_owned()));
+        let _ = dillo.send(Err(Errore::interno("chi ascolta la fine della stampa non c'è")));
         return;
     };
     unsafe {
@@ -144,7 +144,7 @@ unsafe fn avvia(operazione: *mut AnyObject, finestra: *mut AnyObject, dillo: Sen
 pub unsafe fn stampa_su_file(vista: *mut AnyObject, finestra: *mut AnyObject, file: &Path, orizzontale: bool, margini: [f64; 4], dillo: Sender<Esito>) {
     unsafe {
         let Some(vista) = vista.as_ref().filter(|_| !finestra.is_null()) else {
-            let _ = dillo.send(Err("manca la finestra".to_owned()));
+            let _ = dillo.send(Err(Errore::interno("manca la finestra")));
             return;
         };
         let info = impostazioni(orizzontale, margini);
@@ -154,7 +154,7 @@ pub unsafe fn stampa_su_file(vista: *mut AnyObject, finestra: *mut AnyObject, fi
         let _: () = msg_send![voci, setObject: percorso, forKey: testo("NSJobSavingURL")];
         let operazione: *mut AnyObject = msg_send![vista, printOperationWithPrintInfo: info];
         if operazione.is_null() {
-            let _ = dillo.send(Err("il motore non prepara la stampa".to_owned()));
+            let _ = dillo.send(Err(Errore::interno("il motore non prepara la stampa")));
             return;
         }
         let _: () = msg_send![operazione, setShowsPrintPanel: false];
@@ -176,7 +176,7 @@ pub unsafe fn apri_il_pannello(finestra: *mut AnyObject, pdf: &[u8], nome: &str,
         let classe = if finestra.is_null() || fogli == 0 { None } else { classe_della_vista() };
         let Some(classe) = classe else {
             CGPDFDocumentRelease(documento);
-            let _ = dillo.send(Err(if finestra.is_null() { "manca la finestra" } else { "il PDF della stampa non si apre" }.to_owned()));
+            let _ = dillo.send(Err(Errore::interno(if finestra.is_null() { "manca la finestra" } else { "il PDF della stampa non si apre" })));
             return;
         };
         CGPDFDocumentRelease(DOCUMENTO.swap(documento, Ordering::AcqRel));

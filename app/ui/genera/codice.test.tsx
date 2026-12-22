@@ -17,7 +17,7 @@
 // - «Copia» mette negli appunti il testo del linguaggio mostrato; «Salva…» propone il nome del progetto con l'estensione
 //   del linguaggio e scrive il testo nel file scelto.
 // - Il menu dei linguaggi: le linguette sono gli accesi delle preferenze nel loro ordine, all'avvio si mostra il primo e
-//   «Salva…» usa il mostrato; nelle Impostazioni (scheda «Console») ▲ ▼ spostano una riga col fuoco sul pulsante
+//   «Salva…» usa il mostrato; nelle Impostazioni (scheda «Console») ↑ ↓ spostano una riga col fuoco sul pulsante
 //   premuto, anche in cima o in fondo dove non fa nulla; l'ultimo acceso non si spegne; «Conferma» cambia le linguette e
 //   scrive le preferenze; spenta la linguetta guardata, si mostra la prima; «Accademico» spento e in fondo.
 // - I due linguaggi di testo: «Salva…» propone «doppio.txt» per lo pseudocodice e «doppio (Accademico).txt» (in inglese
@@ -580,7 +580,7 @@ test("col segno della domanda nella Lettura, il clic su ciò che manca alla Scri
   expect({ scrittura: document.querySelector('[data-blocco="b3"]') !== null, lettura: document.querySelector('[data-blocco="b4"]')?.getAttribute("aria-pressed") }).toEqual({ scrittura: false, lettura: "true" });
 });
 
-test("il menu dei linguaggi nelle Impostazioni: ▲ ▼ col fuoco sul pulsante, l'ultimo acceso non si spegne, «Conferma» cambia le linguette e le scrive; spenta la linguetta guardata, si mostra la prima", async () => {
+test("il menu dei linguaggi nelle Impostazioni: ↑ ↓ col fuoco sul pulsante, l'ultimo acceso non si spegne, «Conferma» cambia le linguette e le scrive; spenta la linguetta guardata, si mostra la prima", async () => {
   await apriLaFinestra();
   // Il file aperto all'avvio entra fra i recenti, e le preferenze si scrivono: qui contano solo quelle delle Impostazioni.
   preferenzeScritte = [];
@@ -605,18 +605,18 @@ test("il menu dei linguaggi nelle Impostazioni: ▲ ▼ col fuoco sul pulsante, 
   // Il primo non sale e l'ultimo non scende; i nomi dei pulsanti dicono il linguaggio.
   expect([pulsante("pseudocodice", -1)?.getAttribute("aria-disabled"), pulsante("typescript", 1)?.getAttribute("aria-disabled"), pulsante("python", -1)?.getAttribute("aria-disabled")]).toEqual(["true", "true", "false"]);
   expect(pulsante("python", 1)?.getAttribute("aria-label")).toBe(riempi(it.linguaggioGiu, { linguaggio: it.linguaggioPython }));
-  // ▼ quattro volte sullo pseudocodice: la riga scende, e il fuoco resta sul suo ▼ anche in fondo, dove non fa nulla.
-  await clic(pulsante("pseudocodice", 1), "▼ dello pseudocodice");
-  await aspetta("il fuoco sul ▼ dello pseudocodice", () => document.activeElement === pulsante("pseudocodice", 1));
+  // ↓ quattro volte sullo pseudocodice: la riga scende, e il fuoco resta sul suo ↓ anche in fondo, dove non fa nulla.
+  await clic(pulsante("pseudocodice", 1), "↓ dello pseudocodice");
+  await aspetta("il fuoco sul ↓ dello pseudocodice", () => document.activeElement === pulsante("pseudocodice", 1));
   expect(righeDelMenu()).toEqual(["python", "pseudocodice", "c", "accademico (spento)", "typescript (spento)"]);
-  await clic(pulsante("pseudocodice", 1), "▼ dello pseudocodice");
-  await aspetta("il fuoco sul ▼ dello pseudocodice, sopra «Accademico»", () => document.activeElement === pulsante("pseudocodice", 1) && righeDelMenu().at(-3) === "pseudocodice");
-  await clic(pulsante("pseudocodice", 1), "▼ dello pseudocodice");
-  await aspetta("il fuoco sul ▼ dello pseudocodice, sopra TypeScript", () => document.activeElement === pulsante("pseudocodice", 1) && righeDelMenu().at(-2) === "pseudocodice");
-  await clic(pulsante("pseudocodice", 1), "▼ dello pseudocodice");
-  await aspetta("il fuoco sul ▼ dello pseudocodice, in fondo", () => document.activeElement === pulsante("pseudocodice", 1) && righeDelMenu().at(-1) === "pseudocodice");
+  await clic(pulsante("pseudocodice", 1), "↓ dello pseudocodice");
+  await aspetta("il fuoco sul ↓ dello pseudocodice, sopra «Accademico»", () => document.activeElement === pulsante("pseudocodice", 1) && righeDelMenu().at(-3) === "pseudocodice");
+  await clic(pulsante("pseudocodice", 1), "↓ dello pseudocodice");
+  await aspetta("il fuoco sul ↓ dello pseudocodice, sopra TypeScript", () => document.activeElement === pulsante("pseudocodice", 1) && righeDelMenu().at(-2) === "pseudocodice");
+  await clic(pulsante("pseudocodice", 1), "↓ dello pseudocodice");
+  await aspetta("il fuoco sul ↓ dello pseudocodice, in fondo", () => document.activeElement === pulsante("pseudocodice", 1) && righeDelMenu().at(-1) === "pseudocodice");
   expect({ righe: righeDelMenu(), fermo: pulsante("pseudocodice", 1)?.getAttribute("aria-disabled") }).toEqual({ righe: ["python", "c", "accademico (spento)", "typescript (spento)", "pseudocodice"], fermo: "true" });
-  await clic(pulsante("pseudocodice", 1), "▼ dello pseudocodice, in fondo");
+  await clic(pulsante("pseudocodice", 1), "↓ dello pseudocodice, in fondo");
   expect(righeDelMenu()).toEqual(["python", "c", "accademico (spento)", "typescript (spento)", "pseudocodice"]);
   // Spenti il Python e lo pseudocodice, il C resta: la sua casella non si spegne, e la riga sotto lo dice.
   await clic(casella("python"), "la casella del Python");

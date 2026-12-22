@@ -1,7 +1,7 @@
 // Le schede sopra il flowchart, quando il progetto ha procedure o funzioni:
 // «Programma principale» sempre presente e SEMPRE la prima a sinistra (nulla prima di lei); poi le procedure e le funzioni
 // aperte, ognuna con la ×, che chiude la scheda (la funzione resta nel progetto); poi «+», che apre la scelta fra «Nuova
-// procedura…» e «Nuova funzione…»; in fondo a destra, staccato, «Procedure e funzioni (n) ▾», che apre l'elenco di tutte.
+// procedura…» e «Nuova funzione…»; in fondo a destra, staccato, «Procedure e funzioni (n)», col triangolo dei menu, che apre l'elenco di tutte.
 // Col solo programma principale la fila non c'è.
 //
 // Le schede sono un `tablist` (non il componente di Ark: la scheda non ha un contenuto suo, il flowchart è uno solo):
@@ -19,6 +19,7 @@ import type { Dizionario } from "../../i18n/it";
 import { riempi } from "../../i18n/lingue";
 import type { GenereDiSottoprogramma } from "../../core/modifica/funzioni";
 import { MenuNelPunto } from "../dati/MenuDellaRiga";
+import { Triangolo } from "../Triangolo";
 import stili from "./Funzioni.module.css";
 
 /** L'intestazione a parti con lo stile: il nome in grassetto, *rif* e il tipo in corsivo. */
@@ -206,9 +207,7 @@ export function Schede({
           onClick={() => setElencoAperto((a) => !a)}
         >
           {riempi(testi.elencoFunzioni, { n: String(funzioni.length) })}
-          <span aria-hidden="true" data-freccia="">
-            {" ▾"}
-          </span>
+          <Triangolo verso="giu" className={stili.apreLElenco} />
         </button>
         {elencoAperto && (
           <Elenco

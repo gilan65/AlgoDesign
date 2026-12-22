@@ -197,7 +197,7 @@
   cursor: default;
 }
 
-/* «Altre opzioni ▸»: un pulsante con l'aspetto di un collegamento, a sinistra, alto almeno 24 pixel (si tocca). */
+/* «Altre opzioni»: un pulsante con l'aspetto di un collegamento, a sinistra, alto almeno 24 pixel (si tocca). */
 .altreOpzioni {
   justify-self: start;
   min-block-size: 24px;

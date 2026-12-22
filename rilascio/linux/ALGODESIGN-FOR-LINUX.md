@@ -66,9 +66,8 @@ AlgoDesign separates the two tasks: first you **design** the algorithm as a flow
 
 ### What is different
 
-- **Printing**: in the **Project** menu “Print…” opens the “Print” window of AlgoDesign, and its “Print…” button opens that of the system. All the sheets are printed in portrait, even if in the first one you choose “On landscape sheets”, and with no header and no footer (the release notes, “Difetti noti”). In the system print window the orientation must be left on “Portrait”: with “Landscape” the sheets stay blank. To get a PDF choose “Print to File”: the suggested name is `output.pdf`, not that of the project. For a PDF with the flowchart alone there is also “Export the flowchart (image or PDF)…”, in the **Project** menu: there the sheet is portrait or landscape depending on its shape.
+- **Printing**: in the **Project** menu “Print…” opens the “Print” window of AlgoDesign, and its “Print…” button opens that of the system. The sheets are the same as on Windows, and each one is already portrait or landscape: it is not chosen there. To get a PDF choose “Print to File”: the suggested name is that of the project. For a PDF with the flowchart alone there is also “Export the flowchart (image or PDF)…”, in the **Project** menu: there the sheet is portrait or landscape depending on its shape.
 - **The windows to open and save a file** are those of the desktop (GTK), with the title in the language of AlgoDesign.
-- **The Settings and the “Print” window** on a low screen, such as 1280 × 800, are taller than the screen: “Confirm” and “Print…” are reached by scrolling. Esc closes the Settings without applying the choices.
 - **Step in and Step out from the keyboard** (F11, Shift+F11): if the desktop keeps them for itself, use the **Step in** and **Step out** buttons of the bar.
 - **An HTML page of the command-line tool**, opened with a double-click, may open in the text editor instead of the browser: right-click → “Open With” → the browser.
 
@@ -86,7 +85,7 @@ With the `data` folder, AlgoDesign writes nothing of its own outside it. The sys
 
 ### If something goes wrong
 
-First look at the part “Difetti noti” (known defects) of the release notes: if the defect is there, it is already known. The release notes are in Italian; besides printing, described above, the known defects are two. The generated Python and C read a real only with the point, `7.5`, while AlgoDesign also accepts the comma. And AlgoDesign may warn that an array filled one element at a time “may have no value yet” even when the program is right: the program runs all the same, and the warning usually goes away by giving the array an initial value. For any other defect the guide to reporting a malfunction, `guide/GUIDE-TO-REPORTING-A-MALFUNCTION.md`, says how to let us know. If AlgoDesign does not start, start it from the terminal and copy the messages it writes into the report.
+First look at the part “Difetti noti” (known defects) of the release notes: if the defect is there, it is already known. The release notes are in Italian; the known defects are two. The generated Python and C read a real only with the point, `7.5`, while AlgoDesign also accepts the comma. And AlgoDesign may warn that an array filled one element at a time “may have no value yet” even when the program is right: the program runs all the same, and the warning usually goes away by giving the array an initial value. For any other defect the guide to reporting a malfunction, `guide/GUIDE-TO-REPORTING-A-MALFUNCTION.md`, says how to let us know. If AlgoDesign does not start, start it from the terminal and copy the messages it writes into the report.
 
 ## How it was developed
 

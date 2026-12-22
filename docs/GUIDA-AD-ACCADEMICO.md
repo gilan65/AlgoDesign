@@ -10,7 +10,7 @@ Gli esercizi delle Selezioni scolastiche mostrano i programmi in uno pseudocodic
 
 ## 2. Come si attiva
 
-Di partenza «Accademico» **non è attivo**. Nelle **Impostazioni**, scheda **Generale**, sotto la lingua, il riquadro **Linguaggi del codice generato** ha una riga per linguaggio: «Accademico» è l'ultima, senza la spunta. Spuntala e conferma: nella colonna del codice (pulsante **Codice**) compare la scheda **Accademico**; i pulsanti ▲ e ▼ la spostano fra le altre.
+Di partenza «Accademico» **non è attivo**. Nelle **Impostazioni**, scheda **Generale**, sotto la lingua, il riquadro **Linguaggi del codice generato** ha una riga per linguaggio: «Accademico» è l'ultima, senza la spunta. Spuntala e conferma: nella colonna del codice (pulsante **Codice**) compare la scheda **Accademico**; i pulsanti ↑ e ↓ la spostano fra le altre.
 
 Le parole di «Accademico» sono in inglese in qualunque lingua dell'interfaccia; cambiano con la lingua solo i nomi che il testo aggiunge da sé (§4.8). Come per gli altri linguaggi, **Copia il codice** mette il testo negli appunti e **Salva il codice…** lo scrive in un file: il nome proposto è `nome (Accademico).txt` (con l'interfaccia in inglese `nome (Academic).txt`), così non si confonde con lo pseudocodice, che propone `nome.txt` nella stessa cartella. Con un progetto che ha errori, al posto del testo c'è l'invito a correggerli, come per gli altri linguaggi.
 

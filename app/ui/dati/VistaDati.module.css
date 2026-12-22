@@ -294,7 +294,7 @@
   outline-offset: 0px;
 }
 
-/* «Altre opzioni ▸» sotto i campi della scheda, e le voci che apre sotto di lui. */
+/* «Altre opzioni» sotto i campi della scheda, e le voci che apre sotto di lui. */
 .altre {
   display: grid;
   margin-top: 0.35rem;

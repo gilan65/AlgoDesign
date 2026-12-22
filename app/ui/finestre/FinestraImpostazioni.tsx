@@ -11,7 +11,7 @@
 // dove si scrive col cursore accanto, che lo segue nei due versi, con l'errore sotto il campo mentre si scrive. In
 // «Limiti» anche la pila delle chiamate con cui nasce un progetto nuovo (ogni progetto ha la sua, nelle Proprietà).
 // In «Console», dopo le righe lunghe, il menu dei linguaggi del codice generato: una riga per linguaggio del registro,
-// con la casella che lo accende e i pulsanti ▲ ▼ che lo spostano (il fuoco resta sul pulsante della riga spostata,
+// con la casella che lo accende e i pulsanti ↑ ↓ che lo spostano (il fuoco resta sul pulsante della riga spostata,
 // anche in cima o in fondo, dove il pulsante resta raggiungibile e non fa nulla); l'ultimo acceso non si spegne.
 // «Conferma» con un numero sbagliato porta alla sua scheda e al campo.
 import { Tabs } from "@ark-ui/react/tabs";
@@ -337,7 +337,7 @@ function Contenuto({
               aria-disabled={fermo}
               onClick={fermo ? undefined : () => sposta(l, verso)}
             >
-              {verso < 0 ? "▲" : "▼"}
+              {verso < 0 ? "↑" : "↓"}
             </button>
           );
           return (

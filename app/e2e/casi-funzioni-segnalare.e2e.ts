@@ -150,11 +150,11 @@ test("SCENARIO segnalare: la registrazione dice l'esecuzione di prima, la finest
     (await f.getByText("il tuo programma com'era a ogni esecuzione (1, compresa l'ultima fatta prima di attivare la registrazione);", { exact: true }).isVisible()),
   );
   const testo = f.locator("[data-testo-della-segnalazione]");
-  const mostra = f.getByRole("button", { name: "Mostra il contenuto ▸", exact: true });
-  await passo("il contenuto nascosto dietro «Mostra il contenuto ▸»", async () => (await mostra.isVisible()) && !(await testo.isVisible()));
+  const mostra = f.getByRole("button", { name: "Mostra il contenuto", exact: true });
+  await passo("il contenuto nascosto dietro «Mostra il contenuto»", async () => (await mostra.isVisible()) && (await mostra.locator('[data-triangolo="giu"]').isVisible()) && !(await testo.isVisible()));
   await mostra.click();
-  await passo("con «Mostra il contenuto» il testo del file, e «Nascondi il contenuto ▾»", async () =>
-    (await testo.isVisible()) && (await f.getByRole("button", { name: "Nascondi il contenuto ▾", exact: true }).isVisible()),
+  await passo("con «Mostra il contenuto» il testo del file, e «Nascondi il contenuto»", async () =>
+    (await testo.isVisible()) && (await f.getByRole("button", { name: "Nascondi il contenuto", exact: true }).locator('[data-triangolo="su"]').isVisible()),
   );
 });
 
@@ -163,7 +163,7 @@ test("SCENARIO importare senza librerie: una riga di spiegazione e «Scegli il f
   await (await voceDelMenu(page, "Importa procedure e funzioni…")).click();
   const f = page.getByRole("dialog", { name: "Importa procedure e funzioni", exact: true });
   await expect(f).toBeVisible();
-  // Dal 03/12 una frase sola, che dice anche che la copia è di questo progetto; il resto dietro «Altre opzioni ▸».
+  // Dal 03/12 una frase sola, che dice anche che la copia è di questo progetto; il resto dietro «Altre opzioni».
   await passo("la spiegazione in una riga", () => f.getByText("Scegli il progetto da cui copiare procedure e funzioni: la copia è di questo progetto, se l'altro cambia questo no.", { exact: true }).isVisible());
   await passo("nessuna ricerca in una cartella senza librerie", async () => (await f.getByRole("searchbox").count()) === 0);
   await passo("«Scegli il file…» principale", () => f.getByRole("button", { name: "Scegli il file…", exact: true }).evaluate((b) => /principale/.test(b.className)));

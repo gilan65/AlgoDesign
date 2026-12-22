@@ -75,7 +75,7 @@ Se vuoi controllare l'impronta del file: il file `.sha256` accanto al file `.dmg
 
 - **I tasti**: ⌘ al posto di Ctrl, e i tasti funzione con **fn**; la guida per lo studente li elenca nel capitolo «Sul Mac».
 - **Il menu in cima allo schermo** ha tre voci: AlgoDesign (Informazioni, Impostazioni ed Esci), Modifica e Finestra. Gli altri comandi stanno nella barra dentro la finestra.
-- **La stampa**: «Stampa…» apre la finestra di stampa di macOS. Per avere un PDF fai clic su «PDF»: il nome proposto è «AlgoDesign», da cambiare. I fogli si stampano tutti in verticale, senza l'intestazione e senza il piè di pagina (le note di rilascio, «Difetti noti»). Da macOS 15 in poi, alla prima stampa, macOS chiede «Vuoi consentire a AlgoDesign di trovare i dispositivi sulle reti locali?»: «Consenti» serve per una stampante di rete; per un PDF basta «Non consentire».
+- **La stampa**: «Stampa…» apre la finestra di stampa di macOS. Per avere un PDF fai clic su «PDF»: il nome proposto è quello del progetto. I fogli sono gli stessi che su Windows; nelle miniature un foglio orizzontale si vede rimpicciolito dentro uno verticale, ma sulla carta e nel PDF è orizzontale. Da macOS 15 in poi, alla prima stampa, macOS chiede «Vuoi consentire a AlgoDesign di trovare i dispositivi sulle reti locali?», perché la finestra di stampa cerca anche le stampanti di rete: «Consenti» serve per una di queste; per un PDF basta «Non consentire».
 - **Il Tab** passa solo fra i campi, e salta i pulsanti, finché nelle Impostazioni di Sistema, «Tastiera», non si accende «Navigazione da tastiera»: è una scelta di macOS, che vale per tutte le app.
 - **Le finestre per aprire e salvare un file** sono quelle di macOS, nella lingua del sistema.
 

@@ -1251,8 +1251,8 @@ async function giroDellaLibreria(lingua: Lingua): Promise<void> {
   await a.pagina.getByRole("menu", { name: testi.menuProgetto, exact: true }).getByRole("menuitem", { name: testi.importaFunzioni, exact: true }).click();
   const finestra = a.pagina.getByRole("dialog", { name: testi.importaTitolo, exact: true });
   // La cartella delle librerie è vuota (controllato sopra): dal 03/12 «Aggiungi il progetto aperto» sta dietro «Altre
-  // opzioni ▸», che si apre per primo.
-  await finestra.getByRole("button", { name: `${testi.altreOpzioni} ▸`, exact: true }).click();
+  // opzioni», che si apre per primo.
+  await finestra.getByRole("button", { name: testi.altreOpzioni, exact: true }).click();
   await finestra.getByRole("button", { name: testi.importaAggiungi, exact: true }).click();
   // Il nome atteso è scritto qui, non ricavato dalla funzione che l'app usa per darlo: se cambiassero insieme, la prova
   // non lo vedrebbe.
