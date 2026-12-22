@@ -39,7 +39,7 @@ type Codici = (typeof testiDeiCodici)["it"];
 /** Le righe di un foglio del codice. */
 function Codice({ codice }: { codice: CodiceDelFoglio }): ReactElement {
   return (
-    <pre className={stili.codice} style={{ "--cifre": `${codice.cifre}ch` } as CSSProperties}>
+    <pre className={stili.codice} style={{ "--cifre": `${codice.cifre}ch`, "--righe": codice.righe.length } as CSSProperties}>
       {codice.righe.map((r) => (
         <div key={`${r.riga}.${r.pezzo}`} className={stili.riga} data-riga={codice.primo + r.riga + 1} data-pezzo={r.pezzo}>
           <span className={stili.numero}>{r.pezzo === 0 ? codice.primo + r.riga + 1 : "↪"}</span>

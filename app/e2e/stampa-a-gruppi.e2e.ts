@@ -4,7 +4,8 @@
 // - i gruppi nell'ordine, coi versi, le larghezze e i margini; una sezione su più fogli; le righe coi numeri giusti; la pagina
 //   montata fino alla risposta del pannello, e poi fuori dal documento; una seconda stampa da capo;
 // - mentre i gruppi si preparano: il messaggio, l'esecuzione animata ferma, la guida fuori dai fogli, Ctrl+P che non fa nulla, gli altri tasti sì;
-// - un errore del guscio: la stampa del motore, con la pagina intera;
+// - il gruppo dopo si chiede solo quando il motore ha finito quello di prima, anche se `afterprint` arriva dopo la risposta o mai;
+// - un errore del guscio: sul Mac la finestra degli errori e nessuna stampa, su Linux la stampa del motore, con la pagina intera;
 // - il bordo della tabella dei dati dentro l'area; i fogli delle righe nel PDF di Chromium;
 // - su Windows `window.print()` e nessun comando; il codice stampato col carattere dell'app, anche con ↵ in fondo alla riga.
 //
@@ -37,8 +38,8 @@ const LUNGO = JSON.stringify({
 const finestra = (page: Page) => page.getByRole("dialog", { name: it.stampaTitolo, exact: true });
 const casella = (page: Page, nome: string) => finestra(page).locator("label", { has: page.locator(`xpath=./span/span[1][normalize-space(.)="${nome}"]`) }).getByRole("checkbox");
 const chiamate = (page: Page) => page.evaluate(() => window.__finzione__.stampa?.chiamate ?? []);
-/** Le stampe del motore: `window.print`, e sul Mac il comando del guscio che lo sostituisce. */
-const stampe = (page: Page) => page.evaluate(() => (window as unknown as { __stampe__: number }).__stampe__ + (window.__finzione__.stampeDelMac?.length ?? 0));
+/** Le stampe del motore (`window.print`). */
+const stampe = (page: Page) => page.evaluate(() => (window as unknown as { __stampe__: number }).__stampe__);
 const messaggio = (page: Page) => page.getByRole("status").filter({ hasText: it.stampaPreparazione });
 
 async function conIlGuscio(page: Page, stampa: Omit<StampaSimulata, "chiamate"> | null, scelte: Record<string, unknown> = {}, testo = TESTO): Promise<void> {
@@ -47,7 +48,7 @@ async function conIlGuscio(page: Page, stampa: Omit<StampaSimulata, "chiamate"> 
     window.print = () => {
       (window as unknown as { __stampe__: number }).__stampe__++;
     };
-    // Che cosa era montato all'ultimo `afterprint`, prima che l'app lo tolga (sul Mac simulato arriva subito).
+    // Che cosa era montato all'ultimo `afterprint`, prima che l'app lo tolga.
     window.addEventListener("afterprint", () => {
       const montate = [...document.querySelectorAll<HTMLElement>("[data-stampa] section")].map((x) => `${x.dataset.parte}|${x.style.width}`);
       (window as unknown as { __montate__: string[] }).__montate__ = montate;
@@ -168,37 +169,154 @@ for (const s of SISTEMI)
       await expect.poll(corrente).not.toBe(fermo);
     });
 
-    for (const [quando, dati] of [["non la sa fare", null], ["si ferma a metà", { rifiuta: "righe:0" }], ["conta un foglio di troppo", { fogliInPiu: { "contenuto:0": 1 } }], ["non apre il pannello", { rifiuta: "pannello" }]] as const)
-      test(`[Stampa a gruppi] su ${s.nome}: se il guscio ${quando} si stampa col motore, la pagina intera`, async ({ page }) => {
-        const errori: string[] = [];
-        page.on("console", (m) => m.type() === "error" && errori.push(m.text()));
-        await conIlGuscio(page, dati);
+    for (const [quando, dati, dettaglio] of [
+      ["non la sa fare", null, "la stampa per gruppi non c'è"],
+      ["si ferma a metà", { rifiuta: "righe:0" }, "il motore non stampa"],
+      ["conta un foglio di troppo", { fogliInPiu: { "contenuto:0": 1 } }, "gruppo 1: "],
+      ["non apre il pannello", { rifiuta: "pannello" }, "il pannello non si apre"],
+    ] as const)
+      if (s.nome === "Mac")
+        test(`[Stampa a gruppi] su ${s.nome}: se il guscio ${quando} lo dice la finestra degli errori, senza stampare altro`, async ({ page }) => {
+          const errori: string[] = [];
+          page.on("console", (m) => m.type() === "error" && errori.push(m.text()));
+          await conIlGuscio(page, dati);
+          await stampa(page, []);
+          const detto = page.getByRole("alertdialog", { name: it.stampaErroreTitolo, exact: true }).or(page.getByRole("dialog", { name: it.stampaErroreTitolo, exact: true }));
+          await expect(detto).toContainText(riempi(it.stampaErrore, { dettaglio }));
+          expect(await stampe(page)).toBe(0);
+          expect(errori.filter((e) => e.startsWith("stampa per gruppi non riuscita"))).toHaveLength(1);
+          await expect(messaggio(page)).toHaveCount(0);
+          await expect(page.locator("[data-stampa]")).toHaveCount(0);
+          // Chiusa la finestra, si può riprovare.
+          await page.keyboard.press("Escape");
+          await expect(detto).toHaveCount(0);
+          await expect(await voceDelMenu(page, it.stampa)).toBeEnabled();
+        });
+      else
+        test(`[Stampa a gruppi] su ${s.nome}: se il guscio ${quando} si stampa col motore, la pagina intera`, async ({ page }) => {
+          const errori: string[] = [];
+          page.on("console", (m) => m.type() === "error" && errori.push(m.text()));
+          await conIlGuscio(page, dati);
+          await stampa(page, []);
+          await expect.poll(() => stampe(page)).toBe(1);
+          await page.evaluate(() => document.querySelector("[data-stampa]") !== null && window.dispatchEvent(new Event("afterprint")));
+          const sezioni = await page.evaluate(() => (window as unknown as { __montate__: string[] }).__montate__);
+          expect(sezioni.length).toBeGreaterThan(3);
+          expect(new Set(sezioni)).toEqual(new Set(["flowchart|"]));
+          // Mai muto: l'errore è fra quelli dell'app.
+          expect(errori.filter((e) => e.startsWith("stampa per gruppi non riuscita"))).toHaveLength(1);
+          await expect(messaggio(page)).toHaveCount(0);
+          await expect(page.locator("[data-stampa]")).toHaveCount(0);
+        });
+
+    test(`[Stampa a gruppi] su ${s.nome}: il codice a 8 punti e 13,87 pixel da una riga all'altra partendo da misure intere, i numeri di riga scuri, i testi del flowchart alla spaziatura misurata`, async ({ page }) => {
+      await conIlGuscio(page, { trattieni: ["contenuto:0"] });
+      await stampa(page, [it.stampaCodice, it.stampaAffiancati]);
+      await expect.poll(async () => (await chiamate(page)).length).toBe(1);
+      await page.emulateMedia({ media: "print" });
+      const misure = await page.locator("[data-stampa] pre").evaluateAll((pp) =>
+        pp.map((p) => {
+          const righe = [...p.children] as HTMLElement[];
+          const r = righe.map((x) => x.getBoundingClientRect());
+          const testo = righe[0]!.lastElementChild!;
+          const prima = testo.innerHTML;
+          testo.textContent = "0".repeat(50);
+          const passo = testo.getBoundingClientRect().width / 50;
+          testo.innerHTML = prima;
+          const stile = getComputedStyle(p);
+          const lato = p.parentElement!;
+          const interno = lato.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(lato).paddingLeft) - Number.parseFloat(getComputedStyle(lato).borderLeftWidth) - lato.getBoundingClientRect().left;
+          return {
+            corpo: stile.fontSize,
+            interlinea: stile.lineHeight,
+            riga: righe.length > 1 ? (r.at(-1)!.top - r[0]!.top) / (righe.length - 1) : 0,
+            passo,
+            lato: p.getBoundingClientRect().width / interno,
+            // Ciò che segue comincia sotto l'ultima riga: l'ingrandimento da solo non sposta nulla.
+            sotto: p.getBoundingClientRect().top + (p as HTMLElement).offsetHeight + Number.parseFloat(stile.marginBottom) - r.at(-1)!.bottom,
+            numero: getComputedStyle(righe[0]!.firstElementChild!).color,
+          };
+        }),
+      );
+      expect(misure.length).toBeGreaterThan(1);
+      for (const m of misure) {
+        expect({ corpo: m.corpo, interlinea: m.interlinea, numero: m.numero }).toEqual({ corpo: "10px", interlinea: "13px", numero: "rgb(34, 34, 34)" });
+        if (m.riga > 0) expect(m.riga).toBeCloseTo((8 * 1.3 * 96) / 72, 1);
+        // Il passo di Cascadia Mono a 8 punti, in pixel.
+        expect(m.passo).toBeCloseTo((1.6536 * 96) / 25.4, 1);
+        expect(m.lato).toBeCloseTo(1, 2);
+        expect(Math.abs(m.sotto)).toBeLessThan(0.5);
+      }
+      const testi = await page.locator("[data-stampa] section svg text").evaluateAll((tt) => tt.map((t) => getComputedStyle(t).textRendering));
+      expect(testi.length).toBeGreaterThan(5);
+      expect(new Set(testi)).toEqual(new Set(["geometricprecision"]));
+    });
+
+    test(`[Stampa a gruppi] su ${s.nome}: l'avviso che compare mentre il motore stampa non prende la misura dell'app nascosta, e poi va dove va ogni avviso`, async ({ page }) => {
+      await conIlGuscio(page, { trattieni: ["contenuto:0"] });
+      // Per attributo e non per ruolo: l'app nascosta non è fra gli elementi che si cercano per ruolo.
+      const avviso = page.locator('[role="status"]', { hasText: it.stampaPreparazione });
+      const stileDelPosto = () =>
+        avviso.evaluate((a) => {
+          const stili: string[] = [];
+          for (let e: HTMLElement | null = a as HTMLElement; e; e = e.parentElement) stili.push(e.style.left, e.style.top, e.style.maxWidth);
+          return stili.filter((x) => x !== "");
+        });
+      // Il confronto: lo stesso avviso comparso con l'app sullo schermo.
+      await stampa(page, []);
+      await expect(avviso).toBeVisible();
+      const atteso = await avviso.boundingBox();
+      await page.evaluate(() => window.__libera__!());
+      await expect(page.locator("[data-stampa]")).toHaveCount(0);
+      // Il motore che stampa mostra alla pagina i fogli: l'app non ha più una misura.
+      await stampa(page, []);
+      await page.emulateMedia({ media: "print" });
+      await expect(avviso).toHaveCount(1);
+      await page.waitForTimeout(300);
+      expect((await stileDelPosto()).filter((x) => /(^|[ ,(])0px/.test(x))).toEqual([]);
+      await page.emulateMedia({ media: null });
+      await expect.poll(() => avviso.boundingBox()).toEqual(atteso);
+    });
+
+    test(`[Stampa a gruppi] su ${s.nome}: le righe della tabella dei dati e le intestazioni alte come su Windows, qualunque carattere abbia il sistema`, async ({ page }) => {
+      await conIlGuscio(page, { trattieni: ["contenuto:0", "righe:0"] });
+      await stampa(page, [it.stampaDati]);
+      await expect.poll(async () => (await chiamate(page)).length).toBe(1);
+      await page.emulateMedia({ media: "print" });
+      const alte = await page.locator("[data-stampa] section table td").evaluateAll((tt) => tt.map((t) => getComputedStyle(t).lineHeight));
+      expect(alte.length).toBeGreaterThan(5);
+      expect(new Set(alte)).toEqual(new Set(["18px"]));
+      await page.emulateMedia({ media: null });
+      await page.evaluate(() => window.__libera__!());
+      await expect.poll(async () => { const u = (await chiamate(page)).at(-1); return u?.comando === "gruppo" && u.parte; }).toBe("righe");
+      expect(await page.locator("[data-stampa] section").first().locator(":scope > div").evaluateAll((d) => d.map((x) => getComputedStyle(x).lineHeight))).toEqual(["15px", "15px"]);
+    });
+
+    for (const fine of ["tardi", "mai"] as const)
+      test(`[Stampa a gruppi] su ${s.nome}: se \`afterprint\` arriva ${fine === "tardi" ? "dopo la risposta del guscio, il gruppo dopo lo aspetta" : "mai, la stampa arriva lo stesso al pannello"}`, async ({ page }) => {
+        await conIlGuscio(page, { fine });
         await stampa(page, []);
-        await expect.poll(() => stampe(page)).toBe(1);
-        await page.evaluate(() => document.querySelector("[data-stampa]") !== null && window.dispatchEvent(new Event("afterprint")));
-        const sezioni = await page.evaluate(() => (window as unknown as { __montate__: string[] }).__montate__);
-        expect(sezioni.length).toBeGreaterThan(3);
-        expect(new Set(sezioni)).toEqual(new Set(["flowchart|"]));
-        // Mai muto: l'errore è fra quelli dell'app.
-        expect(errori.filter((e) => e.startsWith("stampa per gruppi non riuscita"))).toHaveLength(1);
-        await expect(messaggio(page)).toHaveCount(0);
+        await expect.poll(async () => (await chiamate(page)).at(-1)?.comando, { timeout: 15_000 }).toBe("pannello");
         await expect(page.locator("[data-stampa]")).toHaveCount(0);
+        expect(await stampe(page)).toBe(0);
       });
 
-    test(`[Stampa a gruppi] su ${s.nome}: il bordo della tabella dei dati sta tutto dentro l'area; i fogli delle righe, uno per foglio nel PDF`, async ({ page }) => {
+    test(`[Stampa a gruppi] su ${s.nome}: il bordo della tabella dei dati sta tutto dentro l'area, contata in punti interi; i fogli delle righe, uno per foglio nel PDF`, async ({ page }) => {
       test.setTimeout(90_000);
       await conIlGuscio(page, { trattieni: ["contenuto:0", "righe:0"] });
       await stampa(page, [it.stampaDati]);
       await expect.poll(async () => (await chiamate(page)).length).toBe(1);
       await page.emulateMedia({ media: "print" });
-      // Coi bordi uniti metà del bordo esterno sta fuori dal riquadro della tabella.
-      const sporge = await page.locator("[data-stampa] section table").evaluateAll((tt) =>
+      // Coi bordi uniti metà del bordo esterno sta fuori dal riquadro della tabella. L'area finisce al punto intero: il motore
+      // del Mac ritaglia lì (526 punti e non 526,97, misurato nel PDF), e un bordo oltre non si vede.
+      const PUNTO = 96 / 72;
+      const sporge = await page.locator("[data-stampa] section table").evaluateAll((tt, punto) =>
         tt.map((t) => {
           const area = t.closest("section")!.getBoundingClientRect();
           const r = t.getBoundingClientRect();
           const mezzo = Number.parseFloat(getComputedStyle(t.querySelector("th")!).borderRightWidth) / 2;
-          return { mezzo: mezzo > 0, destra: r.right + mezzo > area.right + 0.01, sinistra: r.left - mezzo < area.left - 0.01 };
-        }),
+          return { mezzo: mezzo > 0, destra: r.right + mezzo > area.left + Math.floor(area.width / punto) * punto + 0.01, sinistra: r.left - mezzo < area.left - 0.01 };
+        }), PUNTO,
       );
       expect(sporge.length).toBeGreaterThan(3);
       expect(sporge.filter((x) => !x.mezzo || x.destra || x.sinistra)).toEqual([]);

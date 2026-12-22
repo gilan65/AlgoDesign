@@ -190,7 +190,7 @@ import { FinestraErrori, type VoceDiErrore } from "./finestre/FinestraErrori";
 import { FinestraEsempi } from "./finestre/FinestraEsempi";
 import { FinestraEsporta } from "./finestre/FinestraEsporta";
 import { FinestraStampa, type DaStampare } from "./stampa/FinestraStampa";
-import { siStampaAGruppi, stampaAGruppi, type VistaDellaStampa } from "./stampa/a-gruppi";
+import { siStampaAGruppi, stampaAGruppi, unVersoPerStampa, type VistaDellaStampa } from "./stampa/a-gruppi";
 import { righeDeiFogli } from "./stampa/gruppi";
 import { PaginaStampata } from "./stampa/PaginaStampata";
 import {
@@ -1429,6 +1429,8 @@ export function Applicazione({
   misuraLArea.current = () => {
     const r = tela.current?.getBoundingClientRect();
     if (!r) return;
+    // Senza una larghezza l'app è nascosta perché il motore stampa: nessuna misura, e al ritorno l'avviso si rimette al posto.
+    if (r.width === 0) return setAreaDelFlowchart(null);
     const centro = Math.round(r.left + r.width / 2);
     const larghezza = Math.round(r.width);
     const fondo = Math.round(r.bottom);
@@ -2304,8 +2306,11 @@ export function Applicazione({
     if (famiglia !== "") await document.fonts?.load(`${PUNTI_DEL_CODICE}pt ${famiglia}`).catch((e: unknown) => annotaErrore("carattere del codice stampato non caricato", e));
     const c = famiglia === "" ? null : document.createElement("canvas").getContext("2d");
     if (c) {
-      c.font = `${PUNTI_DEL_CODICE}pt ${famiglia}`;
-      const w = c.measureText("0".repeat(100)).width / 100;
+      // Come lo scrive `Stampa.module.css`: fuori da Windows a 10 pixel ingranditi di 16/15, perché un motore del Mac porta il
+      // corpo di un carattere dell'app al pixel intero.
+      const [corpo, volte] = unVersoPerStampa() ? ["10px", 16 / 15] : [`${PUNTI_DEL_CODICE}pt`, 1];
+      c.font = `${corpo} ${famiglia}`;
+      const w = (c.measureText("0".repeat(100)).width / 100) * volte;
       if (w > 0) return (w * 25.4) / 96;
     }
     return (0.6 * PUNTI_DEL_CODICE * 25.4) / 72;
@@ -2313,7 +2318,8 @@ export function Applicazione({
   /** «Stampa…» della finestra: la pagina stampata con le parti scelte (i flowchart dai fogli del nucleo, con la tavolozza
    * della carta e i segni se scelti in pausa), montata subito; dopo il suo disegno la stampa del motore, e `afterprint` la
    * smonta. Sul Mac e su Linux nel guscio la pagina si stampa a gruppi (`stampa/a-gruppi.ts`) e resta montata finché il
-   * pannello non si chiude; se il guscio risponde con un errore, la stampa del motore. */
+   * pannello non si chiude. Se il guscio risponde con un errore, su Linux stampa il motore; sul Mac l'errore si dice, perché
+   * la stampa del motore darebbe altri fogli (tutti verticali, senza numeri) a chi non lo sa. */
   async function stampaIlProgetto(s: ScelteDiStampa): Promise<void> {
     setScelteDellaStampa(s);
     setFinestra(null);
@@ -2383,6 +2389,10 @@ export function Applicazione({
         return;
       } catch (e) {
         annotaErrore("stampa per gruppi non riuscita", e);
+        if (sulMac()) {
+          setStampata(null);
+          throw e;
+        }
       }
     await mostra({ genere: "intera" });
     pronta();
@@ -4899,8 +4909,8 @@ export function Applicazione({
         cosa={finestra?.genere === "stampa" ? daStampare : null}
         scelte={{ ...scelteDellaStampa, linguaggio: linguaggioDellaStampa(scelteDellaStampa) }}
         testi={testi}
-        // Un errore prima della stampa (un disegno, le sezioni) si dice come quelli dell'esportazione.
-        stampa={(s) => void stampaIlProgetto(s).catch((e: unknown) => setErrori({ titolo: testi.stampaTitolo, voci: [{ testo: testoDellErrore(erroreDelFile(e), testi) }] }))}
+        // Un errore prima del pannello (un disegno, le sezioni, un gruppo di fogli) si dice.
+        stampa={(s) => void stampaIlProgetto(s).catch((e: unknown) => setErrori({ titolo: testi.stampaErroreTitolo, voci: [{ testo: riempi(testi.stampaErrore, { dettaglio: erroreDelFile(e).dettaglio }) }] }))}
         rinuncia={() => setFinestra(null)}
       />
       {stampata && (

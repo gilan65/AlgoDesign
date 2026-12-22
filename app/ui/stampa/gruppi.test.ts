@@ -5,8 +5,9 @@
 import { expect, test } from "bun:test";
 import { en } from "../../i18n/en";
 import { it } from "../../i18n/it";
+import { marginiDelContenuto, marginiInMillimetri } from "./a-gruppi";
 import { fogliDelleSezioni, gruppiDellaStampa, gruppiDiRighe, righeDeiFogli } from "./gruppi";
-import { regoleDeiFogli, type Sezione } from "./parti";
+import { MARGINI, regoleDeiFogli, type Sezione } from "./parti";
 
 const sezione = (parte: Sezione["parte"], orizzontale: boolean, altro: Partial<Sezione> = {}): Omit<Sezione, "nome"> => ({ parte, orizzontale, testa: `Prova «a» "b" · ${parte}`, destra: "", funzioni: [], ...altro });
 const codice = { righe: [], primo: 0, cifre: 2 };
@@ -73,4 +74,16 @@ test("le righe di ogni foglio dicono le stesse parole delle regole dei fogli, ne
 test("i gruppi delle righe: fogli consecutivi dello stesso verso", () => {
   const righe = righeDeiFogli(SEZIONI, [1, 3, 1, 1, 1, 1, 1, 1, 2], it, { numeri: true, data: true }, "oggi");
   expect(gruppiDiRighe(righe).map((g) => [g[0]!.orizzontale ? "o" : "v", g.length])).toEqual([["v", 5], ["o", 3], ["v", 4]]);
+});
+
+test("i margini della pagina in millimetri, nell'ordine di una regola `margin`; quelli del contenuto, uno in meno sotto", () => {
+  expect(MARGINI).toBe("22mm 12mm 18mm");
+  expect(marginiInMillimetri(MARGINI)).toEqual({ sopra: 22, destra: 12, sotto: 18, sinistra: 12 });
+  expect(marginiDelContenuto).toEqual({ sopra: 22, destra: 12, sotto: 17, sinistra: 12 });
+  expect(marginiInMillimetri("10mm")).toEqual({ sopra: 10, destra: 10, sotto: 10, sinistra: 10 });
+  expect(marginiInMillimetri("10mm 5mm")).toEqual({ sopra: 10, destra: 5, sotto: 10, sinistra: 5 });
+  expect(marginiInMillimetri("1mm 2mm 3mm 4.5mm")).toEqual({ sopra: 1, destra: 2, sotto: 3, sinistra: 4.5 });
+  // Un'altra unità, o troppi valori: il guscio riceverebbe un numero sbagliato.
+  expect(() => marginiInMillimetri("2cm 12mm")).toThrow();
+  expect(() => marginiInMillimetri("1mm 2mm 3mm 4mm 5mm")).toThrow();
 });

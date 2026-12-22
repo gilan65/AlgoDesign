@@ -67,8 +67,6 @@ export interface Finzione {
   scritturaRifiutata?: string | null;
   /** Le voci di ogni menu del Mac mandato al guscio (`imposta_menu`), in ordine. */
   menu?: Record<string, string>[];
-  /** I margini di ogni stampa chiesta al guscio sul Mac (`stampa_del_mac`), in millimetri, in ordine. */
-  stampeDelMac?: { sopra: number; destra: number; sotto: number; sinistra: number }[];
   /** La stampa per gruppi del Mac e di Linux (`stampa_gruppo`, `apri_stampa`). Assente, il guscio rifiuta, come quello che
    * non la sa fare. */
   stampa?: StampaSimulata;
@@ -107,6 +105,11 @@ export interface StampaSimulata {
   rifiuta?: string;
   /** I comandi che aspettano `__libera__` prima di rispondere, come un motore lento o un pannello aperto. */
   trattieni?: string[];
+  /** Quando arriva l'`afterprint` di un gruppo: di solito prima della risposta; «tardi», dopo (nei motori veri l'ordine non è
+   * fisso), e un gruppo chiesto prima che arrivi è rifiutato; «mai», non arriva. */
+  fine?: "tardi" | "mai";
+  /** Il motore sta ancora stampando un gruppo (fra `beforeprint` e `afterprint`). */
+  inCorso?: boolean;
   chiamate: ChiamataDiStampa[];
 }
 
@@ -272,16 +275,12 @@ mockIPC((comando, argomenti) => {
       if (![1, 1.1, 1.25, 1.5, 1.75, 2].includes(a.fattore as number)) return Promise.reject(`dimensione dell'interfaccia non ammessa: ${String(a.fattore)}`);
       (f.zoom ??= []).push(a.fattore as number);
       return null;
-    case "stampa_del_mac":
-      // Il guscio vero apre il pannello di macOS e il motore manda `afterprint` quando si chiude: qui subito.
-      (f.stampeDelMac ??= []).push({ sopra: a.sopra as number, destra: a.destra as number, sotto: a.sotto as number, sinistra: a.sinistra as number });
-      window.dispatchEvent(new Event("afterprint"));
-      return null;
     case "stampa_gruppo":
       return (async () => {
         const s = f.stampa;
         if (s === undefined) throw "la stampa per gruppi non c'è";
         const quale = `${String(a.parte)}:${String(a.indice)}`;
+        if (s.inCorso) throw `${quale}: il motore sta ancora stampando il gruppo di prima`;
         const montate = [...document.querySelectorAll<HTMLElement>("[data-stampa] section")];
         s.chiamate.push({
           comando: "gruppo",
@@ -297,7 +296,13 @@ mockIPC((comando, argomenti) => {
         // Come i motori veri: `beforeprint` e `afterprint` a ogni gruppo, senza finestre.
         window.dispatchEvent(new Event("beforeprint"));
         if (s.trattieni?.includes(quale)) await new Promise<void>((si) => (window.__libera__ = si));
-        window.dispatchEvent(new Event("afterprint"));
+        if (s.fine === "tardi") {
+          s.inCorso = true;
+          setTimeout(() => {
+            s.inCorso = false;
+            window.dispatchEvent(new Event("afterprint"));
+          }, 300);
+        } else if (s.fine !== "mai") window.dispatchEvent(new Event("afterprint"));
         if (s.rifiuta === quale) throw "il motore non stampa";
         return montate.length + (s.fogliInPiu?.[quale] ?? 0);
       })();
