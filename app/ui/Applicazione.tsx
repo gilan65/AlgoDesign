@@ -190,6 +190,7 @@ import { FinestraErrori, type VoceDiErrore } from "./finestre/FinestraErrori";
 import { FinestraEsempi } from "./finestre/FinestraEsempi";
 import { FinestraEsporta } from "./finestre/FinestraEsporta";
 import { FinestraStampa, type DaStampare } from "./stampa/FinestraStampa";
+import { testoDellErroreDiStampa } from "./stampa/errore";
 import { siStampaAGruppi, stampaAGruppi, unVersoPerStampa, type VistaDellaStampa } from "./stampa/a-gruppi";
 import { righeDeiFogli } from "./stampa/gruppi";
 import { PaginaStampata } from "./stampa/PaginaStampata";
@@ -2395,9 +2396,6 @@ export function Applicazione({
     if (siStampaAGruppi())
       try {
         await stampaAGruppi({ sezioni, nome: progetto.metadata.name, mostra, righe: (fogli) => righeDeiFogli(sezioni, fogli, testi, s, dataDellaStampa(quando, lingua)), pronta });
-      } catch (e) {
-        annotaErrore("stampa per gruppi non riuscita", e);
-        throw e;
       } finally {
         setStampata(null);
       }
@@ -4919,7 +4917,12 @@ export function Applicazione({
         scelte={{ ...scelteDellaStampa, linguaggio: linguaggioDellaStampa(scelteDellaStampa) }}
         testi={testi}
         // Un errore prima del pannello (un disegno, le sezioni, un gruppo di fogli) si dice.
-        stampa={(s) => void stampaIlProgetto(s).catch((e: unknown) => setErrori({ titolo: testi.stampaErroreTitolo, voci: [{ testo: riempi(testi.stampaErrore, { dettaglio: erroreDelFile(e).dettaglio }) }] }))}
+        stampa={(s) =>
+          void stampaIlProgetto(s).catch((e: unknown) => {
+            annotaErrore("stampa non riuscita", e);
+            setErrori({ titolo: testi.stampaErroreTitolo, voci: [{ testo: testoDellErroreDiStampa(e, testi) }] });
+          })
+        }
         rinuncia={() => setFinestra(null)}
       />
       {stampata && (

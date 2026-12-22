@@ -101,8 +101,9 @@ export type ChiamataDiStampa =
 export interface StampaSimulata {
   /** I fogli in più di un gruppo (una sezione lunga), per «parte:indice». */
   fogliInPiu?: Record<string, number>;
-  /** Il comando che rifiuta: «parte:indice» o «pannello». */
+  /** Il comando che rifiuta: «parte:indice» o «pannello»; e con quale errore, come quelli del guscio (assente, uno interno). */
   rifiuta?: string;
+  errore?: { genere: string; dettaglio: string };
   /** I comandi che aspettano `__libera__` prima di rispondere, come un motore lento o un pannello aperto. */
   trattieni?: string[];
   /** Quando arriva l'`afterprint` di un gruppo: di solito prima della risposta; «tardi», dopo (nei motori veri l'ordine non è
@@ -303,7 +304,7 @@ mockIPC((comando, argomenti) => {
             window.dispatchEvent(new Event("afterprint"));
           }, 300);
         } else if (s.fine !== "mai") window.dispatchEvent(new Event("afterprint"));
-        if (s.rifiuta === quale) throw "il motore non stampa";
+        if (s.rifiuta === quale) throw s.errore ?? { genere: "interno", dettaglio: "il motore non stampa" };
         return montate.length + (s.fogliInPiu?.[quale] ?? 0);
       })();
     case "apri_stampa":
@@ -311,7 +312,7 @@ mockIPC((comando, argomenti) => {
         const s = f.stampa;
         if (s === undefined) throw "la stampa per gruppi non c'è";
         s.chiamate.push({ comando: "pannello", contenuto: a.contenuto as number, righe: a.righe as number, nome: a.nome as string, montate: document.querySelectorAll("[data-stampa] section").length });
-        if (s.rifiuta === "pannello") throw "il pannello non si apre";
+        if (s.rifiuta === "pannello") throw s.errore ?? { genere: "interno", dettaglio: "il pannello non si apre" };
         // Il pannello che si chiude, con la stampa o con «Annulla», risponde allo stesso modo e senza `afterprint`.
         if (s.trattieni?.includes("pannello")) await new Promise<void>((si) => (window.__libera__ = si));
         return null;

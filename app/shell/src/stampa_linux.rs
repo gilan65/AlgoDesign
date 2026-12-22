@@ -13,7 +13,7 @@
 //!
 //! CHE COSA NON GUARDA: una carta diversa dall'A4 nella stampante; se la stampante ha stampato (il lavoro è della coda).
 
-use crate::stampa::{Esito, Parita, Scelta};
+use crate::stampa::{Errore, Esito, Parita, Scelta};
 use gtk::ffi::{GtkPageRange, GtkPageSetup, GtkPrintSettings, GtkWidget, GtkWindow};
 use gtk::glib::ffi::{GDestroyNotify, GError, gboolean};
 use gtk::glib::translate::{ToGlibPtr, from_glib_full, from_glib_none};
@@ -84,7 +84,7 @@ pub fn stampa_su_file(vista: &WebView, file: &Path, orizzontale: bool, margini: 
     let indirizzo = match glib::filename_to_uri(file, None) {
         Ok(i) => i,
         Err(e) => {
-            let _ = dillo.send(Err(e.to_string()));
+            let _ = dillo.send(Err(Errore::interno(e.to_string())));
             return;
         }
     };
@@ -104,7 +104,7 @@ pub fn stampa_su_file(vista: &WebView, file: &Path, orizzontale: bool, margini: 
     // L'operazione resta viva fino alla fine. Dopo un errore il motore manda anche `finished`: conta il primo che arriva.
     let tenuta = Rc::new(RefCell::new(None));
     let errore = dillo.clone();
-    operazione.connect_failed(move |_, e| drop(errore.send(Err(e.to_string()))));
+    operazione.connect_failed(move |_, e| drop(errore.send(Err(Errore::sistema(e)))));
     let fino_alla_fine = Rc::clone(&tenuta);
     operazione.connect_finished(move |_| {
         let _ = dillo.send(Ok(true));
@@ -124,7 +124,7 @@ pub fn dialogo_aperto() -> bool {
 /// Apre il dialogo di stampa di GTK, col nome `proposto` per il file; `nome` è quello del lavoro nella coda di una stampante.
 /// Con «Stampa» `consegna` prepara i fogli scelti e li dà alla stampante. A `dillo` arriva la fine: `Ok(false)` con
 /// «Annulla», un errore se i fogli non sono arrivati.
-pub fn apri_il_dialogo(vista: &WebView, nome: &str, proposto: &str, consegna: impl Fn(&Scelta, &dyn Fn(&Path) -> Result<(), String>) -> Result<(), String> + 'static, dillo: Sender<Esito>) {
+pub fn apri_il_dialogo(vista: &WebView, nome: &str, proposto: &str, consegna: impl Fn(&Scelta, &dyn Fn(&Path) -> Result<(), Errore>) -> Result<(), Errore> + 'static, dillo: Sender<Esito>) {
     let finestra = vista.toplevel().and_then(|f| f.downcast::<gtk::Window>().ok());
     let impostazioni = gtk::PrintSettings::new();
     impostazioni.set(gtk::PRINT_SETTINGS_OUTPUT_BASENAME, Some(proposto));
@@ -157,22 +157,22 @@ pub fn apri_il_dialogo(vista: &WebView, nome: &str, proposto: &str, consegna: im
 }
 
 /// I fogli scelti nel dialogo, dati alla stampante scelta; quando li ha presi, o non ci riesce, lo dice `dillo`.
-fn manda(dialogo: &gtk::Dialog, titolo: &CString, consegna: &impl Fn(&Scelta, &dyn Fn(&Path) -> Result<(), String>) -> Result<(), String>, dillo: &Sender<Esito>) -> Result<(), String> {
+fn manda(dialogo: &gtk::Dialog, titolo: &CString, consegna: &impl Fn(&Scelta, &dyn Fn(&Path) -> Result<(), Errore>) -> Result<(), Errore>, dillo: &Sender<Esito>) -> Result<(), Errore> {
     // SAFETY: come in `apri_il_dialogo`; il lavoro è nostro fino a `g_object_unref`, e mentre lavora lo tiene GTK.
     unsafe {
         let d: *mut Dialogo = ToGlibPtr::<*mut gtk::ffi::GtkDialog>::to_glib_none(dialogo).0.cast();
         let stampante = gtk_print_unix_dialog_get_selected_printer(d);
         if stampante.is_null() {
-            return Err("nessuna stampante scelta".to_owned());
+            return Err(Errore::interno("nessuna stampante scelta"));
         }
         let scelte: gtk::PrintSettings = from_glib_full(gtk_print_unix_dialog_get_settings(d));
         let lavoro = gtk_print_job_new(titolo.as_ptr(), stampante, scelte.to_glib_none().0, gtk_print_unix_dialog_get_page_setup(d));
         let esito = consegna(&scelta(lavoro), &|file| {
-            let file = CString::new(file.as_os_str().as_encoded_bytes()).map_err(|e| e.to_string())?;
+            let file = CString::new(file.as_os_str().as_encoded_bytes()).map_err(|e| Errore::interno(e.to_string()))?;
             let mut errore = null_mut();
             // GTK apre il file qui: poi può non esserci più.
             if gtk_print_job_set_source_file(lavoro, file.as_ptr(), &mut errore) == 0 {
-                return Err(if errore.is_null() { "il PDF della stampa non si apre".to_owned() } else { from_glib_full::<_, glib::Error>(errore).to_string() });
+                return Err(if errore.is_null() { Errore::interno("il PDF della stampa non si apre") } else { Errore::sistema(from_glib_full::<_, glib::Error>(errore)) });
             }
             Ok(())
         });
@@ -211,7 +211,7 @@ unsafe fn scelta(lavoro: *mut Lavoro) -> Scelta {
 unsafe extern "C" fn mandato(_lavoro: *mut Lavoro, dati: *mut c_void, errore: *const GError) {
     // SAFETY: `dati` è il `Sender` di `manda`, che `libera` toglie dopo; l'errore resta di GTK.
     let (dillo, errore) = unsafe { (&*dati.cast::<Sender<Esito>>(), (!errore.is_null()).then(|| from_glib_none::<_, glib::Error>(errore))) };
-    let _ = dillo.send(errore.map_or(Ok(true), |e| Err(e.to_string())));
+    let _ = dillo.send(errore.map_or(Ok(true), |e| Err(Errore::consegna(e))));
 }
 
 unsafe extern "C" fn libera(dati: *mut c_void) {

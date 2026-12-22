@@ -5,7 +5,8 @@
 //   montata fino alla risposta del pannello, e poi fuori dal documento; una seconda stampa da capo;
 // - mentre i gruppi si preparano: il messaggio (con tante funzioni da subito), l'esecuzione animata ferma, la guida fuori dai fogli, Ctrl+P che non fa nulla, gli altri tasti sì;
 // - il gruppo dopo si chiede solo quando il motore ha finito quello di prima, anche se `afterprint` arriva dopo la risposta o mai;
-// - un errore del guscio: la finestra degli errori e nessuna stampa, nemmeno quella del motore;
+// - un errore del guscio: la finestra degli errori con la causa e che cosa fare, le parole del sistema se ci sono, mai quelle
+//   scritte nel codice; e nessuna stampa, nemmeno quella del motore;
 // - il bordo della tabella dei dati dentro l'area; i fogli delle righe nel PDF di Chromium;
 // - su Windows `window.print()` e nessun comando; il codice stampato col carattere dell'app, anche con ↵ in fondo alla riga.
 //
@@ -181,11 +182,13 @@ for (const s of SISTEMI)
       }
     });
 
-    for (const [quando, dati, dettaglio] of [
-      ["non la sa fare", null, "la stampa per gruppi non c'è"],
-      ["si ferma a metà", { rifiuta: "righe:0" }, "il motore non stampa"],
-      ["conta un foglio di troppo", { fogliInPiu: { "contenuto:0": 1 } }, "gruppo 1: "],
-      ["non apre il pannello", { rifiuta: "pannello" }, "il pannello non si apre"],
+    for (const [quando, dati, atteso] of [
+      ["non la sa fare", null, it.stampaErrore],
+      ["si ferma a metà", { rifiuta: "righe:0", errore: { genere: "sistema", dettaglio: "disco pieno" } }, `${it.stampaErrore} ${riempi(it.erroreDelSistema, { dettaglio: "disco pieno" })}`],
+      ["conta un foglio di troppo", { fogliInPiu: { "contenuto:0": 1 } }, it.stampaErrore],
+      ["non apre il pannello", { rifiuta: "pannello" }, it.stampaErrore],
+      ["non trova fogli fra le pagine scelte", { rifiuta: "pannello", errore: { genere: "intervallo", dettaglio: "3" } }, riempi(it.stampaErroreIntervallo, { n: "3" })],
+      ["non scrive il file scelto", { rifiuta: "pannello", errore: { genere: "consegna", dettaglio: "Permesso negato" } }, `${it.stampaErroreConsegna} ${riempi(it.erroreDelSistema, { dettaglio: "Permesso negato" })}`],
     ] as const)
       test(`[Stampa a gruppi] su ${s.nome}: se il guscio ${quando} lo dice la finestra degli errori, senza stampare altro`, async ({ page }) => {
         const errori: string[] = [];
@@ -193,9 +196,9 @@ for (const s of SISTEMI)
         await conIlGuscio(page, dati);
         await stampa(page, []);
         const detto = page.getByRole("alertdialog", { name: it.stampaErroreTitolo, exact: true }).or(page.getByRole("dialog", { name: it.stampaErroreTitolo, exact: true }));
-        await expect(detto).toContainText(riempi(it.stampaErrore, { dettaglio }));
+        await expect(detto.getByRole("listitem")).toHaveText([atteso]);
         expect(await stampe(page)).toBe(0);
-        expect(errori.filter((e) => e.startsWith("stampa per gruppi non riuscita"))).toHaveLength(1);
+        expect(errori.filter((e) => e.startsWith("stampa non riuscita"))).toHaveLength(1);
         await expect(messaggio(page)).toHaveCount(0);
         await expect(page.locator("[data-stampa]")).toHaveCount(0);
         // Chiusa la finestra, si può riprovare.
