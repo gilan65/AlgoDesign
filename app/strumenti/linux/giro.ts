@@ -31,15 +31,18 @@
 //   basso degli ultimi 60 s, sale al più di 100 MB sopra il valore a 10 s. Il picco si scrive e non ferma: in WebKit
 //   la memoria si libera a dente di sega.
 //
-// Sulla macchina della CI il giro senza `data` fa in più una clausola e due misure, dopo il controllo positivo delle
-// tracce, che lì non guarda le voci fuori da `data/` (una scrittura delle finestre di GTK non sporca il giro portabile):
+// Il giro senza `data`, dopo il controllo positivo delle tracce, che lì non guarda le voci fuori da `data/` (una scrittura
+// delle finestre di GTK non sporca il giro portabile):
+// - STAMPA, la clausola: il programma di riferimento, Ctrl+P, «Stampa…» nella finestra dell'app; il guscio prepara i fogli
+//   col WebKitGTK del programma e apre il dialogo di GTK (una finestra nuova con un nome, `xwininfo`); mentre è aperto la
+//   pagina risponde entro 5 s, i fogli sono nel documento e nessun errore è detto. Rossa se il dialogo non compare entro 30 s, con ciò che
+//   l'app ha detto. Sulla macchina della CI anche la fotografia. I fogli del PDF e la stampa dal dialogo non si guardano
+//   qui: si misurano su un desktop vero.
+// Sulla macchina della CI fa in più una clausola e una misura:
 // - FINESTRA DEL FILE, la clausola: Ctrl+O apre la finestra di GTK (`xwininfo`) e, mentre è aperta, uno script nella
 //   pagina torna entro 5 s; la finestra ha il titolo di «Apri» nella lingua dell'interfaccia; rossa se la finestra non
-//   compare. Le due misure non fermano:
-// - CANVAS: la misura più grande di un canvas che WebKitGTK disegna e da cui dà il PNG (`misura-del-canvas.ts`);
-// - STAMPA: `window.print()` nel WebKitGTK del programma; dopo cinque secondi le finestre nuove dello schermo virtuale
-//   (`xwininfo`) e la fotografia. Se il dialogo di stampa si apre lo dicono i nomi e la fotografia; la stampa vera su un
-//   desktop non si guarda qui.
+//   compare;
+// - CANVAS, una misura, che non ferma: il canvas più grande che WebKitGTK disegna e da cui dà il PNG (`misura-del-canvas.ts`).
 //
 // Il pilota è un client WebDriver W3C minimo (fetch) verso tauri-driver, che passa a WebKitWebDriver.
 
@@ -525,9 +528,10 @@ async function giroSenzaDati(): Promise<void> {
   await attendiFile(join(configurazione, "preferenze.json"), opposta, "TRACCE (controllo positivo)");
   await chiudi(sessione);
   console.log(`SENZA DATA: preferenza «${opposta}» scritta in ${configurazione}`);
+  await stampa(opposta);
   if (uscita !== undefined) {
     await finestraDelFile();
-    await misureDelMotore();
+    await misuraDelMotore();
   }
 }
 
@@ -579,8 +583,42 @@ async function finestreConUnNome(): Promise<string[]> {
     .filter((n): n is string => n !== undefined && n !== "");
 }
 
-/** CANVAS e STAMPA, nel WebKitGTK del programma: misure, non clausole. */
-async function misureDelMotore(): Promise<void> {
+/** STAMPA (clausola): la strada che l'app usa davvero, dai tasti al dialogo di GTK sul PDF composto dal guscio. */
+async function stampa(lingua: Lingua): Promise<void> {
+  const testi = dizionari[lingua];
+  const sessione = await avvia([riferimento]);
+  await attendiLingua(sessione, lingua, "STAMPA");
+  const prima = await finestreConUnNome();
+  const ctrl = String.fromCharCode(0xe009); // il tasto Ctrl di WebDriver
+  await tasti(sessione, ctrl, "p");
+  const nellaFinestra = `//*[@role="dialog"]//button[normalize-space()="${testi.stampa}"]`;
+  await clicSu(sessione, nellaFinestra);
+  const inizio = performance.now();
+  let nuove: string[] = [];
+  for (let i = 0; i < 150 && nuove.length === 0; i++) {
+    await Bun.sleep(200);
+    nuove = (await finestreConUnNome()).filter((n) => !prima.includes(n));
+  }
+  const dopo = Math.round(performance.now() - inizio);
+  const chiesta = performance.now();
+  const pagina = await entro(5_000, script(sessione, `return { fogli: document.querySelectorAll("[data-stampa] section").length, detto: document.querySelector('[role="alertdialog"], [role="dialog"]')?.textContent ?? "" };`));
+  const ms = Math.round(performance.now() - chiesta);
+  if (uscita !== undefined) {
+    const scatto = Bun.spawn(["import", "-display", ":99", "-window", "root", join(uscita, "stampa-webkitgtk.png")], { stdout: "ignore", stderr: "ignore" });
+    await scatto.exited;
+  }
+  const visto = `finestre nuove con un nome: ${nuove.map((n) => `«${n}»`).join(", ") || "nessuna"} dopo ${dopo} ms; la pagina ${pagina === undefined ? "non ha risposto in 5 s" : `ha risposto in ${ms} ms, sezioni nel documento ${pagina.valore.fogli}, finestre dell'app «${pagina.valore.detto}»`}`;
+  // Il dialogo di stampa può tenere la sessione: la chiusura non lo aspetta più di 15 s, poi il processo si termina.
+  await Promise.race([wd("DELETE", `/session/${sessione}`).catch(() => undefined), Bun.sleep(15_000)]);
+  for (const { pid } of processiApp()) process.kill(pid, "SIGKILL");
+  for (let i = 0; i < 100 && processiApp().length > 0; i++) await Bun.sleep(100);
+  if (nuove.length === 0 || pagina === undefined || pagina.valore.fogli === 0 || pagina.valore.detto !== "") rosso("STAMPA", visto);
+  if (processiApp().length > 0) rosso("STAMPA", `dopo la chiusura l'app è ancora in esecuzione:\n${tabellaProcessi()}`);
+  console.log(`STAMPA: VERDE | ${visto}`);
+}
+
+/** CANVAS, nel WebKitGTK del programma: una misura, non una clausola. */
+async function misuraDelMotore(): Promise<void> {
   const sessione = await avvia();
   await wd("POST", `/session/${sessione}/timeouts`, { script: 300_000 });
   const m = await wd("POST", `/session/${sessione}/execute/async`, {
@@ -590,20 +628,7 @@ async function misureDelMotore(): Promise<void> {
   if (typeof m?.lato !== "number") rosso("CANVAS", `la misura non ha dato numeri: ${JSON.stringify(m)}`);
   console.log(rigaDellaMisura("WebKitGTK del programma", m));
 
-  const prima = await finestreConUnNome();
-  await script(sessione, "setTimeout(() => window.print(), 0); return true;");
-  await Bun.sleep(5_000);
-  const dopo = await finestreConUnNome();
-  const nuove = dopo.filter((n) => !prima.includes(n));
-  const foto = join(uscita!, "stampa-webkitgtk.png");
-  const scatto = Bun.spawn(["import", "-display", ":99", "-window", "root", foto], { stdout: "ignore", stderr: "ignore" });
-  await scatto.exited;
-  console.log(`STAMPA: FOTOGRAFATO | dopo window.print() ${nuove.length} finestre nuove con un nome (${nuove.map((n) => `«${n}»`).join(", ") || "nessuna"}) su ${dopo.length}; la fotografia in ${existsSync(foto) ? foto : "(non riuscita)"}`);
-  // Il dialogo di stampa può tenere la sessione: la chiusura non lo aspetta più di 15 s, poi il processo si termina.
-  await Promise.race([wd("DELETE", `/session/${sessione}`).catch(() => undefined), Bun.sleep(15_000)]);
-  for (const { pid } of processiApp()) process.kill(pid, "SIGKILL");
-  for (let i = 0; i < 100 && processiApp().length > 0; i++) await Bun.sleep(100);
-  if (processiApp().length > 0) rosso("STAMPA", `dopo la chiusura l'app è ancora in esecuzione:\n${tabellaProcessi()}`);
+  await chiudi(sessione);
 }
 
 // ------------------------------------------------------------------------------------------- preparazione

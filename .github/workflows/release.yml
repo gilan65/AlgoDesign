@@ -12,8 +12,8 @@
 #   con un processo solo, la misura del canvas più grande di quel motore (`strumenti/misura-del-canvas.ts`) e le righe
 #   della barra in Chromium per Linux (`e2e/barra.e2e.ts`);
 # - la prova sul prodotto dell'AppImage col WebKitGTK di Ubuntu 22.04 (`strumenti/linux/prova-ci.ts`): lingua,
-#   esecuzione, vettore di 1000 elementi, suggerimento fotografato, memoria, tracce fuori da `data/`; e le due misure del
-#   motore, il canvas e la stampa (`window.print()` fotografata);
+#   esecuzione, vettore di 1000 elementi, suggerimento fotografato, memoria, tracce fuori da `data/`; la finestra del file e la
+#   stampa dai tasti al dialogo di GTK, fotografato; e la misura del canvas del motore;
 # - il test differenziale col gcc e il clang di Ubuntu 24.04 (`bun run differenziale`, con gli avvisi attesi), due volte:
 #   col Python del servizio e col Python 3.11, la versione più vecchia per cui il codice generato è dichiarato.
 #
