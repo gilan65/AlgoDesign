@@ -97,6 +97,11 @@
 
 .scheda:focus-visible,
 .chiudi:focus-visible,
+/* Il triangolo dopo il testo, staccato come nella barra. */
+.apreLElenco {
+  margin-inline-start: 0.4em;
+}
+
 .elencoComando:focus-visible,
 .nuova:focus-visible {
   outline: 3px solid var(--colore-accento);

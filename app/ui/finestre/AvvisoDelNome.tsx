@@ -7,6 +7,7 @@ import { useId, useState, type FormEvent, type ReactElement } from "react";
 import type { Dizionario } from "../../i18n/it";
 import { riempi } from "../../i18n/lingue";
 import { caratteriVietati, nomeDiFileValido } from "../nomi";
+import { Dettagli } from "../Triangolo";
 import { Descrizione, Finestra, Rinuncia, stili } from "./Finestra";
 
 export interface NomeDaChiedere {
@@ -62,15 +63,14 @@ function Campi({ chiesto, testi, rispondi }: { chiesto: NomeDaChiedere; testi: D
           </p>
         )}
       </div>
-      <details className={stili.dettagli}>
-        <summary>{testi.nomeCambiaRegole}</summary>
+      <Dettagli className={stili.dettagli} nome={testi.nomeCambiaRegole}>
         <ul className={`${stili.aiuto} ${stili.regole}`}>
           <li>{riempi(testi.nomeRegolaCaratteri, { caratteri: [...caratteriVietati].join(" ") })}</li>
           <li>{testi.nomeRegolaRiservati}</li>
           <li>{testi.nomeRegolaPunti}</li>
           <li>{testi.nomeRegolaInvisibili}</li>
         </ul>
-      </details>
+      </Dettagli>
       <div className={stili.comandi}>
         <button type="submit" className={`${stili.comando} ${stili.principale}`} aria-disabled={buono ? undefined : true}>
           {testi.nomeCambiaContinua}

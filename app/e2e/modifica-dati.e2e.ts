@@ -495,7 +495,7 @@ test("un nome doppio è un errore sulla riga del secondo dato, la tabella resta 
   await scheda.getByRole("textbox", { name: it.datiNome, exact: true }).fill("i");
   // Mentre si scrive, l'errore del dato nel progetto candidato sta sotto i campi, con la sua causa: il nome doppio.
   const breve = riempi(testiDelleCause.it.nome_doppio.breve, { segno: "i" });
-  await expect(scheda.getByRole("list", { name: it.segnalazioniDelDato, exact: true }).getByRole("listitem")).toHaveText([`${riempi(it.segnalazioneErrore, { breve })} ${it.spiegazione} ▸`]);
+  await expect(scheda.getByRole("list", { name: it.segnalazioniDelDato, exact: true }).getByRole("listitem")).toHaveText([`${riempi(it.segnalazioneErrore, { breve })} ${it.spiegazione}`]);
   await scheda.getByRole("textbox", { name: it.datiNome, exact: true }).press("Enter");
   const nomi = (await leggiRighe(tabella)).map((r) => r[0]);
   const segnate = await righe(tabella).evaluateAll((rs) => rs.map((r) => r.getAttribute("aria-invalid") === "true"));

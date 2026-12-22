@@ -26,6 +26,7 @@ import type { VoceDellaConsole } from "../../core/esecuzione/esecuzione";
 import type { Riga } from "../../core/interprete/interprete";
 import type { Dizionario } from "../../i18n/it";
 import { riempi, type Lingua } from "../../i18n/lingue";
+import { SegnoDiApertura } from "../Triangolo";
 import stili from "./Console.module.css";
 
 export function Console({
@@ -124,7 +125,7 @@ export function Console({
             {" "}
             <button type="button" className={stili.spiegazione} aria-expanded={aperta} onClick={() => setSpiegata(aperta ? "" : allaFine)}>
               {testi.spiegazione}
-              <span aria-hidden="true">{aperta ? " ▾" : " ▸"}</span>
+              <SegnoDiApertura aperto={aperta} />
             </button>
             {aperta && (
               <span className={stili.spiegata} data-spiegazione>

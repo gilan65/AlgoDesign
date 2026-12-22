@@ -7,6 +7,7 @@ import type { Dizionario } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
 import { DallaGuida } from "./guida/DallaGuida";
 import { capitoloDelMessaggio } from "./guida/guida";
+import { SegnoDiApertura } from "./Triangolo";
 import stili from "./Spiegazione.module.css";
 
 export interface TestiDellaSegnalazione {
@@ -51,7 +52,7 @@ export function Spiegazione({ s, testi, conCapitolo = false }: { s: TestiDellaSe
       <span data-breve>{riempi(s.daCompletare ? testi.segnalazioneDaCompletare : s.genere === "errore" ? testi.segnalazioneErrore : testi.segnalazioneAvviso, { breve: s.breve })}</span>{" "}
       <button type="button" className={stili.apri} aria-expanded={aperta} onClick={() => setAperta((a) => !a)}>
         {testi.spiegazione}
-        <span aria-hidden="true">{aperta ? " ▾" : " ▸"}</span>
+        <SegnoDiApertura aperto={aperta} />
       </button>
       {conCapitolo && guida && ancora && (
         <>

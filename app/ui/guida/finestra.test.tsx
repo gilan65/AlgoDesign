@@ -128,7 +128,7 @@ test("la lingua dalla riga di stato: «ITA», il menu, «English»; l'interfacci
   expect({ testo: lingua().textContent, nome: lingua().getAttribute("aria-label") }).toEqual({ testo: "ITA", nome: `${it.linguaDellInterfaccia}: Italiano` });
   await sceglieNelMenu(lingua(), ["End"], "en");
   await aspetta("l'interfaccia in inglese", () => lingua().textContent === "ENG");
-  expect({ nome: lingua().getAttribute("aria-label"), documento: document.documentElement.lang, aiuto: pulsanteDellAiuto().textContent?.replace("▾", "").trim() }).toEqual({ nome: `${en.linguaDellInterfaccia}: English`, documento: "en", aiuto: en.menuAiuto });
+  expect({ nome: lingua().getAttribute("aria-label"), documento: document.documentElement.lang, aiuto: pulsanteDellAiuto().textContent?.trim() }).toEqual({ nome: `${en.linguaDellInterfaccia}: English`, documento: "en", aiuto: en.menuAiuto });
   // La guida aperta ha cambiato lingua.
   expect({ lingua: guida()?.getAttribute("data-finestra-guida"), titolo: guida()?.querySelector("h2")?.textContent, testo: guida()?.querySelector("article")?.innerHTML === nelDom(GUIDE.en.html) }).toEqual({ lingua: "en", titolo: en.guidaTitolo, testo: true });
   // La preferenza scritta: la lingua nuova, le altre scelte com'erano.

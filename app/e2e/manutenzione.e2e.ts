@@ -8,7 +8,7 @@
 //   finestra.
 // - La consegna: la voce «Esporta il flowchart (immagine o PDF)…», il PDF di partenza, «SVG (sempre nitido)», la nota che
 //   rimanda a «Stampa…», la casella del nome e dell'autore; «Esporta la tabella…» che dice perché è spenta; nella
-//   «Stampa» «Altre opzioni ▸», la grandezza minima del testo e la barra di scorrimento sempre visibile; il messaggio del
+//   «Stampa» «Altre opzioni», la grandezza minima del testo e la barra di scorrimento sempre visibile; il messaggio del
 //   PNG ridotto e il canvas liberato anche nei rami di ripiego.
 // - I test: la cella vuota di un test mai eseguito, la frase dopo il riepilogo, la riga dell'a capo finale.
 // - Gli esempi, la tabella dei dati («Valore iniziale» su due righe, un nome intero, il suggerimento di «Natura»), la
@@ -140,14 +140,14 @@ test("SCENARIO la consegna: la voce del menu, il PDF di partenza, la nota, il no
   await passo("la casella del nome solo col PDF", async () => (await nome.count()) === 0);
 });
 
-test("SCENARIO la stampa: «Altre opzioni ▸», la grandezza minima del testo, la barra di scorrimento sempre visibile", async ({ page }) => {
+test("SCENARIO la stampa: «Altre opzioni», la grandezza minima del testo, la barra di scorrimento sempre visibile", async ({ page }) => {
   await apriVuota(page, { lingua: "it" }, { esempi: MEDIA });
   await apriEsempio(page, 0);
   await (await voceDelMenu(page, "Stampa…")).click();
   const stampa = page.getByRole("dialog", { name: "Stampa", exact: true });
   await expect(stampa).toBeVisible();
   const altre = stampa.getByRole("button", { name: /^Altre opzioni/ });
-  await passo("«Adatta al foglio» chiusa dietro «Altre opzioni ▸»", async () => (await altre.isVisible()) && !(await stampa.getByText("Adatta al foglio", { exact: true }).isVisible()));
+  await passo("«Adatta al foglio» chiusa dietro «Altre opzioni»", async () => (await altre.isVisible()) && !(await stampa.getByText("Adatta al foglio", { exact: true }).isVisible()));
   await passo("ogni parte che scorre nella finestra ha la barra sempre visibile", () =>
     stampa.evaluate((f) => {
       const scorrono = [f, ...f.querySelectorAll("*")].filter((e) => ["auto", "scroll"].includes(getComputedStyle(e).overflowY));

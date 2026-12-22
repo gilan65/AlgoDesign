@@ -5,7 +5,7 @@
 // stanno sotto il campo mentre si scrive (su un campo cambiato, o dopo il primo tentativo di conferma); la
 // conferma con un errore mette il fuoco sul primo campo sbagliato.
 // Invio in un campo di una riga conferma; nelle aree di testo va a capo.
-// Da «Nuovo» a vista solo Nome e Autore: il resto dietro «Altre opzioni ▸», nello stesso ordine (chi comincia non ne ha
+// Da «Nuovo» a vista solo Nome e Autore: il resto dietro «Altre opzioni», nello stesso ordine (chi comincia non ne ha
 // bisogno, e «Crea» resta subito sotto); le Proprietà mostrano tutto.
 import { useId, useRef, useState, type FormEvent, type ReactElement, type RefObject } from "react";
 import type { Metadati, Opzioni } from "../../core/progetto/modello";

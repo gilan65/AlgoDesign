@@ -110,7 +110,7 @@ test("la causa precisa sotto i campi, nella Spiegazione e nella riga di stato; l
   const campi = campiDi(page, "j ← j + 1");
   const segnalazioni = page.getByRole("list", { name: it.segnalazioniDelBlocco, exact: true }).getByRole("listitem");
   await campi.getByRole("textbox", { name: it.campoValore, exact: true }).fill("(j + 1");
-  await expect(segnalazioni).toHaveText([`Errore: ${breve("tonda_aperta")} ${it.spiegazione} ▸`]);
+  await expect(segnalazioni).toHaveText([`Errore: ${breve("tonda_aperta")} ${it.spiegazione}`]);
   await segnalazioni.getByRole("button", { name: it.spiegazione, exact: true }).click();
   await expect(segnalazioni.locator("[data-spiegazione]")).toHaveText(testiDelleCause.it.tonda_aperta.suggerimento);
   await campi.getByRole("textbox", { name: it.campoValore, exact: true }).fill("j = 1");

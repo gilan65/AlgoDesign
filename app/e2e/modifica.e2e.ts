@@ -450,7 +450,7 @@ test("mentre si scrive, sotto i campi compare l'errore del blocco nel progetto c
   await scriviNel(page, it.campoDestinazione, "età");
   // Subito il testo breve, quello della causa precisa; il suo suggerimento si apre con «Spiegazione» e si richiude.
   const causa = testiDelleCause.it.lettera_accentata;
-  await expect(segnalazioni).toHaveText([`Errore: ${causa.breve.replace("{segno}", "à")} ${it.spiegazione} ▸`]);
+  await expect(segnalazioni).toHaveText([`Errore: ${causa.breve.replace("{segno}", "à")} ${it.spiegazione}`]);
   const spiegazione = segnalazioni.getByRole("button", { name: it.spiegazione, exact: true });
   await spiegazione.click();
   await expect(spiegazione).toHaveAttribute("aria-expanded", "true");
@@ -458,7 +458,7 @@ test("mentre si scrive, sotto i campi compare l'errore del blocco nel progetto c
   await spiegazione.click();
   await expect(segnalazioni.locator("[data-spiegazione]")).toHaveCount(0);
   await scriviNel(page, it.campoDestinazione, "eta");
-  await expect(segnalazioni).toHaveText([`Errore: ${testiDeiCodici.it.unknown_name.breve} ${it.spiegazione} ▸`]);
+  await expect(segnalazioni).toHaveText([`Errore: ${testiDeiCodici.it.unknown_name.breve} ${it.spiegazione}`]);
   await scriviNel(page, it.campoDestinazione, "j");
   await expect(segnalazioni).toHaveCount(0);
   // Il progetto confermato non cambia finché si scrive: la riga di stato resta quella di prima.
