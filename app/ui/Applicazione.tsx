@@ -2338,8 +2338,9 @@ export function Applicazione({
     };
     try {
       if (siStampaAGruppi()) {
-        // La finestra chiusa e l'avviso si vedono prima del lavoro che ferma la pagina.
-        setAttesaDellaStampa(funzioniDellaStampa(progetto, mostrata.id, s.tutte).length > TANTE_FUNZIONI);
+        // La finestra chiusa e l'avviso si vedono prima del lavoro che ferma la pagina. Su Linux un gruppo dura sempre più di
+        // mezzo secondo: aspettandolo l'avviso arrivava 1,7 secondi dopo il clic (misurato su Ubuntu).
+        setAttesaDellaStampa(sistemaDelMotore() === "linux" || funzioniDellaStampa(progetto, mostrata.id, s.tutte).length > TANTE_FUNZIONI);
         await disegnata();
       }
       await preparaEStampa(s, pronta);

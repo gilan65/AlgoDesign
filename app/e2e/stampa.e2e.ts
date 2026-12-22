@@ -8,6 +8,7 @@
 //   coi versi dei fogli dalla `/MediaBox`; `afterprint` toglie la pagina e le sue regole;
 // - i dati di un programma coi record (`casi/tipi/vettore-di-record.algo`): una tabella per record in cima, coi campi e
 //   il loro tipo, poi le tabelle del programma principale coi tipi della tabella e del record;
+// - una parola lunga senza spazi (un nome, un output atteso, la descrizione) va a capo e nessuna tabella esce dal foglio;
 // - «Ogni procedura e funzione in un foglio nuovo», «solo quella mostrata» (la parte vuota spenta), le predefinite che
 //   stampano il solo flowchart, «Annulla» che non stampa, le scelte ricordate per la sessione; la nota dei flowchart
 //   ristretti coi punti del nucleo;
@@ -273,6 +274,75 @@ test("[Stampa] i dati di un programma coi record: una tabella per record in cima
     return (r.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
   });
   expect(prima).toBe(true);
+  await dopoLaStampa(page);
+});
+
+test("[Stampa] le parole lunghe senza spazi (nomi di sessanta lettere, un output atteso di centoventi cifre) vanno a capo nelle tabelle: niente esce dal foglio, e nessuna colonna scende a poche lettere", async ({ page }) => {
+  const percorso = "C:\\Documenti\\nomi lunghi.algo";
+  const senza = "mediaponderatadellevalutazionitrimestralidellaclasseterzaacb";
+  const trattini = "numero_di_alunni_con_la_media_sufficiente_nel_secondo_period";
+  const cifre = "1234567890".repeat(12);
+  const lunghi = {
+    format: "algodesign",
+    schema_version: 2,
+    metadata: { name: "Nomi lunghi", description: senza.repeat(3) },
+    records: [{ name: trattini, fields: [{ name: senza, type: "integer" }] }],
+    functions: [
+      {
+        id: "f1",
+        kind: "main",
+        data: [
+          { name: senza, type: "integer", role: "input" },
+          { name: "alunno", type: "record", record: trattini },
+          { name: "somma", type: "integer", initial: "0" },
+        ],
+        body: [{ id: "b1", kind: "read", target: senza }],
+        end: { id: "b2" },
+      },
+    ],
+    test_cases: [{ name: "uno", inputs: [{ data: senza, text: "6" }], expected: { output: cifre } }],
+  };
+  await page.addInitScript(() => {
+    (window as unknown as { __stampe__: number }).__stampe__ = 0;
+    window.print = () => {
+      (window as unknown as { __stampe__: number }).__stampe__++;
+    };
+  });
+  await apriVuota(page, { lingua: "it" }, { argomento: percorso, file: { [percorso]: JSON.stringify(lunghi) } });
+  await expect(page.getByRole("status")).toHaveText(riempi(it.apertoIl, { file: "nomi lunghi.algo" }));
+  await page.keyboard.press("Control+p");
+  for (const n of [it.stampaProgetto, it.stampaDati, it.stampaCasi]) await casella(page, n).check();
+  for (const n of [it.stampaFlowchart]) await casella(page, n).uncheck();
+  await stampa(page, 1);
+  await page.emulateMedia({ media: "print" });
+  // Ogni sezione larga come l'area utile del foglio verticale: quanto sporge a destra ciò che contiene, in pixel.
+  const misura = await page.locator("[data-stampa] section").evaluateAll((ss) =>
+    ss.map((s) => {
+      s.style.width = "186mm";
+      const destra = s.getBoundingClientRect().right;
+      const scritti = document.createTreeWalker(s, NodeFilter.SHOW_TEXT);
+      const testi: number[] = [];
+      while (scritti.nextNode()) {
+        const r = document.createRange();
+        r.selectNodeContents(scritti.currentNode);
+        testi.push(r.getBoundingClientRect().right - destra);
+      }
+      const larga = (c: Element) => c.getBoundingClientRect().width / parseFloat(getComputedStyle(c).fontSize);
+      return {
+        parte: s.getAttribute("data-parte"),
+        sporge: Math.max(...testi, ...[...s.querySelectorAll("table")].map((t) => t.getBoundingClientRect().right - destra)) > 1,
+        // Le celle con una parola lunga non scendono sotto una decina di corpi del testo; le altre non cambiano regola.
+        strette: [...s.querySelectorAll("td[data-lunga]")].filter((c) => larga(c) < 10).length,
+        lunghe: [...s.querySelectorAll("td[data-lunga]")].map((c) => c.textContent),
+      };
+    }),
+  );
+  expect(misura).toEqual([
+    { parte: "progetto", sporge: false, strette: 0, lunghe: [] },
+    { parte: "dati", sporge: false, strette: 0, lunghe: [senza, senza, trattini] },
+    { parte: "casi", sporge: false, strette: 0, lunghe: [`${senza}: 6`, cifre] },
+  ]);
+  await page.emulateMedia({ media: null });
   await dopoLaStampa(page);
 });
 

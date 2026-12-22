@@ -20,7 +20,7 @@
 //
 // CHE COSA NON FA: stampare (lo fa chi la mostra); la tavolozza e il modo di colore del flowchart (gli SVG li
 // dà chi la mostra, con la tavolozza della carta).
-import { useLayoutEffect, type CSSProperties, type ReactElement } from "react";
+import { Fragment, useLayoutEffect, type CSSProperties, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 import { risultatoDi, type TestiDelDisegno, type ValoreRipetuto } from "../../core/disegno/impaginazione";
 import type { Dato, Funzione, Progetto, Segnalazione } from "../../core/progetto/modello";
@@ -57,6 +57,30 @@ function Codice({ codice }: { codice: CodiceDelFoglio }): ReactElement {
   );
 }
 
+/** Oltre queste lettere senza uno spazio una parola può andare a capo nella sua cella (`data-lunga` in `Stampa.module.css`): una
+ * tabella non si allarga oltre il foglio per un nome o per un output atteso. */
+const PAROLA_LUNGA = 20;
+const haUnaParolaLunga = (t: string) => t.split(/\s+/).some((p) => [...p].length > PAROLA_LUNGA);
+
+/** Una cella del corpo; con una parola lunga l'a capo dopo un trattino basso, prima che a metà parola (come `NomeDelDato`). */
+function Cella({ testo }: { testo: string }): ReactElement {
+  if (!haUnaParolaLunga(testo)) return <td>{testo}</td>;
+  return (
+    <td data-lunga="">
+      {testo.split("_").map((parte, k) => (
+        <Fragment key={k}>
+          {k > 0 && (
+            <>
+              _<wbr />
+            </>
+          )}
+          {parte}
+        </Fragment>
+      ))}
+    </td>
+  );
+}
+
 function Tabella({ titolo, righe, piede }: { titolo?: string; righe: readonly (readonly string[])[]; piede?: string | undefined }): ReactElement {
   const [colonne, ...corpo] = righe;
   return (
@@ -74,7 +98,7 @@ function Tabella({ titolo, righe, piede }: { titolo?: string; righe: readonly (r
           {corpo.map((r, i) => (
             <tr key={i}>
               {r.map((c, j) => (
-                <td key={j}>{c}</td>
+                <Cella key={j} testo={c} />
               ))}
             </tr>
           ))}

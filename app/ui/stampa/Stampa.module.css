@@ -94,6 +94,8 @@
     color: #000000;
     background: #ffffff;
     font: 10pt var(--carattere);
+    /* Una parola più larga del foglio (un titolo, la descrizione); la larghezza minima delle colonne non cambia. */
+    overflow-wrap: break-word;
   }
 
   /* L'altezza delle righe di Windows, dove la dà il suo carattere: quello del Mac le faceva più fitte del 5% (misurato nel
@@ -219,6 +221,34 @@
   text-align: start;
   vertical-align: top;
   white-space: pre-wrap;
+}
+
+/* Le righe da mezzo punto alte un pixel, come le disegnano Windows, Linux e macOS 13: il WebKit del Mac di macOS 27 le portava a
+   mezzo pixel (0,37 punti invece di 0,75, misurato nel PDF). Il testo delle celle alto 17 pixel, come su Windows, così le righe
+   della tabella restano della stessa altezza. */
+.pagina[data-un-verso] .tabella {
+  line-height: 17px;
+}
+
+.pagina[data-un-verso] .tabella th,
+.pagina[data-un-verso] .tabella td {
+  border-width: 1px;
+}
+
+.pagina[data-un-verso] .righeSopra > div {
+  border-bottom-width: 1px;
+}
+
+.pagina[data-un-verso] .latoDelCodice {
+  border-left-width: 1px;
+}
+
+/* Una parola lunga senza spazi (un nome, un output atteso) si spezza invece di portare la tabella oltre il foglio, e la sua
+   colonna non scende sotto venti cifre: con `overflow-wrap: anywhere` da solo scenderebbe a una lettera. Quattro colonne così
+   stanno nel foglio verticale. Le altre celle vanno a capo solo fra le parole. */
+.tabella td[data-lunga] {
+  min-width: 20ch;
+  overflow-wrap: anywhere;
 }
 
 .tabella th {

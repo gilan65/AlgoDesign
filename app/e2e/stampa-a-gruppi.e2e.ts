@@ -3,7 +3,7 @@
 // simulato conta i fogli, tiene ciò che la pagina mostrava a ogni chiamata e manda `beforeprint` e `afterprint` a ogni gruppo:
 // - i gruppi nell'ordine, coi versi, le larghezze e i margini; una sezione su più fogli; le righe coi numeri giusti; la pagina
 //   montata fino alla risposta del pannello, e poi fuori dal documento; una seconda stampa da capo;
-// - mentre i gruppi si preparano: il messaggio (con tante funzioni da subito), l'esecuzione animata ferma, la guida fuori dai fogli, Ctrl+P che non fa nulla, gli altri tasti sì;
+// - mentre i gruppi si preparano: il messaggio (su Linux e con tante funzioni da subito), l'esecuzione animata ferma, la guida fuori dai fogli, Ctrl+P che non fa nulla, gli altri tasti sì;
 // - il gruppo dopo si chiede solo quando il motore ha finito quello di prima, anche se `afterprint` arriva dopo la risposta o mai;
 // - un errore del guscio: la finestra degli errori con la causa e che cosa fare, le parole del sistema se ci sono, mai quelle
 //   scritte nel codice; e nessuna stampa, nemmeno quella del motore;
@@ -165,7 +165,7 @@ for (const s of SISTEMI)
       await expect.poll(corrente).not.toBe(fermo);
     });
 
-    test(`[Stampa a gruppi] su ${s.nome}: con tante procedure e funzioni il messaggio c'è già quando comincia il primo gruppo, senza aspettare il mezzo secondo; con poche no`, async ({ page }) => {
+    test(`[Stampa a gruppi] su ${s.nome}: con tante procedure e funzioni il messaggio c'è già quando comincia il primo gruppo, senza aspettare il mezzo secondo; con poche ${s.nome === "Linux" ? "anche: lì un gruppo dura sempre di più" : "no"}`, async ({ page }) => {
       // Il mezzo secondo non passa mai: qui il messaggio può venire solo dal conto delle funzioni.
       await page.addInitScript(() => {
         const vero = window.setTimeout.bind(window);
@@ -174,7 +174,7 @@ for (const s of SISTEMI)
       const dodici = JSON.parse(TESTO) as { functions: { id: string; name?: string; kind: string }[] };
       const modello = dodici.functions.find((f) => f.kind !== "main")!;
       for (let i = 0; dodici.functions.length < 12; i++) dodici.functions.push({ ...(JSON.parse(JSON.stringify(modello).replaceAll('"id":"', `"id":"x${i}_`)) as typeof modello), name: `altra${i}` });
-      for (const [testo, atteso] of [[TESTO, 0], [JSON.stringify(dodici), 1]] as const) {
+      for (const [testo, atteso] of [[TESTO, s.nome === "Linux" ? 1 : 0], [JSON.stringify(dodici), 1]] as const) {
         await conIlGuscio(page, { trattieni: ["contenuto:0"] }, {}, testo);
         await stampa(page, []);
         await expect.poll(async () => (await chiamate(page)).length).toBe(1);
@@ -263,11 +263,15 @@ for (const s of SISTEMI)
       // Il confronto: lo stesso avviso comparso con l'app sullo schermo.
       await stampa(page, []);
       await expect(avviso).toBeVisible();
+      // Su Linux l'avviso c'è prima che il gruppo cominci.
+      const gruppoInCorso = () => expect.poll(async () => (await chiamate(page)).at(-1)?.comando).toBe("gruppo");
+      await gruppoInCorso();
       const atteso = await avviso.boundingBox();
       await page.evaluate(() => window.__libera__!());
       await expect(page.locator("[data-stampa]")).toHaveCount(0);
       // Il motore che stampa mostra alla pagina i fogli: l'app non ha più una misura.
       await stampa(page, []);
+      await gruppoInCorso();
       await page.emulateMedia({ media: "print" });
       await expect(avviso).toHaveCount(1);
       await page.waitForTimeout(300);
@@ -276,14 +280,15 @@ for (const s of SISTEMI)
       await expect.poll(() => avviso.boundingBox()).toEqual(atteso);
     });
 
-    test(`[Stampa a gruppi] su ${s.nome}: le righe della tabella dei dati e le intestazioni alte come su Windows, qualunque carattere abbia il sistema`, async ({ page }) => {
+    test(`[Stampa a gruppi] su ${s.nome}: le righe della tabella dei dati e le intestazioni alte come su Windows, col bordo di un pixel, qualunque carattere abbia il sistema`, async ({ page }) => {
       await conIlGuscio(page, { trattieni: ["contenuto:0", "righe:0"] });
       await stampa(page, [it.stampaDati]);
       await expect.poll(async () => (await chiamate(page)).length).toBe(1);
       await page.emulateMedia({ media: "print" });
-      const alte = await page.locator("[data-stampa] section table td").evaluateAll((tt) => tt.map((t) => getComputedStyle(t).lineHeight));
+      const alte = await page.locator("[data-stampa] section table td").evaluateAll((tt) => tt.map((t) => [getComputedStyle(t).lineHeight, getComputedStyle(t).borderTopWidth].join(" ")));
       expect(alte.length).toBeGreaterThan(5);
-      expect(new Set(alte)).toEqual(new Set(["18px"]));
+      // 17 più il bordo di 1: con mezzo punto di bordo macOS 27 lo disegnava a mezzo pixel (misurato nel PDF).
+      expect(new Set(alte)).toEqual(new Set(["17px 1px"]));
       await page.emulateMedia({ media: null });
       await page.evaluate(() => window.__libera__!());
       await expect.poll(async () => { const u = (await chiamate(page)).at(-1); return u?.comando === "gruppo" && u.parte; }).toBe("righe");
