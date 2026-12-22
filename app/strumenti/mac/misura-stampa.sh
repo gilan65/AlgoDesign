@@ -1,7 +1,7 @@
 #!/bin/bash
 # La misura della stampa sul Mac: una misura, non una prova, e non ferma nulla. L'app vera, ⌘P che apre la finestra
-# «Stampa» dell'app, il pulsante «Stampa» (Maiusc+Tab dal primo elemento porta all'ultimo, Spazio lo preme) e, dopo 6 s,
-# che cosa mostra il sistema: le finestre e i fogli dell'app, e una fotografia.
+# «Stampa» dell'app, il pulsante «Stampa…» (Maiusc+Tab dal primo elemento porta all'ultimo, «Annulla», e un altro al
+# pulsante; Spazio lo preme) e, dopo 6 s, che cosa mostra il sistema: le finestre e i fogli dell'app, e una fotografia.
 # Uso: misura-stampa.sh <cartella .app> <cartella delle uscite>. Le righe in <uscite>/stampa.txt.
 # CHE COSA NON GUARDA: il foglio stampato (il servizio non ha una stampante): il verso, l'intestazione e il piè di pagina si
 # guardano sul Mac vero.
@@ -21,6 +21,7 @@ sleep 15
 se 'keystroke "p" using command down' > /dev/null
 sleep 2
 screencapture -x "$uscite/stampa-finestra-dell-app.png"
+se 'key code 48 using shift down' > /dev/null
 se 'key code 48 using shift down' > /dev/null
 se 'keystroke space' > /dev/null
 sleep 6

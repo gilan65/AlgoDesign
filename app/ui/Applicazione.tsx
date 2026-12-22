@@ -190,7 +190,7 @@ import { FinestraErrori, type VoceDiErrore } from "./finestre/FinestraErrori";
 import { FinestraEsempi } from "./finestre/FinestraEsempi";
 import { FinestraEsporta } from "./finestre/FinestraEsporta";
 import { FinestraStampa, type DaStampare } from "./stampa/FinestraStampa";
-import { siStampaAGruppi, stampaAGruppi, type VistaDellaStampa } from "./stampa/a-gruppi";
+import { siStampaAGruppi, stampaAGruppi, unVersoPerStampa, type VistaDellaStampa } from "./stampa/a-gruppi";
 import { righeDeiFogli } from "./stampa/gruppi";
 import { PaginaStampata } from "./stampa/PaginaStampata";
 import {
@@ -1428,7 +1428,8 @@ export function Applicazione({
   const misuraLArea = useRef(() => {});
   misuraLArea.current = () => {
     const r = tela.current?.getBoundingClientRect();
-    if (!r) return;
+    // Senza una larghezza l'app è nascosta perché il motore stampa: vale la misura di prima.
+    if (!r || r.width === 0) return;
     const centro = Math.round(r.left + r.width / 2);
     const larghezza = Math.round(r.width);
     const fondo = Math.round(r.bottom);
@@ -2304,8 +2305,11 @@ export function Applicazione({
     if (famiglia !== "") await document.fonts?.load(`${PUNTI_DEL_CODICE}pt ${famiglia}`).catch((e: unknown) => annotaErrore("carattere del codice stampato non caricato", e));
     const c = famiglia === "" ? null : document.createElement("canvas").getContext("2d");
     if (c) {
-      c.font = `${PUNTI_DEL_CODICE}pt ${famiglia}`;
-      const w = c.measureText("0".repeat(100)).width / 100;
+      // Come lo scrive `Stampa.module.css`: fuori da Windows a 10 pixel ingranditi di 16/15, perché un motore del Mac porta il
+      // corpo di un carattere dell'app al pixel intero.
+      const [corpo, volte] = unVersoPerStampa() ? ["10px", 16 / 15] : [`${PUNTI_DEL_CODICE}pt`, 1];
+      c.font = `${corpo} ${famiglia}`;
+      const w = (c.measureText("0".repeat(100)).width / 100) * volte;
       if (w > 0) return (w * 25.4) / 96;
     }
     return (0.6 * PUNTI_DEL_CODICE * 25.4) / 72;

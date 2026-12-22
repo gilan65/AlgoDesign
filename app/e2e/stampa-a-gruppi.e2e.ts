@@ -209,6 +209,67 @@ for (const s of SISTEMI)
           await expect(page.locator("[data-stampa]")).toHaveCount(0);
         });
 
+    test(`[Stampa a gruppi] su ${s.nome}: il codice a 8 punti e 13,87 pixel da una riga all'altra partendo da misure intere, i numeri di riga scuri, i testi del flowchart alla spaziatura misurata`, async ({ page }) => {
+      await conIlGuscio(page, { trattieni: ["contenuto:0"] });
+      await stampa(page, [it.stampaCodice, it.stampaAffiancati]);
+      await expect.poll(async () => (await chiamate(page)).length).toBe(1);
+      await page.emulateMedia({ media: "print" });
+      const misure = await page.locator("[data-stampa] pre").evaluateAll((pp) =>
+        pp.map((p) => {
+          const righe = [...p.children] as HTMLElement[];
+          const r = righe.map((x) => x.getBoundingClientRect());
+          const testo = righe[0]!.lastElementChild!;
+          const prima = testo.innerHTML;
+          testo.textContent = "0".repeat(50);
+          const passo = testo.getBoundingClientRect().width / 50;
+          testo.innerHTML = prima;
+          const stile = getComputedStyle(p);
+          const lato = p.parentElement!;
+          const interno = lato.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(lato).paddingLeft) - Number.parseFloat(getComputedStyle(lato).borderLeftWidth) - lato.getBoundingClientRect().left;
+          return {
+            corpo: stile.fontSize,
+            interlinea: stile.lineHeight,
+            riga: righe.length > 1 ? (r.at(-1)!.top - r[0]!.top) / (righe.length - 1) : 0,
+            passo,
+            lato: p.getBoundingClientRect().width / interno,
+            // Ciò che segue comincia sotto l'ultima riga: l'ingrandimento da solo non sposta nulla.
+            sotto: p.getBoundingClientRect().top + (p as HTMLElement).offsetHeight + Number.parseFloat(stile.marginBottom) - r.at(-1)!.bottom,
+            numero: getComputedStyle(righe[0]!.firstElementChild!).color,
+          };
+        }),
+      );
+      expect(misure.length).toBeGreaterThan(1);
+      for (const m of misure) {
+        expect({ corpo: m.corpo, interlinea: m.interlinea, numero: m.numero }).toEqual({ corpo: "10px", interlinea: "13px", numero: "rgb(34, 34, 34)" });
+        if (m.riga > 0) expect(m.riga).toBeCloseTo((8 * 1.3 * 96) / 72, 1);
+        // Il passo di Cascadia Mono a 8 punti, in pixel.
+        expect(m.passo).toBeCloseTo((1.6536 * 96) / 25.4, 1);
+        expect(m.lato).toBeCloseTo(1, 2);
+        expect(Math.abs(m.sotto)).toBeLessThan(0.5);
+      }
+      const testi = await page.locator("[data-stampa] section svg text").evaluateAll((tt) => tt.map((t) => getComputedStyle(t).textRendering));
+      expect(testi.length).toBeGreaterThan(5);
+      expect(new Set(testi)).toEqual(new Set(["geometricprecision"]));
+    });
+
+    test(`[Stampa a gruppi] su ${s.nome}: l'avviso che compare mentre il motore stampa ha il posto dell'area del flowchart, non quello dell'app nascosta`, async ({ page }) => {
+      await conIlGuscio(page, { trattieni: ["contenuto:0"] });
+      // Il motore che stampa mostra alla pagina i fogli: l'app non ha più una misura.
+      await stampa(page, []);
+      await page.emulateMedia({ media: "print" });
+      // Per attributo e non per ruolo: l'app nascosta non è fra gli elementi che si cercano per ruolo.
+      const avviso = page.locator('[role="status"]', { hasText: it.stampaPreparazione });
+      await expect(avviso).toHaveCount(1);
+      await page.waitForTimeout(300);
+      const posto = await avviso.evaluate((a) => {
+        let e: HTMLElement | null = a as HTMLElement;
+        while (e && e.style.left === "") e = e.parentElement;
+        return { left: Number.parseFloat(e?.style.left ?? "0"), larga: e?.style.maxWidth ?? "" };
+      });
+      expect(posto.left).toBeGreaterThan(100);
+      expect(posto.larga).not.toMatch(/(^|[ ,(])0px/);
+    });
+
     for (const fine of ["tardi", "mai"] as const)
       test(`[Stampa a gruppi] su ${s.nome}: se \`afterprint\` arriva ${fine === "tardi" ? "dopo la risposta del guscio, il gruppo dopo lo aspetta" : "mai, la stampa arriva lo stesso al pannello"}`, async ({ page }) => {
         await conIlGuscio(page, { fine });
@@ -218,20 +279,22 @@ for (const s of SISTEMI)
         expect(await stampe(page)).toBe(0);
       });
 
-    test(`[Stampa a gruppi] su ${s.nome}: il bordo della tabella dei dati sta tutto dentro l'area; i fogli delle righe, uno per foglio nel PDF`, async ({ page }) => {
+    test(`[Stampa a gruppi] su ${s.nome}: il bordo della tabella dei dati sta tutto dentro l'area, contata in punti interi; i fogli delle righe, uno per foglio nel PDF`, async ({ page }) => {
       test.setTimeout(90_000);
       await conIlGuscio(page, { trattieni: ["contenuto:0", "righe:0"] });
       await stampa(page, [it.stampaDati]);
       await expect.poll(async () => (await chiamate(page)).length).toBe(1);
       await page.emulateMedia({ media: "print" });
-      // Coi bordi uniti metà del bordo esterno sta fuori dal riquadro della tabella.
-      const sporge = await page.locator("[data-stampa] section table").evaluateAll((tt) =>
+      // Coi bordi uniti metà del bordo esterno sta fuori dal riquadro della tabella. L'area finisce al punto intero: il motore
+      // del Mac ritaglia lì (526 punti e non 526,97, misurato nel PDF), e un bordo oltre non si vede.
+      const PUNTO = 96 / 72;
+      const sporge = await page.locator("[data-stampa] section table").evaluateAll((tt, punto) =>
         tt.map((t) => {
           const area = t.closest("section")!.getBoundingClientRect();
           const r = t.getBoundingClientRect();
           const mezzo = Number.parseFloat(getComputedStyle(t.querySelector("th")!).borderRightWidth) / 2;
-          return { mezzo: mezzo > 0, destra: r.right + mezzo > area.right + 0.01, sinistra: r.left - mezzo < area.left - 0.01 };
-        }),
+          return { mezzo: mezzo > 0, destra: r.right + mezzo > area.left + Math.floor(area.width / punto) * punto + 0.01, sinistra: r.left - mezzo < area.left - 0.01 };
+        }), PUNTO,
       );
       expect(sporge.length).toBeGreaterThan(3);
       expect(sporge.filter((x) => !x.mezzo || x.destra || x.sinistra)).toEqual([]);

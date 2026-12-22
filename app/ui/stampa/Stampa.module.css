@@ -191,10 +191,11 @@
 }
 
 /* Dove il motore taglia al margine ciò che esce dall'area (il Mac), il bordo della tabella sta tutto dentro: con i bordi uniti
-   metà di quello esterno sporge dalla tabella. */
+   metà di quello esterno sporge dalla tabella. A destra il taglio è al punto intero prima della fine dell'area (526 punti su
+   526,97, misurato nel PDF): lì l'aria è di due punti. */
 .pagina[data-un-verso] .tabella {
-  width: calc(100% - 1pt);
-  margin-inline: 0.5pt;
+  width: calc(100% - 2.5pt);
+  margin-inline: 0.5pt 2pt;
 }
 
 .tabella thead {
@@ -233,6 +234,25 @@
   tab-size: 1;
 }
 
+/* Il WebKit del Mac di macOS 13 porta il corpo di un carattere dell'app al pixel intero (8 punti sono 10,67 pixel: uscivano
+   8,25 punti), quello di Linux l'altezza della riga (13 pixel invece di 13,87): misurati nel PDF. Da 10 e 13 pixel,
+   ingranditi di 16/15, si arriva ovunque a 8 punti e 13,87 pixel. L'ingrandimento non cambia l'altezza nella pagina: il
+   margine la rimette. */
+.pagina[data-un-verso] .codice {
+  font-size: 10px;
+  line-height: 13px;
+  width: calc(100% * 15 / 16);
+  transform: scale(calc(16 / 15));
+  transform-origin: 0 0;
+  margin-bottom: calc(var(--righe) * 13px / 15);
+}
+
+/* I testi dei blocchi alla spaziatura del corpo su cui sono stati misurati: a un corpo piccolo il carattere del Mac è più
+   largo, e su macOS 13 uscivano dal blocco (misurato nel PDF). */
+.pagina[data-un-verso] svg text {
+  text-rendering: geometricPrecision;
+}
+
 .riga {
   display: flex;
 }
@@ -244,6 +264,14 @@
   box-sizing: border-box;
   text-align: right;
   color: #777777;
+}
+
+/* Il grigio dei numeri il motore di Windows lo scurisce da sé quando stampa; quello di macOS 13 lo schiariva fino a non
+   leggersi (misurato nel PDF). */
+.pagina[data-un-verso] .numero {
+  color: #222222;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
 /* La barretta del seguito di una riga a capo. */
