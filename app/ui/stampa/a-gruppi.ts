@@ -8,8 +8,10 @@
 //   del gruppo nella sua parte, da 0; il primo del contenuto comincia una stampa nuova, e ciò che resta di quella di prima
 //   si butta. Un motore che non finisce ha un limite di tempo, poi è un errore;
 // - `apri_stampa`: compone i gruppi già stampati (quanti del contenuto, quanti delle righe), apre il pannello col nome dato
-//   per il file e risponde quando il pannello si è chiuso, dopo la stampa o con «Annulla»; un errore solo se non si è aperto.
-// Un errore di uno dei due ferma tutto e torna a chi ha chiesto la stampa.
+//   per il file e risponde quando il pannello si è chiuso, dopo la stampa o con «Annulla»; un errore solo se non si è aperto
+//   o, su Linux, se i fogli scelti lì non sono arrivati al file o alla stampante.
+// Un errore di uno dei due ferma tutto e torna a chi ha chiesto la stampa, che lo dice: la stampa del motore non lo
+// sostituisce, darebbe altri fogli.
 //
 // `afterprint` lo manda il motore alla pagina a ogni gruppo, prima o dopo la risposta del guscio (l'ordine non è fisso,
 // misurato sul Mac), e il guscio non lo vede: lo si aspetta qui, perché la pagina non cambi mentre il motore la stampa.

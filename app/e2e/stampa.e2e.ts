@@ -45,7 +45,10 @@ import { apriVuota, costruisciFinzione, voceDelMenu, voceDellAiuto } from "./pag
 import { CARTA, righeNelLato } from "./stampa-pagina";
 
 test.beforeAll(costruisciFinzione);
-test.use({ viewport: { width: 1600, height: 1000 }, reducedMotion: "reduce" });
+/** La pagina intera stampata dal motore c'è solo su Windows, e queste prove si dicono Windows in ogni motore: su Linux e sul Mac la
+ * stampa passa dal guscio, un gruppo di fogli alla volta (`stampa-a-gruppi.e2e.ts`). */
+const WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
+test.use({ viewport: { width: 1600, height: 1000 }, reducedMotion: "reduce", userAgent: WINDOWS });
 
 const PERCORSO = "C:\\Documenti\\media voti.algo";
 const TESTO = readFileSync(fileURLToPath(new URL("../casi/tappa-3/riferimento-media-voti-funzioni.algo", import.meta.url)), "utf8");
@@ -657,7 +660,7 @@ test("[Stampa] un linguaggio che non dà il codice: «Accademico» acceso nel me
 // Dove il motore stampa tutti i fogli in verticale (Linux e il Mac), la finestra non promette fogli orizzontali agli
 // affiancati; su Windows sì. Il sistema è quello che il motore dichiara.
 const SISTEMI = [
-  { nome: "Windows", userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36", nota: it.stampaNotaAffiancati, consiglio: it.stampaConsiglioPdf },
+  { nome: "Windows", userAgent: WINDOWS, nota: it.stampaNotaAffiancati, consiglio: it.stampaConsiglioPdf },
   { nome: "Linux", userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15", nota: it.stampaNotaAffiancatiInVerticale, consiglio: it.stampaConsiglioPdfLinux },
   { nome: "Mac", userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15", nota: it.stampaNotaAffiancatiInVerticale, consiglio: it.stampaConsiglioPdfMac },
 ];

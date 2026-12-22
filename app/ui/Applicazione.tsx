@@ -263,6 +263,11 @@ const DURATA_DELLA_FETTA = 8;
 const DURATA_DEL_RISCONTRO = 10_000;
 /** Dopo quanto la preparazione della stampa ha il suo avviso (in millisecondi): prima non si nota. */
 const ATTESA_DELLA_STAMPA = 500;
+/** Con più procedure e funzioni di così l'avviso c'è da subito: il motore, mentre stampa tanti fogli, ferma la pagina, e un avviso
+ * a tempo si vedrebbe secondi dopo (misurato su Linux: 4 secondi con 60 funzioni, mai con 600). */
+const TANTE_FUNZIONI = 10;
+/** La pagina com'è adesso si è vista: il motore l'ha disegnata. */
+const disegnata = () => new Promise<void>((fatto) => requestAnimationFrame(() => requestAnimationFrame(() => fatto())));
 /** Il nome del progetto nuovo nelle lingue dell'app: un progetto che lo porta ancora, al salvataggio, prende quello del file. */
 const NOMI_DEL_PROGETTO_NUOVO: ReadonlySet<string> = new Set(Object.values(dizionari).map((d) => d.progettoSenzaNome));
 /** Il progetto col nome cambiato. */
@@ -2318,8 +2323,8 @@ export function Applicazione({
   /** «Stampa…» della finestra: la pagina stampata con le parti scelte (i flowchart dai fogli del nucleo, con la tavolozza
    * della carta e i segni se scelti in pausa), montata subito; dopo il suo disegno la stampa del motore, e `afterprint` la
    * smonta. Sul Mac e su Linux nel guscio la pagina si stampa a gruppi (`stampa/a-gruppi.ts`) e resta montata finché il
-   * pannello non si chiude. Se il guscio risponde con un errore, su Linux stampa il motore; sul Mac l'errore si dice, perché
-   * la stampa del motore darebbe altri fogli (tutti verticali, senza numeri) a chi non lo sa. */
+   * pannello non si chiude. Se il guscio risponde con un errore, l'errore si dice: la stampa del motore darebbe altri fogli
+   * (tutti verticali, senza numeri) a chi non lo sa. */
   async function stampaIlProgetto(s: ScelteDiStampa): Promise<void> {
     setScelteDellaStampa(s);
     setFinestra(null);
@@ -2331,6 +2336,11 @@ export function Applicazione({
       setAttesaDellaStampa(false);
     };
     try {
+      if (siStampaAGruppi()) {
+        // La finestra chiusa e l'avviso si vedono prima del lavoro che ferma la pagina.
+        setAttesaDellaStampa(funzioniDellaStampa(progetto, mostrata.id, s.tutte).length > TANTE_FUNZIONI);
+        await disegnata();
+      }
       await preparaEStampa(s, pronta);
     } finally {
       pronta();
@@ -2380,23 +2390,22 @@ export function Applicazione({
     /** La vista è nel documento; il motore la impagina al disegno dopo. */
     const mostra = (vista: VistaDellaStampa) => {
       flushSync(() => setStampata({ ...pagina, vista }));
-      return new Promise<void>((fatto) => requestAnimationFrame(() => requestAnimationFrame(() => fatto())));
+      return disegnata();
     };
     if (siStampaAGruppi())
       try {
         await stampaAGruppi({ sezioni, nome: progetto.metadata.name, mostra, righe: (fogli) => righeDeiFogli(sezioni, fogli, testi, s, dataDellaStampa(quando, lingua)), pronta });
-        setStampata(null);
-        return;
       } catch (e) {
         annotaErrore("stampa per gruppi non riuscita", e);
-        if (sulMac()) {
-          setStampata(null);
-          throw e;
-        }
+        throw e;
+      } finally {
+        setStampata(null);
       }
-    await mostra({ genere: "intera" });
-    pronta();
-    window.print();
+    else {
+      await mostra({ genere: "intera" });
+      pronta();
+      window.print();
+    }
   }
   // La stampa del motore finita (stampata o annullata): la pagina stampata esce dal documento. Un gruppo no: il motore manda
   // `afterprint` a ognuno.

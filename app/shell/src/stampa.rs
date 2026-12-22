@@ -1,9 +1,9 @@
-//! La stampa per gruppi di fogli, dove il motore dà a ogni stampa un verso solo e non legge le regole `@page`: sul Mac, e su
-//! Linux quando il suo guscio la saprà fare. L'interfaccia mostra un gruppo di fogli alla volta e chiede `stampa_gruppo`,
-//! che lo stampa su un file coi margini e il verso dati; poi `apri_stampa` compone i gruppi (`composizione.rs`: le righe in
-//! alto e in basso sotto il contenuto) e apre il pannello di stampa del sistema sul PDF finito. Il contratto intero è in
-//! `ui/stampa/a-gruppi.ts`. Qui ciò che non dipende dal sistema: il posto dei gruppi, il file temporaneo, le attese con una
-//! fine. AppKit è in `stampa_mac.rs`.
+//! La stampa per gruppi di fogli, dove il motore dà a ogni stampa un verso solo e non legge le regole `@page`: sul Mac e su
+//! Linux. L'interfaccia mostra un gruppo di fogli alla volta e chiede `stampa_gruppo`, che lo stampa su un file coi margini e
+//! il verso dati; poi `apri_stampa` compone i gruppi (`composizione.rs`: le righe in alto e in basso sotto il contenuto) e
+//! apre il pannello di stampa del sistema sul PDF finito. Il contratto intero è in `ui/stampa/a-gruppi.ts`. Qui ciò che non
+//! dipende dal sistema: il posto dei gruppi, il file temporaneo, le attese con una fine, quali fogli chiede chi stampa su
+//! Linux. AppKit è in `stampa_mac.rs`, GTK in `stampa_linux.rs`.
 //!
 //! Il PDF di un gruppo si legge in memoria e il suo file si toglie subito, anche dopo un errore: col pannello aperto non c'è
 //! nessun file nostro. I due comandi girano fuori dal filo della finestra (`async`): aspettano il motore e chi stampa, e la
@@ -12,8 +12,8 @@
 //! CHE COSA NON FA: fermare una stampa del motore che non finisce (il comando smette di aspettarla e risponde con un
 //! errore); guardare se un foglio è vuoto o tagliato.
 
-// Dove il guscio non stampa per gruppi lo usano solo le prove.
-#![cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
+// Su Windows stampa il motore: lo usano solo le prove.
+#![cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(dead_code))]
 
 use crate::composizione;
 use std::path::{Path, PathBuf};
@@ -24,12 +24,13 @@ use std::time::Duration;
 /// Come finisce un'operazione di stampa del sistema: riuscita o no (`Ok(false)` è anche «Annulla»), o perché non è partita.
 pub type Esito = Result<bool, String>;
 
-/// Quanto si aspetta il motore per un gruppo di fogli: di solito meno di un secondo.
-const LIMITE_DEL_GRUPPO: Duration = Duration::from_secs(60);
+/// Quanto si aspetta il motore per un gruppo di fogli: di solito meno di un secondo. Su Linux il motore è molto più lento con
+/// tanti fogli (45 secondi per 768, in una macchina virtuale con due processori), e il limite non deve fermare chi lavora.
+const LIMITE_DEL_GRUPPO: Duration = Duration::from_secs(if cfg!(target_os = "linux") { 300 } else { 60 });
 /// Ogni quanto, a pannello aperto, si guarda se il pannello c'è ancora.
 const OGNI_QUANTO: Duration = Duration::from_secs(5);
 
-/// Millimetri in punti tipografici (1/72 di pollice), l'unità dei margini di `NSPrintInfo`.
+/// Millimetri in punti tipografici (1/72 di pollice), l'unità dei margini di `NSPrintInfo` e una di quelle di GTK.
 fn in_punti(millimetri: f64) -> f64 {
     millimetri * 72.0 / 25.4
 }
@@ -58,6 +59,22 @@ impl Gruppi {
         }
         Ok(dove)
     }
+
+    /// Il PDF finito, coi soli fogli `quali` se dati (`composizione::componi`).
+    fn composti(&self, quali: Option<&[usize]>) -> Result<Vec<u8>, String> {
+        let [c, r] = [&self.contenuto, &self.righe].map(|v| v.iter().map(Vec::as_slice).collect::<Vec<_>>());
+        composizione::componi(&c, &r, quali).map_err(|e| e.to_string())
+    }
+}
+
+/// Un file nella cartella temporanea della stampa, che c'è solo per il tempo di `usa`, anche se finisce con un errore.
+fn col_file_temporaneo<T>(cartella: &Path, usa: impl FnOnce(&Path) -> Result<T, String>) -> Result<T, String> {
+    // Resta solo se una stampa di prima ha scritto dopo che non la si aspettava più.
+    let _ = std::fs::remove_dir_all(cartella);
+    std::fs::create_dir_all(cartella).map_err(|e| format!("la cartella temporanea della stampa: {e}"))?;
+    let esito = usa(&cartella.join("gruppo.pdf"));
+    let _ = std::fs::remove_dir_all(cartella);
+    esito
 }
 
 /// La stampa in preparazione, fra un comando e l'altro.
@@ -72,27 +89,87 @@ impl StampaInCorso {
     /// Un gruppo: `stampa` lo scrive nel file dato, dentro `cartella`, che c'è solo per questo tempo; risponde i fogli usciti.
     fn gruppo(&self, cartella: &Path, parte: &str, indice: u32, stampa: impl FnOnce(&Path) -> Result<(), String>) -> Result<u32, String> {
         self.gruppi().parte(parte, indice)?;
-        // Resta solo se una stampa di prima ha scritto dopo che non la si aspettava più.
-        let _ = std::fs::remove_dir_all(cartella);
-        std::fs::create_dir_all(cartella).map_err(|e| format!("la cartella temporanea della stampa: {e}"))?;
-        let file = cartella.join("gruppo.pdf");
-        let letto = stampa(&file).and_then(|()| std::fs::read(&file).map_err(|e| format!("il PDF del gruppo: {e}")));
-        let _ = std::fs::remove_dir_all(cartella);
-        let pdf = letto?;
+        let pdf = col_file_temporaneo(cartella, |file| {
+            stampa(file)?;
+            std::fs::read(file).map_err(|e| format!("il PDF del gruppo: {e}"))
+        })?;
         let fogli = composizione::quanti_fogli(&pdf).map_err(|e| e.to_string())?;
         self.gruppi().parte(parte, indice)?.push(pdf);
         u32::try_from(fogli).map_err(|e| e.to_string())
     }
 
-    /// Il PDF finito dai gruppi stampati, che devono essere quanti l'interfaccia dice; i gruppi escono dalla memoria.
-    fn composto(&self, contenuto: u32, righe: u32) -> Result<Vec<u8>, String> {
+    /// I gruppi stampati, che devono essere quanti l'interfaccia dice, e il loro PDF finito; i gruppi escono di qui.
+    fn composto(&self, contenuto: u32, righe: u32) -> Result<(Gruppi, Vec<u8>), String> {
         let g = std::mem::take(&mut *self.gruppi());
         if (g.contenuto.len(), g.righe.len()) != (contenuto as usize, righe as usize) {
             return Err(format!("gruppi stampati {} e {}, attesi {contenuto} e {righe}", g.contenuto.len(), g.righe.len()));
         }
-        let [c, r] = [&g.contenuto, &g.righe].map(|v| v.iter().map(Vec::as_slice).collect::<Vec<_>>());
-        composizione::componi(&c, &r).map_err(|e| e.to_string())
+        let pdf = g.composti(None)?;
+        Ok((g, pdf))
     }
+}
+
+/// Quali dei fogli chiesti si stampano, per posto (il primo è dispari).
+#[cfg(any(test, target_os = "linux"))]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Parita {
+    Tutti,
+    Dispari,
+    Pari,
+}
+
+/// Che cosa chiede chi stampa nel dialogo di GTK, che a un PDF già fatto non lo applica da sé: i fogli, le copie, l'ordine.
+#[cfg(any(test, target_os = "linux"))]
+#[derive(Debug, Clone, PartialEq)]
+pub struct Scelta {
+    /// Gli intervalli di fogli, da 0 ed estremi compresi, come li dà GTK: un estremo sotto zero in fondo è «fino alla fine».
+    /// Nessun intervallo: tutti i fogli.
+    pub intervalli: Vec<(i32, i32)>,
+    pub parita: Parita,
+    pub copie: usize,
+    /// Le copie una dopo l'altra (1 2 3, 1 2 3), non foglio per foglio (1 1, 2 2, 3 3).
+    pub fascicola: bool,
+    pub al_contrario: bool,
+}
+
+#[cfg(any(test, target_os = "linux"))]
+impl Scelta {
+    /// I posti (da 0) dei fogli da stampare, nell'ordine, su `quanti`; vuoto se la scelta non ne prende nessuno.
+    fn fogli(&self, quanti: usize) -> Vec<usize> {
+        let tutti = [(0, -1)];
+        let intervalli = if self.intervalli.is_empty() { &tutti[..] } else { &self.intervalli[..] };
+        let chiesti = intervalli.iter().flat_map(|(da, a)| {
+            let fine = usize::try_from(*a).map_or(quanti, |a| (a + 1).min(quanti));
+            usize::try_from(*da).unwrap_or(0)..fine
+        });
+        let mut fogli: Vec<usize> = chiesti
+            .enumerate()
+            .filter(|(posto, _)| match self.parita {
+                Parita::Tutti => true,
+                Parita::Dispari => posto % 2 == 0,
+                Parita::Pari => posto % 2 == 1,
+            })
+            .map(|(_, foglio)| foglio)
+            .collect();
+        if self.al_contrario {
+            fogli.reverse();
+        }
+        let copie = self.copie.max(1);
+        if self.fascicola { fogli.repeat(copie) } else { fogli.iter().flat_map(|f| std::iter::repeat_n(*f, copie)).collect() }
+    }
+}
+
+/// Il nome proposto per il file, senza ciò che in un nome di file di Linux non può stare o lo nasconderebbe.
+#[cfg(any(test, target_os = "linux"))]
+fn nome_di_file(nome: &str) -> String {
+    let pulito: String = nome.chars().map(|c| if c == '/' || c.is_control() { '-' } else { c }).collect();
+    let pulito = pulito.trim().trim_start_matches('.').trim_start();
+    // 255 byte al massimo, compresa l'estensione che aggiunge GTK.
+    let mut fine = pulito.len().min(200);
+    while !pulito.is_char_boundary(fine) {
+        fine -= 1;
+    }
+    if fine == 0 { "AlgoDesign".to_owned() } else { pulito[..fine].to_owned() }
 }
 
 /// La cartella temporanea della stampa di questo processo.
@@ -132,11 +209,11 @@ fn attendi_la_chiusura(fine: &Receiver<Esito>, ogni: Duration, mut aperto: impl 
 /// Un gruppo di fogli: ciò che la pagina mostra adesso, stampato su un file col verso e i margini dati (in millimetri), senza
 /// finestre; risponde quanti fogli sono usciti, quando il motore ha finito. `parte` è `contenuto` o `righe` (le righe in alto e
 /// in basso, a margini zero), `indice` il posto del gruppo nella sua parte: il primo del contenuto comincia una stampa nuova.
-/// Finché il guscio di un sistema non la sa fare risponde con un errore.
+/// Su Windows, dove stampa il motore, risponde con un errore.
 #[tauri::command(async)]
 #[allow(clippy::too_many_arguments)]
 pub fn stampa_gruppo(finestra: tauri::WebviewWindow, stampa: tauri::State<'_, StampaInCorso>, parte: String, indice: u32, orizzontale: bool, sopra: f64, destra: f64, sotto: f64, sinistra: f64) -> Result<u32, String> {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
     {
         let da = std::time::Instant::now();
         let margini = [sopra, destra, sotto, sinistra].map(in_punti);
@@ -146,7 +223,12 @@ pub fn stampa_gruppo(finestra: tauri::WebviewWindow, stampa: tauri::State<'_, St
             finestra
                 .with_webview(move |w| {
                     // SAFETY: `with_webview` porta sul filo principale, coi puntatori vivi della vista e della finestra.
-                    unsafe { crate::stampa_mac::stampa_su_file(w.inner().cast(), w.ns_window().cast(), &file, orizzontale, margini, dillo) }
+                    #[cfg(target_os = "macos")]
+                    unsafe {
+                        crate::stampa_mac::stampa_su_file(w.inner().cast(), w.ns_window().cast(), &file, orizzontale, margini, dillo)
+                    }
+                    #[cfg(target_os = "linux")]
+                    crate::stampa_linux::stampa_su_file(&w.inner(), &file, orizzontale, margini, dillo);
                 })
                 .map_err(|e| e.to_string())?;
             attendi_il_gruppo(&fine, LIMITE_DEL_GRUPPO)
@@ -154,7 +236,7 @@ pub fn stampa_gruppo(finestra: tauri::WebviewWindow, stampa: tauri::State<'_, St
         eprintln!("stampa: {parte} {indice}, fogli {fogli:?}, {} ms", da.elapsed().as_millis());
         fogli
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
     {
         let _ = (finestra, stampa, parte, indice, orizzontale, sopra, destra, sotto, sinistra);
         Err(SENZA_GRUPPI.to_owned())
@@ -163,13 +245,13 @@ pub fn stampa_gruppo(finestra: tauri::WebviewWindow, stampa: tauri::State<'_, St
 
 /// Il pannello di stampa del sistema sul PDF composto dai gruppi già stampati (quanti del contenuto e quanti delle righe),
 /// col nome proposto per il file; risponde quando il pannello si è chiuso, dopo la stampa o con «Annulla». Un errore c'è
-/// solo se il pannello non si è aperto.
+/// solo se il pannello non si è aperto o, su Linux, se i fogli scelti lì non sono arrivati al file o alla stampante.
 #[tauri::command(async)]
 pub fn apri_stampa(finestra: tauri::WebviewWindow, stampa: tauri::State<'_, StampaInCorso>, contenuto: u32, righe: u32, nome: String) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
         let da = std::time::Instant::now();
-        let pdf = stampa.composto(contenuto, righe).inspect_err(|e| eprintln!("stampa: PDF non composto: {e}"))?;
+        let (_, pdf) = stampa.composto(contenuto, righe).inspect_err(|e| eprintln!("stampa: PDF non composto: {e}"))?;
         eprintln!("stampa: composti {contenuto} e {righe} gruppi, {} byte, {} ms", pdf.len(), da.elapsed().as_millis());
         let (dillo, fine) = std::sync::mpsc::channel();
         finestra
@@ -188,14 +270,40 @@ pub fn apri_stampa(finestra: tauri::WebviewWindow, stampa: tauri::State<'_, Stam
         };
         attendi_la_chiusura(&fine, OGNI_QUANTO, aperto).inspect_err(|e| eprintln!("stampa: pannello non aperto: {e}"))
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "linux")]
+    {
+        let da = std::time::Instant::now();
+        let (gruppi, pdf) = stampa.composto(contenuto, righe).inspect_err(|e| eprintln!("stampa: PDF non composto: {e}"))?;
+        let fogli = composizione::quanti_fogli(&pdf).map_err(|e| e.to_string())?;
+        eprintln!("stampa: composti {contenuto} e {righe} gruppi, {fogli} fogli, {} byte, {} ms", pdf.len(), da.elapsed().as_millis());
+        // I fogli scelti nel dialogo, in un file che `prendi` apre e che poi non c'è più.
+        let consegna = move |scelta: &Scelta, prendi: &dyn Fn(&Path) -> Result<(), String>| {
+            let quali = scelta.fogli(fogli);
+            if quali.is_empty() {
+                return Err(format!("nessun foglio nell'intervallo scelto: i fogli sono {fogli}"));
+            }
+            let pdf = gruppi.composti(Some(&quali))?;
+            eprintln!("stampa: scelti {} fogli su {fogli}, {} byte", quali.len(), pdf.len());
+            col_file_temporaneo(&cartella_della_stampa(), |file| {
+                std::fs::write(file, &pdf).map_err(|e| format!("il PDF della stampa: {e}"))?;
+                prendi(file)
+            })
+        };
+        let (dillo, fine) = std::sync::mpsc::channel();
+        let proposto = nome_di_file(&nome);
+        finestra
+            .with_webview(move |w| crate::stampa_linux::apri_il_dialogo(&w.inner(), &nome, &proposto, consegna, dillo))
+            .map_err(|e| e.to_string())?;
+        attendi_la_chiusura(&fine, OGNI_QUANTO, crate::stampa_linux::dialogo_aperto).inspect_err(|e| eprintln!("stampa: non riuscita: {e}"))
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
     {
         let _ = (finestra, stampa, contenuto, righe, nome);
         Err(SENZA_GRUPPI.to_owned())
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 const SENZA_GRUPPI: &str = "la stampa per gruppi su questo sistema non c'è";
 
 #[cfg(test)]
@@ -227,10 +335,12 @@ mod prove {
         assert!(!cartella.exists());
         assert_eq!(s.gruppo(&cartella, "righe", 0, scrive(RIGHE)), Ok(1));
         assert!(!cartella.exists());
-        let pdf = s.composto(1, 1).unwrap();
+        let (gruppi, pdf) = s.composto(1, 1).unwrap();
         assert_eq!(composizione::quanti_fogli(&pdf), Ok(1));
+        // I fogli scelti nel dialogo si compongono dagli stessi gruppi.
+        assert_eq!(composizione::quanti_fogli(&gruppi.composti(Some(&[0, 0])).unwrap()), Ok(2));
         // I gruppi sono usciti dalla memoria: un secondo pannello senza una stampa nuova non si apre.
-        assert_eq!(s.composto(1, 1), Err("gruppi stampati 0 e 0, attesi 1 e 1".to_owned()));
+        assert_eq!(s.composto(1, 1).err(), Some("gruppi stampati 0 e 0, attesi 1 e 1".to_owned()));
         std::fs::remove_dir_all(&base).unwrap();
     }
 
@@ -269,6 +379,34 @@ mod prove {
         assert!(s.gruppo(&base, "righe", 1, mai).is_err());
         assert!(s.gruppo(&base, "copertina", 0, mai).is_err());
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn i_fogli_scelti_nel_dialogo_di_gtk() {
+        let scelta = |intervalli: &[(i32, i32)], parita, copie, fascicola, al_contrario| Scelta { intervalli: intervalli.to_vec(), parita, copie, fascicola, al_contrario }.fogli(5);
+        let intervalli = |i: &[(i32, i32)]| scelta(i, Parita::Tutti, 1, true, false);
+        assert_eq!(intervalli(&[]), [0, 1, 2, 3, 4]);
+        // «2-3», «4-» (GTK dà -1 in fondo), «5, 1», «3-99» oltre l'ultimo, «7» che non c'è.
+        assert_eq!(intervalli(&[(1, 2)]), [1, 2]);
+        assert_eq!(intervalli(&[(3, -1)]), [3, 4]);
+        assert_eq!(intervalli(&[(4, 4), (0, 0)]), [4, 0]);
+        assert_eq!(intervalli(&[(2, 98)]), [2, 3, 4]);
+        assert_eq!(intervalli(&[(6, 6)]), [] as [usize; 0]);
+        // Le facciate pari e dispari contano il posto fra i fogli scelti, come il motore.
+        assert_eq!(scelta(&[], Parita::Dispari, 1, true, false), [0, 2, 4]);
+        assert_eq!(scelta(&[(1, 3)], Parita::Pari, 1, true, false), [2]);
+        assert_eq!(scelta(&[(0, 1)], Parita::Tutti, 2, true, false), [0, 1, 0, 1]);
+        assert_eq!(scelta(&[(0, 1)], Parita::Tutti, 2, false, true), [1, 1, 0, 0]);
+        assert_eq!(scelta(&[(0, 0)], Parita::Tutti, 0, false, false), [0]);
+    }
+
+    #[test]
+    fn il_nome_proposto_e_un_nome_di_file() {
+        for (nome, atteso) in [("Media dei voti", "Media dei voti"), ("prove 1/2", "prove 1-2"), ("../casa", "-casa"), (" .nascosto ", "nascosto"), ("v1.2", "v1.2"), ("», 文 «è»", "», 文 «è»"), ("", "AlgoDesign"), ("...", "AlgoDesign"), ("a\nb", "a-b")] {
+            assert_eq!(nome_di_file(nome), atteso);
+        }
+        let lungo = nome_di_file(&"文".repeat(90));
+        assert_eq!((lungo.len(), lungo.chars().count()), (198, 66));
     }
 
     #[test]

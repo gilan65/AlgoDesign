@@ -13,8 +13,8 @@
 //! in più flussi (nessuno dei motori ne fa, misurato). Che cosa non vede: un foglio vuoto o tagliato (il testo non si legge),
 //! annotazioni, segnalibri e collegamenti, che non passano nel PDF finito.
 
-// Lo chiama `stampa.rs` dove il guscio stampa per gruppi; altrove lo usano solo le prove.
-#![cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
+// Lo chiama `stampa.rs` dove il guscio stampa per gruppi; su Windows lo usano solo le prove.
+#![cfg_attr(not(any(target_os = "macos", target_os = "linux")), allow(dead_code))]
 
 use std::collections::{HashMap, HashSet};
 use std::fmt;
@@ -55,7 +55,9 @@ impl fmt::Display for Guasto {
 }
 
 /// Il PDF finito: i fogli dei gruppi del `contenuto` nell'ordine, ognuno sopra il foglio di pari posto dei gruppi delle `righe`.
-pub fn componi(contenuto: &[&[u8]], righe: &[&[u8]]) -> Result<Vec<u8>, Guasto> {
+/// Con `quali` solo quelli (i posti, da 0) e nell'ordine dato, anche ripetuti: un foglio ripetuto è un'altra pagina con gli
+/// stessi riquadri, copiati una volta sola.
+pub fn componi(contenuto: &[&[u8]], righe: &[&[u8]], quali: Option<&[usize]>) -> Result<Vec<u8>, Guasto> {
     let (doc_contenuto, doc_righe) = (apri_tutti(contenuto)?, apri_tutti(righe)?);
     let (fogli, sotto) = (fogli_di(&doc_contenuto)?, fogli_di(&doc_righe)?);
     if fogli.len() != sotto.len() {
@@ -72,16 +74,29 @@ pub fn componi(contenuto: &[&[u8]], righe: &[&[u8]]) -> Result<Vec<u8>, Guasto> 
             return Err(Guasto::Misura { foglio: i + 1 });
         }
     }
+    let tutti: Vec<usize> = (0..fogli.len()).collect();
+    let quali = quali.unwrap_or(&tutti);
+    if quali.is_empty() || quali.iter().any(|i| *i >= fogli.len()) {
+        return Err(Guasto::NonAtteso(format!("fogli scelti {quali:?} su {}", fogli.len())));
+    }
 
     let mut uscita = Uscita::nuova();
     let (catalogo, albero, info) = (uscita.riserva(), uscita.riserva(), uscita.riserva());
     // Una mappa per documento: ciò che più fogli dello stesso gruppo condividono (i caratteri) si copia una volta sola.
     let mut mappe_contenuto = vec![HashMap::new(); doc_contenuto.len()];
     let mut mappe_righe = vec![HashMap::new(); doc_righe.len()];
+    let mut fatti: HashMap<usize, (u32, u32)> = HashMap::new();
     let mut figli = vec![];
-    for ((dc, c), (dr, r)) in fogli.iter().zip(&sotto) {
-        let forma_righe = uscita.riquadro(&doc_righe[*dr], &mut mappe_righe[*dr], r)?;
-        let forma_contenuto = uscita.riquadro(&doc_contenuto[*dc], &mut mappe_contenuto[*dc], c)?;
+    for i in quali {
+        let ((dc, c), (dr, r)) = (&fogli[*i], &sotto[*i]);
+        let (forma_righe, forma_contenuto) = match fatti.get(i) {
+            Some(forme) => *forme,
+            None => {
+                let forme = (uscita.riquadro(&doc_righe[*dr], &mut mappe_righe[*dr], r)?, uscita.riquadro(&doc_contenuto[*dc], &mut mappe_contenuto[*dc], c)?);
+                fatti.insert(*i, forme);
+                forme
+            }
+        };
         let disegno = format!("q 1 0 0 1 {} {} cm /Righe Do Q\nq /Contenuto Do Q\n", c.foglio[0] - r.foglio[0], c.foglio[1] - r.foglio[1]);
         let flusso = uscita.riserva();
         uscita.scrivi(flusso, &Valore::Diz(vec![]), Some(disegno.as_bytes()));
@@ -648,6 +663,11 @@ mod prove {
         pdf(&oggetti)
     }
 
+    /// Tutti i fogli.
+    fn componi(contenuto: &[&[u8]], righe: &[&[u8]]) -> Result<Vec<u8>, Guasto> {
+        super::componi(contenuto, righe, None)
+    }
+
     fn posto(b: &[u8], ago: &str) -> usize {
         b.windows(ago.len()).position(|w| w == ago.as_bytes()).unwrap_or_else(|| panic!("manca «{ago}»"))
     }
@@ -816,6 +836,27 @@ mod prove {
         );
         // Il carattere di due fogli dello stesso gruppo si copia una volta sola.
         assert_eq!(b.windows(4).filter(|w| w == b"/Due").count(), 1);
+    }
+
+    #[test]
+    fn i_soli_fogli_scelti_nell_ordine_dato_anche_ripetuti() {
+        let contenuto = [gruppo(595, 842, "Uno", &["c1"]), gruppo(842, 595, "Due", &["c2", "c3"])];
+        let righe = [gruppo(595, 842, "Tre", &["r1"]), gruppo(842, 595, "Quattro", &["r2", "r3"])];
+        let (c, r) = ([&contenuto[0][..], &contenuto[1][..]], [&righe[0][..], &righe[1][..]]);
+        let tutti = rileggi(&componi(&c, &r).unwrap());
+        assert_eq!(rileggi(&super::componi(&c, &r, Some(&[0, 1, 2])).unwrap()), tutti);
+        let scelti = super::componi(&c, &r, Some(&[2, 0, 2])).unwrap();
+        let letti = rileggi(&scelti);
+        assert_eq!(letti.len(), 3);
+        for (l, i) in letti.iter().zip([2, 0, 2]) {
+            assert_eq!(l, &tutti[i]);
+        }
+        // Il foglio ripetuto è un'altra pagina, coi riquadri copiati una volta sola.
+        assert_eq!(scelti.windows(11).filter(|w| w == b"/Type /Page").count(), 3 + 1); // tre pagine e «/Type /Pages»
+        assert_eq!(scelti.windows(7).filter(|w| w == b"(c3) Tj").count(), 1);
+        for sbagliati in [&[][..], &[0, 3]] {
+            assert!(matches!(super::componi(&c, &r, Some(sbagliati)), Err(Guasto::NonAtteso(_))), "{sbagliati:?}");
+        }
     }
 
     #[test]

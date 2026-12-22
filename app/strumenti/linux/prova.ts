@@ -1,5 +1,5 @@
 // Prova sul prodotto, Linux: `bun run prova-linux`, lanciata da Windows con Docker Desktop avviato.
-// Costruisce l'immagine (`strumenti/linux/Dockerfile`, Ubuntu 24.04), compila l'AppImage in un container,
+// Costruisce l'immagine (`strumenti/linux/Dockerfile`, Ubuntu 22.04 come la release), compila l'AppImage in un container,
 // poi lancia tre giri di `giro.ts`, ognuno in un container suo, e confronta i loro `docker diff`:
 //
 // 1. base: la linea di base, cioè lo stesso giro senza avviare l'app (Xvfb, tauri-driver, l'AppImage
@@ -11,7 +11,8 @@
 // 3. senza-data (`LANG=en_US.UTF-8`, controllo positivo delle tracce): lo stesso residuo deve contenere
 //    la cartella dell'identificatore sotto la home, vista da ENTRAMBI i rilevatori (identificatore; voce
 //    fuori dall'elenco). Le due lingue del sistema diverse fanno anche da controllo positivo a
-//    «`navigator.language` segue `LANG`», che `giro.ts` verifica in ciascuno dei due giri.
+//    «`navigator.language` segue `LANG`», che `giro.ts` verifica in ciascuno dei due giri. Alla fine STAMPA: i fogli
+//    preparati dal guscio col motore vero e il dialogo di GTK che si apre (qui si pretende la riga verde).
 //
 // Che cosa questa prova NON guarda:
 // - le scritture nei volumi e nei montaggi (`/lavoro`, `/progetto`): `docker diff` guarda solo il
@@ -28,7 +29,7 @@
 //   colonna per elemento e disegnano tutte le righe (risposta dopo 15 720 ms, un fotogramma di 17 519 ms); i rossi
 //   delle forme e del campionatore spento, mai, e mai la sola correzione delle righe in vista. Il programma finisce
 //   prima dei due secondi: le due risposte misurano la pagina a corsa finita, la corsa la osserva il campionatore;
-// - altre distribuzioni (solo Ubuntu 24.04) e macOS;
+// - altre distribuzioni (solo Ubuntu 22.04) e macOS;
 // - l'AppImage su un'altra macchina: la glibc del bersaglio la decide la CI al rilascio;
 // - ciò che la prova di Windows guarda oltre a lingua e tracce: le preferenze diverse dalla lingua, il file
 //   dato come argomento salvato, «Salva» e la scrittura atomica, la cartella degli esempi, la costruzione del
@@ -48,8 +49,9 @@ const casa = "/root";
 
 const radice = join(import.meta.dir, "..", "..");
 const identificatore = JSON.parse(readFileSync(join(radice, "shell", "tauri.conf.json"), "utf8")).identifier as string;
-const immagine = "algodesign-linux";
-const volume = "algodesign-linux";
+// Il nome dice la distribuzione: i programmi compilati nel volume da un'altra non partirebbero (la glibc).
+const immagine = "algodesign-linux-22.04";
+const volume = "algodesign-linux-22.04";
 const prefissoContainer = "algodesign-linux-";
 const dati = "/prova portabile/data";
 const cartellaLog = join(radice, ".collaudo");
@@ -184,12 +186,13 @@ try {
   riga(`TRACCE (portabile): VERDE | fuori da data/ solo voci dell'elenco (${portabile.ammesse.length} + ${portabile.cartelle.length} cartelle) | dentro data/ ${portabile.inData.length} voci`);
 
   const senza = residuo(await giro("senza-data", "en_US.UTF-8"), base);
+  if (!righeDelGiro.get("senza-data")!.some((r) => r.startsWith("STAMPA: VERDE"))) rosso("GIRO senza-data", "exit 0 ma senza la riga verde di STAMPA");
   descrivi("senza-data", senza);
   // Le cartelle col nome dell'identificatore sotto la home: ciascuna deve accendere ENTRAMBI i rilevatori.
   const { viste, spente } = controlloPositivo(senza, casa, identificatore);
   if (spente.length > 0) rosso("TRACCE (controllo positivo)", `SPENTO: ${spente.join("; ")}`);
   riga(`TRACCE (controllo positivo): acceso | senza data/ entrambi i rilevatori vedono ${viste.join(" e ")}`);
-  riga("ESITO: VERDE (build, lingua, lingua del sistema, esecuzione, vettore di 1000 elementi, tracce, linea di base, controllo positivo delle tracce)");
+  riga("ESITO: VERDE (build, lingua, lingua del sistema, esecuzione, vettore di 1000 elementi, stampa, tracce, linea di base, controllo positivo delle tracce)");
 } catch (e) {
   riga(e instanceof ClausolaRossa ? e.message : `ERRORE DELLA PROVA: ${e instanceof Error ? e.stack : String(e)}`);
   riga("ESITO: ROSSO");
