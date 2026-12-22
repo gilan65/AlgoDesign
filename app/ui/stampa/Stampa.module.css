@@ -94,6 +94,8 @@
     color: #000000;
     background: #ffffff;
     font: 10pt var(--carattere);
+    /* Una parola più larga del foglio (un titolo, la descrizione); la larghezza minima delle colonne non cambia. */
+    overflow-wrap: break-word;
   }
 
   /* L'altezza delle righe di Windows, dove la dà il suo carattere: quello del Mac le faceva più fitte del 5% (misurato nel
@@ -219,6 +221,14 @@
   text-align: start;
   vertical-align: top;
   white-space: pre-wrap;
+}
+
+/* Una parola lunga senza spazi (un nome, un output atteso) si spezza invece di portare la tabella oltre il foglio, e la sua
+   colonna non scende sotto venti cifre: con `overflow-wrap: anywhere` da solo scenderebbe a una lettera. Quattro colonne così
+   stanno nel foglio verticale. Le altre celle vanno a capo solo fra le parole. */
+.tabella td[data-lunga] {
+  min-width: 20ch;
+  overflow-wrap: anywhere;
 }
 
 .tabella th {
