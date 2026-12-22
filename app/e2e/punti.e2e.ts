@@ -11,7 +11,7 @@ import { expect, test } from "@playwright/test";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
 import type { PuntiDiInserimento } from "../ui/preferenze";
-import { apriVuota, costruisciFinzione, voceDelMenu } from "./pagina";
+import { apriVuota, costruisciFinzione, finisciLaStampa, preparaLaStampa, voceDelMenu } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 test.use({ locale: "it-IT", viewport: { width: 1280, height: 800 } });
@@ -51,14 +51,14 @@ test("[Esporta il flowchart] [Stampa] [Salva] con le tre voci dei «+» il PNG, 
         .toBe(true);
       fuori[nome] = await page.evaluate((n) => (n === "png" ? window.__finzione__.byte![`C:\\Documenti\\uscita ${n}.png`]! : window.__finzione__.file[`C:\\Documenti\\uscita ${n}.svg`]!), nome);
     }
+    await preparaLaStampa(page);
     await (await voceDelMenu(page, it.stampa)).click();
     const s = page.getByRole("dialog", { name: it.stampaTitolo, exact: true });
     await expect(s).toBeVisible();
     await s.getByRole("button", { name: it.stampa, exact: true }).click();
     await expect(page.locator("[data-stampa]")).toHaveCount(1);
     fuori.stampa = await page.locator("[data-stampa] svg").evaluateAll((ss) => ss.map((x) => x.outerHTML).join("\n"));
-    await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
-    await expect(page.locator("[data-stampa]")).toHaveCount(0);
+    await finisciLaStampa(page);
     await page.evaluate((p) => Object.assign(window.__finzione__, { daSalvare: p }), "C:\\Documenti\\copia.algo");
     await (await voceDelMenu(page, it.salvaConNome)).click();
     await expect.poll(() => page.evaluate(() => window.__finzione__.file["C:\\Documenti\\copia.algo"] !== undefined)).toBe(true);

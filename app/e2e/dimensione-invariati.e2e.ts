@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test, type Browser } from "@playwright/test";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
-import { apriVuota, costruisciFinzione, voceDelMenu } from "./pagina";
+import { apriVuota, costruisciFinzione, finisciLaStampa, preparaLaStampa, voceDelMenu } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 
@@ -50,14 +50,14 @@ async function uscite(browser: Browser, salvate: Record<string, unknown>, zoom: 
     fuori[nome] = await page.evaluate((n) => (n === "png" ? window.__finzione__.byte![`C:\\Documenti\\uscita ${n}.png`]! : window.__finzione__.file[`C:\\Documenti\\uscita ${n}.svg`]!), nome);
   }
   // La stampa con le predefinite: i disegni della pagina preparata, letti prima che esca.
+  await preparaLaStampa(page);
   await (await voceDelMenu(page, it.stampa)).click();
   const s = page.getByRole("dialog", { name: it.stampaTitolo, exact: true });
   await expect(s).toBeVisible();
   await s.getByRole("button", { name: it.stampa, exact: true }).click();
   await expect(page.locator("[data-stampa]")).toHaveCount(1);
   fuori.stampa = await page.locator("[data-stampa] svg").evaluateAll((ss) => ss.map((x) => x.outerHTML).join("\n"));
-  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
-  await expect(page.locator("[data-stampa]")).toHaveCount(0);
+  await finisciLaStampa(page);
   // Il file: «Salva con nome» su un percorso nuovo, il testo che il guscio riceve.
   await page.evaluate((p) => Object.assign(window.__finzione__, { daSalvare: p }), "C:\\Documenti\\copia.algo");
   await (await voceDelMenu(page, it.salvaConNome)).click();

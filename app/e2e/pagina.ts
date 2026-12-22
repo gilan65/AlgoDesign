@@ -314,3 +314,18 @@ export const apreLElenco = (riga: Locator): Locator =>
     .getByRole("button", { name: it.statoMostra, exact: true })
     .or(riga.getByRole("button", { name: it.statoLeggiAvviso, exact: true }))
     .or(riga.getByRole("button", { name: it.statoLeggiErrore, exact: true }));
+
+/** Prima di «Stampa…»: dove la stampa passa dal guscio (il motore che si dice Linux o Mac) quello simulato trattiene il primo
+ * gruppo di fogli, e la pagina stampata resta nel documento finché `finisciLaStampa` non lo libera. */
+export const preparaLaStampa = (page: Page): Promise<unknown> => page.evaluate(() => void (window.__finzione__.stampa = { trattieni: ["contenuto:0"], chiamate: [] }));
+
+/** La stampa finisce e la pagina stampata esce dal documento: con `afterprint` dove stampa il motore (Windows), con la
+ * risposta del guscio altrove. */
+export async function finisciLaStampa(page: Page): Promise<void> {
+  if (await page.evaluate(() => navigator.userAgent.includes("Windows"))) await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  else {
+    await expect.poll(() => page.evaluate(() => window.__libera__ !== undefined)).toBe(true);
+    await page.evaluate(() => window.__libera__!());
+  }
+  await expect(page.locator("[data-stampa]")).toHaveCount(0);
+}

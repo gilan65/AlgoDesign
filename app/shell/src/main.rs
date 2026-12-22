@@ -10,6 +10,8 @@ mod preferenze;
 mod progetto;
 mod scrittura;
 mod stampa;
+#[cfg(target_os = "linux")]
+mod stampa_linux;
 #[cfg(target_os = "macos")]
 mod stampa_mac;
 mod zoom;

@@ -25,6 +25,11 @@ base64 = "=0.22.1"
 [target.'cfg(windows)'.dev-dependencies]
 windows-sys = { version = "=0.61.2", features = ["Win32_Storage_FileSystem"] }
 
+# Su Linux la stampa per gruppi di fogli (`stampa_linux.rs`): il motore e GTK 3, alle versioni che Tauri porta già.
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = "=2.0.2"
+gtk = "=0.18.2"
+
 # Sul Mac la risposta alla richiesta di uscita dell'app si aggiunge al delegato di tao (`menu.rs`): la stessa
 # versione che tao porta già.
 [target.'cfg(target_os = "macos")'.dependencies]
