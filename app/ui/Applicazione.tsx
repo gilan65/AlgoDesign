@@ -1428,8 +1428,9 @@ export function Applicazione({
   const misuraLArea = useRef(() => {});
   misuraLArea.current = () => {
     const r = tela.current?.getBoundingClientRect();
-    // Senza una larghezza l'app è nascosta perché il motore stampa: vale la misura di prima.
-    if (!r || r.width === 0) return;
+    if (!r) return;
+    // Senza una larghezza l'app è nascosta perché il motore stampa: nessuna misura, e al ritorno l'avviso si rimette al posto.
+    if (r.width === 0) return setAreaDelFlowchart(null);
     const centro = Math.round(r.left + r.width / 2);
     const larghezza = Math.round(r.width);
     const fondo = Math.round(r.bottom);

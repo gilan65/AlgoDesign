@@ -95,6 +95,12 @@
     background: #ffffff;
     font: 10pt var(--carattere);
   }
+
+  /* L'altezza delle righe di Windows, dove la dà il suo carattere: quello del Mac le faceva più fitte del 5% (misurato nel
+     PDF), e una tabella lunga si dividerebbe fra i fogli in un altro punto. */
+  .pagina[data-un-verso] {
+    line-height: 1.35;
+  }
 }
 
 /* Ogni sezione comincia su un foglio nuovo, con la sua regola `@page` (`parti.ts`). */
@@ -124,7 +130,7 @@
   right: 12mm;
   display: grid;
   grid-template: auto / 1fr auto 1fr;
-  font: 8.5pt system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 8.5pt / 15px system-ui, -apple-system, "Segoe UI", sans-serif;
   color: #444444;
 }
 

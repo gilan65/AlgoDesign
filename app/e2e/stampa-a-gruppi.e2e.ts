@@ -252,22 +252,44 @@ for (const s of SISTEMI)
       expect(new Set(testi)).toEqual(new Set(["geometricprecision"]));
     });
 
-    test(`[Stampa a gruppi] su ${s.nome}: l'avviso che compare mentre il motore stampa ha il posto dell'area del flowchart, non quello dell'app nascosta`, async ({ page }) => {
+    test(`[Stampa a gruppi] su ${s.nome}: l'avviso che compare mentre il motore stampa non prende la misura dell'app nascosta, e poi va dove va ogni avviso`, async ({ page }) => {
       await conIlGuscio(page, { trattieni: ["contenuto:0"] });
+      // Per attributo e non per ruolo: l'app nascosta non è fra gli elementi che si cercano per ruolo.
+      const avviso = page.locator('[role="status"]', { hasText: it.stampaPreparazione });
+      const stileDelPosto = () =>
+        avviso.evaluate((a) => {
+          const stili: string[] = [];
+          for (let e: HTMLElement | null = a as HTMLElement; e; e = e.parentElement) stili.push(e.style.left, e.style.top, e.style.maxWidth);
+          return stili.filter((x) => x !== "");
+        });
+      // Il confronto: lo stesso avviso comparso con l'app sullo schermo.
+      await stampa(page, []);
+      await expect(avviso).toBeVisible();
+      const atteso = await avviso.boundingBox();
+      await page.evaluate(() => window.__libera__!());
+      await expect(page.locator("[data-stampa]")).toHaveCount(0);
       // Il motore che stampa mostra alla pagina i fogli: l'app non ha più una misura.
       await stampa(page, []);
       await page.emulateMedia({ media: "print" });
-      // Per attributo e non per ruolo: l'app nascosta non è fra gli elementi che si cercano per ruolo.
-      const avviso = page.locator('[role="status"]', { hasText: it.stampaPreparazione });
       await expect(avviso).toHaveCount(1);
       await page.waitForTimeout(300);
-      const posto = await avviso.evaluate((a) => {
-        let e: HTMLElement | null = a as HTMLElement;
-        while (e && e.style.left === "") e = e.parentElement;
-        return { left: Number.parseFloat(e?.style.left ?? "0"), larga: e?.style.maxWidth ?? "" };
-      });
-      expect(posto.left).toBeGreaterThan(100);
-      expect(posto.larga).not.toMatch(/(^|[ ,(])0px/);
+      expect((await stileDelPosto()).filter((x) => /(^|[ ,(])0px/.test(x))).toEqual([]);
+      await page.emulateMedia({ media: null });
+      await expect.poll(() => avviso.boundingBox()).toEqual(atteso);
+    });
+
+    test(`[Stampa a gruppi] su ${s.nome}: le righe della tabella dei dati e le intestazioni alte come su Windows, qualunque carattere abbia il sistema`, async ({ page }) => {
+      await conIlGuscio(page, { trattieni: ["contenuto:0", "righe:0"] });
+      await stampa(page, [it.stampaDati]);
+      await expect.poll(async () => (await chiamate(page)).length).toBe(1);
+      await page.emulateMedia({ media: "print" });
+      const alte = await page.locator("[data-stampa] section table td").evaluateAll((tt) => tt.map((t) => getComputedStyle(t).lineHeight));
+      expect(alte.length).toBeGreaterThan(5);
+      expect(new Set(alte)).toEqual(new Set(["18px"]));
+      await page.emulateMedia({ media: null });
+      await page.evaluate(() => window.__libera__!());
+      await expect.poll(async () => { const u = (await chiamate(page)).at(-1); return u?.comando === "gruppo" && u.parte; }).toBe("righe");
+      expect(await page.locator("[data-stampa] section").first().locator(":scope > div").evaluateAll((d) => d.map((x) => getComputedStyle(x).lineHeight))).toEqual(["15px", "15px"]);
     });
 
     for (const fine of ["tardi", "mai"] as const)
