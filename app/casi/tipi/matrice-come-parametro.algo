@@ -293,13 +293,7 @@
             }
           ],
           "expected": {
-            "output": "\nq = 12\n",
-            "warnings": [
-              {
-                "code": "maybe_uninitialized",
-                "block": "g3"
-              }
-            ]
+            "output": "\nq = 12\n"
           }
         }
       ]
@@ -357,13 +351,7 @@
             }
           ],
           "expected": {
-            "output": "\nv[0] = 0\nv[1] = 0\nv[2] = 0\n",
-            "warnings": [
-              {
-                "code": "maybe_uninitialized",
-                "block": "g3"
-              }
-            ]
+            "output": "\nv[0] = 0\nv[1] = 0\nv[2] = 0\n"
           }
         }
       ]
@@ -458,13 +446,7 @@
             }
           ],
           "expected": {
-            "output": "→ [0][0] = 1\n→ [0][1] = 4\n→ [1][0] = 2\n→ [1][1] = 5\n→ [2][0] = 3\n→ [2][1] = 6\n",
-            "warnings": [
-              {
-                "code": "maybe_uninitialized",
-                "block": "g3"
-              }
-            ]
+            "output": "→ [0][0] = 1\n→ [0][1] = 4\n→ [1][0] = 2\n→ [1][1] = 5\n→ [2][0] = 3\n→ [2][1] = 6\n"
           }
         }
       ]
@@ -562,13 +544,7 @@
             }
           ],
           "expected": {
-            "output": "\nw[0][0] = 2\nw[0][1] = 4\nw[1][0] = 6\nw[1][1] = 8\n",
-            "warnings": [
-              {
-                "code": "maybe_uninitialized",
-                "block": "g3"
-              }
-            ]
+            "output": "\nw[0][0] = 2\nw[0][1] = 4\nw[1][0] = 6\nw[1][1] = 8\n"
           }
         }
       ]
@@ -645,13 +621,7 @@
       "name": "matrice-come-parametro",
       "inputs": [],
       "expected": {
-        "output": "1 95\n77 0 77 0\n6\n9\n1\n1 50\n5 0\n",
-        "warnings": [
-          {
-            "code": "maybe_uninitialized",
-            "block": "g3"
-          }
-        ]
+        "output": "1 95\n77 0 77 0\n6\n9\n1\n1 50\n5 0\n"
       }
     }
   ]

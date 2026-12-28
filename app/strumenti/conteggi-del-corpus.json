@@ -1,6 +1,6 @@
 {
   "fatti": {
-    "impronta": "e6d51975cecb930bc162a9da629d8c26d569e04e2b2a5af5b9c250ba6a1e5dc7",
+    "impronta": "6e923e2c28065bd70c4acccf1c64b0d1299e2e7e2f8c25c7fbe71095ad1bc398",
     "file": {
       "tappa-1": 61,
       "tappa-2": 16,
@@ -268,8 +268,8 @@
       "genera: non-ci-sta": 278,
       "genera: testo": 1472,
       "leggi: riuscita": 72,
-      "segnalazioni: con voci": 74,
-      "segnalazioni: nessuna": 314
+      "segnalazioni: con voci": 70,
+      "segnalazioni: nessuna": 318
     },
     "nucleo per node - file, combinazioni ed esiti": {
       "file": 194,
@@ -335,8 +335,8 @@
       "ripartenze": 2164,
       "voltePiuDiUna": 820
     },
-    "segnalazioni - bollini del corpus nelle due lingue": 56,
-    "segnalazioni - voci del corpus nelle due lingue": 74,
+    "segnalazioni - bollini del corpus nelle due lingue": 52,
+    "segnalazioni - voci del corpus nelle due lingue": 70,
     "stampa - progetti col typescript e il javascript": 175,
     "stampa - progetti per coppia di linguaggi": {
       "pseudocodice e python": 175,
