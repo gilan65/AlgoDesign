@@ -38,7 +38,7 @@
 // - i fattori di scala dello schermo diversi da quelli dei due profili, e le finestre sotto 1280 × 800;
 // - le preferenze dopo un riavvio dell'app vera (la prova portabile) e il file col BOM (la prova del guscio, in
 //   Rust: la finzione del guscio passa oggetti, non byte).
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { apri as apriProgetto } from "../core/progetto/formato";
@@ -383,6 +383,40 @@ test("il menu «Aiuto» è l'ultimo della barra, alla destra di «Impostazioni»
   // «Esempi…» col clic apre la finestra degli esempi.
   await (await voceDellAiuto(page, it.esempi)).click();
   await expect(page.getByRole("dialog", { name: it.esempiTitolo, exact: true })).toBeVisible();
+});
+
+/** Il suggerimento del motore (`title`) di un elemento, adesso: `null` se non ne ha. */
+const suggerimento = (el: Locator) => el.evaluate((e) => e.getAttribute("title"));
+
+test("[suggerimenti] premuto il pulsante di un menu, il suo suggerimento non resta sopra le voci; col puntatore del mouse altrove torna, e dalla tastiera non si ritira", async ({ page }) => {
+  await apriVuota(page, fileDa("it", scelteIniziali));
+  // In mezzo al flowchart, lontano dalla barra e dai suoi menu.
+  const altrove = () => page.mouse.move(700, 500);
+  for (const nome of [it.menuProgetto, it.menuAiuto]) {
+    const pulsante = page.getByRole("banner").getByRole("button", { name: nome, exact: true });
+    const menu = page.getByRole("menu", { name: nome, exact: true });
+    // Il controllo positivo: col puntatore del mouse sopra, prima della pressione, il suggerimento c'è.
+    await pulsante.hover();
+    expect(await suggerimento(pulsante)).toBe(nome);
+    await pulsante.click();
+    await expect(menu).toBeVisible();
+    await fuocoNelMenu(page);
+    expect(await suggerimento(pulsante)).toBe("");
+    // Il nome per chi usa un lettore di schermo non cambia: il pulsante si trova ancora col suo.
+    await expect(pulsante).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await altrove();
+    await expect.poll(() => suggerimento(pulsante)).toBe(nome);
+
+    await pulsante.focus();
+    await page.keyboard.press("Enter");
+    await expect(menu).toBeVisible();
+    await fuocoNelMenu(page);
+    expect(await suggerimento(pulsante)).toBe(nome);
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+  }
 });
 
 // ---------------------------------------------------------------------------------------- la riga di stato

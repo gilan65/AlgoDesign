@@ -468,6 +468,24 @@ const LARGO = {
   ],
 } as const;
 
+test("[Stampa] «Altre opzioni» premuta non lascia il suo suggerimento sopra la prima voce comparsa; col puntatore del mouse altrove torna, col testo di quando è aperta", async ({ page }) => {
+  const percorso = "C:\\Documenti\\largo.algo";
+  await apriVuota(page, { lingua: "it" }, { argomento: percorso, file: { [percorso]: JSON.stringify(LARGO) } });
+  await expect(page.getByRole("status")).toHaveText(riempi(it.apertoIl, { file: "largo.algo" }));
+  await page.keyboard.press("Control+p");
+  const altre = finestra(page).getByRole("button", { name: new RegExp(`^${it.altreOpzioni}`) });
+  const suggerimento = () => altre.getAttribute("title");
+  // Il controllo positivo: prima della pressione, col puntatore del mouse sopra, il suggerimento c'è.
+  await altre.hover();
+  expect(await suggerimento()).toBe(it.altreOpzioniMostra);
+  await altre.click();
+  await expect(altre).toHaveAttribute("aria-expanded", "true");
+  await expect(finestra(page).getByRole("spinbutton", { name: it.stampaPunti, exact: true })).toBeVisible();
+  expect(await suggerimento()).toBe("");
+  await finestra(page).getByRole("heading", { name: it.stampaTitolo, exact: true }).hover();
+  await expect.poll(suggerimento).toBe(it.altreOpzioniNascondi);
+});
+
 test("[Stampa] la nota dei flowchart ristretti: ai punti scelti, coi punti del nucleo; nessuna a 8 punti o con «Adatta al foglio»", async ({ page }) => {
   test.setTimeout(90_000);
   await page.addInitScript(() => {
