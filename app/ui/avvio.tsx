@@ -7,12 +7,15 @@ import { ErroreInatteso, opzioniDellaRadice } from "./ErroreInatteso";
 import { fuocoAlClic } from "./fuoco-al-clic";
 import { segnaLeBarre } from "./piattaforma";
 import { leggiPreferenze, preferenzeDa } from "./preferenze";
+import { suggerimentiAlClic } from "./suggerimenti-al-clic";
 import "./tema.css";
 
 // Prima di tutto il resto: un errore dell'avvio non deve sfuggire.
 ascoltaGliErrori();
 // Il clic dà il fuoco a caselle e pulsanti anche nel WebKit del Mac, come negli altri motori (`fuoco-al-clic.ts`).
 fuocoAlClic();
+// Il suggerimento di un pulsante premuto non resta sopra ciò che il pulsante ha aperto (`suggerimenti-al-clic.ts`).
+suggerimentiAlClic();
 
 const radice = document.getElementById("radice");
 if (!radice) throw new Error("manca l'elemento #radice in index.html");

@@ -1,10 +1,13 @@
-// Le informazioni del prodotto mostrate nella finestra «Informazioni su AlgoDesign»: versione e data della versione
-// vengono da `package.json`, la fonte sola. La configurazione di Tauri legge la versione da lì (e la scrive nelle
+// Le informazioni del prodotto mostrate nella finestra «Informazioni su AlgoDesign»: versione, numero di build e data
+// della versione vengono da `package.json`, la fonte sola. La configurazione di Tauri legge la versione da lì (e la scrive nelle
 // proprietà dell'eseguibile); `shell/Cargo.toml` ne tiene una copia, che `prodotto.test.ts` appaia con le altre.
 import pacchetto from "../package.json";
 import type { Lingua } from "../i18n/lingue";
 
 export const versione: string = pacchetto.version;
+/** Il numero di build: cresce anche quando la versione resta la stessa, e distingue due copie della stessa versione. Non
+ * entra nei nomi dei pacchetti. */
+export const numeroDiBuild: number = pacchetto.numeroDiBuild;
 /** La data della versione, scritta `AAAA-MM-GG`: cambia insieme alla versione. */
 export const dataDellaVersione: string = pacchetto.dataDiRilascio;
 

@@ -205,7 +205,7 @@ export const en: Dizionario = {
   informazioni: "About AlgoDesign",
   informazioniTitolo: "About AlgoDesign",
   informazioniMotto: "Design algorithms as flowcharts, run them step by step and translate them into pseudocode, Python, C and TypeScript.",
-  informazioniVersione: "Version {versione}, {data}",
+  informazioniVersione: "Version {versione} (b{build}), {data}",
   informazioniProva: "This is a beta version: some features are still missing and others may change.",
   informazioniLicenza: "MIT License · © 2026 Giuseppe Lancellotti",
   informazioniFile: "The license text is in the LICENSE file, next to the program; the libraries AlgoDesign uses, with their licenses, are in the LICENZE-DI-TERZE-PARTI.txt file.",

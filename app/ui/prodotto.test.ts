@@ -3,7 +3,7 @@
 //   porterebbe un numero suo;
 // - `shell/Cargo.toml`, che non sa leggerla da altrove e ne tiene una copia, e `shell/Cargo.lock`, che Cargo riscrive
 //   da `Cargo.toml` al primo comando (un lock vecchio nel commit della release fa cambiare l'albero durante il build);
-// - la finestra «Informazioni su AlgoDesign», nelle due lingue, con la data della versione;
+// - la finestra «Informazioni su AlgoDesign», nelle due lingue, col numero di build e la data della versione;
 // - i nomi del pacchetto della release (la cartella in `dist/`, lo zip e la cartella dentro lo zip), che lo strumento
 //   del pacchetto ricava da `package.json` con `nomiDelPacchetto`.
 // Controllo positivo: una versione alterata in ognuna delle copie, una alla volta, esce rossa col nome del file; per i
@@ -348,7 +348,8 @@ test("in italiano la data dopo «Versione» vuole «dell'» davanti a 1, 8 e 11 
   expect(dataConPreposizione("2026-11-01", "it")).toBe("dell'1 novembre 2026");
   expect(dataConPreposizione("2026-10-20", "it")).toBe("del 20 ottobre 2026");
   expect(dataConPreposizione("2026-11-01", "en")).toBe("1 November 2026");
-  expect(riempi(it.informazioniVersione, { versione: "0.7.0-beta.3", data: dataConPreposizione("2026-11-01", "it") })).toBe("Versione 0.7.0-beta.3 dell'1 novembre 2026");
+  expect(riempi(it.informazioniVersione, { versione: "0.7.0-beta.3", build: "99", data: dataConPreposizione("2026-11-01", "it") })).toBe("Versione 0.7.0-beta.3 (b99) dell'1 novembre 2026");
+  expect(riempi(en.informazioniVersione, { versione: "0.7.0-beta.3", build: "99", data: dataConPreposizione("2026-11-01", "en") })).toBe("Version 0.7.0-beta.3 (b99), 1 November 2026");
 });
 
 test("nei testi del pacchetto la data è scritta solo con i segnaposto che la dicono giusta: {{delData}} in italiano, {{date}} in inglese", () => {
@@ -365,15 +366,17 @@ test("nei testi del pacchetto la data è scritta solo con i segnaposto che la di
   expect(nomi("Versione del {{data}}.")).toEqual(["data"]);
 });
 
-test("la finestra delle informazioni mostra la versione dei file e la sua data, nelle due lingue", async () => {
-  const fonte = JSON.parse(file()["package.json"]!) as { version: string; dataDiRilascio: string };
+test("la finestra delle informazioni mostra la versione dei file col numero di build e la sua data, nelle due lingue", async () => {
+  const fonte = JSON.parse(file()["package.json"]!) as { version: string; numeroDiBuild: number; dataDiRilascio: string };
+  expect(Number.isInteger(fonte.numeroDiBuild) && fonte.numeroDiBuild > 0).toBe(true);
   for (const [lingua, testi] of [
     ["it", it],
     ["en", en],
   ] as const) {
     const r = await act(async () => render(createElement(FinestraInformazioni, { aperta: true, testi, lingua, chiudi: () => undefined })));
     const finestra = document.querySelector('[role="dialog"]');
-    expect(finestra?.querySelector("[data-versione]")?.textContent).toBe(riempi(testi.informazioniVersione, { versione: fonte.version, data: dataConPreposizione(fonte.dataDiRilascio, lingua) }));
+    expect(finestra?.querySelector("[data-versione]")?.textContent).toBe(riempi(testi.informazioniVersione, { versione: fonte.version, build: String(fonte.numeroDiBuild), data: dataConPreposizione(fonte.dataDiRilascio, lingua) }));
+    expect(finestra?.querySelector("[data-versione]")?.textContent).toContain(`${fonte.version} (b${fonte.numeroDiBuild})`);
     for (const t of [testi.informazioniTitolo, testi.informazioniLicenza, testi.informazioniFile, testi.informazioniDocumenti]) expect(finestra?.textContent).toContain(t);
     // La frase della versione beta c'è se e solo se la versione dei file ha un suffisso.
     expect(finestra?.textContent?.includes(testi.informazioniProva)).toBe(versioneDiProva(fonte.version));
