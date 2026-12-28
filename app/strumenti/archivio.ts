@@ -48,7 +48,8 @@
 //    `AlgoDesign-Tools-<versione>`, con le prove di 7 e l'impronta accanto.
 // 11. PROVA DELLO STRUMENTO (`prova-dello-strumento.ts`, la stessa di Windows): l'archivio estratto col `tar` in una
 //    cartella con uno spazio nel nome, l'eseguibile avviato da lì con un PATH senza Bun; le tracce al primo livello della
-//    casa, di `~/.config`, `~/.local`, `~/.local/share`, `~/.cache` (quelle che ci sono) e della cartella temporanea.
+//    casa, di `~/.config`, `~/.local`, `~/.local/share`, `~/.cache` (quelle che ci sono) e della cartella temporanea
+//    sua; in quella dell'utente, dove scrivono anche i servizi del sistema, conta solo un nome dello strumento.
 //
 // Che cosa NON guarda:
 // - che l'AppImage parta e funzioni: lo provano l'avvio di prova e la prova sul prodotto del workflow, e su macchine
@@ -632,7 +633,7 @@ async function provaLoStrumento(): Promise<void> {
       ambiente: { ...process.env, PATH: cartelle.filter((d) => !conBun.includes(d)).join(delimiter) },
       cartelleConBun: conBun.length,
       radiciDelleTracce,
-      temporanea: "tmp",
+      temporanee: ["tmp"],
       radice,
       esegui: (cmd) => esegui(cmd),
       rosso,

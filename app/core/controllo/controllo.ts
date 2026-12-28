@@ -67,6 +67,10 @@
 // Che cosa il controllo NON guarda:
 // - il valore delle condizioni, per il dato letto prima di avere un valore: un «mentre true» può non fare
 //   giri e un «se» costante ha due rami (un avviso in più, mai uno in meno);
+// - se un ciclo fa giri, per un vettore, una matrice o una tabella che il suo corpo scrive: dopo il ciclo valgono come
+//   riempiti, anche se la scrittura sta in un «se» (un avviso in meno: zero giri, o nessun giro che scrive, e poi la
+//   lettura; l'esecuzione si ferma lì). Nel corpo no: un vettore letto prima della riga che lo scrive avvisa anche se
+//   al primo giro non si legge (un avviso in più);
 // - quale elemento di un vettore ha un valore: un elemento scritto vale per tutto il vettore (un avviso in meno:
 //   `w[0] ← 1` seguito dalla lettura di `w[1]` non avvisa, e l'esecuzione si ferma lì);
 // - fra i nomi riservati, quelli delle intestazioni del C che il programma generato non legge (le funzioni della
@@ -1434,7 +1438,9 @@ export function controlla(p: Progetto, limiti: Tetti): EsitoDelControllo {
    * lo dà dall'inizio, e così la chiamata a un parametro; un'assegnazione o una lettura dalla console da lì in poi,
    * anche di un solo elemento (che conta come valore del vettore). Un «mentre» può non fare nemmeno un giro, un
    * «ripeti» ne fa almeno uno; dopo un «se» hanno un valore i dati che l'hanno dopo tutti e due i rami. Gli altri giri
-   * di un ciclo non tolgono nulla: si legge al primo. */
+   * di un ciclo non tolgono nulla: si legge al primo. Un vettore, una matrice o una tabella che un ciclo riempie ha un
+   * valore dopo il ciclo, anche se il corpo scrive solo in un «se» (`riempiti`): chi impara li riempie così, e un
+   * avviso lì sarebbe quasi sempre falso. Nel corpo, al primo giro, vale ciò che è scritto prima. */
   function senzaValore(): LetturaSenzaValore[] {
     const trovate: LetturaSenzaValore[] = [];
     for (const f of p.functions) {
@@ -1491,6 +1497,57 @@ export function controlla(p: Progetto, limiti: Tetti): EsitoDelControllo {
       indiciDellaDestinazione(e).forEach((i) => legge(i, hanno, block));
       hanno.add(datoDellaDestinazione(e));
     };
+    /** I dati con più elementi (vettori, matrici, tabelle) che possono avere un valore dopo `blocchi`, partendo da
+     * `prima`: ciò che è scritto su una strada qualunque, meno quelli passati interi per uscita a una procedura che
+     * può non dar loro un valore. */
+    function riempiti(blocchi: readonly Blocco[], prima: ReadonlySet<string>): Set<string> {
+      const possono = new Set(prima);
+      const scrive = (e: Espressione) => {
+        const nome = datoDellaDestinazione(e);
+        if (f.data.some((d) => d.name === nome && d.size !== undefined)) possono.add(nome);
+      };
+      for (const b of blocchi) {
+        switch (b.kind) {
+          case "read":
+          case "assignment":
+            scrive(espressione(b.target));
+            break;
+          case "call": {
+            const procedura = funzioni.get(b.callee)!;
+            const parametri = procedura.data.filter((d) => d.parameter !== undefined);
+            const { daranno } = effettiDi(procedura);
+            const scritti: Espressione[] = [];
+            b.arguments.forEach((testo, i) => {
+              const parametro = parametri[i]!;
+              if (parametro.parameter === "value") return;
+              const e = espressione(testo);
+              if (parametro.parameter === "reference" || daranno.has(parametro.name)) scritti.push(e);
+              else if (e.genere === "nome") possono.delete(datoDellaDestinazione(e));
+            });
+            scritti.forEach(scrive);
+            break;
+          }
+          case "if": {
+            const altrimenti = riempiti(b.else, possono);
+            const allora = riempiti(b.then, possono);
+            possono.clear();
+            for (const nome of [...allora, ...altrimenti]) possono.add(nome);
+            break;
+          }
+          case "while":
+          case "repeat":
+          case "for":
+          case "for_each":
+            riempiti(b.body, possono).forEach((nome) => possono.add(nome));
+            break;
+          default:
+            break;
+        }
+      }
+      return possono;
+    }
+    /** Dopo un ciclo hanno un valore anche i dati con più elementi che il corpo riempie, come se avesse fatto i suoi giri. */
+    const dopoIlCiclo = (corpo: readonly Blocco[], hanno: Set<string>) => riempiti(corpo, hanno).forEach((nome) => hanno.add(nome));
     function sequenza(blocchi: readonly Blocco[], prima: ReadonlySet<string>): Set<string> {
       const hanno = new Set(prima);
       for (const b of blocchi) {
@@ -1541,11 +1598,13 @@ export function controlla(p: Progetto, limiti: Tetti): EsitoDelControllo {
           case "while":
             legge(espressione(b.condition), hanno, b.id);
             sequenza(b.body, hanno);
+            dopoIlCiclo(b.body, hanno);
             break;
           case "repeat": {
             const dopo = sequenza(b.body, hanno);
             legge(espressione(b.condition), dopo, b.id);
             dopo.forEach((nome) => hanno.add(nome));
+            dopoIlCiclo(b.body, hanno);
             break;
           }
           case "for":
@@ -1555,6 +1614,7 @@ export function controlla(p: Progetto, limiti: Tetti): EsitoDelControllo {
             assegna(b.counter, hanno, b.id);
             legge(espressione(b.to), hanno, b.id);
             sequenza(b.body, hanno);
+            dopoIlCiclo(b.body, hanno);
             break;
           case "for_each": {
             // L'elemento ha un valore solo nel corpo: senza giri resta com'era.
@@ -1562,6 +1622,7 @@ export function controlla(p: Progetto, limiti: Tetti): EsitoDelControllo {
             const dentro = new Set(hanno);
             assegna(b.item, dentro, b.id);
             sequenza(b.body, dentro);
+            dopoIlCiclo(b.body, hanno);
             break;
           }
           default:

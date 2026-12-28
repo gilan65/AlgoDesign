@@ -12,11 +12,14 @@
 // - `flowgorithm` su una cartella con tre file del corpus (uno che diventa un «mentre», uno che si converte solo con `-r`,
 //   uno che non si converte), con `-o` e `-r`: esce 1, le righe e i due `.algo`, byte per byte, sono quelli di Bun, e i
 //   `.algo` si aprono e passano il controllo statico senza errori;
-// - le tracce: i nomi nuovi al primo livello delle cartelle date intorno ai soli avvii dell'eseguibile; controllo
-//   positivo, l'eseguibile che scrive la sua uscita nella cartella temporanea.
+// - le tracce: i nomi nuovi al primo livello delle cartelle date intorno ai soli avvii dell'eseguibile, che ha una cartella
+//   temporanea sua (`cartella-temporanea.ts`): lì ogni nome è suo. In quella dell'utente, dove scrivono tutti, un nome
+//   nuovo è una traccia solo se è quello dello strumento, altrimenti si scrive nel log. Controllo positivo, l'eseguibile
+//   che scrive la sua uscita nella sua cartella temporanea.
 //
-// Che cosa NON guarda: le scritture dentro cartelle che c'erano già nelle radici delle tracce; il lettore e la stampa oltre a
-// questi casi (li provano le loro prove).
+// Che cosa NON guarda: le scritture dentro cartelle che c'erano già nelle radici delle tracce; una scrittura nella cartella
+// temporanea dell'utente con un nome che non è quello dello strumento (è fra le informazioni del log); il lettore e la
+// stampa oltre a questi casi (li provano le loro prove).
 
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -24,6 +27,7 @@ import { join } from "node:path";
 import { controlla, tetti } from "../core/controllo/controllo";
 import { apri } from "../core/progetto/formato";
 import { delCorpus } from "../ui/genera/attesi-di-accademico";
+import { conLaTemporanea, divisiPerNome } from "./cartella-temporanea";
 
 export interface ProvaDelloStrumento {
   /** Il nome della clausola nelle righe del log. */
@@ -38,8 +42,8 @@ export interface ProvaDelloStrumento {
   cartelleConBun: number;
   /** Le cartelle delle tracce, per nome: se ne guardano i nomi al primo livello. */
   radiciDelleTracce: Readonly<Record<string, string>>;
-  /** Il nome, fra le radici, della cartella temporanea: lì scrive il controllo positivo. */
-  temporanea: string;
+  /** I nomi, fra le radici, delle cartelle temporanee dell'utente: lì scrivono anche gli altri programmi. */
+  temporanee: readonly string[];
   /** La cartella `app` del repository, da cui corre Bun. */
   radice: string;
   esegui: (cmd: string[]) => Promise<{ codice: number; out: string; err: string }>;
@@ -69,12 +73,21 @@ export const fotografiaDelleRadici = (radici: Readonly<Record<string, string>>):
 export const nomiNuoviNelleRadici = (radici: Readonly<Record<string, string>>, prima: Record<string, Set<string>>): string[] =>
   Object.entries(radici).flatMap(([n, c]) => readdirSync(c).filter((x) => !prima[n]!.has(x)).map((x) => `${n}/${x}`));
 
+/** Il nome della cartella temporanea dello strumento fra le radici delle tracce. */
+const temporaneaSua = "temporanea dello strumento";
+
 /** La prova: rossa con `rosso`, verde con la descrizione di ciò che ha visto. */
 export async function provaDelloStrumento(p: ProvaDelloStrumento): Promise<string> {
-  const { clausola: C, exe, lavoro, ambiente, radiciDelleTracce, radice, esegui, rosso, log } = p;
-  const mancanti = Object.entries(radiciDelleTracce).filter(([, c]) => c === "" || !existsSync(c));
-  if (mancanti.length > 0) rosso(C, `manca una delle cartelle delle tracce: ${JSON.stringify(radiciDelleTracce)}`);
-  if (radiciDelleTracce[p.temporanea] === undefined) rosso(C, `la cartella temporanea «${p.temporanea}» non è fra le radici delle tracce`);
+  const { clausola: C, exe, lavoro, radice, esegui, rosso, log } = p;
+  const mancanti = Object.entries(p.radiciDelleTracce).filter(([, c]) => c === "" || !existsSync(c));
+  if (mancanti.length > 0) rosso(C, `manca una delle cartelle delle tracce: ${JSON.stringify(p.radiciDelleTracce)}`);
+  const dellUtente = Object.fromEntries(Object.entries(p.radiciDelleTracce).filter(([n]) => p.temporanee.includes(n)));
+  if (Object.keys(dellUtente).length === 0) rosso(C, `la cartella temporanea (${p.temporanee.join(", ")}) non è fra le radici delle tracce`);
+  // Lo strumento ha una cartella temporanea sua, che prende il posto di quella dell'utente fra le radici.
+  const cartellaSua = join(lavoro, "temporanea");
+  mkdirSync(cartellaSua);
+  const ambiente = conLaTemporanea(p.ambiente, cartellaSua);
+  const radiciDelleTracce = { ...Object.fromEntries(Object.entries(p.radiciDelleTracce).filter(([n]) => !(n in dellUtente))), [temporaneaSua]: cartellaSua };
   const fotografia = () => fotografiaDelleRadici(radiciDelleTracce);
   const nomiNuovi = (prima: Record<string, Set<string>>) => nomiNuoviNelleRadici(radiciDelleTracce, prima);
   const lancia = async (cmd: string[]) => {
@@ -123,6 +136,7 @@ export async function provaDelloStrumento(p: ProvaDelloStrumento): Promise<strin
   const righeFgDiBun = `${fgDiBun.out}${fgDiBun.err}`.replace(/\r/g, "").trim().replaceAll(algoDiBun, "<uscita>");
 
   const prima = fotografia();
+  const primaDellUtente = fotografiaDelleRadici(dellUtente);
   const fg = await lancia([exe, "flowgorithm", cartellaFprg, "-o", algoDelloStrumento, "-r"]);
   const aiuto = await lancia([exe, "accademico", "-h"]);
   const sbagliata = await lancia([exe, "accademico", "-x"]);
@@ -149,7 +163,9 @@ export async function provaDelloStrumento(p: ProvaDelloStrumento): Promise<strin
     const scritte = r.uscita.split("\n").filter((x) => x.startsWith("SCRITTO "));
     if (r.codice !== 0 || scritte.length !== attese) rosso(C, `stampa ${scelta.join(" ")} esce ${r.codice}, con ${scritte.length} pagine scritte invece di ${attese}: «${r.uscita}»`);
   }
-  const tracce = nomiNuovi(prima);
+  const { suoi, altrui } = divisiPerNome(nomiNuoviNelleRadici(dellUtente, primaDellUtente), "algodesign-tools");
+  const tracce = [...nomiNuovi(prima), ...suoi];
+  if (altrui.length > 0) log(`nati intanto nella cartella temporanea dell'utente, di altri programmi (informazione): ${altrui.join(", ")}`);
   for (const scelta of scelte) {
     const r = await esegui([process.execPath, "./strumenti/algodesign-tools.ts", "stampa", progetto, ...scelta, "-o", paginaDiBun]);
     if (r.codice !== 0) rosso(C, `bun ./strumenti/algodesign-tools.ts stampa ${scelta.join(" ")} esce ${r.codice} (dettaglio nel log)`);
@@ -158,11 +174,11 @@ export async function provaDelloStrumento(p: ProvaDelloStrumento): Promise<strin
   const pagineDiBun = readdirSync(paginaDiBun).filter((f) => f.endsWith(".html")).sort();
   if (!pagine.includes("il progetto (prova).html") || pagine.length !== scelte.length + 1 || pagine.join() !== pagineDiBun.join()) rosso(C, `le pagine sono ${pagine.join(", ")} invece di ${pagineDiBun.join(", ")}, con la pagina di prova`);
   for (const f of pagine) if (impronta(join(pagineDelloStrumento, f)) !== impronta(join(paginaDiBun, f))) rosso(C, `la pagina «${f}» dello strumento non è quella di bun, byte per byte`);
-  // Controllo positivo, nella stessa finestra: l'uscita scritta nella cartella temporanea si deve vedere.
+  // Controllo positivo, nella stessa finestra: l'uscita scritta nella sua cartella temporanea si deve vedere.
   const marcatore = `algodesign-tools-prova-${process.pid}.algo`;
-  const nellaTemporanea = join(radiciDelleTracce[p.temporanea]!, marcatore);
+  const nellaTemporanea = join(cartellaSua, marcatore);
   await lancia([exe, "accademico", testi[0]!, "-o", nellaTemporanea]);
-  const acceso = nomiNuovi(prima).includes(`${p.temporanea}/${marcatore}`);
+  const acceso = nomiNuovi(prima).includes(`${temporaneaSua}/${marcatore}`);
   rmSync(nellaTemporanea, { force: true });
 
   if (p.cartelleConBun === 0) rosso(C, "nel PATH di questo processo nessuna cartella ha Bun: la prova «senza Bun» non toglierebbe nulla");
@@ -195,7 +211,7 @@ export async function provaDelloStrumento(p: ProvaDelloStrumento): Promise<strin
     if (quanti !== 0) rosso(C, `flowgorithm: ${f} ha ${quanti < 0 ? "costrutti fuori tappa" : `${quanti} errori statici`}`);
     controllati.push(`${f} ${statSync(join(algoDelloStrumento, f)).size} byte`);
   }
-  if (!acceso) rosso(C, `controllo positivo delle tracce SPENTO: l'uscita scritta in ${p.temporanea} non si vede`);
+  if (!acceso) rosso(C, `controllo positivo delle tracce SPENTO: l'uscita scritta nella ${temporaneaSua} non si vede`);
   if (tracce.length > 0) rosso(C, `lo strumento lascia tracce: ${tracce.join(", ")}`);
-  return `PATH senza le ${p.cartelleConBun} cartelle con Bun | -h esce 0 col modo d'uso; -x esce 2; il testo con un errore esce 1 («${errore.uscita}») | ${testi.length} testi in una libreria: righe e libreria (${statSync(libreria).size} byte, sha256 ${impronta(libreria)}) uguali a quelle di bun | stampa: ${pagine.length} pagine uguali a quelle di bun (${pagine.join(", ")}) | flowgorithm su ${fileDiFlowgorithm.length} file esce 1: righe uguali a quelle di bun, ${controllati.length} .algo uguali e senza errori statici (${controllati.join(", ")}) | tracce fuori dalla cartella 0 in ${Object.keys(radiciDelleTracce).join(", ")}, controllo positivo acceso`;
+  return `PATH senza le ${p.cartelleConBun} cartelle con Bun | -h esce 0 col modo d'uso; -x esce 2; il testo con un errore esce 1 («${errore.uscita}») | ${testi.length} testi in una libreria: righe e libreria (${statSync(libreria).size} byte, sha256 ${impronta(libreria)}) uguali a quelle di bun | stampa: ${pagine.length} pagine uguali a quelle di bun (${pagine.join(", ")}) | flowgorithm su ${fileDiFlowgorithm.length} file esce 1: righe uguali a quelle di bun, ${controllati.length} .algo uguali e senza errori statici (${controllati.join(", ")}) | tracce fuori dalla cartella 0 in ${Object.keys(radiciDelleTracce).join(", ")} (nella cartella temporanea dell'utente, di altri programmi: ${altrui.length}), controllo positivo acceso`;
 }

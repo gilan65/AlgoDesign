@@ -1319,6 +1319,104 @@ describe("avvisi delle tappe 1 e 2", () => {
     expect(senzaValore([s, ch], [perOgni("b1", "ch", "s", [scrivi("b2", "ch")])])).toEqual([]);
   });
 
+  // Un ciclo che scrive negli elementi di un vettore (di una matrice, di una tabella) lo riempie, anche se la scrittura
+  // sta in un «se» del corpo: dopo il ciclo il dato ha un valore. Un dato semplice no: per lui il ciclo può non fare giri.
+  const m = dato("m", "integer", { size: 2, columns: 2 });
+  const j = dato("j", "integer");
+  const ch = dato("ch", "character");
+  const vuoti = procedura("f2", "riempi", [par("u", "integer", "out", { size: 3 }), dato("i", "integer")], [per("c1", "i", [assegna("c2", "u[i - 1]", "i")])]);
+  const forse = procedura("f3", "forse", [par("u", "integer", "out", { size: 3 }), par("dai", "boolean")], [{ id: "d1", kind: "if", condition: "dai", then: [assegna("d2", "u[0]", "1")], else: [] }]);
+  const riempiti: readonly (readonly [string, Json[], Json[], string[], Json[]?])[] = [
+    // Le forme che un ciclo riempie: nessun avviso.
+    ["per", [w, n], [per("b1", "n", [assegna("b2", "w[n - 1]", "n")]), scrivi("b3", "w[0]")], []],
+    ["per, con una lettura dalla console", [w, n], [per("b1", "n", [leggiIn("b2", "w[n - 1]")]), scrivi("b3", "w[0]")], []],
+    ["mentre", [w, n], [mentre("b1", "n < 3", [assegna("b2", "w[n]", "n"), assegna("b3", "n", "n + 1")]), scrivi("b4", "w[0]")], []],
+    ["per ogni", [w, s, ch, n], [perOgni("b1", "ch", "s", [assegna("b2", "w[n]", "1")]), scrivi("b3", "w[0]")], []],
+    ["due per annidati e una matrice", [m, n, j], [per("b1", "n", [per("b2", "j", [assegna("b3", "m[n - 1][j - 1]", "0")])]), scrivi("b4", "m[0][0]")], []],
+    ["un se dentro il ciclo", [w, n, cond], [per("b1", "n", [se("b2", [assegna("b3", "w[n - 1]", "n")], [])]), scrivi("b4", "w[0]")], []],
+    ["un se dentro un ripeti", [w, cond], [ripeti("b1", [se("b2", [], [assegna("b3", "w[0]", "1")])], "true"), scrivi("b4", "w[0]")], []],
+    ["una procedura che riempie per uscita con un ciclo", [w], [salta("b1", "riempi", "w"), scrivi("b2", "w[0]")], [], [vuoti]],
+    ["la procedura per uscita chiamata in un ciclo", [w, n], [per("b1", "n", [salta("b2", "riempi", "w")]), scrivi("b3", "w[0]")], [], [vuoti]],
+    ["il ciclo dentro un se, letto nello stesso ramo", [w, n, cond], [se("b1", [per("b2", "n", [assegna("b3", "w[n - 1]", "n")]), scrivi("b4", "w[0]")], [])], []],
+    ["ripeti", [w, cond], [ripeti("b1", [assegna("b2", "w[0]", "1")], "true"), scrivi("b3", "w[0]")], []],
+    // Le forme che restano un avviso.
+    ["RESTA il dato semplice assegnato solo in un ciclo", [k, n], [per("b1", "n", [assegna("b2", "k", "n")]), scrivi("b3", "k")], ["b3 k"]],
+    ["RESTA il dato semplice assegnato in un se dentro un ciclo", [k, n, cond], [per("b1", "n", [se("b2", [assegna("b3", "k", "n")], [])]), scrivi("b4", "k")], ["b4 k"]],
+    ["RESTA il vettore mai scritto, letto in un ciclo", [w, n], [per("b1", "n", [scrivi("b2", "w[n - 1]")])], ["b2 w"]],
+    ["RESTA il vettore scritto solo in un se fuori da un ciclo", [w, cond], [se("b1", [assegna("b2", "w[0]", "1")], []), scrivi("b3", "w[0]")], ["b3 w"]],
+    ["RESTA il ciclo in un solo ramo, letto dopo il se", [w, n, cond], [se("b1", [per("b2", "n", [assegna("b3", "w[n - 1]", "n")])], []), scrivi("b4", "w[0]")], ["b4 w"]],
+    ["RESTA l'elemento di un per ogni letto dopo", [w, s, ch, n], [perOgni("b1", "ch", "s", [assegna("b2", "w[n]", "1")]), scrivi("b3", "ch", "w[0]")], ["b3 ch"]],
+    ["RESTA il vettore letto nel ciclo prima che il ciclo lo scriva", [w, n], [per("b1", "n", [scrivi("b2", "w[0]"), assegna("b3", "w[0]", "n")])], ["b2 w"]],
+    ["RESTA il se del ciclo letto subito dopo, nello stesso giro", [w, n, cond], [per("b1", "n", [se("b2", [assegna("b3", "w[0]", "n")], []), scrivi("b4", "w[0]")])], ["b4 w"]],
+    ["RESTA il vettore che il ciclo passa per uscita a chi può non riempirlo", [w, n], [per("b1", "n", [assegna("b2", "w[0]", "n"), salta("b3", "forse", "w", "false")]), scrivi("b4", "w[0]")], ["b4 w"], [forse]],
+  ];
+  for (const [forma, data, body, attesi, procedure] of riempiti)
+    test(`il vettore riempito in un ciclo: ${forma}`, () => {
+      const r = esitoDi(conFunzioni(data, body, ...(procedure ?? [])));
+      expect(r.errori as Segnalate).toEqual([]);
+      expect(r.primaDelValore.filter((x) => x.funzione === "f1").map((x) => `${x.block} ${data[x.indice].name}`)).toEqual(attesi);
+    });
+
+  test("il vettore riempito in un ciclo: due procedure che si richiamano, col vettore per uscita", () => {
+    const uscita = par("u", "integer", "out", { size: 3 });
+    const passi = par("q", "integer");
+    const alterna = (id: string, name: string, altra: string, corpo: Json[]) =>
+      procedura(id, name, [uscita, passi, dato("i", "integer")], [{ id: `${id}-se`, kind: "if", condition: "q > 0", then: [salta(`${id}-salta`, altra, "u", "q - 1")], else: corpo }]);
+    const riempie = [per("e1", "i", [assegna("e2", "u[i - 1]", "i")])];
+    const chi = (corpo: Json[]) => {
+      const r = esitoDi(conFunzioni([w], [salta("b1", "pari", "w", "2"), scrivi("b2", "w[0]")], alterna("f2", "pari", "dispari", riempie), alterna("f3", "dispari", "pari", corpo)));
+      return { errori: r.errori.length, prima: r.primaDelValore.map((x) => x.block) };
+    };
+    expect(chi(riempie.map((b) => ({ ...b, id: "g1", body: [assegna("g2", "u[i - 1]", "i")] })))).toEqual({ errori: 0, prima: [] });
+    // Controllo positivo: se una delle due finisce senza riempirlo, l'avviso c'è.
+    expect(chi([])).toEqual({ errori: 0, prima: ["b2"] });
+  });
+
+  test("il vettore riempito in un ciclo: una tabella di record, un campo per volta", () => {
+    const conTabella = (corpo: Json[]) => {
+      const e = leggi({
+        format: "algodesign",
+        schema_version: 2,
+        metadata: { name: "prova" },
+        records: [{ name: "alunno", fields: [{ name: "voto", type: "integer" }] }],
+        functions: [{ id: "f1", kind: "main", data: [dato("t", "record", { record: "alunno", size: 3 }), dato("a", "record", { record: "alunno" }), n], body: corpo, end: { id: "fine" } }],
+      });
+      if (!e.ok) throw new Error(JSON.stringify(e.errori));
+      const r = esitoDi(e.progetto);
+      return { errori: r.errori.length, prima: r.primaDelValore.map((x) => x.block) };
+    };
+    expect(conTabella([per("b1", "n", [assegna("b2", "t[n - 1].voto", "n")]), scrivi("b3", "t[0].voto")])).toEqual({ errori: 0, prima: [] });
+    // Un record solo non ha elementi: resta un avviso, come un dato semplice.
+    expect(conTabella([per("b1", "n", [assegna("b2", "a.voto", "n")]), scrivi("b3", "a.voto")])).toEqual({ errori: 0, prima: ["b3"] });
+  });
+
+  test("lo scheduler del corpus senza i valori iniziali dei vettori: corretto, e nessun avviso", () => {
+    const p: Json = JSON.parse(readFileSync(fileURLToPath(new URL("../../casi/tipi/scheduler-dei-processi.algo", import.meta.url)), "utf8"));
+    // Restano i processi (sono i dati del programma) e `finito`, che il programma legge prima di scriverlo.
+    const tolti: string[] = [];
+    for (const f of p.functions)
+      for (const d of f.data) {
+        if (d.size !== undefined && d.initial !== undefined && d.record === undefined && d.name !== "finito") {
+          delete d.initial;
+          tolti.push(d.name);
+        }
+        if (d.parameter === "reference" && ["inizio", "fine"].includes(d.name)) d.parameter = "out";
+      }
+    // `gantt` arriva per riferimento: nel programma principale lo riempie un ciclo.
+    expect(tolti).toEqual(["gantt", "inizio", "fine", "coda", "fatto"]);
+    const letto = leggi(p);
+    if (!letto.ok) throw new Error(JSON.stringify(letto.errori));
+    const r = esitoDi(letto.progetto);
+    expect(r.errori as Segnalate).toEqual([]);
+    expect(r.primaDelValore).toEqual([]);
+    // Controllo positivo: senza il valore iniziale anche di `finito`, che è letto davvero prima, l'avviso c'è.
+    const sjf = p.functions.find((f: Json) => f.name === "esegui_sjf");
+    delete sjf.data.find((d: Json) => d.name === "finito").initial;
+    const senza = leggi(p);
+    if (!senza.ok) throw new Error(JSON.stringify(senza.errori));
+    expect(esitoDi(senza.progetto).primaDelValore.map((x) => x.funzione)).toEqual([sjf.id]);
+  });
+
   test("il dato letto prima di avere un valore: con un errore statico non si calcola, come gli avvisi dei ruoli", () => {
     const r = esito([k], [scrivi("b1", "y"), scrivi("b2", "k")]);
     expect({ errori: r.errori as Segnalate, avvisi: r.avvisi as Segnalate, primaDelValore: r.primaDelValore }).toEqual({ errori: [e("unknown_name", "b1")], avvisi: [], primaDelValore: [] });
@@ -1327,7 +1425,7 @@ describe("avvisi delle tappe 1 e 2", () => {
   });
 });
 
-test("il dato letto prima di avere un valore, sul corpus: i 5 casi scritti per l'errore dell'interprete, i 2 elementi letti dopo un per ogni, i 4 dei parametri per riferimento e per uscita, il record per riferimento e le due matrici riempite in un ciclo, nessun altro", () => {
+test("il dato letto prima di avere un valore, sul corpus: i 5 casi scritti per l'errore dell'interprete, i 2 elementi letti dopo un per ogni, i 4 dei parametri per riferimento e per uscita, e il record per riferimento, nessun altro (le due matrici riempite in un ciclo no)", () => {
   const cartella = fileURLToPath(new URL("../../casi", import.meta.url));
   const trovati: string[] = [];
   let [file, controllati] = [0, 0];
@@ -1356,11 +1454,7 @@ test("il dato letto prima di avere un valore, sul corpus: i 5 casi scritti per l
     "tappa-3/uscita-con-valore-prima.algo b4 x",
     "tappa-3/uscita-letta-prima.algo b4 x",
     "tappa-3/uscita-non-assegnata.algo b2 n",
-    // La matrice riempita solo dentro due «per», restituita: il controllo non guarda se un «per» fa giri.
-    "tipi/matrice-come-parametro.algo g3 u",
     "tipi/riferimento-a-un-record-senza-valore.algo b4 c",
-    // La matrice per uscita riempita solo dentro due «per»: lo stesso.
-    "tipi/righe-calcolate.algo b14 u",
   ]);
   // Col corpus dei record, delle matrici e delle tabelle: nessuno è fuori tappa; quello del riferimento senza valore ha
   // l'avviso, i sei sbagliati no (le tabelle nuove non ne hanno: `crea` le dà un valore record per record fuori dai cicli).
