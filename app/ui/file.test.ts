@@ -8,7 +8,7 @@
 // e la prova è rossa; un secondo invio in un'altra forma non si vede.
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { eventoDiApertura, eventoDiChiusura } from "./file";
+import { eventoDelPdfSalvato, eventoDiApertura, eventoDiChiusura } from "./file";
 
 test("il guscio manda alla pagina l'evento di apertura di un file dal Finder del Mac che l'interfaccia ascolta", () => {
   const guscio = readFileSync(new URL("../shell/src/progetto.rs", import.meta.url), "utf8");
@@ -17,6 +17,12 @@ test("il guscio manda alla pagina l'evento di apertura di un file dal Finder del
   expect(nomi).toHaveLength(1);
   expect(nomi[0]).toBe(eventoDiApertura);
   expect(guscio).toContain("new CustomEvent('{EVENTO_DI_APERTURA}'");
+});
+
+test("il guscio manda alla pagina l'evento del PDF salvato dall'anteprima che l'interfaccia ascolta", () => {
+  const guscio = readFileSync(new URL("../shell/src/pdf_salvato.rs", import.meta.url), "utf8");
+  expect([...guscio.matchAll(/^const EVENTO: &str = "([^"]*)";/gm)].map((m) => m[1])).toEqual([eventoDelPdfSalvato]);
+  expect(guscio).toContain("new CustomEvent('{EVENTO}'");
 });
 
 test("il guscio manda alla pagina l'evento di chiusura che l'interfaccia ascolta", () => {

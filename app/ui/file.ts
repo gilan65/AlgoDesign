@@ -169,6 +169,10 @@ export const eventoDiChiusura = "algodesign-chiusura";
  * «Apri con» nel Finder): il percorso è nel `detail`. Il nome scritto nel guscio lo appaia `file.test.ts`. */
 export const eventoDiApertura = "algodesign-apri";
 
+/** L'evento che il guscio manda alla pagina quando su Windows un PDF è stato salvato dall'anteprima di stampa, col suo
+ * percorso in `detail` (il nome scritto in `shell/src/pdf_salvato.rs`). */
+export const eventoDelPdfSalvato = "algodesign-pdf-salvato";
+
 /** Un errore rifiutato da `invoke`, riconosciuto per forma; un'altra cosa (la finzione lancia un `Error`)
  * è un errore del sistema col suo testo. Ogni errore del guscio che arriva a una finestra passa di qui: è il punto in cui entra
  * nell'elenco degli errori dell'app. */

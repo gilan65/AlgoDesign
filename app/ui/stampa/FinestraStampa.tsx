@@ -5,8 +5,8 @@
 // escono più piccoli e, in pausa, la
 // casella dei segni dell'esecuzione; accanto a «Codice in» il menu dei linguaggi accesi nelle Impostazioni (vale anche per
 // gli affiancati) e sotto il verso dei fogli del codice (spento con gli affiancati, sempre orizzontali), con la nota di un
-// linguaggio che sul progetto non dà il codice; «Flowchart e codice affiancati», che si sceglie solo col flowchart e il
-// codice scelti ed esce al loro posto; i colori (i tre modi); il piè di pagina; in fondo il consiglio per avere un PDF (la
+// linguaggio che sul progetto non dà il codice; «Flowchart e codice affiancati», che spunta anche il flowchart e il
+// codice ed esce al loro posto; i colori (i tre modi); il piè di pagina; in fondo il consiglio per avere un PDF (la
 // destinazione si sceglie nella finestra del motore, che l'app non comanda). «Stampa…» manda le scelte a chi stampa;
 // senza una parte che esca è spento. «Annulla» o Esc chiudono senza stampare. Le scelte partono da quelle date
 // (l'ultima stampa della sessione, col linguaggio già fra quelli accesi).
@@ -22,7 +22,7 @@ import { AltreOpzioni } from "../finestre/AltreOpzioni";
 import { sistemaDelMotore } from "../piattaforma";
 import { Descrizione, Finestra, Rinuncia, stili as finestra } from "../finestre/Finestra";
 import { Opzioni } from "../finestre/FinestraImpostazioni";
-import { partiDellaStampa, partiStampate, testoDellaParte, type ParteDellaStampa, type ScelteDiStampa } from "./parti";
+import { conLaParte, partiDellaStampa, partiStampate, testoDellaParte, type ParteDellaStampa, type ScelteDiStampa } from "./parti";
 import stili from "./Stampa.module.css";
 
 const testoDeiColori = { colori: "esportaAColori", grigi: "esportaAGrigi", "bianco-e-nero": "esportaInBiancoENero" } as const satisfies Record<ModoDiColore, keyof Dizionario>;
@@ -43,22 +43,22 @@ export interface DaStampare {
   readonly senzaCodice: (l: Linguaggio) => string;
 }
 
-/** Una casella; spenta, con accanto il perché (se c'è), fuori dall'etichetta perché il nome della casella resti quello. */
-function Casella({ testo, nota, scelta, spenta = false, perche, cambia }: { testo: string; nota?: string; scelta: boolean; spenta?: boolean; perche?: string; cambia: (si: boolean) => void }): ReactElement {
+/** Una casella e sotto, se c'è, una frase: il perché di una spenta, o che cosa fa di più una che si può scegliere. Sta fuori
+ * dall'etichetta perché il nome della casella resti quello. */
+function Casella({ testo, nota, scelta, spenta = false, frase, cambia }: { testo: string; nota?: string; scelta: boolean; spenta?: boolean; frase?: string; cambia: (si: boolean) => void }): ReactElement {
   const id = useId();
-  const conPerche = spenta && perche !== undefined;
   return (
     <>
       <label className={stili.voce}>
-        <input type="checkbox" checked={scelta && !spenta} disabled={spenta} aria-describedby={conPerche ? id : undefined} onChange={(e) => cambia(e.currentTarget.checked)} />
+        <input type="checkbox" checked={scelta && !spenta} disabled={spenta} aria-describedby={frase !== undefined ? id : undefined} onChange={(e) => cambia(e.currentTarget.checked)} />
         <span>
           <span>{testo}</span>
           {nota !== undefined && <span className={stili.nota}>{nota}</span>}
         </span>
       </label>
-      {conPerche && (
+      {frase !== undefined && (
         <span id={id} className={finestra.motivoDellOpzione} data-perche="">
-          {perche}
+          {frase}
         </span>
       )}
     </>
@@ -94,7 +94,7 @@ function Scelte({ cosa, iniziali, testi, stampa }: { cosa: DaStampare; iniziali:
   // «Adatta al foglio» e la grandezza minima del testo, chiuse a ogni apertura.
   const [altre, setAltre] = useState(false);
   const piene = cosa.piene(s.tutte);
-  const parte = (p: ParteDellaStampa, si: boolean) => setS((x) => ({ ...x, parti: { ...x.parti, [p]: si } }));
+  const parte = (p: ParteDellaStampa, si: boolean) => setS((x) => ({ ...x, parti: conLaParte(x.parti, p, si) }));
   const punti = (n: number) => {
     setS((x) => ({ ...x, punti: n }));
     setScritti(String(n));
@@ -106,9 +106,11 @@ function Scelte({ cosa, iniziali, testi, stampa }: { cosa: DaStampare; iniziali:
   const nota = flowchart ? cosa.ristretti(s) : "";
   const linguaggio = s.linguaggio ?? cosa.linguaggi[0]!.id;
   const senzaCodice = stampate.codice || stampate.affiancati ? cosa.senzaCodice(linguaggio) : "";
-  const note: Partial<Record<ParteDellaStampa, string>> = { progetto: testi.stampaNotaProgetto, affiancati: testi.stampaNotaAffiancati };
-  // Gli affiancati si scelgono solo col flowchart e il codice.
-  const spenta = (p: ParteDellaStampa) => !piene[p] || (p === "affiancati" && !(flowchart && codice));
+  const note: Partial<Record<ParteDellaStampa, string>> = { progetto: testi.stampaNotaProgetto, dati: testi.stampaNotaDati, affiancati: testi.stampaNotaAffiancati, casi: testi.stampaNotaCasi };
+  // Sotto una parte vuota, che cosa manca; sotto gli affiancati, finché le altre due non ci sono, che le spuntano loro.
+  const vuota: Partial<Record<ParteDellaStampa, string>> = { progetto: testi.stampaPercheProgetto, dati: testi.stampaPercheDati, casi: testi.stampaPercheCasi };
+  const spenta = (p: ParteDellaStampa) => !piene[p];
+  const frase = (p: ParteDellaStampa) => (spenta(p) ? vuota[p] : p === "affiancati" && !(flowchart && codice) ? testi.stampaAffiancatiSpunta : undefined);
   return (
     <>
       {cosa.conFunzioni && <fieldset className={stili.gruppo}>
@@ -151,8 +153,7 @@ function Scelte({ cosa, iniziali, testi, stampa }: { cosa: DaStampare; iniziali:
               <Casella
                 testo={testi[testoDellaParte[p]]}
                 {...(note[p] !== undefined ? { nota: note[p] } : {})}
-                // Gli affiancati, col progetto che li ha: spenti finché non sono spuntati il flowchart e il codice.
-                {...(p === "affiancati" && piene.affiancati ? { perche: testi.stampaPercheAffiancati } : {})}
+                {...(frase(p) !== undefined ? { frase: frase(p)! } : {})}
                 scelta={s.parti[p]}
                 spenta={spenta(p)}
                 cambia={(si) => parte(p, si)}
@@ -162,7 +163,7 @@ function Scelte({ cosa, iniziali, testi, stampa }: { cosa: DaStampare; iniziali:
               <div className={stili.rientro}>
                 {([false, true] as const).map((o) => (
                   <label key={String(o)} className={finestra.opzione}>
-                    <input type="radio" name="verso" checked={s.codiceOrizzontale === o} disabled={!stampate.codice} onChange={() => setS((x) => ({ ...x, codiceOrizzontale: o }))} />
+                    <input type="radio" name="verso" checked={(stampate.affiancati || s.codiceOrizzontale) === o} disabled={!stampate.codice} onChange={() => setS((x) => ({ ...x, codiceOrizzontale: o }))} />
                     {o ? testi.stampaOrizzontale : testi.stampaVerticale}
                   </label>
                 ))}
@@ -180,17 +181,17 @@ function Scelte({ cosa, iniziali, testi, stampa }: { cosa: DaStampare; iniziali:
             )}
             {p === "flowchart" && (
               <div className={stili.rientro}>
-                {/* «Adatta al foglio» e la grandezza minima del testo di solito non servono: dietro «Altre opzioni», così
+                {/* «Adatta al foglio» e la grandezza minima del testo si usano poco: dietro «Altre opzioni», così
                     la finestra sta meglio nello schermo del portatile; la nota dei flowchart rimpiccioliti resta in vista. */}
-                <AltreOpzioni aperte={altre} cambia={setAltre} testi={testi} />
+                <AltreOpzioni aperte={altre} cambia={setAltre} testi={testi} mostra={testi.stampaAltreOpzioniMostra} />
                 {altre && (
                   <>
                 <Casella testo={testi.stampaAdatta} nota={testi.stampaNotaAdatta} scelta={s.adatta} spenta={!flowchart} cambia={(si) => setS((x) => ({ ...x, adatta: si }))} />
                 <div className={stili.voce}>
                   <span />
                   <span>
-                    <span>{testi.stampaPunti}</span>
-                    <span className={stili.nota}>{testi.stampaNotaPunti}</span>
+                    <span className={stili.nomeDellaVoce}>{testi.stampaPunti}</span>
+                    <span className={stili.nota}>{riempi(testi.stampaNotaPunti, { minimo: String(puntiMinimi), massimo: String(puntiMassimi) })}</span>
                   </span>
                 </div>
                 <div className={stili.punti}>
@@ -222,6 +223,7 @@ function Scelte({ cosa, iniziali, testi, stampa }: { cosa: DaStampare; iniziali:
                     }}
                     onBlur={() => setScritti(String(s.punti))}
                   />
+                  <span>pt</span>
                 </div>
                   </>
                 )}

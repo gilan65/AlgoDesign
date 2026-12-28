@@ -62,6 +62,7 @@ async function stampa(page: Page, parti: readonly string[]): Promise<void> {
   await expect(finestra(page)).toHaveCount(0);
 }
 
+const NON_PREPARATA = "Nessun foglio è stato stampato. Riprova; se succede di nuovo, salva il progetto, poi chiudi l'applicazione e riaprila.";
 const SISTEMI = [
   { nome: "Mac", userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15" },
   { nome: "Linux", userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15" },
@@ -122,7 +123,9 @@ for (const s of SISTEMI)
       await (await voceDellAiuto(page, it.guida, it)).click();
       const guida = page.locator("[data-finestra-guida]");
       await expect(guida).toBeVisible();
-      const corrente = () => page.locator("[data-stato-esecuzione]").textContent();
+      // A che punto è l'esecuzione: il blocco corrente e i valori delle tabelle; la riga in basso intanto dice della stampa.
+      const corrente = () =>
+        page.evaluate(() => [...document.querySelectorAll('svg [aria-current="step"]')].map((e) => e.getAttribute("data-blocco") ?? e.getAttribute("data-fine") ?? e.getAttribute("data-iniziale-di")).join() + [...document.querySelectorAll("main table")].map((t) => t.textContent).join());
       await page.getByRole("banner").getByRole("button", { name: it.animata, exact: true }).click();
       const partenza = await corrente();
       await expect.poll(corrente).not.toBe(partenza);
@@ -179,31 +182,41 @@ for (const s of SISTEMI)
         await stampa(page, []);
         await expect.poll(async () => (await chiamate(page)).length).toBe(1);
         await expect(messaggio(page)).toHaveCount(atteso);
+        // La riga in basso dice la stessa cosa, mai «Pronto» accanto a una stampa che si prepara.
+        await expect(page.locator("[data-stato-esecuzione]")).toHaveText(atteso === 1 ? it.stampaPreparazione : it.statoPronto);
       }
     });
 
     for (const [quando, dati, atteso] of [
-      ["non la sa fare", null, it.stampaErrore],
-      ["si ferma a metà", { rifiuta: "righe:0", errore: { genere: "sistema", dettaglio: "disco pieno" } }, `${it.stampaErrore} ${riempi(it.erroreDelSistema, { dettaglio: "disco pieno" })}`],
-      ["conta un foglio di troppo", { fogliInPiu: { "contenuto:0": 1 } }, it.stampaErrore],
-      ["non apre il pannello", { rifiuta: "pannello" }, it.stampaErrore],
-      ["non trova fogli fra le pagine scelte", { rifiuta: "pannello", errore: { genere: "intervallo", dettaglio: "3" } }, riempi(it.stampaErroreIntervallo, { n: "3" })],
-      ["non scrive il file scelto", { rifiuta: "pannello", errore: { genere: "consegna", dettaglio: "Permesso negato" } }, `${it.stampaErroreConsegna} ${riempi(it.erroreDelSistema, { dettaglio: "Permesso negato" })}`],
+      ["non la sa fare", null, NON_PREPARATA],
+      ["si ferma a metà", { rifiuta: "righe:0", errore: { genere: "sistema", dettaglio: "disco pieno" } }, "Nessun foglio è stato stampato. Il sistema risponde: «disco pieno». Riprova; se succede di nuovo, salva il progetto, poi chiudi l'applicazione e riaprila."],
+      ["conta un foglio di troppo", { fogliInPiu: { "contenuto:0": 1 } }, NON_PREPARATA],
+      ["non apre il pannello", { rifiuta: "pannello" }, NON_PREPARATA],
+      ["non trova fogli fra le pagine scelte", { rifiuta: "pannello", errore: { genere: "intervallo", dettaglio: "3" } }, "Le pagine che hai scelto non ci sono: la stampa ha 3 pagine. Riprova e nella finestra del sistema scegli tutte le pagine, oppure pagine da 1 a 3."],
+      ["non scrive il file scelto", { rifiuta: "pannello", errore: { genere: "consegna", dettaglio: "Permesso negato" } }, "Il PDF non è stato salvato o la stampante non ha ricevuto i fogli. Il sistema risponde: «Permesso negato». Per un PDF, riprova con un altro nome o un'altra cartella; per una stampante, controlla che sia accesa e collegata."],
     ] as const)
       test(`[Stampa a gruppi] su ${s.nome}: se il guscio ${quando} lo dice la finestra degli errori, senza stampare altro`, async ({ page }) => {
         const errori: string[] = [];
         page.on("console", (m) => m.type() === "error" && errori.push(m.text()));
         await conIlGuscio(page, dati);
-        await stampa(page, []);
+        // Una scelta che non è di partenza e non cambia i fogli del flowchart: dopo «Riprova…» deve esserci ancora.
+        await stampa(page, [it.stampaFoglioNuovo]);
         const detto = page.getByRole("alertdialog", { name: it.stampaErroreTitolo, exact: true }).or(page.getByRole("dialog", { name: it.stampaErroreTitolo, exact: true }));
-        await expect(detto.getByRole("listitem")).toHaveText([atteso]);
+        await expect(detto.locator("[data-voce-di-errore]")).toHaveText([atteso]);
+        // Una voce sola non è un elenco.
+        await expect(detto.getByRole("listitem")).toHaveCount(0);
         expect(await stampe(page)).toBe(0);
         expect(errori.filter((e) => e.startsWith("stampa non riuscita"))).toHaveLength(1);
         await expect(messaggio(page)).toHaveCount(0);
         await expect(page.locator("[data-stampa]")).toHaveCount(0);
-        // Chiusa la finestra, si può riprovare.
-        await page.keyboard.press("Escape");
+        // «Riprova…» riapre la finestra «Stampa» con le scelte di prima; chiusa, si può ancora stampare dal menu.
+        const riprova = detto.getByRole("button", { name: "Riprova…", exact: true });
+        await expect(riprova).toHaveAttribute("title", "Riapre la finestra «Stampa» con le scelte di prima");
+        await riprova.click();
         await expect(detto).toHaveCount(0);
+        await expect(casella(page, it.stampaFoglioNuovo)).toBeChecked();
+        await page.keyboard.press("Escape");
+        await expect(finestra(page)).toHaveCount(0);
         await expect(await voceDelMenu(page, it.stampa)).toBeEnabled();
       });
 

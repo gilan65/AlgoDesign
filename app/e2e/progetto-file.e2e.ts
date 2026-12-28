@@ -289,9 +289,9 @@ test("ognuno dei quattordici motivi d'apertura ha il suo testo, in italiano e in
       await expect(errore).toBeVisible();
       // La frase per lo studente in testa; le voci in «Dettagli», chiuso di partenza: prima di aprirlo non si vedono.
       await expect(errore.getByText(testi.apriNonEUnProgetto, { exact: true })).toBeVisible();
-      await expect(errore.getByRole("listitem")).toHaveCount(0);
+      await expect(errore.locator("[data-voce-di-errore]:visible")).toHaveCount(0);
       await errore.getByText(testi.dettagli, { exact: true }).click();
-      const voci = await errore.getByRole("listitem").allInnerTexts();
+      const voci = await errore.locator("[data-voce-di-errore]").allInnerTexts();
       // Un errore di tutto il file è la voce sola, senza prefisso.
       const attese = visti.get(m)!.map((percorso) => (percorso === "" ? testiDeiMotivi[lingua][m] : `${percorso}: ${testiDeiMotivi[lingua][m]}`));
       for (const a of attese) expect(voci, `«${m}» in «${lingua}»: manca la voce`).toContain(a);

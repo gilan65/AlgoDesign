@@ -6,6 +6,8 @@ mod composizione;
 mod contrasto;
 mod copia;
 mod menu;
+#[cfg(windows)]
+mod pdf_salvato;
 mod preferenze;
 mod progetto;
 mod scrittura;
@@ -110,7 +112,10 @@ fn main() {
             if let Some(dati) = &portabile {
                 finestra = finestra.data_directory(dati.join("webview"));
             }
-            finestra.build()?;
+            let _finestra = finestra.build()?;
+            // L'elenco dei download del motore, dopo un PDF salvato dall'anteprima di stampa, lascia il posto all'avviso dell'app.
+            #[cfg(windows)]
+            pdf_salvato::ascolta(&_finestra)?;
             Ok(())
         })
         .build(tauri::generate_context!())

@@ -20,6 +20,12 @@ rfd = { version = "=0.17.2", default-features = false, features = ["gtk3"] }
 # I byte del PNG esportato arrivano dall'interfaccia in base64: la versione che wry porta già.
 base64 = "=0.22.1"
 
+# Su Windows il PDF salvato dall'anteprima di stampa (`pdf_salvato.rs`): l'elenco dei download del motore, e dove Windows
+# annota l'ultimo file scelto in «Salva con nome». Le versioni che Tauri porta già.
+[target.'cfg(windows)'.dependencies]
+webview2-com = "=0.39.1"
+windows = { version = "=0.62.2", features = ["Win32_System_Registry", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging"] }
+
 # Solo per le prove su Windows: il file system del disco (NTFS, exFAT, FAT32), che decide il nome dopo una rinomina. La
 # versione che Tauri porta già.
 [target.'cfg(windows)'.dev-dependencies]

@@ -9,15 +9,16 @@ import { riempi } from "../../i18n/lingue";
 
 export function testoDellErroreDiStampa(e: unknown, testi: Dizionario): string {
   const { genere, dettaglio } = (e ?? {}) as { genere?: unknown; dettaglio?: unknown };
-  const colSistema = (testo: string) => `${testo} ${riempi(testi.erroreDelSistema, { dettaglio: String(dettaglio) })}`;
+  // Che cosa è successo, le parole del sistema fra virgolette (possono essere in un'altra lingua), che cosa fare.
+  const colSistema = (successo: string, cheFare: string) => `${successo} ${riempi(testi.erroreDelSistema, { dettaglio: String(dettaglio) })} ${cheFare}`;
   switch (genere) {
     case "intervallo":
       return dettaglio === "1" ? testi.stampaErroreIntervalloUno : riempi(testi.stampaErroreIntervallo, { n: String(dettaglio) });
     case "consegna":
-      return colSistema(testi.stampaErroreConsegna);
+      return colSistema(testi.stampaErroreConsegna, testi.stampaErroreConsegnaCheFare);
     case "sistema":
-      return colSistema(testi.stampaErrore);
+      return colSistema(testi.stampaErrore, testi.stampaErroreCheFare);
     default:
-      return testi.stampaErrore;
+      return `${testi.stampaErrore} ${testi.stampaErroreCheFare}`;
   }
 }

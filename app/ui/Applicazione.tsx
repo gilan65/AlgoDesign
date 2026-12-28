@@ -151,6 +151,7 @@ import {
   elencaEsempi,
   elencaLibrerie,
   erroreDelFile,
+  eventoDelPdfSalvato,
   eventoDiApertura,
   eventoDiChiusura,
   fileDatoAllAvvio,
@@ -186,7 +187,8 @@ import { ConfermaModifiche } from "./finestre/ConfermaModifiche";
 import { ValoriModificati } from "./finestre/ValoriModificati";
 import { ConfermaSostituzione } from "./finestre/ConfermaSostituzione";
 import { ConfermaTogli, type DaTogliere } from "./finestre/ConfermaTogli";
-import { FinestraErrori, type VoceDiErrore } from "./finestre/FinestraErrori";
+import { PercorsoACapo } from "./PercorsoACapo";
+import { FinestraErrori, type Riprova, type VoceDiErrore } from "./finestre/FinestraErrori";
 import { FinestraEsempi } from "./finestre/FinestraEsempi";
 import { FinestraEsporta } from "./finestre/FinestraEsporta";
 import { FinestraStampa, type DaStampare } from "./stampa/FinestraStampa";
@@ -522,7 +524,7 @@ export function Applicazione({
   // perché ciò che si stampa è quello del clic. E se la preparazione dura abbastanza da notarsi.
   const [staStampando, setStaStampando] = useState(false);
   const [attesaDellaStampa, setAttesaDellaStampa] = useState(false);
-  const [errori, setErrori] = useState<{ titolo: string; voci: readonly VoceDiErrore[] } | null>(null);
+  const [errori, setErrori] = useState<{ titolo: string; voci: readonly VoceDiErrore[]; riprova?: Riprova } | null>(null);
   // La dimensione di tutta l'interfaccia: il guscio porta la pagina al passo scelto, all'avvio (la scelta ricordata) e a
   // ogni cambio (Impostazioni, tasti, pulsantino). La pagina nasce al 100%: finché la scelta è quella, non si chiede
   // nulla. Se il sistema rifiuta, la finestra degli errori lo dice.
@@ -2299,7 +2301,7 @@ export function Applicazione({
         const accanto = partiStampate(s, partiPiene(progetto, funzioniDellaStampa(progetto, mostrata.id, s.tutte))).affiancati && generatoIn(linguaggioDellaStampa(s)).generato;
         const aree = accanto ? areeAccanto : areeDellaStampa;
         const ristretti = flowchartRistretti(funzioniDellaStampa(progetto, mostrata.id, s.tutte), s, (f) => fogliPerLaStampa(disegnoDi(f), s, conSegni ? segniPerLaStampa(f, disegnoDi(f)) : undefined, aree), geometriaPredefinita);
-        return notaDeiRistretti(ristretti, s.punti, testi, lingua);
+        return notaDeiRistretti(ristretti, s.punti, testi, lingua, aree === areeAccanto);
       },
       linguaggi: menuDeiLinguaggi.map((id) => ({ id, nome: testi[paroleDeiLinguaggi[id].nome] })),
       senzaCodice: (l) => notaSenzaCodice(generatoIn(l), testi[paroleDeiLinguaggi[l].nome], testi),
@@ -2576,7 +2578,8 @@ export function Applicazione({
     const a = azioneDelTasto(situazioneDeiTasti, t);
     return a === "nulla" ? undefined : () => fai(a);
   };
-  const statoInParole = tutti
+  // Mentre la stampa si prepara la riga dice quello, come l'avviso: «Pronto» accanto a un'attesa sarebbero due stati opposti.
+  const statoInParole = attesaDellaStampa ? testi.stampaPreparazione : tutti
     ? testi.statoCasi
     : statoEs === undefined
       ? testi.statoPronto
@@ -3867,6 +3870,16 @@ export function Applicazione({
     return () => window.removeEventListener(eventoDiApertura, apri);
   });
 
+  // Su Windows un PDF salvato dall'anteprima di stampa si dice come ogni altro file scritto.
+  useEffect(() => {
+    const detto = (e: Event) => {
+      const percorso: unknown = (e as CustomEvent).detail;
+      if (typeof percorso === "string") riscontroDelFile(riempi(testi.stampaPdfSalvatoIn, doveSta(percorso)), percorso);
+    };
+    window.addEventListener(eventoDelPdfSalvato, detto);
+    return () => window.removeEventListener(eventoDelPdfSalvato, detto);
+  });
+
   // Sul Mac il menu in cima allo schermo, nella lingua dell'interfaccia. Le sue voci Informazioni e Impostazioni
   // fanno ciò che fanno nella barra, ma non sopra un'altra finestra (come i tasti globali).
   useEffect(() => {
@@ -4921,7 +4934,11 @@ export function Applicazione({
         stampa={(s) =>
           void stampaIlProgetto(s).catch((e: unknown) => {
             annotaErrore("stampa non riuscita", e);
-            setErrori({ titolo: testi.stampaErroreTitolo, voci: [{ testo: testoDellErroreDiStampa(e, testi) }] });
+            setErrori({
+              titolo: testi.stampaErroreTitolo,
+              voci: [{ testo: testoDellErroreDiStampa(e, testi) }],
+              riprova: { nome: testi.stampaRiprova, suggerimento: testi.stampaRiprovaSuggerimento, fai: apriLaStampa },
+            });
           })
         }
         rinuncia={() => setFinestra(null)}
@@ -5062,7 +5079,7 @@ export function Applicazione({
             ⋮⋮
           </span>
         )}
-        <output role="status">{avviso}</output>
+        <output role="status">{avviso !== null && <PercorsoACapo testo={avviso} />}</output>
         {avviso !== null && fileDellAvviso?.avviso === avviso && !pausaNellaStriscia && (
           <button
             type="button"

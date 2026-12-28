@@ -324,7 +324,7 @@ test("il file che non si apre: la voce di tutto il file senza «il file intero:�
   const errore = page.getByRole("alertdialog");
   await expect(errore).toBeVisible();
   await errore.getByText(it.dettagli, { exact: true }).click();
-  const voci = await errore.getByRole("listitem").allInnerTexts();
+  const voci = await errore.locator("[data-voce-di-errore]").allInnerTexts();
   expect(voci.length, "PREMESSA: il file rotto ha almeno una voce").toBeGreaterThan(0);
   await passo("nessuna voce comincia con «il file intero:»", async () => voci.every((v) => !v.startsWith("il file intero")), async () => JSON.stringify(voci));
 });
