@@ -340,6 +340,9 @@ test("il menu «Aiuto» è l'ultimo della barra, alla destra di «Impostazioni»
   const barra = page.getByRole("banner");
   const aiuto = barra.getByRole("button", { name: it.menuAiuto, exact: true });
   await expect(aiuto).toBeVisible();
+  // Il suggerimento dei due menu dice che cosa si apre, non solo il nome.
+  await expect(aiuto).toHaveAttribute("title", "Aiuto: apre il menu con le guide, gli esempi e il comando per segnalare un problema");
+  await expect(pulsanteDelMenu(page)).toHaveAttribute("title", "Progetto: apre il menu per creare, aprire, salvare, esportare e stampare");
   // Il posto: dopo «Impostazioni», nella stessa riga, e il più a destra di tutta la barra. «Esempi» non è più un pulsante.
   const posto = await barra.locator("button").evaluateAll((bs) =>
     bs.map((b) => {
@@ -361,7 +364,7 @@ test("il menu «Aiuto» è l'ultimo della barra, alla destra di «Impostazioni»
   await expect(menuAiuto).toBeVisible();
   await fuocoNelMenu(page);
   const voci = await menuAiuto.getByRole("menuitem").evaluateAll((v) => v.map((x) => `${x.getAttribute("data-comando")}: ${x.querySelector("[data-testo]")?.textContent}`));
-  expect(voci).toEqual([`guida: ${it.guida}`, `perCominciare: ${it.perCominciare}`, `esempi: ${it.esempi}`, `registra: ${it.registraAttiva}`, `segnala: ${it.segnalaComando}`, `informazioni: ${it.informazioni}`]);
+  expect(voci).toEqual([`guida: ${it.guida}`, `perCominciare: ${it.perCominciare}`, `esempi: ${it.esempi}`, `registra: ${it.registraAttiva}`, "segnala: Salva per segnalare un problema… (dopo un'esecuzione)", `informazioni: ${it.informazioni}`]);
   // La guida col suo tasto, scritto accanto; le due voci della guida col suggerimento al passaggio del puntatore del mouse.
   const guida = menuAiuto.getByRole("menuitem", { name: it.guida, exact: true });
   await expect(guida).toHaveAttribute("aria-keyshortcuts", "F1");
@@ -394,12 +397,12 @@ test("[suggerimenti] premuto il pulsante di un menu, il suo suggerimento non res
   await apriVuota(page, fileDa("it", scelteIniziali));
   // In mezzo al flowchart, lontano dalla barra e dai suoi menu.
   const altrove = () => page.mouse.move(700, 500);
-  for (const nome of [it.menuProgetto, it.menuAiuto]) {
+  for (const [nome, cheCosaApre] of [[it.menuProgetto, it.menuProgettoSuggerimento], [it.menuAiuto, it.menuAiutoSuggerimento]] as const) {
     const pulsante = page.getByRole("banner").getByRole("button", { name: nome, exact: true });
     const menu = page.getByRole("menu", { name: nome, exact: true });
     // Il controllo positivo: col puntatore del mouse sopra, prima della pressione, il suggerimento c'è.
     await pulsante.hover();
-    expect(await suggerimento(pulsante)).toBe(nome);
+    expect(await suggerimento(pulsante)).toBe(cheCosaApre);
     await pulsante.click();
     await expect(menu).toBeVisible();
     await fuocoNelMenu(page);
@@ -409,13 +412,13 @@ test("[suggerimenti] premuto il pulsante di un menu, il suo suggerimento non res
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
     await altrove();
-    await expect.poll(() => suggerimento(pulsante)).toBe(nome);
+    await expect.poll(() => suggerimento(pulsante)).toBe(cheCosaApre);
 
     await pulsante.focus();
     await page.keyboard.press("Enter");
     await expect(menu).toBeVisible();
     await fuocoNelMenu(page);
-    expect(await suggerimento(pulsante)).toBe(nome);
+    expect(await suggerimento(pulsante)).toBe(cheCosaApre);
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
   }

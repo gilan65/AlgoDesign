@@ -9,6 +9,8 @@
 // Il Mac qui è imitato: il nome con cui si presenta il browser del Mac (l'app lo legge da `navigator.userAgent`) e le barre sovrapposte di
 // Chromium, che come quelle di macOS non prendono spazio e compaiono solo mentre si scorre. Il WebKit vero del Mac le
 // mostra sempre se le disegna la pagina (misurato in Safari nel Mac virtuale 27, lo stesso WebKit dell'app).
+// Una barra che compare stringe la vista dei dati, i testi vanno a capo e la vista si allunga: chiusa la scheda di un dato, la
+// barra se ne va se senza di lei tutto ci sta (restava, perché la vista allungata da lei non ci stava più).
 // La PREMESSA, fuori dal marcatore: con «Solo mentre scorri» una zona che scorre non dà spazio alla barra (l'imitazione
 // è accesa); il guscio simulato c'è.
 // CHE COSA NON GUARDA: il WebKit vero del Mac (lo guarda la prova sull'app nel Mac virtuale); l'inglese.
@@ -143,4 +145,39 @@ test("con «Solo mentre scorri» la barra non copre l'ultima riga del codice gen
   expect([scorrendo.scorreInGiu, sempre.scorreInGiu], "PREMESSA: il codice scorre in giù").toEqual([true, true]);
   expect(sempre.luce, "con «Sempre visibili» il solo margine di sempre").toBeLessThan(SPAZIO_DELLA_BARRA);
   await passo("sotto l'ultima riga del codice lo spazio della barra", async () => scorrendo.luce >= SPAZIO_DELLA_BARRA, async () => JSON.stringify(scorrendo));
+});
+
+test("chiusa la scheda di un dato, la barra della vista dei dati resta solo se serve", async ({ page }) => {
+  const FILE = "/Users/prova/prova.algo";
+  // Nomi che senza la barra ci stanno e con la barra portano «di lavoro» su due righe.
+  const testo = JSON.stringify({ format: "algodesign", schema_version: 2, metadata: { name: "prova" }, functions: [{ id: "f1", kind: "main", data: Array.from({ length: 8 }, (_, i) => ({ name: "dato_" + i + "_abcdefghilmnop", type: "integer" })), body: [], end: { id: "b1" } }] });
+  const vista = () =>
+    page.evaluate(() => {
+      let p = document.querySelector("tr[data-dato]") as HTMLElement;
+      while (!["auto", "scroll"].includes(getComputedStyle(p).overflowY)) p = p.parentElement!;
+      return { barra: p.offsetWidth - p.clientWidth, alta: document.querySelector<HTMLElement>("tr[data-dato]")!.offsetHeight };
+    });
+  const restate: number[] = [];
+  let aperte = 0;
+  let provate = 0;
+  for (let height = 780; height <= 1000; height += 20) {
+    await page.setViewportSize({ width: 1291, height });
+    await apriVuota(page, { lingua: "it" }, { argomento: FILE, file: { [FILE]: testo } });
+    await expect(page.getByRole("status")).toContainText("prova.algo");
+    await quiete(page);
+    const prima = await vista();
+    if (prima.barra > 0) continue;
+    provate++;
+    await page.locator("tr[data-dato]").nth(1).dblclick();
+    await expect(page.getByRole("form")).toBeVisible();
+    await quiete(page);
+    if ((await vista()).barra > 0) aperte++;
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("form")).toHaveCount(0);
+    await quiete(page);
+    if (JSON.stringify(await vista()) !== JSON.stringify(prima)) restate.push(height);
+  }
+  console.log("[barre del Mac] altezze senza barra " + provate + ", con la barra a scheda aperta " + aperte + ", con la barra rimasta " + JSON.stringify(restate));
+  expect(aperte, "PREMESSA: a scheda aperta la barra compare").toBeGreaterThan(2);
+  expect(restate).toEqual([]);
 });

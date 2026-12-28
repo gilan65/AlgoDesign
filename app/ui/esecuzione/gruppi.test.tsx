@@ -182,8 +182,11 @@ test("il clic sul nome di un gruppo lo chiude in una colonna sola con «⋯» do
   await premi("F5");
   await aspetta("la fine", finita);
   const tutto = await esporta();
+  // Il suggerimento dice che cosa fa il clic, col nome intero (che nella colonna può essere tagliato).
+  expect(gruppo("piu_uno_del_quadrato")?.title).toBe("Stringe le colonne di «piu_uno_del_quadrato» in una sola");
   await clic(gruppo("piu_uno_del_quadrato"), "il gruppo di piu_uno_del_quadrato");
   expect(gruppo("piu_uno_del_quadrato")?.getAttribute("aria-expanded")).toBe("false");
+  expect(gruppo("piu_uno_del_quadrato")?.title).toBe("Riapre le colonne di «piu_uno_del_quadrato»");
   expect(righeDellIntestazione()).toEqual([
     ["# ↕", "Regola ↕", "◀ Programma principale", "Condizione ↕", "Scrive ↕", "◀ mostra", "▶ piu_uno_del_quadrato ↕", "◀ quadrato"],
     ["nintero", "qintero", "yintero"],

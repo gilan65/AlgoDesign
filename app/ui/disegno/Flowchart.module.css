@@ -161,9 +161,14 @@ svg:has(.blocco:focus-visible) .falso {
 }
 
 /* Un blocco si trascina: col tocco il gesto non fa scorrere la vista (fuori dai blocchi sì), e col mouse non
-   seleziona il testo che attraversa. */
+   seleziona il testo che attraversa (la regola dopo). */
 .modificabile .blocco {
   touch-action: none;
+}
+
+/* Il testo del flowchart non si seleziona, nemmeno quello di «Inizio» e di «Fine», che non sono blocchi da scegliere: un doppio
+   clic lì selezionava una parola. */
+.modificabile {
   user-select: none;
   -webkit-user-select: none;
 }

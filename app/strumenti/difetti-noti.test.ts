@@ -1,5 +1,5 @@
 // La parte «Difetti noti» delle note di rilascio e le guide per segnalare un malfunzionamento si tengono per mano: le
-// guide mandano chi segnala a guardare quella parte del file `NOTE-DI-RILASCIO.md` accanto al programma, e ogni nota
+// guide mandano chi segnala a guardare quella parte del file `NOTE-DI-RILASCIO.md` accanto all'applicazione, e ogni nota
 // (Windows, Linux e Mac) la ha, con almeno una voce e il rimando alla guida; le voci della nota di Windows sono anche,
 // alla lettera, in quelle di Linux e del Mac, che ne hanno in più solo di loro, tranne quelle il cui titolo dice che il
 // difetto è di Windows («**… su Windows.**», dalla 1.1.0: Node.js all'uscita). Nei testi distribuiti non resta il nome

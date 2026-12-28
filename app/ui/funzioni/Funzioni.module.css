@@ -70,6 +70,9 @@
   border: none;
   cursor: pointer;
   white-space: nowrap;
+  /* Il tasto destro apre il suo menu: nel WebKit del Mac selezionava anche una parola del nome. */
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .linguetta[data-scelta] .scheda {
@@ -95,13 +98,13 @@
   color: var(--colore-errore);
 }
 
-.scheda:focus-visible,
-.chiudi:focus-visible,
 /* Il triangolo dopo il testo, staccato come nella barra. */
 .apreLElenco {
   margin-inline-start: 0.4em;
 }
 
+.scheda:focus-visible,
+.chiudi:focus-visible,
 .elencoComando:focus-visible,
 .nuova:focus-visible {
   outline: 3px solid var(--colore-accento);
@@ -194,9 +197,11 @@
 }
 
 /* La finestra «Procedure e funzioni…»: una tabella che non va mai a capo (una riga con molti chiamanti la fa scorrere
-   di lato), e in fondo a ogni riga il «⋯» del suo menu. */
+   di lato), e in fondo a ogni riga il «⋯» del suo menu, fermo a destra: coi nomi lunghi usciva dalla finestra. */
 .scorre {
   overflow-x: auto;
+  /* Dentro una tabella `--colore-sfondo` è quello dell'area di lavoro (`tema.css`): qui serve quello della finestra. */
+  --fondo-della-finestra: var(--colore-sfondo);
 }
 
 .tabella {
@@ -211,6 +216,18 @@
   white-space: nowrap;
   padding: 0.25rem 0.5rem;
   border-bottom: 1px solid var(--colore-riga);
+}
+
+.tabella th:last-child,
+.tabella td:last-child {
+  position: sticky;
+  right: 0px;
+  padding-right: 0px;
+}
+
+/* Il fondo della riga, perché ciò che scorre passi sotto; l'intestazione ha già il suo (`tema.css`). */
+.tabella td:last-child {
+  background: var(--fondo-della-finestra);
 }
 
 .puntini {

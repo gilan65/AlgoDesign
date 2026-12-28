@@ -84,9 +84,18 @@
    scende sotto questa misura. Col programma dello scheduler del corpus (un vettore di record, tre segni) la tabella sta
    nei 384 pixel della colonna a 1093 × 614. */
 .nome[data-lungo] {
+  /* La linea di base è quella della prima riga (di un `inline-block` è quella dell'ultima): tipo, natura e ruolo stanno
+     all'altezza dell'inizio del nome. */
+  display: inline-table;
   inline-size: auto;
   min-inline-size: 5.5rem;
   max-inline-size: none;
+  overflow-wrap: anywhere;
+}
+
+/* Il nome lungo di un record nella colonna del tipo cede prima di quello del dato. */
+.tabella td .nome[data-lungo] {
+  min-inline-size: 4.5rem;
 }
 
 /* Tipo, natura e ruolo vanno a capo fra le parole («vettore di 5» sopra «Processo»): su una riga sola prendevano la

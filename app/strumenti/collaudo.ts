@@ -1280,7 +1280,7 @@ async function portaPlaywright(): Promise<void> {
 // in meno fa rosso.
 const proveAttesePerSpec: Record<string, number> = {
   "barra.e2e.ts": 16,
-  "barre-del-mac.e2e.ts": 3,
+  "barre-del-mac.e2e.ts": 4,
   "bordi-dei-campi.e2e.ts": 48,
   "casi-funzioni-segnalare.e2e.ts": 9,
   "casi.e2e.ts": 8,
@@ -1321,6 +1321,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "mac.e2e.ts": 3,
   "modifica-dati.e2e.ts": 10,
   "modifica.e2e.ts": 7,
+  "nomi-lunghi-e-avvisi.e2e.ts": 5,
   "pagina-affiancata.e2e.ts": 4,
   "pagina-di-prova.e2e.ts": 11,
   "parametri.e2e.ts": 3,
@@ -1334,8 +1335,8 @@ const proveAttesePerSpec: Record<string, number> = {
   "in-registrazione.e2e.ts": 11,
   "segnala.e2e.ts": 4,
   "scorrimento.e2e.ts": 2,
-  "stampa.e2e.ts": 15,
-  "stampa-a-gruppi.e2e.ts": 31,
+  "stampa.e2e.ts": 16,
+  "stampa-a-gruppi.e2e.ts": 33,
   "progetto-file.e2e.ts": 13,
   "riesegui.e2e.ts": 18,
   "tabella.e2e.ts": 9,

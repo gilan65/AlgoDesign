@@ -30,7 +30,7 @@ When in doubt, report it: one report too many costs little, and whoever fixes it
 Three checks, which take a few minutes:
 
 - **The version.** From the **Help** menu, **About AlgoDesign** tells yours. If the project page, https://www.lancellotti.info/AlgoDesign/, has a more recent one, try again with that one: the malfunction may already be fixed.
-- **The known defects.** The release notes, the file `NOTE-DI-RILASCIO.md` (in Italian) next to the program, have the part “Difetti noti”, the known defects: those already known and not yet fixed. If yours is there, there is no need to report it, unless you have something to add.
+- **The known defects.** The release notes, the file `NOTE-DI-RILASCIO.md` (in Italian) next to the application, have the part “Difetti noti”, the known defects: those already known and not yet fixed. If yours is there, there is no need to report it, unless you have something to add.
 - **The open reports.** In https://github.com/gilan65/AlgoDesign/issues search for a word of what you saw. If the same report is already there, add a comment to it with your file and with what you expected, instead of opening a new one.
 
 To open a report you need a GitHub account, which is free and is created at https://github.com/signup. The GitHub pages are in English; the report can be written in English or in Italian.

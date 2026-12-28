@@ -8,6 +8,9 @@
 //   accorcia il pannello non si muove: chi scrive non vede la riga saltare a ogni lettera.
 // - LE CELLE (`useRigaSopraGliErrori`): gli errori stanno fermi in fondo al pannello, e la riga in cui si scrive ci si
 //   porta sopra.
+// - LA BARRA DEL PANNELLO (`useBarraSoloSeServe`): quando compare stringe il pannello, i testi vanno a capo e la vista si
+//   allunga; chiusa la scheda, la vista allungata dalla barra non ci stava più, e la barra restava per sé stessa. Se senza
+//   di lei tutto ci sta, se ne va.
 //
 // CHE COSA NON GUARDA: uno schermo più basso di 450 pixel (l'interfaccia ingrandita su quel portatile), dove il piede non è
 // fermo perché coprirebbe i campi: lì la scheda scorre soltanto.
@@ -69,6 +72,34 @@ export function useSchedaInVista(scheda: RefObject<HTMLElement | null>): void {
       s.removeEventListener("focusin", fuoco);
     };
   }, [scheda]);
+}
+
+export function useBarraSoloSeServe(pannello: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    const p = pannello.current;
+    const dentro = p?.firstElementChild;
+    if (!p || !dentro) return;
+    let giro = 0;
+    // Nel fotogramma dopo: togliere la barra cambia la misura di ciò che si osserva.
+    const osservatore = new ResizeObserver(() => {
+      cancelAnimationFrame(giro);
+      giro = requestAnimationFrame(() => {
+        if (p.offsetWidth === p.clientWidth || p.scrollHeight <= p.clientHeight) return;
+        const { scrollTop } = p;
+        p.style.overflowY = "hidden";
+        // La lettura fa rifare il conto senza la barra: se tutto ci sta, tolto lo stile non torna.
+        const serve = p.scrollHeight > p.clientHeight;
+        p.style.overflowY = "";
+        if (serve) p.scrollTop = scrollTop;
+      });
+    });
+    osservatore.observe(p);
+    osservatore.observe(dentro);
+    return () => {
+      cancelAnimationFrame(giro);
+      osservatore.disconnect();
+    };
+  }, [pannello]);
 }
 
 /** `errori` è il contenitore degli errori delle celle, montato solo quando ce ne sono. */

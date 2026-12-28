@@ -74,6 +74,14 @@ test("dal disco: l'avviso propone la copia; «Non ora» lo nasconde, e torna all
   // L'avviso sta sopra la barra, in cima alla finestra, e non copre nulla: la barra comincia sotto.
   const [a, b] = [await avviso(page).boundingBox(), await page.getByRole("banner").boundingBox()];
   await passo("l'avviso in cima, sopra la barra", async () => a !== null && b !== null && a.y < 2 && a.y + a.height <= b.y + 1, async () => JSON.stringify({ a, b }));
+  // I pulsanti subito dopo il testo, con un po' di luce: a destra finivano sotto le notifiche di macOS, che restano finché non si chiudono.
+  const testo = await avviso(page).getByText(PROPONI, { exact: true }).evaluate((e) => {
+    const r = document.createRange();
+    r.selectNodeContents(e);
+    return r.getBoundingClientRect().right;
+  });
+  const luce = ((await pulsante(page, "Copia in Applicazioni e riapri").boundingBox())?.x ?? 0) - testo;
+  await passo("i pulsanti subito dopo il testo, staccati", async () => luce >= 20 && luce <= 32, async () => `luce ${luce}`);
   await pulsante(page, "Non ora").click();
   await passo("«Non ora» nasconde l'avviso", async () => (await avviso(page).count()) === 0);
   // Il pulsante premuto non c'è più: il fuoco va al primo comando della barra, non al corpo della pagina.

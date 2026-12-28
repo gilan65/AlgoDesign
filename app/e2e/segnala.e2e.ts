@@ -73,15 +73,16 @@ async function apriLaFinestra(page: Page): Promise<Locator> {
 test("il comando è nel menu «Aiuto», dopo la voce della registrazione; c'è solo con un'esecuzione ferma", async ({ page }) => {
   await apriVuota(page, { lingua: "it" });
   const spenta = async (spento: boolean, dove: string) => {
-    const v = await voce(page);
+    // Spenta, il suo testo dice quando si attiva.
+    const v = await voceDellAiuto(page, spento ? it.segnalaComandoSpento : it.segnalaComando);
     if (spento) await expect(v, dove).toHaveAttribute("aria-disabled", "true");
     else await expect(v, dove).not.toHaveAttribute("aria-disabled", "true");
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toHaveCount(0);
   };
-  await (await voce(page)).waitFor();
+  await (await voceDellAiuto(page, it.segnalaComandoSpento)).waitFor();
   const voci = await page.getByRole("menu", { name: it.menuAiuto, exact: true }).getByRole("menuitem").allInnerTexts();
-  expect(voci.map((v) => v.trim().split("\n")[0])).toEqual([it.guida, it.perCominciare, it.esempi, it.registraAttiva, it.segnalaComando, it.informazioni]);
+  expect(voci.map((v) => v.trim().split("\n")[0])).toEqual([it.guida, it.perCominciare, it.esempi, it.registraAttiva, it.segnalaComandoSpento, it.informazioni]);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("menu")).toHaveCount(0);
 

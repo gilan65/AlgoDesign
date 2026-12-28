@@ -1,11 +1,12 @@
-// Dove mostrare l'avviso perché non copra un blocco del flowchart. Il suo posto è in basso, al centro della vista; se lì sta
-// sopra un blocco si prova in un angolo della vista, dal più vicino, con una larghezza più stretta. Nessun angolo libero:
-// resta il suo posto.
+// Dove mostrare l'avviso perché non copra una forma del flowchart: un blocco, «Inizio», «Fine», una parte di un ciclo, un
+// valore iniziale. Il suo posto è in basso, al centro della vista; se lì sta sopra una forma si prova in un angolo della
+// vista, dal più vicino, con una larghezza più stretta. Nessun angolo libero: resta il suo posto.
 //
 // Si misura sull'elemento vero: la larghezza provata si scrive nel suo stile, si legge il riquadro e si rimette com'era,
 // prima che il motore disegni.
 //
-// I «+» (dove si inseriscono i blocchi) si lasciano liberi se si può; se no, bastano i blocchi.
+// I «+» (dove si inseriscono i blocchi) si lasciano liberi se si può; se no bastano le forme; se nemmeno così c'è un posto,
+// bastano i blocchi, che si scelgono e si modificano.
 //
 // CHE COSA NON GUARDA: le frecce; ciò che compare scorrendo dopo.
 
@@ -32,10 +33,11 @@ const siToccano = (a: Riquadro, b: Riquadro) => a.left - ARIA < b.right && b.lef
 export function angoloLibero(avviso: HTMLElement, tela: HTMLElement, area: { readonly centro: number; readonly larghezza: number }): { left: number; top: number; larghezza: number } | null {
   const t = tela.getBoundingClientRect();
   const riquadri = (quali: string) => [...tela.querySelectorAll(quali)].map((b) => b.getBoundingClientRect());
+  // Ogni forma disegnata ha `data-forma`; `data-blocco` sta solo sui blocchi che si scelgono.
+  const forme = riquadri("[data-forma]");
   const blocchi = riquadri("[data-blocco]");
-  if (blocchi.length === 0) return null;
   const libero = (r: Riquadro, da: readonly Riquadro[]) => !da.some((b) => siToccano(r, b));
-  const tutto = [...blocchi, ...riquadri("[data-punto]")];
+  const tutto = [...forme, ...riquadri("[data-punto]")];
   // Una proprietà alla volta: l'attributo `style` intero la pagina costruita non lo lascia scrivere (la sua politica di
   // sicurezza, `style-src 'self'`), e l'avviso resterebbe nell'angolo in alto, sopra i comandi.
   const prima = PROPRIETA.map((p) => avviso.style[p]);
@@ -55,7 +57,7 @@ export function angoloLibero(avviso: HTMLElement, tela: HTMLElement, area: { rea
       if (destra < sinistra || sotto < sopra) return [];
       return [sotto, sopra].flatMap((top) => [sinistra, destra].map((left) => ({ left, top, right: left + width, bottom: top + height, larghezza })));
     });
-    for (const da of [tutto, blocchi]) {
+    for (const da of [tutto, forme, blocchi]) {
       if (libero(alSuoPosto, da)) return null;
       const posto = posti.find((p) => libero(p, da));
       if (posto) return { left: Math.round(posto.left), top: Math.round(posto.top), larghezza: posto.larghezza };
