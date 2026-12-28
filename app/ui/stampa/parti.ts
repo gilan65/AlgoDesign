@@ -128,6 +128,14 @@ export function partiPiene(p: Progetto, funzioni: readonly Funzione[]): Record<P
   };
 }
 
+/** Le parti dopo la spunta messa o tolta a una: gli affiancati portano con sé il flowchart e il codice, e se ne vanno con
+ * loro; tolti gli affiancati, le altre due restano. */
+export function conLaParte(parti: ScelteDiStampa["parti"], parte: ParteDellaStampa, si: boolean): ScelteDiStampa["parti"] {
+  const x = { ...parti, [parte]: si };
+  if (parte === "affiancati" && si) return { ...x, flowchart: true, codice: true };
+  return { ...x, affiancati: x.affiancati && x.flowchart && x.codice };
+}
+
 /** Le parti che escono, fra quelle scelte e piene: gli affiancati solo col flowchart e il codice, e allora al loro posto. */
 export function partiStampate(scelte: Pick<ScelteDiStampa, "parti">, piene: Readonly<Record<ParteDellaStampa, boolean>>): Record<ParteDellaStampa, boolean> {
   const x = Object.fromEntries(partiDellaStampa.map((p) => [p, scelte.parti[p] && piene[p]])) as Record<ParteDellaStampa, boolean>;
@@ -354,10 +362,12 @@ export function flowchartRistretti(funzioni: readonly Funzione[], scelte: Pick<S
   });
 }
 
-/** La nota dei flowchart ristretti, nella lingua; vuota se nessuno. I punti con un decimale. */
-export function notaDeiRistretti(ristretti: readonly { funzione: Funzione; punti: number }[], punti: number, testi: Dizionario, lingua: string): string {
+/** La nota dei flowchart ristretti, nella lingua; vuota se nessuno. I punti con un decimale. `accanto`: il flowchart sta nel
+ * mezzo foglio accanto al codice, e la nota dice che lo spazio è quello. */
+export function notaDeiRistretti(ristretti: readonly { funzione: Funzione; punti: number }[], punti: number, testi: Dizionario, lingua: string, accanto = false): string {
+  const spazio = accanto ? testi.stampaMezzoFoglio : testi.stampaIlFoglio;
   const reali = (x: number) => x.toLocaleString(lingua, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   if (ristretti.length === 0) return "";
-  if (ristretti.length === 1) return riempi(testi.stampaRistretto, { punti: String(punti), nome: nomeNellaStampa(ristretti[0]!.funzione, testi), reali: reali(ristretti[0]!.punti) });
-  return riempi(testi.stampaRistretti, { punti: String(punti), elenco: ristretti.map((r) => riempi(testi.stampaVoceRistretta, { nome: nomeNellaStampa(r.funzione, testi), reali: reali(r.punti) })).join(", ") });
+  if (ristretti.length === 1) return riempi(testi.stampaRistretto, { spazio, punti: String(punti), nome: nomeNellaStampa(ristretti[0]!.funzione, testi), reali: reali(ristretti[0]!.punti) });
+  return riempi(testi.stampaRistretti, { spazio, punti: String(punti), elenco: ristretti.map((r) => riempi(testi.stampaVoceRistretta, { nome: nomeNellaStampa(r.funzione, testi), reali: reali(r.punti) })).join(", ") });
 }

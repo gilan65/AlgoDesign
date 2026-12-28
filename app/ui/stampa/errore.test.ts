@@ -9,8 +9,8 @@ for (const testi of Object.values(dizionari))
     const sistema = (dettaglio: string) => riempi(testi.erroreDelSistema, { dettaglio });
     expect(testo("intervallo", "3")).toBe(riempi(testi.stampaErroreIntervallo, { n: "3" }));
     expect(testo("intervallo", "1")).toBe(testi.stampaErroreIntervalloUno);
-    expect(testo("consegna", "Permesso negato")).toBe(`${testi.stampaErroreConsegna} ${sistema("Permesso negato")}`);
-    expect(testo("sistema", "disco pieno")).toBe(`${testi.stampaErrore} ${sistema("disco pieno")}`);
+    expect(testo("consegna", "Permesso negato")).toBe(`${testi.stampaErroreConsegna} ${sistema("Permesso negato")} ${testi.stampaErroreConsegnaCheFare}`);
+    expect(testo("sistema", "disco pieno")).toBe(`${testi.stampaErrore} ${sistema("disco pieno")} ${testi.stampaErroreCheFare}`);
     // Un guasto nostro, un errore della pagina, un comando che manca: il testo senza le parole del codice.
-    for (const e of [{ genere: "interno", dettaglio: "manca la finestra" }, new Error("righe 1: 2 fogli invece di 1"), "comando sconosciuto", null, undefined]) expect(testoDellErroreDiStampa(e, testi)).toBe(testi.stampaErrore);
+    for (const e of [{ genere: "interno", dettaglio: "manca la finestra" }, new Error("righe 1: 2 fogli invece di 1"), "comando sconosciuto", null, undefined]) expect(testoDellErroreDiStampa(e, testi)).toBe(`${testi.stampaErrore} ${testi.stampaErroreCheFare}`);
   });

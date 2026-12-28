@@ -151,11 +151,10 @@ test("[Stampa] tutte le parti del riferimento della tappa 3: le predefinite, le 
     tutte: await finestra(page).getByRole("radio", { name: it.stampaTutte, exact: true }).isChecked(),
     foglioNuovo: await casella(page, it.stampaFoglioNuovo).isChecked(),
     segni: await casella(page, it.stampaSegni).count(),
-  }).toEqual({ ordine: parti, predefinite: [[false, false], [false, false], [true, false], [false, false], [false, true], [false, false]], tutte: true, foglioNuovo: false, segni: 0 });
+  }).toEqual({ ordine: parti, predefinite: [[false, false], [false, false], [true, false], [false, false], [false, false], [false, false]], tutte: true, foglioNuovo: false, segni: 0 });
   for (const n of [it.stampaProgetto, it.stampaDati, it.stampaCasi]) await casella(page, n).check();
-  // Senza il codice gli affiancati sono spenti, e non escono: qui le parti del progetto, dei dati, del flowchart e dei casi.
-  await casella(page, it.stampaCodice).uncheck();
-  expect([await casella(page, it.stampaAffiancati).isDisabled(), await casella(page, it.stampaAffiancati).isChecked()]).toEqual([true, false]);
+  // Senza il codice gli affiancati non sono scelti: qui le parti del progetto, dei dati, del flowchart e dei casi.
+  expect([await casella(page, it.stampaCodice).isChecked(), await casella(page, it.stampaAffiancati).isChecked()]).toEqual([false, false]);
   await stampa(page, 1);
 
   // L'atteso scritto prima del codice; i fogli di ogni flowchart dal nucleo.
@@ -477,13 +476,100 @@ test("[Stampa] «Altre opzioni» premuta non lascia il suo suggerimento sopra la
   const suggerimento = () => altre.getAttribute("title");
   // Il controllo positivo: prima della pressione, col puntatore del mouse sopra, il suggerimento c'è.
   await altre.hover();
-  expect(await suggerimento()).toBe(it.altreOpzioniMostra);
+  expect(await suggerimento()).toBe("Mostra «Adatta al foglio» e la grandezza minima del testo");
   await altre.click();
   await expect(altre).toHaveAttribute("aria-expanded", "true");
   await expect(finestra(page).getByRole("spinbutton", { name: it.stampaPunti, exact: true })).toBeVisible();
   expect(await suggerimento()).toBe("");
   await finestra(page).getByRole("heading", { name: it.stampaTitolo, exact: true }).hover();
   await expect.poll(suggerimento).toBe(it.altreOpzioniNascondi);
+});
+
+test("[Stampa] «Flowchart e codice affiancati» è sempre attiva: spunta anche il flowchart e il codice, e se ne va con loro; ogni parte vuota dice che cosa manca, ogni parte piena che cosa stampa", async ({ page }) => {
+  await conStampa(page);
+  await page.keyboard.press("Control+p");
+  await expect(finestra(page)).toBeVisible();
+  const tre = async () => Promise.all([it.stampaFlowchart, it.stampaCodice, it.stampaAffiancati].map((n) => casella(page, n).isChecked()));
+  const invito = finestra(page).getByText("Scegliendola vengono spuntati anche «Flowchart» e «Codice in».", { exact: true });
+  // Il solo flowchart (le predefinite); poi un clic solo, e le tre caselle.
+  expect(await tre()).toEqual([true, false, false]);
+  await expect(invito).toBeVisible();
+  await casella(page, it.stampaAffiancati).check();
+  expect(await tre()).toEqual([true, true, true]);
+  await expect(invito).toHaveCount(0);
+  // La nota dei flowchart ristretti dice che lo spazio è mezzo foglio.
+  await expect(finestra(page).locator("[data-ristretti]")).toContainText("per mezzo foglio");
+  // Tolta una delle due, gli affiancati se ne vanno; rimessa, non tornano da soli.
+  for (const [n, senza] of [[it.stampaCodice, [true, false, false]], [it.stampaFlowchart, [false, true, false]]] as const) {
+    await casella(page, n).uncheck();
+    expect(await tre()).toEqual([...senza]);
+    await casella(page, n).check();
+    expect(await tre()).toEqual([true, true, false]);
+    await casella(page, it.stampaAffiancati).check();
+  }
+  // Tolti gli affiancati, le altre due restano; da nessuna delle due, un clic le mette tutte e due.
+  await casella(page, it.stampaAffiancati).uncheck();
+  expect(await tre()).toEqual([true, true, false]);
+  for (const n of [it.stampaCodice, it.stampaFlowchart]) await casella(page, n).uncheck();
+  await casella(page, it.stampaAffiancati).check();
+  expect(await tre()).toEqual([true, true, true]);
+
+  // Le parti piene: che cosa stampano, senza un perché.
+  const parti = finestra(page).locator("[data-parti]");
+  await expect(parti).toContainText("le tabelle dei dati, col tipo e il valore iniziale");
+  await expect(parti).toContainText("per ogni test, i valori che il programma legge e l'output atteso");
+  const vuote = ["Il progetto non ha autore, descrizione o note: si scrivono in «Proprietà», nel menu «Progetto».", "Non ci sono dati da stampare.", "Non ci sono test da stampare."];
+  for (const v of vuote) await expect(parti).not.toContainText(v);
+  await page.keyboard.press("Escape");
+  await expect(finestra(page)).toHaveCount(0);
+  // Un progetto nuovo non ha né autore, né dati, né test: le tre caselle sono spente e ognuna dice perché.
+  await apriVuota(page, { lingua: "it" });
+  await page.keyboard.press("Control+p");
+  const spente = [it.stampaProgetto, it.stampaDati, it.stampaCasi];
+  for (const [i, n] of spente.entries()) {
+    await expect(casella(page, n)).toBeDisabled();
+    await expect(casella(page, n)).toHaveAccessibleDescription(vuote[i]!);
+  }
+});
+
+test("[Stampa] il PDF salvato dall'anteprima del motore si dice nell'app, col file, la cartella e «Mostra nella cartella»; un messaggio senza percorso non dice nulla", async ({ page }) => {
+  await conStampa(page);
+  const manda = (detail: unknown) => page.evaluate((d) => window.dispatchEvent(new CustomEvent("algodesign-pdf-salvato", { detail: d })), detail);
+  await manda(null);
+  await expect(page.getByRole("status")).toHaveText(riempi(it.apertoIl, { file: "media voti.algo" }));
+  await manda("C:\\Compiti\\Città e l'orario.pdf");
+  await expect(page.getByRole("status")).toHaveText("PDF salvato in «Città e l'orario.pdf», nella cartella «C:\\Compiti».");
+  await expect(page.getByRole("button", { name: it.mostraNellaCartella, exact: true })).toBeVisible();
+
+  // Un percorso lungo resta nel riquadro e va a capo dopo una «\\», mai a metà di un nome; un nome più lungo del riquadro si
+  // spezza, ma non esce.
+  const riquadro = page.getByRole("status").locator("xpath=..");
+  const misura = (nomi: readonly string[]) =>
+    page.getByRole("status").evaluate((s, nomi) => {
+      const testi = document.createTreeWalker(s, NodeFilter.SHOW_TEXT);
+      const righeDi: Record<string, number> = {};
+      let destra = 0;
+      for (let n = testi.nextNode(); n; n = testi.nextNode()) {
+        const r = document.createRange();
+        r.selectNodeContents(n);
+        for (const q of r.getClientRects()) destra = Math.max(destra, q.right);
+        for (const nome of nomi) {
+          const da = n.textContent!.indexOf(nome);
+          if (da < 0) continue;
+          r.setStart(n, da);
+          r.setEnd(n, da + nome.length);
+          righeDi[nome] = new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size;
+        }
+      }
+      return { fuori: Math.max(0, Math.round(destra - s.parentElement!.getBoundingClientRect().right)), righeDi };
+    }, nomi);
+  const cartelle = ["Compiti", "informatica", "flowchart_della_classe_terza", "consegne_di_dicembre", "da_correggere"];
+  await manda(`C:\\${cartelle.join("\\")}\\media.pdf`);
+  await expect(riquadro).toContainText("da_correggere");
+  expect(await misura(cartelle)).toEqual({ fuori: 0, righeDi: Object.fromEntries(cartelle.map((c) => [c, 1])) });
+  await manda(`C:\\${"cartella".repeat(20)}\\media.pdf`);
+  await expect(riquadro).toContainText("cartellacartella");
+  expect((await misura([])).fuori).toBe(0);
 });
 
 test("[Stampa] la nota dei flowchart ristretti: ai punti scelti, coi punti del nucleo; nessuna a 8 punti o con «Adatta al foglio»", async ({ page }) => {
@@ -626,7 +712,7 @@ test("[Stampa] il codice da solo: verticale, poi orizzontale dalla /MediaBox; og
   const verticale = finestra(page).getByRole("radio", { name: it.stampaVerticale, exact: true });
   const orizzontale = finestra(page).getByRole("radio", { name: it.stampaOrizzontale, exact: true });
   // Senza il flowchart gli affiancati sono spenti; il verso si sceglie, verticale per predefinito.
-  expect([await casella(page, it.stampaAffiancati).isDisabled(), await verticale.isChecked(), await verticale.isDisabled()]).toEqual([true, true, false]);
+  expect([await casella(page, it.stampaAffiancati).isChecked(), await verticale.isChecked(), await verticale.isDisabled()]).toEqual([false, true, false]);
   await stampa(page, 1);
   const t = `${N} · Codice in Python`;
   const di = async () => ({ sezioni: (await sezioni(page)).map((x) => [x.parte, x.testa, x.destra]), codice: (await codiceStampato(page)).map((c) => [c.prima, c.ultima]) });
@@ -765,8 +851,14 @@ for (const s of SISTEMI)
       await casella(page, it.stampaCodice).check();
       await expect(finestra(page)).not.toContainText(it.stampaPercheVerso);
       await casella(page, it.stampaAffiancati).check();
-      await expect(finestra(page).getByRole("radio", { name: it.stampaOrizzontale, exact: true })).toBeDisabled();
+      // Il verso mostrato è quello dei fogli affiancati, sempre orizzontali.
+      const orizzontale = finestra(page).getByRole("radio", { name: it.stampaOrizzontale, exact: true });
+      await expect(orizzontale).toBeDisabled();
+      await expect(orizzontale).toBeChecked();
       await expect(finestra(page)).toContainText(it.stampaPercheVersoAffiancati);
       await expect(finestra(page)).not.toContainText(it.stampaPercheVerso);
+      // Tolti gli affiancati torna la scelta di chi stampa.
+      await casella(page, it.stampaAffiancati).uncheck();
+      await expect(finestra(page).getByRole("radio", { name: it.stampaVerticale, exact: true })).toBeChecked();
     });
   });

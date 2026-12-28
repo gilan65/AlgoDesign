@@ -156,7 +156,7 @@ test("SCENARIO la stampa: «Altre opzioni», la grandezza minima del testo, la b
   );
   await altre.click();
   await passo("la grandezza minima del testo, senza «punti»", () => stampa.getByText("Grandezza minima del testo del flowchart", { exact: true }).isVisible());
-  await passo("la nota della grandezza minima", () => stampa.getByText("Per non scendere sotto questa grandezza, il flowchart va su più fogli.", { exact: true }).isVisible());
+  await passo("la nota della grandezza minima", () => stampa.getByText("È la grandezza dei caratteri, come in Word: da 6 a 12 pt. Per non scendere sotto quella scelta il flowchart va su più fogli. Solo se è troppo largo per il foglio il testo diventa più piccolo.", { exact: true }).isVisible());
 });
 
 test("SCENARIO il PNG troppo grande: il messaggio che dice che cosa fare, il canvas liberato anche nei rami di ripiego", async ({ page }) => {

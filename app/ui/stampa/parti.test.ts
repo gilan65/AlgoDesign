@@ -28,6 +28,7 @@ import { en } from "../../i18n/en";
 import { it } from "../../i18n/it";
 import { codiceDi } from "../genera/codice";
 import {
+  conLaParte,
   flowchartRistretti,
   fraseSenzaCodice,
   funzioniDellaStampa,
@@ -290,15 +291,28 @@ test("le regole dei fogli: una per sezione col verso e l'intestazione; i sei riq
   });
 });
 
+test("la spunta di una parte: gli affiancati mettono anche il flowchart e il codice, se ne vanno con loro, e tolti le lasciano; le altre parti non si toccano", () => {
+  const solo = { ...nessuna, dati: true };
+  const tre = { ...solo, flowchart: true, codice: true, affiancati: true };
+  expect(conLaParte(solo, "affiancati", true)).toEqual(tre);
+  expect(conLaParte(tre, "codice", false)).toEqual({ ...tre, codice: false, affiancati: false });
+  expect(conLaParte(tre, "flowchart", false)).toEqual({ ...tre, flowchart: false, affiancati: false });
+  expect(conLaParte(tre, "affiancati", false)).toEqual({ ...tre, affiancati: false });
+  expect(conLaParte(tre, "dati", false)).toEqual({ ...tre, dati: false });
+});
+
 test("la nota dei flowchart ristretti: singolare, plurale, nessuna con «Adatta al foglio» o senza ristretti", () => {
   const scala = 10.6 / (geometriaPredefinita.carattere * 0.75);
   const ristretto = (f: Funzione) => ({ ristretto: f.kind === "main" || f.name === "stelle", scala });
   const uno = flowchartRistretti([main, valido], { adatta: false, punti: 12 }, ristretto, geometriaPredefinita);
-  expect(notaDeiRistretti(uno, 12, it, "it")).toBe("A 12 punti il flowchart di «Programma principale» è più largo del foglio: si stampa più piccolo, a 10,6 punti.");
-  expect(notaDeiRistretti(uno, 12, en, "en")).toBe("At 12 points the flowchart of “Main program” is wider than the page: it is printed smaller, at 10.6 points.");
+  expect(notaDeiRistretti(uno, 12, it, "it")).toBe("Il flowchart di «Programma principale» è troppo largo per il foglio: la grandezza del testo sarà 10,6 pt invece di 12 pt. Puoi stampare lo stesso.");
+  expect(notaDeiRistretti(uno, 12, en, "en")).toBe("The flowchart of “Main program” is too wide for the page: the size of the text will be 10.6 pt instead of 12 pt. You can print anyway.");
   const due = flowchartRistretti(P.functions, { adatta: false, punti: 12 }, ristretto, geometriaPredefinita);
-  expect(notaDeiRistretti(due, 12, it, "it")).toBe("A 12 punti questi flowchart sono più larghi del foglio e si stampano più piccoli: Programma principale (10,6 punti), stelle (10,6 punti).");
+  expect(notaDeiRistretti(due, 12, it, "it")).toBe("Questi flowchart sono troppo larghi per il foglio e la grandezza del testo sarà minore di 12 pt: Programma principale (10,6 pt), stelle (10,6 pt). Puoi stampare lo stesso.");
   expect(flowchartRistretti(P.functions, { adatta: true, punti: 12 }, ristretto, geometriaPredefinita)).toEqual([]);
+  // Accanto al codice il flowchart ha mezzo foglio, e la nota dice quello.
+  expect(notaDeiRistretti(uno, 12, it, "it", true)).toBe("Il flowchart di «Programma principale» è troppo largo per mezzo foglio: la grandezza del testo sarà 10,6 pt invece di 12 pt. Puoi stampare lo stesso.");
+  expect(notaDeiRistretti(due, 12, en, "en", true)).toStartWith("These flowcharts are too wide for half a page and");
   expect(notaDeiRistretti([], 8, it, "it")).toBe("");
 });
 

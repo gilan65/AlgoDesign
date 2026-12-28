@@ -25,6 +25,11 @@
   margin: 0.2rem 0px 0px;
 }
 
+/* Il nome di una scelta senza casella, nel peso di quelle che ce l'hanno. */
+.nomeDellaVoce {
+  font-weight: 600;
+}
+
 .nota {
   display: block;
   font-size: var(--testo);
