@@ -207,6 +207,8 @@ test("i file delle licenze che la finestra nomina sono quelli del pacchetto, e i
   const licenze = elencoDelPacchetto.filter((v) => v.startsWith("LICEN")).sort();
   for (const testi of [it, en]) expect(nomina(`${testi.informazioniFile} ${testi.informazioniDocumenti}`)).toEqual(licenze);
   expect(licenze.length).toBe(3);
+  // Dove sono non si dice: sul Mac, copiata l'app in Applicazioni, accanto a lei non ci sono.
+  for (const testi of [it, en]) expect(`${testi.informazioniFile} ${testi.informazioniDocumenti}`).not.toMatch(/accanto|next to/);
   // Controllo positivo: un nome cambiato in un testo solo esce dall'appaiamento.
   const alterato = nomina(`${it.informazioniFile.replace("LICENZE-DI-TERZE-PARTI.txt", "LICENZE-DI-TERZE-PARTI")} ${it.informazioniDocumenti}`);
   expect(alterato).toEqual(["LICENSE", "LICENSE-DOCS", "LICENZE-DI-TERZE-PARTI"]);

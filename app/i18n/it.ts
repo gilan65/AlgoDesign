@@ -204,11 +204,15 @@ export const it = {
   recenteSparito: "Il file «{file}» non c'è più nella cartella «{cartella}»: è tolto dall'elenco.",
   // I gruppi della barra, in ordine di lavoro, il menu del progetto e quello dell'aiuto.
   menuProgetto: "Progetto",
+  menuProgettoSuggerimento: "Progetto: apre il menu per creare, aprire, salvare, esportare e stampare",
   gruppoViste: "Viste",
   gruppoApplicazione: "Applicazione",
   menuAiuto: "Aiuto",
+  menuAiutoSuggerimento: "Aiuto: apre il menu con le guide, gli esempi e il comando per segnalare un problema",
   // La finestra con le informazioni del prodotto: versione e data vengono da `ui/prodotto.ts`.
   segnalaComando: "Salva per segnalare un problema…",
+  /** Senza un'esecuzione da salvare, o mentre il programma avanza. */
+  segnalaComandoSpento: "Salva per segnalare un problema… (dopo un'esecuzione)",
   segnalaTitolo: "Salva per segnalare un problema",
   segnalaFrase: "Salva un file da dare a chi ti aiuta (l'insegnante) o da allegare a una segnalazione. Nulla viene inviato.",
   segnalaMostraContenuto: "Mostra il contenuto",
@@ -249,7 +253,7 @@ export const it = {
   informazioniVersione: "Versione {versione} (b{build}) {data}",
   informazioniProva: "È una versione beta: alcune funzioni mancano ancora e altre possono cambiare.",
   informazioniLicenza: "Licenza MIT · © 2026 Giuseppe Lancellotti",
-  informazioniFile: "Il testo della licenza è nel file LICENSE, accanto al programma; le librerie che AlgoDesign usa, con le loro licenze, sono nel file LICENZE-DI-TERZE-PARTI.txt.",
+  informazioniFile: "Il testo della licenza è nel file LICENSE; le librerie che AlgoDesign usa, con le loro licenze, sono nel file LICENZE-DI-TERZE-PARTI.txt.",
   informazioniDocumenti: "La guida per lo studente è distribuita con licenza Creative Commons Attribuzione 4.0 (CC BY 4.0), nel file LICENSE-DOCS.",
   // La finestra con la guida per lo studente, nella lingua dell'interfaccia: la voce del menu «Aiuto» (anche F1), la voce
   // che la apre sul primo progetto passo per passo, il titolo, l'indice dei capitoli.
@@ -1316,6 +1320,9 @@ export const it = {
   /** Il bordo sinistro della guida, che la allarga. */
   larghezzaDellaGuida: "Larghezza della guida",
   tracciaNumero: "#",
+  /** Il suggerimento sul nome di un gruppo di colonne, aperto e chiuso: {nome} la funzione, o il programma principale. */
+  tracciaStringiIlGruppo: "Stringe le colonne di «{nome}» in una sola",
+  tracciaRiapriIlGruppo: "Riapre le colonne di «{nome}»",
   tracciaLivello: "Livello",
   tracciaRegola: "Regola",
   tracciaRestituisce: "Restituisce",

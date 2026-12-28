@@ -646,6 +646,10 @@ textarea.campo {
   font-size: var(--testo);
 }
 
+.nomeIntero {
+  white-space: nowrap;
+}
+
 /* L'elenco dentro una nota (che cosa contiene il file per segnalare): rientrato poco, senza spazio sopra e sotto. */
 .elencoDellaNota {
   margin: 0.15rem 0 0;

@@ -166,10 +166,10 @@ function MenuDiUnaScelta({ id, nome, scelta }: { id: IdComando; nome: string; sc
  * 1093 × 614), e che a 1280 × 800 in italiano ne occupa già tre al 100%. */
 const RIGHE_MASSIME: Readonly<Record<ComandiDellaBarra, number>> = { "testo-sotto": 2, icone: 2, "icone-e-testo": 3 };
 
-/** I menu della barra: il pulsante (testo e icona) e le voci. */
+/** I menu della barra: il pulsante (testo, suggerimento, che comincia dal nome, e icona) e le voci. */
 const MENU = {
-  progetto: { testo: "menuProgetto", icona: "progetto", voci: VOCI_DEL_MENU },
-  aiuto: { testo: "menuAiuto", icona: "aiuto", voci: VOCI_DELL_AIUTO },
+  progetto: { testo: "menuProgetto", suggerimento: "menuProgettoSuggerimento", icona: "progetto", voci: VOCI_DEL_MENU },
+  aiuto: { testo: "menuAiuto", suggerimento: "menuAiutoSuggerimento", icona: "aiuto", voci: VOCI_DELL_AIUTO },
 } as const;
 
 /** Un menu della barra, «Progetto» o «Aiuto»: un pulsante che apre l'elenco delle voci, coi tasti accanto. Una voce non disponibile si
@@ -187,7 +187,7 @@ const MENU = {
  * finestra andava persa, 1 volta su 10). */
 function MenuDeiComandi({ menu, testi, azioni, stati, recenti }: { menu: keyof typeof MENU; testi: Dizionario; azioni: Azioni; stati: Stati; recenti?: Recenti }): ReactElement {
   const pulsante = useRef<HTMLButtonElement>(null);
-  const { testo, icona, voci } = MENU[menu];
+  const { testo, suggerimento: cheCosaApre, icona, voci } = MENU[menu];
   // Chiuso, il contenuto che sparisce è `inert`: non riceve nemmeno per un istante il fuoco che Ark gli dà al fotogramma dopo una voce scelta (all'apertura e a ogni voce
   // sotto il puntatore del mouse), quando la finestra aperta dalla voce l'ha già preso. Restituirlo (`fuocoAChiLAveva`) lo riportava indietro, ma dopo esserci entrato.
   const [aperto, setAperto] = useState(false);
@@ -209,7 +209,7 @@ function MenuDeiComandi({ menu, testi, azioni, stati, recenti }: { menu: keyof t
           );
       }}
     >
-      <Menu.Trigger ref={pulsante} className={`${stili.pulsante} ${stili.apreMenu}`} data-menu={menu} title={testi[testo]}>
+      <Menu.Trigger ref={pulsante} className={`${stili.pulsante} ${stili.apreMenu}`} data-menu={menu} title={testi[cheCosaApre]}>
         {icone[icona]}
         <span className={stili.testo} data-testo>
           {testi[testo]}

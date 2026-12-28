@@ -106,7 +106,7 @@ fn col_file_temporaneo<T>(cartella: &Path, usa: impl FnOnce(&Path) -> Result<T, 
     // Resta solo se una stampa di prima ha scritto dopo che non la si aspettava più.
     let _ = std::fs::remove_dir_all(cartella);
     std::fs::create_dir_all(cartella).map_err(Errore::sistema)?;
-    let esito = usa(&cartella.join("gruppo.pdf"));
+    let esito = usa(&cartella.join(FILE_DEL_GRUPPO));
     let _ = std::fs::remove_dir_all(cartella);
     esito
 }
@@ -206,9 +206,49 @@ fn nome_di_file(nome: &str) -> String {
     if fine == 0 { "AlgoDesign".to_owned() } else { pulito[..fine].to_owned() }
 }
 
+/// Come si chiama la cartella temporanea della stampa, prima del numero del processo.
+const NOME_DELLA_CARTELLA: &str = "algodesign-stampa-";
+/// Il file di un gruppo, dentro quella cartella.
+const FILE_DEL_GRUPPO: &str = "gruppo.pdf";
+
 /// La cartella temporanea della stampa di questo processo.
 fn cartella_della_stampa() -> PathBuf {
-    std::env::temp_dir().join(format!("algodesign-stampa-{}", std::process::id()))
+    std::env::temp_dir().join(format!("{NOME_DELLA_CARTELLA}{}", std::process::id()))
+}
+
+/// Toglie da `temporanee` le cartelle della stampa di processi che non ci sono più (`vivo`): un'app chiusa a forza mentre i
+/// fogli si preparano lascia la sua. Si toglie solo ciò che la stampa ci mette, il file del gruppo: una cartella con altro
+/// dentro, o un collegamento, resta dov'è.
+fn togli_le_abbandonate(temporanee: &Path, vivo: impl Fn(u32) -> bool) {
+    for voce in std::fs::read_dir(temporanee).into_iter().flatten().flatten() {
+        let nome = voce.file_name();
+        let Some(pid) = nome.to_str().and_then(|n| n.strip_prefix(NOME_DELLA_CARTELLA)).and_then(|n| n.parse().ok()) else { continue };
+        if vivo(pid) || !voce.file_type().is_ok_and(|t| t.is_dir()) {
+            continue;
+        }
+        let _ = std::fs::remove_file(voce.path().join(FILE_DEL_GRUPPO));
+        // Con altro dentro la cartella non è vuota, e questo non la toglie.
+        let _ = std::fs::remove_dir(voce.path());
+    }
+}
+
+/// All'avvio: via le cartelle della stampa rimaste da un'app chiusa a forza.
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+pub fn togli_le_cartelle_abbandonate() {
+    togli_le_abbandonate(&std::env::temp_dir(), processo_vivo);
+}
+
+/// Il processo c'è ancora (anche di un altro utente).
+#[cfg(target_os = "linux")]
+fn processo_vivo(pid: u32) -> bool {
+    Path::new(&format!("/proc/{pid}")).exists()
+}
+
+#[cfg(target_os = "macos")]
+fn processo_vivo(pid: u32) -> bool {
+    // SAFETY: il segnale 0 non arriva a nessuno: chiede solo se il processo c'è.
+    let c_e = unsafe { libc::kill(pid as libc::pid_t, 0) } == 0;
+    c_e || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
 }
 
 /// Aspetta la fine della stampa di un gruppo, al massimo `limite`.
@@ -401,6 +441,35 @@ mod prove {
         assert_eq!(s.gruppo(&cartella, "contenuto", 0, scrive(CONTENUTO)), Ok(1));
         assert!(!cartella.exists());
         assert_eq!(s.gruppi().contenuto.len(), 1);
+        std::fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
+    fn le_cartelle_di_un_app_chiusa_a_forza_si_tolgono_al_riavvio() {
+        let base = crate::cartella_di_prova("stampa-abbandonate");
+        let crea = |nome: &str, file: Option<&str>| {
+            std::fs::create_dir_all(base.join(nome)).unwrap();
+            if let Some(f) = file {
+                std::fs::write(base.join(nome).join(f), b"%PDF").unwrap();
+            }
+        };
+        crea("algodesign-stampa-11", None);
+        crea("algodesign-stampa-12", Some("gruppo.pdf"));
+        // Di un'app ancora aperta; con un file che la stampa non scrive; di altri programmi, o con un nome che non è il nostro.
+        crea("algodesign-stampa-13", Some("gruppo.pdf"));
+        crea("algodesign-stampa-14", Some("appunti.txt"));
+        crea("algodesign-stampa-15b", None);
+        crea("altro-programma-11", None);
+        std::fs::write(base.join("algodesign-stampa-16"), b"un file").unwrap();
+        togli_le_abbandonate(&base, |pid| pid == 13);
+        let mut restano: Vec<_> = std::fs::read_dir(&base).unwrap().map(|v| v.unwrap().file_name().into_string().unwrap()).collect();
+        restano.sort();
+        assert_eq!(restano, ["algodesign-stampa-13", "algodesign-stampa-14", "algodesign-stampa-15b", "algodesign-stampa-16", "altro-programma-11"]);
+        assert!(base.join("algodesign-stampa-13").join("gruppo.pdf").exists());
+        // Questo processo c'è; senza la cartella delle temporanee non succede nulla.
+        #[cfg(any(target_os = "macos", target_os = "linux"))]
+        assert!(processo_vivo(std::process::id()));
+        togli_le_abbandonate(&base.join("non c'è"), |_| false);
         std::fs::remove_dir_all(&base).unwrap();
     }
 

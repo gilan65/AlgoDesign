@@ -1,18 +1,18 @@
 /* L'avviso della copia in Applicazioni (solo sul Mac, con AlgoDesign aperta dal disco del `.dmg`): in cima alla finestra,
    sopra la barra e larga quanto lei. L'aspetto è quello della striscia della pausa (`Applicazione.module.css`): gialla col
-   bordo arancione, alta almeno una riga (30 pixel), il testo che va a capo intero; i pulsanti a destra come il suo
-   interruttore «Ultimo passo». Non blocca nulla: sotto, la finestra resta tutta usabile. */
+   bordo arancione, alta almeno una riga (30 pixel), il testo che va a capo intero; i pulsanti subito dopo il testo, non a
+   destra come il suo interruttore «Ultimo passo»: lì al primo avvio stanno le notifiche di macOS, che li coprivano. Non blocca nulla: sotto, la finestra resta tutta usabile. */
 .copiaInApplicazioni {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: 8px;
+  column-gap: 24px;
   row-gap: 4px;
   box-sizing: border-box;
   min-height: 30px;
   /* Fino ai bordi della finestra, sopra il margine dell'app (`.applicazione`, 0,5rem). */
   margin: -0.5rem -0.5rem 0px;
-  padding: 2px 8px 2px 12px;
+  padding: 3px 8px 3px 12px;
   font-size: var(--testo);
   line-height: 1.36;
   color: var(--esecuzione-testo);
@@ -28,7 +28,7 @@
 }
 
 .testoDellaCopia {
-  flex: 1 1 20rem;
+  flex: 0 1 auto;
   min-width: 0px;
   overflow-wrap: anywhere;
 }

@@ -235,6 +235,26 @@ test("[Stampa] tutte le parti del riferimento della tappa 3: le predefinite, le 
   expect(await page.evaluate(() => document.adoptedStyleSheets.length)).toBe(prima);
 });
 
+test("[Stampa] il nome proposto per il PDF è quello del progetto, senza i caratteri che un nome di file non ammette, e solo mentre si stampa", async ({ page }) => {
+  // Il motore di Windows propone il titolo della pagina.
+  await page.addInitScript(() => {
+    (window as unknown as { __titoli__: string[] }).__titoli__ = [];
+    window.print = () => {
+      (window as unknown as { __titoli__: string[] }).__titoli__.push(document.title);
+    };
+  });
+  const titoli = () => page.evaluate(() => (window as unknown as { __titoli__: string[] }).__titoli__);
+  const testo = JSON.stringify({ ...progetto, metadata: { ...progetto.metadata, name: "Media: prova 1/2" } });
+  await apriVuota(page, { lingua: "it" }, { argomento: PERCORSO, file: { [PERCORSO]: testo } });
+  await expect(page.getByRole("status")).toHaveText(riempi(it.apertoIl, { file: "media voti.algo" }));
+  const prima = await page.title();
+  await (await voceDelMenu(page, it.stampa)).click();
+  await finestra(page).getByRole("button", { name: it.stampa, exact: true }).click();
+  await expect.poll(titoli).toEqual(["Media prova 12"]);
+  await dopoLaStampa(page);
+  expect(await page.title()).toBe(prima);
+});
+
 test("[Stampa] i dati di un programma coi record: una tabella per record in cima, coi campi e il loro tipo; poi le costanti comuni e i dati, con la tabella e il record come tipi", async ({ page }) => {
   test.setTimeout(120_000);
   const percorso = "C:\\Documenti\\vettore-di-record.algo";

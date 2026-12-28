@@ -30,7 +30,7 @@ Nel dubbio segnala: una segnalazione di troppo costa poco, e chi corregge può r
 Tre controlli, che chiedono pochi minuti:
 
 - **La versione.** Dal menu **Aiuto**, **Informazioni su AlgoDesign** dice la tua. Se sulla pagina del progetto, https://www.lancellotti.info/AlgoDesign/, ce n'è una più recente, riprova con quella: il malfunzionamento può essere già corretto.
-- **I difetti noti.** Le note di rilascio, il file `NOTE-DI-RILASCIO.md` accanto al programma, hanno la parte «Difetti noti»: quelli già conosciuti e non ancora corretti. Se il tuo è lì, non serve segnalarlo, a meno che tu non abbia qualcosa da aggiungere.
+- **I difetti noti.** Le note di rilascio, il file `NOTE-DI-RILASCIO.md` accanto all'applicazione, hanno la parte «Difetti noti»: quelli già conosciuti e non ancora corretti. Se il tuo è lì, non serve segnalarlo, a meno che tu non abbia qualcosa da aggiungere.
 - **Le segnalazioni aperte.** In https://github.com/gilan65/AlgoDesign/issues cerca una parola di ciò che hai visto. Se c'è già la stessa segnalazione, aggiungi lì un commento col tuo file e con ciò che ti aspettavi, invece di aprirne una nuova.
 
 Per aprire una segnalazione serve un account GitHub, gratuito, che si crea su https://github.com/signup. Le pagine di GitHub sono in inglese; la segnalazione si può scrivere in italiano o in inglese.

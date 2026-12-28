@@ -115,6 +115,15 @@
   text-overflow: ellipsis;
 }
 
+/* Il testo del nome, che `nomiDeiGruppiInVista` sposta e taglia nella parte del gruppo che si vede. */
+.testoDelGruppo {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
 .nomeDelGruppo:hover {
   background: var(--colore-sopra);
 }

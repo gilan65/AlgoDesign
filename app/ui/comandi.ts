@@ -88,7 +88,7 @@ export const catalogo = {
   // Attiva e disattiva la registrazione delle esecuzioni: c'è sempre, e il testo dice che cosa farà (lo dà lo stato).
   registra: { testo: "registraAttiva", icona: "registra", gruppo: "applicazione", posti: ["menu"] },
   // Salva il file per una segnalazione, dopo averne mostrato il testo: c'è finché c'è un'esecuzione ferma, o una registrata.
-  segnala: { testo: "segnalaComando", icona: "segnala", gruppo: "applicazione", posti: ["menu"] },
+  segnala: { testo: "segnalaComando", testoSpento: "segnalaComandoSpento", icona: "segnala", gruppo: "applicazione", posti: ["menu"] },
   informazioni: { testo: "informazioni", icona: "informazioni", gruppo: "applicazione", posti: ["menu"] },
   riduci: { testo: "zoomRiduci", icona: "riduci", suggerimento: "zoomRiduciSuggerimento", gruppo: "zoom", posti: ["riga di stato"] },
   cento: { testo: "zoomCento", icona: "cento", suggerimento: "zoomCentoSuggerimento", gruppo: "zoom", posti: ["riga di stato"] },

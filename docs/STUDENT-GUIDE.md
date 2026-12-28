@@ -23,7 +23,7 @@ Every command can also be given from the keyboard: Tab moves from one element to
 
 ## 3. The first project, step by step <!-- #per-cominciare -->
 
-As an example, a program that reads a whole number and writes whether it is even or odd. The same example, with a figure for each step, is in the getting started guide, `GETTING-STARTED.md`, which in the package is next to the program, in the repository in the `docs` folder.
+As an example, a program that reads a whole number and writes whether it is even or odd. The same example, with a figure for each step, is in the getting started guide, `GETTING-STARTED.md`, which in the package is next to the application, in the repository in the `docs` folder.
 
 ### The project
 
@@ -288,7 +288,7 @@ A procedure or a function also has its own test cases, which test it on its own:
 
 ## 8. The generated code
 
-The **Code** button, in the group of the views, opens on the right of the flowchart the panel of the **generated code**, with the tabs of the languages: at first **Pseudocode** (in the language of the interface), **Python** and **C**, but which languages have a tab, and in what order, is chosen in the Settings (§14); at the start the first one is shown. The code follows every change of the flowchart; with a project that has errors, instead of the code there is the invitation to fix them. A long line does not wrap: the code box scrolls sideways, with the scroll bar in view. “Code” and “Table” take turns in the same panel. Among the languages that can be turned on in the Settings there is also **Academic**, the pseudocode of the school selections of the Italian Olympiad in Informatics: how to use it for practice is explained in the guide to “Academic”, the file `GUIDA-AD-ACCADEMICO.md` (in Italian), which in the package is next to the program (and also in the package of the `algodesign-tools` tool), in the repository in the `docs` folder. **TypeScript** is turned on in the same way, and it runs with Node.js (see below).
+The **Code** button, in the group of the views, opens on the right of the flowchart the panel of the **generated code**, with the tabs of the languages: at first **Pseudocode** (in the language of the interface), **Python** and **C**, but which languages have a tab, and in what order, is chosen in the Settings (§14); at the start the first one is shown. The code follows every change of the flowchart; with a project that has errors, instead of the code there is the invitation to fix them. A long line does not wrap: the code box scrolls sideways, with the scroll bar in view. “Code” and “Table” take turns in the same panel. Among the languages that can be turned on in the Settings there is also **Academic**, the pseudocode of the school selections of the Italian Olympiad in Informatics: how to use it for practice is explained in the guide to “Academic”, the file `GUIDA-AD-ACCADEMICO.md` (in Italian), which in the package is next to the application (and also in the package of the `algodesign-tools` tool), in the repository in the `docs` folder. **TypeScript** is turned on in the same way, and it runs with Node.js (see below).
 
 During the run with Step or with Animate the code highlights the line (or the lines) of the current block; with Run, the line where the run stops on a breakpoint or on an error. This way you see, action by action, what each block corresponds to.
 
@@ -577,11 +577,11 @@ If AlgoDesign does something it should not, it can be reported so that it gets f
 2. If the malfunction can be repeated, choose **Turn on execution recording**, repeat what you did and save again: the second file is more detailed. The status bar says “Recording” and how many executions there are: the first is the last one made before turning it on, which counts too (“1 execution (the one just made)”); the runs are only in memory and are lost on closing. Attach the second file if the malfunction happened again, otherwise the first.
 3. Open https://github.com/gilan65/AlgoDesign/issues/new, write what you did and what you expected and attach the file. AlgoDesign sends nothing on its own. A report is public, and the file contains the project: read it first.
 
-The whole path is in the guide to reporting a malfunction, `GUIDE-TO-REPORTING-A-MALFUNCTION.md`, which in the package sits next to the program, in the repository in the `docs` folder.
+The whole path is in the guide to reporting a malfunction, `GUIDE-TO-REPORTING-A-MALFUNCTION.md`, which in the package sits next to the application, in the repository in the `docs` folder.
 
 ## 16. On the Mac
 
-On the Mac AlgoDesign works the same way, with the Mac keys. With the mouse pointer on a button, the hint already writes the Mac key: for example “Save (⌘S)”. How to download it, how to open it the first time and what stays on the Mac is told by the `ALGODESIGN-FOR-MAC.md` file, next to the program.
+On the Mac AlgoDesign works the same way, with the Mac keys. With the mouse pointer on a button, the hint already writes the Mac key: for example “Save (⌘S)”. How to download it, how to open it the first time and what stays on the Mac is told by the `ALGODESIGN-FOR-MAC.md` file, in the downloaded file, further down in the window with the steps.
 
 ### The keys
 
@@ -627,7 +627,7 @@ Opened from the downloaded file, AlgoDesign offers at the top of its window to p
 
 The preferences, the examples and the data of the window are in the user's Library, in four places with the name `io.github.gilan65.algodesign`. To remove them, in the Finder choose “Go”, “Go to Folder…”, type `~/Library` and move to the Trash `Application Support/io.github.gilan65.algodesign`, `Caches/io.github.gilan65.algodesign`, `WebKit/io.github.gilan65.algodesign` and `Preferences/io.github.gilan65.algodesign.plist`.
 
-How to download and start the program is in the `README.md` file; on Linux also in the `ALGODESIGN-FOR-LINUX.md` file, on the Mac in the `ALGODESIGN-FOR-MAC.md` file, next to the program (further down in the window with the steps).
+How to download and start the program is in the `README.md` file; on Linux also in the `ALGODESIGN-FOR-LINUX.md` file, on the Mac in the `ALGODESIGN-FOR-MAC.md` file, next to the application (further down in the window with the steps).
 
 ## 17. License of this guide
 

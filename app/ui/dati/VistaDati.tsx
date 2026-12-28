@@ -33,7 +33,7 @@ import { bozzaDi, type BozzaDelDato, type Natura } from "./bozza";
 import { campiDelDato, nomiDelleNature, SchedaDelDato, Segnalazioni } from "./CampiDelDato";
 import { useRigaSopraGliErrori } from "./inVista";
 import { azioniDellaRiga, MenuDellaRiga } from "./MenuDellaRiga";
-import { NomeDelDato } from "./NomeDelDato";
+import { NomeDelDato, TipoDelDato } from "./NomeDelDato";
 import { chiaveDellaRiga, rigaDelDato } from "./righe";
 import { TabellaDeiRecord, type ModificaDeiRecord } from "./TabellaDeiRecord";
 import stili from "./VistaDati.module.css";
@@ -386,7 +386,9 @@ function Tabella({
                 <th scope="row" aria-label={nomeDellaCella(suoi, dato.name)}>
                   {conIlSegno(suoi, <NomeDelDato nome={riga.nome} />)}
                 </th>
-                <td>{riga.tipo}</td>
+                <td>
+                  <TipoDelDato tipo={riga.tipo} />
+                </td>
                 <td>{dato.parameter === undefined ? riga.natura : testi[nomiDelleNature[dato.parameter]]}</td>
                 {!parametri && <Attributo valore={riga.iniziale} testi={testi} codice />}
                 {!parametri && <Attributo valore={riga.ruolo} testi={testi} />}

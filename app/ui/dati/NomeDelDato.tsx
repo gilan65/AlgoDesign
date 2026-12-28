@@ -1,5 +1,6 @@
 // Il nome di un dato, o di un record, nella sua riga: su una riga se c'è posto; dove non ci sta va a capo dopo un trattino
-// basso («misura_secondo_» e «lato»), prima che a metà parola.
+// basso («misura_secondo_» e «lato»), prima che a metà parola. Lo stesso per il nome di un record dentro il tipo di un dato
+// («vettore di 5 Processo»): le parole corte restano intere.
 import { Fragment, type ReactElement } from "react";
 import stili from "./VistaDati.module.css";
 
@@ -20,5 +21,20 @@ export function NomeDelDato({ nome }: { nome: string }): ReactElement {
         </Fragment>
       ))}
     </span>
+  );
+}
+
+/** Il tipo di un dato: le sue parole, e il nome lungo di un record come nella colonna dei nomi (senza, teneva la colonna larga
+ * quanto lui e le altre uscivano dal pannello). */
+export function TipoDelDato({ tipo }: { tipo: string }): ReactElement {
+  return (
+    <>
+      {tipo.split(" ").map((parola, k) => (
+        <Fragment key={k}>
+          {k > 0 && " "}
+          {[...parola].length > NOME_CORTO ? <NomeDelDato nome={parola} /> : parola}
+        </Fragment>
+      ))}
+    </>
   );
 }

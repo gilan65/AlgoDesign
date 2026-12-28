@@ -140,6 +140,7 @@ import { FlowchartVuoto } from "./disegno/FlowchartVuoto";
 import { bozzaDi as bozzaDelDato, conIlValoreDi, datoDaBozza, intero, stessoDato, type BozzaDelDato, type Natura } from "./dati/bozza";
 import { tipoDelDato } from "./dati/righe";
 import { ConfermaEliminazione, testiDelDato, type DaEliminare } from "./dati/ConfermaEliminazione";
+import { useBarraSoloSeServe } from "./dati/inVista";
 import { MenuNelPunto } from "./dati/MenuDellaRiga";
 import { chiaveDellaRiga, VistaDati, type Segni } from "./dati/VistaDati";
 import { bozzaDelRecord, recordDaBozza, stessoRecord, type BozzaDelRecord } from "./dati/record";
@@ -454,6 +455,7 @@ export function Applicazione({
   const tela = useRef<HTMLElement>(null);
   const pannello = useRef<HTMLElement>(null);
   const idPannello = useId();
+  useBarraSoloSeServe(pannello);
   const testi = dizionari[lingua];
   // La misura del canvas, se chi monta l'app non ne dà un'altra (le prove sotto happy-dom, che il canvas non ce l'ha).
   const misuraDelTesto = useMemo(() => misura ?? misuraDelCanvas(), [misura]);
@@ -2351,6 +2353,9 @@ export function Applicazione({
       setStaStampando(false);
     }
   }
+  /** Il nome proposto per il PDF: quello del progetto, senza i caratteri che un nome di file non ammette. Gli altri comandi, se il
+   * nome cambia, lo dicono prima; qui no, perché serve solo a chi salva un PDF e non a chi stampa sulla carta. */
+  const nomeDelPdf = (p: Progetto) => baseProposta(p.metadata.name, testi.ripiegoDelNomeDelFile);
   async function preparaEStampa(s: ScelteDiStampa, pronta: () => void): Promise<void> {
     const funzioni = funzioniDellaStampa(progetto, mostrata.id, s.tutte);
     const conSegni = inEsecuzione && s.segni;
@@ -2398,7 +2403,7 @@ export function Applicazione({
     };
     if (siStampaAGruppi())
       try {
-        await stampaAGruppi({ sezioni, nome: progetto.metadata.name, mostra, righe: (fogli) => righeDeiFogli(sezioni, fogli, testi, s, dataDellaStampa(quando, lingua)), pronta });
+        await stampaAGruppi({ sezioni, nome: nomeDelPdf(progetto), mostra, righe: (fogli) => righeDeiFogli(sezioni, fogli, testi, s, dataDellaStampa(quando, lingua)), pronta });
       } finally {
         setStampata(null);
       }
@@ -2414,7 +2419,13 @@ export function Applicazione({
     if (stampata?.vista.genere !== "intera") return;
     const dopo = () => setStampata(null);
     window.addEventListener("afterprint", dopo);
-    return () => window.removeEventListener("afterprint", dopo);
+    // Il motore di Windows propone per il PDF il titolo della pagina: finché si stampa è il nome del progetto.
+    const titolo = document.title;
+    document.title = nomeDelPdf(stampata.progetto);
+    return () => {
+      window.removeEventListener("afterprint", dopo);
+      document.title = titolo;
+    };
   }, [stampata]);
   /** Il flowchart della scheda mostrata, com'è adesso, nel file che l'utente sceglie (e, se il file c'è e la finestra del
    * sistema non l'ha confermato, se sostituirlo): l'SVG del nucleo coi colori del tema chiaro, nel modo scelto, coi segni

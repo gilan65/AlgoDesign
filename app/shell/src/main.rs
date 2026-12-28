@@ -77,6 +77,8 @@ fn main() {
         .setup(|app| {
             #[cfg(target_os = "macos")]
             menu::aggancia_l_uscita(app.handle());
+            #[cfg(any(target_os = "macos", target_os = "linux"))]
+            stampa::togli_le_cartelle_abbandonate();
             let appimage = if cfg!(target_os = "linux") { std::env::var_os("APPIMAGE").map(PathBuf::from) } else { None };
             let portabile = cartella_portabile(&std::env::current_exe()?, appimage.as_deref());
 

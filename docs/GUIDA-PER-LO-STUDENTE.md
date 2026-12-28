@@ -23,7 +23,7 @@ Ogni comando si dà anche da tastiera: Tab porta da un elemento all'altro, Invio
 
 ## 3. Il primo progetto, passo per passo <!-- #per-cominciare -->
 
-Come esempio, un programma che legge un numero intero e scrive se è pari o dispari. Lo stesso esempio, con le figure di ogni passo, è nella guida «per cominciare», `PER-COMINCIARE.md`, che nel pacchetto sta accanto al programma, nel repository nella cartella `docs`.
+Come esempio, un programma che legge un numero intero e scrive se è pari o dispari. Lo stesso esempio, con le figure di ogni passo, è nella guida «per cominciare», `PER-COMINCIARE.md`, che nel pacchetto sta accanto all'applicazione, nel repository nella cartella `docs`.
 
 ### Il progetto
 
@@ -288,7 +288,7 @@ Anche una procedura o una funzione ha i suoi test, che la provano da sola: il §
 
 ## 8. Il codice generato
 
-Il pulsante **Codice**, nel gruppo delle viste, apre a destra del flowchart la colonna del **codice generato**, con le schede dei linguaggi: di partenza **Pseudocodice** (nella lingua dell'interfaccia), **Python** e **C**, ma quali linguaggi hanno una scheda, e in che ordine, si sceglie nelle Impostazioni (§14); all'avvio si vede la prima. Il codice segue ogni modifica del flowchart; con un progetto che ha errori, al posto del codice c'è l'invito a correggerli. Una riga lunga non va a capo: il riquadro del codice scorre di lato, con la barra di scorrimento in vista. «Codice» e «Tabella» si alternano nella stessa colonna. Fra i linguaggi che si attivano nelle Impostazioni c'è anche **Accademico**, lo pseudocodice delle Selezioni scolastiche delle Olimpiadi di Informatica: come si usa per allenarsi lo spiega la guida ad «Accademico», il file `GUIDA-AD-ACCADEMICO.md`, che nel pacchetto sta accanto al programma (e anche nel pacchetto dello strumento `algodesign-tools`), nel repository nella cartella `docs`. Si attiva allo stesso modo il **TypeScript**, che si esegue con Node.js (più sotto).
+Il pulsante **Codice**, nel gruppo delle viste, apre a destra del flowchart la colonna del **codice generato**, con le schede dei linguaggi: di partenza **Pseudocodice** (nella lingua dell'interfaccia), **Python** e **C**, ma quali linguaggi hanno una scheda, e in che ordine, si sceglie nelle Impostazioni (§14); all'avvio si vede la prima. Il codice segue ogni modifica del flowchart; con un progetto che ha errori, al posto del codice c'è l'invito a correggerli. Una riga lunga non va a capo: il riquadro del codice scorre di lato, con la barra di scorrimento in vista. «Codice» e «Tabella» si alternano nella stessa colonna. Fra i linguaggi che si attivano nelle Impostazioni c'è anche **Accademico**, lo pseudocodice delle Selezioni scolastiche delle Olimpiadi di Informatica: come si usa per allenarsi lo spiega la guida ad «Accademico», il file `GUIDA-AD-ACCADEMICO.md`, che nel pacchetto sta accanto all'applicazione (e anche nel pacchetto dello strumento `algodesign-tools`), nel repository nella cartella `docs`. Si attiva allo stesso modo il **TypeScript**, che si esegue con Node.js (più sotto).
 
 Durante l'esecuzione con Passo o con l'Animata il codice evidenzia la riga (o le righe) del blocco corrente; con Esegui, la riga dove l'esecuzione si ferma su un punto di interruzione o su un errore. Così si vede, azione per azione, a che cosa corrisponde ogni blocco.
 
@@ -577,11 +577,11 @@ Se AlgoDesign fa qualcosa che non dovrebbe, lo si può segnalare perché venga c
 2. Se il malfunzionamento si può ripetere, scegli **Attiva la registrazione delle esecuzioni**, ripeti ciò che hai fatto e salva di nuovo: il secondo file è più dettagliato. La riga di stato dice «In registrazione» e quante esecuzioni ci sono: la prima è l'ultima fatta prima di attivarla, che conta anche lei («1 esecuzione (quella appena fatta)»); le esecuzioni stanno solo in memoria e alla chiusura si perdono. Allega il secondo file se il malfunzionamento si è ripetuto, altrimenti il primo.
 3. Apri https://github.com/gilan65/AlgoDesign/issues/new, scrivi che cosa hai fatto e che cosa ti aspettavi e allega il file. AlgoDesign non invia nulla da solo. Una segnalazione è pubblica, e il file contiene il progetto: rileggilo prima.
 
-Tutto il percorso è nella guida per segnalare un malfunzionamento, `GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md`, che nel pacchetto sta accanto al programma, nel repository nella cartella `docs`.
+Tutto il percorso è nella guida per segnalare un malfunzionamento, `GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md`, che nel pacchetto sta accanto all'applicazione, nel repository nella cartella `docs`.
 
 ## 16. Sul Mac
 
-Sul Mac AlgoDesign funziona allo stesso modo, con i tasti del Mac. Col puntatore del mouse su un pulsante, il suggerimento scrive già il tasto del Mac: per esempio «Salva (⌘S)». Come si scarica, come si apre la prima volta e che cosa resta sul Mac lo dice il file `ALGODESIGN-PER-MAC.md`, accanto al programma.
+Sul Mac AlgoDesign funziona allo stesso modo, con i tasti del Mac. Col puntatore del mouse su un pulsante, il suggerimento scrive già il tasto del Mac: per esempio «Salva (⌘S)». Come si scarica, come si apre la prima volta e che cosa resta sul Mac lo dice il file `ALGODESIGN-PER-MAC.md`, nel file scaricato, più in basso nella finestra coi passi.
 
 ### I tasti
 
@@ -627,7 +627,7 @@ Aperta dal file scaricato, AlgoDesign propone in cima alla sua finestra di mette
 
 Le preferenze, gli esempi e i dati della finestra stanno nella Libreria dell'utente, in quattro posti col nome `io.github.gilan65.algodesign`. Per toglierli, nel Finder si sceglie «Vai», «Vai alla cartella…», si scrive `~/Library` e si spostano nel Cestino `Application Support/io.github.gilan65.algodesign`, `Caches/io.github.gilan65.algodesign`, `WebKit/io.github.gilan65.algodesign` e `Preferences/io.github.gilan65.algodesign.plist`.
 
-Come si scarica e si avvia il programma è nel file `LEGGIMI.md`; su Linux anche nel file `ALGODESIGN-PER-LINUX.md`, sul Mac nel file `ALGODESIGN-PER-MAC.md`, accanto al programma (più in basso nella finestra coi passi).
+Come si scarica e si avvia il programma è nel file `LEGGIMI.md`; su Linux anche nel file `ALGODESIGN-PER-LINUX.md`, sul Mac nel file `ALGODESIGN-PER-MAC.md`, accanto all'applicazione (più in basso nella finestra coi passi).
 
 ## 17. Licenza di questa guida
 

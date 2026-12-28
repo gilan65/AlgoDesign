@@ -221,7 +221,7 @@ test("SCENARIO i test: il nome, la frase, il riepilogo, l'output nella riga, i c
 
 test("SCENARIO gli altri rilievi del giro: segnalare un problema, i dati di una funzione, Importa, il segno del dato", async ({ page }) => {
   await apriVuota(page, { lingua: "it" });
-  await passo("«Salva per segnalare un problema…» nel menu «Aiuto»", async () => (await (await voceDellAiuto(page, "Salva per segnalare un problema…")).count()) === 1);
+  await passo("«Salva per segnalare un problema…» nel menu «Aiuto», spenta col suo perché", async () => (await (await voceDellAiuto(page, "Salva per segnalare un problema… (dopo un'esecuzione)")).count()) === 1);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Aggiungi un dato", exact: true }).click();
   const nome = page.getByRole("textbox", { name: "Nome", exact: true });

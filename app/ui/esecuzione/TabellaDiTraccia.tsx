@@ -731,11 +731,19 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
     }
     aColonneIntere(c, k);
   }, [ultima, versione, visibile, JSON.stringify(colonneInVista)]);
+  // Il nome di un gruppo nella parte del gruppo che si vede: a ogni disegno (le colonne cambiano larghezza), dopo che la
+  // tabella è scorsa fino alla colonna del passo, e a ogni scorrimento.
+  useLayoutEffect(() => {
+    if (conGruppi && visibile && contenitore.current) nomiDeiGruppiInVista(contenitore.current);
+  });
   useLayoutEffect(() => {
     const c = contenitore.current;
     const k = coda.current;
     if (!c || !k || !visibile) return;
-    const osservatore = new ResizeObserver(() => aColonneIntere(c, k));
+    const osservatore = new ResizeObserver(() => {
+      aColonneIntere(c, k);
+      nomiDeiGruppiInVista(c);
+    });
     osservatore.observe(c);
     return () => osservatore.disconnect();
   }, [visibile]);
@@ -1117,7 +1125,8 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
         className={stili.scorre}
         data-ferme={ferme}
         style={larghezze}
-        onScroll={() => {
+        onScroll={(e) => {
+          if (conGruppi) nomiDeiGruppiInVista(e.currentTarget);
           if (!inParte) return;
           cancelAnimationFrame(prossimoGiro.current);
           prossimoGiro.current = requestAnimationFrame(misuraLaVista);
@@ -1147,10 +1156,12 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
                       className={stili.gruppo}
                       data-chiusa={g.voci[0]!.genere === "chiuso" ? chiaveDelChiuso(g.blocco) : undefined}
                     >
-                      <button type="button" className={stili.nomeDelGruppo} aria-expanded={g.voci[0]!.genere !== "chiuso"} data-gruppo-di={g.blocco} onClick={() => apriOChiudi(g.blocco!)}>
+                      <button type="button" className={stili.nomeDelGruppo} aria-expanded={g.voci[0]!.genere !== "chiuso"} data-gruppo-di={g.blocco} title={riempi(g.voci[0]!.genere === "chiuso" ? testi.tracciaRiapriIlGruppo : testi.tracciaStringiIlGruppo, { nome: nomeDelGruppo(g.blocco) })} onClick={() => apriOChiudi(g.blocco!)}>
                         {/* Le colonne si aprono di lato, non lì sotto. */}
-                        <SegnoDiApertura aperto={g.voci[0]!.genere !== "chiuso"} diLato prima />
-                        {nomeDelGruppo(g.blocco)}
+                        <span className={stili.testoDelGruppo} data-nome-del-gruppo="">
+                          <SegnoDiApertura aperto={g.voci[0]!.genere !== "chiuso"} diLato prima />
+                          {nomeDelGruppo(g.blocco)}
+                        </span>
                       </button>
                     </th>
                   ),
@@ -1286,6 +1297,33 @@ function bordoDelleFerme(c: HTMLElement, tranne: HTMLElement | null): number {
   return intestazioni(c)
     .filter((h) => h !== tranne && ferma(h))
     .reduce((x, h) => Math.max(x, h.getBoundingClientRect().right), c.getBoundingClientRect().left);
+}
+
+/** Il riempimento ai lati del nome di un gruppo (`.nomeDelGruppo`). */
+const LATO_DEL_NOME = 6;
+
+/** Il nome di ogni gruppo comincia dove il gruppo si vede (dopo le colonne ferme) e, se non ci sta, finisce coi puntini
+ * prima del bordo della tabella: quando la tabella scorre di lato restava sotto le colonne ferme, e se ne leggeva la fine. Lo
+ * spazio che il nome tagliato lascia resta come margine: la larghezza delle colonne non dipende da quanto se ne vede. */
+function nomiDeiGruppiInVista(c: HTMLElement): void {
+  const nomi = [...c.querySelectorAll<HTMLElement>("[data-nome-del-gruppo]")];
+  if (nomi.length === 0) return;
+  const ferme = bordoDelleFerme(c, null);
+  const fine = c.getBoundingClientRect().left + c.clientWidth;
+  // Prima tutte le misure, poi tutte le scritture: una lettura dopo una scrittura rifarebbe il conto della pagina.
+  const misure = nomi.map((n) => {
+    const r = n.parentElement!.getBoundingClientRect();
+    const testo = document.createRange();
+    testo.selectNodeContents(n);
+    const inizio = Math.max(0, ferme - r.left);
+    return { n, r, inizio, posto: Math.min(r.right, fine) - r.left - inizio - 2 * LATO_DEL_NOME, intero: testo.getBoundingClientRect().width };
+  });
+  for (const { n, inizio, posto, intero } of misure) {
+    // Fuori vista, o con lo spazio che basta: il nome intero al suo posto.
+    const taglia = posto > 0 && posto < intero;
+    const scrivi = { left: posto > 0 && inizio > 0 ? `${inizio}px` : "", maxWidth: taglia ? `${posto}px` : "", marginRight: taglia ? `${intero - posto}px` : "" };
+    for (const p of ["left", "maxWidth", "marginRight"] as const) if (n.style[p] !== scrivi[p]) n.style[p] = scrivi[p];
+  }
 }
 
 /** Se una colonna comincia sotto le colonne ferme e finisce dopo di loro (i valori senza il nome), la tabella scorre fino

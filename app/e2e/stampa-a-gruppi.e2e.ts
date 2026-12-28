@@ -117,6 +117,14 @@ for (const s of SISTEMI)
       await expect(page.locator("[data-stampa]")).toHaveCount(0);
     });
 
+    test(`[Stampa a gruppi] su ${s.nome}: il nome proposto non ha i caratteri che un nome di file non ammette`, async ({ page }) => {
+      const altro = JSON.parse(TESTO) as { metadata: { name: string } };
+      altro.metadata.name = "Media: prova 1/2";
+      await conIlGuscio(page, {}, {}, JSON.stringify(altro));
+      await stampa(page, []);
+      await expect.poll(async () => (await chiamate(page)).at(-1)).toMatchObject({ comando: "pannello", nome: "Media prova 12" });
+    });
+
     test(`[Stampa a gruppi] su ${s.nome}: mentre i gruppi si preparano il messaggio si vede, l'esecuzione animata è ferma, la guida non è nei fogli e la stampa non ricomincia, il resto dell'app si usa; aperto il pannello il messaggio non c'è più`, async ({ page }) => {
       test.setTimeout(90_000);
       await conIlGuscio(page, { trattieni: ["contenuto:0", "righe:0", "pannello"] }, { velocitaAnimata: "veloce" }, LUNGO);
