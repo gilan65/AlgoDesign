@@ -60,8 +60,9 @@
 //    `stampa` su un progetto del corpus, senza e con `--linguaggi`, scrive le stesse pagine, byte per byte, della stessa riga con Bun;
 //    `flowgorithm` su tre file del corpus, uno che non si converte, esce 1 con le righe e i `.algo` di Bun, byte per byte,
 //    e i `.algo` passano il controllo statico.
-//    Le tracce: i nomi nuovi al primo livello di %APPDATA%, %LOCALAPPDATA%, %TEMP% (e %TMP%, se è un'altra cartella)
-//    intorno ai soli avvii dell'eseguibile; controllo positivo, l'eseguibile che scrive la sua uscita in %TEMP%.
+//    Le tracce: i nomi nuovi al primo livello di %APPDATA%, %LOCALAPPDATA% e della cartella temporanea dell'eseguibile, che
+//    ne ha una sua, intorno ai suoi soli avvii; controllo positivo, l'eseguibile che ci scrive la sua uscita. In %TEMP% (e
+//    %TMP%, se è un'altra cartella), dove scrivono tutti, conta solo un nome dello strumento.
 // 11. NUCLEO: il file per Node (`costruisciIlNucleo`, `conformita-del-nucleo.ts`): CommonJS, nessun import, ogni modulo del
 //    metafile al suo posto per nome (una libreria di altri vorrebbe la sua licenza), nessun percorso della macchina nei byte.
 //    La cartella `dist/<versione>-core/` con le voci di `elencoDelNucleo`: i due testi brevi da `--testi` e le due licenze
@@ -607,7 +608,7 @@ async function provaLoStrumento(): Promise<void> {
       ambiente: { ...process.env, PATH: percorso.join(";"), Path: undefined },
       cartelleConBun: conBun.length,
       radiciDelleTracce,
-      temporanea: "TEMP",
+      temporanee: ["TEMP", "TMP"],
       radice,
       esegui: (cmd) => esegui(cmd),
       rosso,

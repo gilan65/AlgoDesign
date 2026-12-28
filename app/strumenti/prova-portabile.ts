@@ -149,8 +149,12 @@
 //    - SEGNALAZIONE: il comando dal menu «Aiuto», in pausa; rinunciando nessun file; col gesto il file è il testo mostrato, senza percorsi;
 //    - REGISTRAZIONE: attivata dal menu «Aiuto» il segno la dice e conta l'esecuzione; non scrive le preferenze; riaperta l'app è spenta;
 //    - TRACCE: nessuna cartella dell'identificatore e nessuna voce nuova al primo livello di
-//      %APPDATA%, %LOCALAPPDATA%, %TEMP% (e %TMP%, se è un'altra cartella); nella cartella di prova,
-//      accanto all'eseguibile, nient'altro che `data\`. Voci ammesse: nessuna. Il log dice quanto pesa `data\webview`.
+//      %APPDATA%, %LOCALAPPDATA% e della cartella temporanea dell'app, che ne ha una sua (`cartella-temporanea.ts`); nella
+//      cartella di prova, accanto all'eseguibile, nient'altro che `data\`. Voci ammesse: nessuna. Nella cartella
+//      temporanea dell'utente (%TEMP%, e %TMP% se è un'altra) una voce nuova col nome dell'identificatore è rossa, le altre
+//      sono di altri programmi e si scrivono come informazione. Controlli positivi: un processo con l'ambiente dell'app
+//      scrive nella sua cartella temporanea, e si vede; uno con l'ambiente dell'utente scrive in %TEMP%, e non è rosso.
+//      Il log dice quanto pesa `data\webview`.
 // 2. Giro SENZA `data\` (controllo positivo delle tracce): lo stesso eseguibile, con un cambio di
 //    lingua, deve far comparire la cartella dell'identificatore in %LOCALAPPDATA% (profilo della
 //    WebView) e in %APPDATA% (preferenza), e tutti e due i rilevatori devono vederla. Dopo, quelle
@@ -166,11 +170,10 @@
 // I due rilevatori delle tracce: (1) voci di primo livello il cui nome contiene l'identificatore;
 // (2) voci di primo livello nuove (assenti nella fotografia presa al marcatore d'inizio del giro). Le
 // voci modificate dopo quel marcatore si stampano come informazione e non decidono l'esito: le radici
-// cambiano anche per conto di altri processi. Le voci nuove create da altri processi invece sono
-// rosse: il messaggio dà dimensione e ora di ciascuna, e segnala i file `.tmp` vuoti, che il Chrome
-// dell'utente crea in %TEMP% a ogni avvio di un suo processo. Davanti a quel rosso si confronta l'ora
-// del file con l'avvio dei processi `chrome` e si rilancia; non si ammettono per nome, perché
-// assorbirebbero anche i file temporanei dell'app.
+// cambiano anche per conto di altri processi. In %TEMP% scrivono tutti (il Chrome dell'utente a ogni avvio di un suo
+// processo, gli aggiornamenti di Visual Studio): per questo l'app ha una cartella temporanea sua, e lì ogni voce è sua.
+// Una voce nuova di un altro programma in %APPDATA% o %LOCALAPPDATA% invece è rossa: il messaggio dà dimensione e ora di
+// ciascuna; non si ammettono per nome.
 //
 // La prova vuole lo schermo libero: l'app parte dietro le finestre già aperte, e se una finestra ingrandita la
 // copre per intero la WebView2 sospende il disegno. Allora la CHIUSURA usciva rossa con «la seconda richiesta,
@@ -203,9 +206,10 @@
 //   che riceve un file risulta solo «modificata»);
 // - una voce creata e cancellata durante il giro (la fotografia è prima e dopo);
 // - tutto ciò che sta fuori dalle radici e dalla cartella di prova (per esempio %ProgramData%);
-// - la cartella dell'identificatore in %TEMP%: il rilevatore la cerca lì con lo stesso codice, ma
-//   nessun giro ve la fa comparire, quindi su %TEMP% il controllo positivo è solo quello del
-//   rilevatore delle voci nuove;
+// - la cartella dell'identificatore nelle due cartelle temporanee: il rilevatore la cerca lì con lo stesso codice, ma
+//   nessun giro ve la fa comparire;
+// - una scrittura dell'app nella cartella temporanea dell'utente, trovata senza leggere l'ambiente e con un nome che non
+//   dice di chi è: è fra le informazioni del log;
 // - un utente diverso da quello che la lancia: guarda le radici di chi la esegue. Per un utente senza
 //   diritti la si lancia come quell'utente (`runas`), con `--senza-build`;
 // - Linux e macOS;
@@ -295,6 +299,11 @@
 // pacchetto accanto (ammessi accanto all'eseguibile), e la riga del BUILD dice la sua impronta intera. Esclude
 // `--senza-build`.
 //
+// `--senza-stampa`: senza le quattro clausole che vogliono i gesti dell'utente (CTRL+MAIUSC+P, DOPO L'ANTEPRIMA, STAMPA,
+// TRACCE (stampa)). Serve a rifare i controlli dopo un rosso arrivato quando la stampa era già verde, o a provare il resto
+// senza nessuno davanti al PC; della stampa resta il giudizio della pagina preparata. La riga d'esito dice quali clausole
+// mancano: da sola non è la prova di una release.
+//
 // Due opzioni, per le prove con un utente senza diritti e con la chiavetta:
 // - `--senza-build`: usa l'eseguibile già costruito (`shell\target\release`), senza Rust. La sua
 //   impronta si stampa; il riferimento è l'impronta stampata dal giro che l'ha costruito (nel log di
@@ -324,6 +333,7 @@ import { doveSta } from "../ui/file";
 import { fileDa, scelteIniziali } from "../ui/preferenze";
 import { nomeNellaStampa } from "../ui/stampa/parti";
 import { leggiPdf } from "./lettore-pdf";
+import { conLaTemporanea, divisiPerNome } from "./cartella-temporanea";
 import { percorsiEProfilo } from "./registrazioni-del-corpus";
 import { A4, difettiDelPdf, scritteDiEdge, type FoglioAtteso } from "./pdf-stampato";
 import { csvIngleseAtteso, csvItalianoAtteso } from "../core/esecuzione/atteso-del-riferimento";
@@ -362,15 +372,16 @@ mkdirSync(cartellaLog, { recursive: true });
 const fileLog = join(cartellaLog, `prova-portabile-${new Date().toISOString().replace(/[:.]/g, "-")}.log`);
 const argomenti = process.argv.slice(2);
 const senzaBuild = argomenti.includes("--senza-build");
+const senzaStampa = argomenti.includes("--senza-stampa");
 const radiceProva = argomenti.includes("--radice") ? argomenti[argomenti.indexOf("--radice") + 1] : cartellaLog;
 const pacchetto = argomenti.includes("--pacchetto") ? argomenti[argomenti.indexOf("--pacchetto") + 1] : undefined;
 const conValore = ["--radice", "--pacchetto"];
-const sconosciuti = argomenti.filter((a, i) => a !== "--senza-build" && !conValore.includes(a) && !conValore.includes(argomenti[i - 1] ?? ""));
-const ripetute = ["--senza-build", ...conValore].filter((o) => argomenti.filter((a) => a === o).length > 1);
+const sconosciuti = argomenti.filter((a, i) => a !== "--senza-build" && a !== "--senza-stampa" && !conValore.includes(a) && !conValore.includes(argomenti[i - 1] ?? ""));
+const ripetute = ["--senza-build", "--senza-stampa", ...conValore].filter((o) => argomenti.filter((a) => a === o).length > 1);
 const valoreMancante = (o: string, v: string | undefined) => argomenti.includes(o) && (v === undefined || v.startsWith("--"));
 if (valoreMancante("--radice", radiceProva) || valoreMancante("--pacchetto", pacchetto) || radiceProva === undefined || sconosciuti.length > 0 || ripetute.length > 0 || (senzaBuild && pacchetto !== undefined)) {
   console.error(
-    `uso: prova-portabile [--senza-build | --pacchetto <cartella del pacchetto>] [--radice <cartella>] (non riconosciuti: ${JSON.stringify(sconosciuti)}, ripetute: ${JSON.stringify(ripetute)}, --radice: ${JSON.stringify(radiceProva ?? null)}, --pacchetto: ${JSON.stringify(pacchetto ?? null)})`,
+    `uso: prova-portabile [--senza-build | --pacchetto <cartella del pacchetto>] [--radice <cartella>] [--senza-stampa] (non riconosciuti: ${JSON.stringify(sconosciuti)}, ripetute: ${JSON.stringify(ripetute)}, --radice: ${JSON.stringify(radiceProva ?? null)}, --pacchetto: ${JSON.stringify(pacchetto ?? null)})`,
   );
   process.exit(2);
 }
@@ -399,10 +410,16 @@ const testoDellaStampa = readFileSync(join(radice, "casi", "tappa-3", "riferimen
 const testoDiPartenza = readFileSync(join(radice, "casi", "tappa-1", "riferimento-media-voti.algo"), "utf8");
 /** Il progetto della clausola CODICE: una matrice, copiata col suo nome coi due cicli. */
 const testoDellaMatrice = readFileSync(join(radice, "casi", "tipi", "copia-di-una-matrice.algo"), "utf8");
-const radiciTracce: Record<string, string> = { APPDATA: process.env.APPDATA!, LOCALAPPDATA: process.env.LOCALAPPDATA!, TEMP: process.env.TEMP! };
-// `GetTempPath` usa `TMP` prima di `TEMP`: se sono due cartelle diverse, si guardano tutte e due.
+// La cartella temporanea dell'app: sua, nuova a ogni prova, accanto alla cartella di prova.
+const temporaneaDellApp = join(radiceProva, "temporanea della prova portabile");
+const ambienteDellApp = conLaTemporanea(process.env, temporaneaDellApp);
+const radiciTracce: Record<string, string> = { APPDATA: process.env.APPDATA!, LOCALAPPDATA: process.env.LOCALAPPDATA!, "temporanea dell'app": temporaneaDellApp };
+// Le cartelle temporanee dell'utente, dove scrivono tutti. `GetTempPath` usa `TMP` prima di `TEMP`: se sono due cartelle
+// diverse, si guardano tutte e due.
+const radiciDellUtente: Record<string, string> = { TEMP: process.env.TEMP! };
 const tmp = process.env.TMP;
-if (tmp !== undefined && resolve(tmp).toLowerCase() !== resolve(radiciTracce.TEMP!).toLowerCase()) radiciTracce.TMP = tmp;
+if (tmp !== undefined && resolve(tmp).toLowerCase() !== resolve(radiciDellUtente.TEMP!).toLowerCase()) radiciDellUtente.TMP = tmp;
+const tutteLeRadici = { ...radiciTracce, ...radiciDellUtente };
 
 function log(testo: string): void {
   appendFileSync(fileLog, testo.endsWith("\n") ? testo : `${testo}\n`);
@@ -453,6 +470,9 @@ const clausole: [string, string][] = [
   ["TRACCE (controllo positivo)", "controllo positivo delle tracce"],
   ["REGISTRO (controllo positivo)", "controllo positivo del registro"],
 ];
+/** Le clausole che vogliono i gesti dell'utente: `--senza-stampa` le salta. */
+const coiGesti = ["CTRL+MAIUSC+P", "DOPO L'ANTEPRIMA", "STAMPA", "TRACCE (stampa)"];
+const daEseguire = clausole.filter(([c]) => !senzaStampa || !coiGesti.includes(c));
 /** Le clausole che hanno stampato la riga verde, nell'ordine. */
 const verdi: string[] = [];
 
@@ -505,18 +525,19 @@ async function portaLibera(): Promise<boolean> {
 type Fotografia = Record<string, Set<string>>;
 
 function fotografa(): Fotografia {
-  return Object.fromEntries(Object.entries(radiciTracce).map(([nome, cartella]) => [nome, new Set(readdirSync(cartella))]));
+  return Object.fromEntries(Object.entries(tutteLeRadici).map(([nome, cartella]) => [nome, new Set(readdirSync(cartella))]));
 }
 
 function cartelleIdentificatore(): string[] {
-  return Object.values(radiciTracce).flatMap((cartella) =>
+  return Object.values(tutteLeRadici).flatMap((cartella) =>
     readdirSync(cartella)
       .filter((voce) => voce.toLowerCase().includes(identificatore.toLowerCase()))
       .map((voce) => join(cartella, voce)),
   );
 }
 
-type Tracce = { conIdentificatore: string[]; nuove: string[]; modificate: string[] };
+/** `altrui`: le voci nate nelle cartelle temporanee dell'utente senza l'identificatore, di altri programmi (informazione). */
+type Tracce = { conIdentificatore: string[]; nuove: string[]; modificate: string[]; altrui: string[] };
 
 /** I due rilevatori, rispetto alla fotografia e alla soglia prese al marcatore d'inizio del giro. */
 function rileva(prima: Fotografia, soglia: Date): Tracce {
@@ -535,18 +556,17 @@ function rileva(prima: Fotografia, soglia: Date): Tracce {
       }
     }
   }
-  return { conIdentificatore: cartelleIdentificatore(), nuove, modificate };
+  const nate = Object.entries(radiciDellUtente).flatMap(([nome, cartella]) => readdirSync(cartella).filter((v) => !prima[nome]!.has(v)).map((v) => join(cartella, v)));
+  const { suoi, altrui } = divisiPerNome(nate, identificatore);
+  return { conIdentificatore: cartelleIdentificatore(), nuove: [...nuove, ...suoi], modificate, altrui };
 }
 
-/** Una voce nuova per il messaggio rosso: dimensione e ora, e il segnale del rumore noto: i `.tmp` vuoti che il Chrome
- * dell'utente crea a ogni avvio di un suo processo, e le coppie `tmp<n>.tmp` di un altro programma che lancia PowerShell
- * in ciclo (misurato: una coppia al secondo, che dura un attimo, da un banco di prova di un'altra sessione). */
+/** Una voce nuova per il messaggio rosso: dimensione e ora. */
 function descriviVoceNuova(percorso: string): string {
   try {
     const st = statSync(percorso);
     const tipo = st.isDirectory() ? "cartella" : `${st.size} byte`;
-    const noto = st.isFile() && percorso.toLowerCase().endsWith(".tmp");
-    return `${percorso} (${tipo}, ${st.mtime.toISOString()}${noto ? "; .tmp: forse Chrome o un altro programma che lancia PowerShell, confronta l'ora con l'avvio dei processi (chrome, powershell) e rilancia con la macchina libera" : ""})`;
+    return `${percorso} (${tipo}, ${st.mtime.toISOString()})`;
   } catch {
     return `${percorso} (sparita prima della lettura)`;
   }
@@ -555,6 +575,7 @@ function descriviVoceNuova(percorso: string): string {
 function descriviTracce(t: Tracce): void {
   riga(`  rilevatore identificatore: ${t.conIdentificatore.length} ${JSON.stringify(t.conIdentificatore)}`);
   riga(`  rilevatore voci nuove: ${t.nuove.length} ${JSON.stringify(t.nuove)}`);
+  riga(`  nate nella cartella temporanea dell'utente, di altri programmi (informazione): ${t.altrui.length} ${JSON.stringify(t.altrui)}`);
   riga(`  voci modificate senza l'identificatore (informazione): ${t.modificate.length} ${JSON.stringify(t.modificate)}`);
 }
 
@@ -799,7 +820,7 @@ async function avvia(argomenti: string[] = []): Promise<{ proc: Bun.Subprocess; 
   if (!(await portaLibera())) rosso("PROVA", `la porta ${portaDebug} è occupata prima dell'avvio`);
   const proc = Bun.spawn([eseguibile, ...argomenti], {
     cwd: cartellaProva,
-    env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${portaDebug}` },
+    env: { ...ambienteDellApp, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${portaDebug}` },
     stdout: "ignore",
     stderr: "ignore",
   });
@@ -1160,7 +1181,9 @@ async function giroPortabile(): Promise<Set<string>> {
   await giroDellaRicorsione(iniziale);
   await giroDellaChiusura(iniziale);
   await giroDellaRicarica(iniziale);
-  const rumore = await giroDellaStampa(iniziale, await giroDellEsportazione(iniziale));
+  const pagina = await giroDellEsportazione(iniziale);
+  giudicaLaPaginaPreparata(iniziale, pagina);
+  const rumore = senzaStampa ? new Set<string>() : await giroDellaStampa(iniziale, pagina);
 
   const tracce = rileva(prima, soglia);
   descriviTracce(tracce);
@@ -1171,13 +1194,21 @@ async function giroPortabile(): Promise<Set<string>> {
   if (nelProfilo === 0) rosso("TRACCE", "data\\webview è vuota: il profilo della WebView non è andato in data\\");
   const accanto = readdirSync(cartellaProva).filter((v) => !accantoAmmessi.includes(v) && v !== "data");
   if (accanto.length > 0) rosso("TRACCE", `accanto all'eseguibile, fuori da data\\: ${accanto.join(", ")}`);
-  // Controllo positivo sul giro stesso: una scrittura vera in %TEMP% il rilevatore la vede.
-  const sondaInTemp = join(radiciTracce.TEMP!, `sonda delle tracce ${process.pid}.txt`);
-  writeFileSync(sondaInTemp, "sonda");
-  const conLaSonda = rileva(prima, soglia).nuove.includes(sondaInTemp);
-  rmSync(sondaInTemp);
-  if (!conLaSonda) rosso("TRACCE (portabile)", `SPENTO: il rilevatore non vede una scrittura vera in ${sondaInTemp}`);
-  verde("TRACCE (portabile)", `zero | controllo positivo acceso (una scrittura vera in %TEMP% si vede) | profilo della WebView in data\\webview (${nelProfilo} file, ${(byteDelProfilo / 1024 / 1024).toFixed(1)} MB) | accanto all'eseguibile solo data\\${pacchetto === undefined ? "" : " e i file del pacchetto"}`);
+  // Controlli positivi sul giro stesso: due processi scrivono nella cartella temporanea che l'ambiente dice loro, uno con
+  // l'ambiente dell'app (una traccia, si vede) e uno con quello dell'utente (un altro programma, non è una traccia).
+  const nomeDellaSonda = `sonda delle tracce ${process.pid}.txt`;
+  const scriviLaSonda = (env: Record<string, string | undefined>) =>
+    Bun.spawnSync([process.execPath, "-e", "require('node:fs').writeFileSync(require('node:path').join(require('node:os').tmpdir(), process.env.NOME_DELLA_SONDA), 'sonda')"], { env: { ...env, NOME_DELLA_SONDA: nomeDellaSonda } });
+  const sondaDellApp = join(temporaneaDellApp, nomeDellaSonda);
+  const sondaAltrui = Object.values(radiciDellUtente).map((c) => join(c, nomeDellaSonda));
+  scriviLaSonda(ambienteDellApp);
+  scriviLaSonda(process.env);
+  const conLeSonde = rileva(prima, soglia);
+  for (const s of [sondaDellApp, ...sondaAltrui]) rmSync(s, { force: true });
+  if (!conLeSonde.nuove.includes(sondaDellApp)) rosso("TRACCE (portabile)", `SPENTO: il rilevatore non vede una scrittura vera in ${sondaDellApp}`);
+  if (!conLeSonde.altrui.some((v) => sondaAltrui.includes(v)) || conLeSonde.nuove.some((v) => sondaAltrui.includes(v)))
+    rosso("TRACCE (portabile)", `la scrittura di un altro programma in ${sondaAltrui.join(" o ")} non è riconosciuta come sua: nuove ${JSON.stringify(conLeSonde.nuove)}, altrui ${JSON.stringify(conLeSonde.altrui)}`);
+  verde("TRACCE (portabile)", `zero | controlli positivi accesi (una scrittura nella cartella temporanea dell'app si vede, una di un altro programma in %TEMP% non è una traccia; di altri programmi, durante la prova: ${tracce.altrui.length}) | profilo della WebView in data\\webview (${nelProfilo} file, ${(byteDelProfilo / 1024 / 1024).toFixed(1)} MB) | accanto all'eseguibile solo data\\${pacchetto === undefined ? "" : " e i file del pacchetto"}`);
   return rumore;
 }
 
@@ -2753,16 +2784,10 @@ async function giroDeiTastiDellaStampa(lingua: Lingua, pagina: DallaPagina): Pro
   }
 }
 
-/** La clausola STAMPA senza Playwright collegato e la TRACCE (stampa): il profilo della WebView tolto (un profilo
- * nuovo: la sua prima stampa scrive cose che le altre non scrivono), le preferenze tolte, l'avviso all'utente; poi la
- * prima fotografia del registro, l'avvio SENZA la porta di debug col riferimento della tappa 3, la seconda fotografia ad
- * app aperta; l'utente fa Ctrl+P, «Stampa…», «Salva come PDF» nella finestra di stampa di Edge e «Salva»; la prova compila la
- * «Salva con nome», cercata nei soli processi discendenti dell'app (è del runtime WebView2), col percorso del PDF; la
- * terza fotografia dopo la chiusura per PID; il rumore in due intervalli a vuoto. Restituisce il rumore, per la sonda. */
-async function giroDellaStampa(lingua: Lingua, pagina: DallaPagina): Promise<Set<string>> {
+/** La pagina preparata dalla ESPORTA, con Playwright collegato, e il rilevatore delle scritte del motore. */
+function giudicaLaPaginaPreparata(lingua: Lingua, pagina: DallaPagina): void {
   const testi = dizionari[lingua];
   const attesi = fogliAttesi(lingua);
-  // Con Playwright collegato: la pagina preparata e il rilevatore delle scritte del motore.
   const sezioniDiverse = pagina.sezioni.length !== attesi.length || pagina.sezioni.some((s, i) => s.testa !== attesi[i]!.testa || s.destra !== attesi[i]!.destra);
   if (pagina.linguaggio !== "pseudocodice") rosso("STAMPA", `nella finestra «${testi.stampaTitolo}» il linguaggio è «${pagina.linguaggio}» invece dello pseudocodice di partenza`);
   // Le predefinite: Progetto, Dati, Flowchart, Codice, affiancati, Test; il solo flowchart scelto.
@@ -2772,6 +2797,17 @@ async function giroDellaStampa(lingua: Lingua, pagina: DallaPagina): Promise<Set
   const tutte = ["indirizzo", "data", "titolo", "numero"];
   const spente = tutte.filter((s) => !pagina.accese.includes(s));
   if (spente.length > 0) rosso("STAMPA (controllo positivo)", `il PDF del motore con le sue intestazioni (${pagina.fogliDelControllo} fogli, titolo ${visibile(pagina.titolo)}): il rilevatore non vede ${spente.join(", ")}`);
+}
+
+/** La clausola STAMPA senza Playwright collegato e la TRACCE (stampa): il profilo della WebView tolto (un profilo
+ * nuovo: la sua prima stampa scrive cose che le altre non scrivono), le preferenze tolte, l'avviso all'utente; poi la
+ * prima fotografia del registro, l'avvio SENZA la porta di debug col riferimento della tappa 3, la seconda fotografia ad
+ * app aperta; l'utente fa Ctrl+P, «Stampa…», «Salva come PDF» nella finestra di stampa di Edge e «Salva»; la prova compila la
+ * «Salva con nome», cercata nei soli processi discendenti dell'app (è del runtime WebView2), col percorso del PDF; la
+ * terza fotografia dopo la chiusura per PID; il rumore in due intervalli a vuoto. Restituisce il rumore, per la sonda. */
+async function giroDellaStampa(lingua: Lingua, pagina: DallaPagina): Promise<Set<string>> {
+  const testi = dizionari[lingua];
+  const attesi = fogliAttesi(lingua);
   // Prima del profilo nuovo e della prima fotografia del registro: i tasti veri della stampa.
   await giroDeiTastiDellaStampa(lingua, pagina);
 
@@ -2787,7 +2823,7 @@ async function giroDellaStampa(lingua: Lingua, pagina: DallaPagina): Promise<Set
   const inizio = Date.now();
   const r1 = await fotografaRegistro();
   if (!(await portaLibera())) rosso("PROVA", `la porta ${portaDebug} è occupata prima dell'avvio`);
-  const proc = Bun.spawn([eseguibile, progettoFuori], { cwd: cartellaProva, stdout: "ignore", stderr: "ignore" });
+  const proc = Bun.spawn([eseguibile, progettoFuori], { cwd: cartellaProva, env: ambienteDellApp, stdout: "ignore", stderr: "ignore" });
   aperta = { proc };
   log(`avviato ${eseguibile} SENZA la porta di debug, PID ${proc.pid}`);
   let schermo = "";
@@ -2966,12 +3002,15 @@ async function giroSenzaDati(): Promise<void> {
 
 log(`=== INIZIO PROVA PORTABILE ${new Date().toISOString()} · bun ${Bun.version} ===`);
 console.log(`prova-portabile: log in ${relative(radice, fileLog)}`);
-riga(`utente ${userInfo().username} · radici delle tracce ${JSON.stringify(radiciTracce)}`);
+riga(`utente ${userInfo().username} · radici delle tracce ${JSON.stringify(tutteLeRadici)}`);
 
 let esito = 0;
 let pulire = false;
 let clausolaBuild = "";
 try {
+  // Prima di ogni lettura delle radici: la cartella temporanea dell'app è nuova a ogni prova.
+  await cancella(temporaneaDellApp);
+  mkdirSync(temporaneaDellApp, { recursive: true });
   const giaPresenti = cartelleIdentificatore();
   if (giaPresenti.length > 0)
     rosso("PROVA", `radici non alla linea di base, cartelle dell'identificatore già presenti (guardarle e toglierle a mano): ${giaPresenti.join("; ")}`);
@@ -2989,7 +3028,8 @@ try {
   if (pulire) {
     try {
       const tolte = await guardaECancella();
-      riga(`pulizia: ${tolte.length} cartelle dell'identificatore cancellate`);
+      await cancella(temporaneaDellApp);
+      riga(`pulizia: ${tolte.length} cartelle dell'identificatore cancellate, e la cartella temporanea dell'app`);
     } catch (e) {
       esito = 1;
       riga(`pulizia: ROSSA — non cancellate (guardarle e toglierle a mano): ${cartelleIdentificatore().join("; ")} · ${String(e)}`);
@@ -2997,15 +3037,15 @@ try {
   }
 }
 // Senza rossi, ogni clausola dichiarata deve aver stampato la sua riga verde, nell'ordine dichiarato.
-const dichiarate = clausole.map(([c]) => c);
+const dichiarate = daEseguire.map(([c]) => c);
 if (esito === 0 && verdi.join(" → ") !== dichiarate.join(" → ")) {
   riga(`ESITO: righe verdi delle clausole diverse dalle dichiarate: ${verdi.length} (${verdi.join(" → ")}) invece di ${dichiarate.length} (${dichiarate.join(" → ")})`);
   esito = 1;
 }
 // Ultima riga, dopo la pulizia: dice le clausole eseguite, nell'ordine, e concorda con l'exit code.
-const nellEsito = clausole.map(([c, nome]) => (c === "BUILD" ? clausolaBuild : nome));
+const nellEsito = daEseguire.map(([c, nome]) => (c === "BUILD" ? clausolaBuild : nome));
 // Il build saltato ha la sua riga (per l'ordine) ma non è verde: non si conta fra le verdi né fra le clausole eseguite.
 const saltato = senzaBuild ? 1 : 0;
-riga(esito === 0 ? `ESITO: VERDE (${nellEsito.join(", ")}: ${verdi.length - saltato} righe verdi su ${dichiarate.length - saltato} clausole eseguite${saltato ? ", il build saltato" : ""})` : "ESITO: ROSSO");
+riga(esito === 0 ? `ESITO: VERDE (${nellEsito.join(", ")}: ${verdi.length - saltato} righe verdi su ${dichiarate.length - saltato} clausole eseguite${saltato ? ", il build saltato" : ""}${senzaStampa ? `; SENZA le ${coiGesti.length} clausole coi gesti dell'utente (${coiGesti.join(", ")}): non è la prova di una release` : ""})` : "ESITO: ROSSO");
 log("=== FINE PROVA PORTABILE ===");
 process.exit(esito);
