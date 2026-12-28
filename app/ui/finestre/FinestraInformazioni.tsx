@@ -1,11 +1,11 @@
-// La finestra «Informazioni su AlgoDesign», dal menu «Aiuto»: il nome e che cosa fa il programma, la versione con la
-// sua data (da `ui/prodotto.ts`, mai scritte nei testi), la frase della versione beta solo se la versione ha un
+// La finestra «Informazioni su AlgoDesign», dal menu «Aiuto»: il nome e che cosa fa il programma, la versione col
+// numero di build e la sua data (da `ui/prodotto.ts`, mai scritti nei testi), la frase della versione beta solo se la versione ha un
 // suffisso (`-alpha…`, `-beta…`), la licenza e i file che accompagnano il programma. Si chiude
 // con «Chiudi» o con Esc; il fuoco parte da «Chiudi», l'unico comando.
 import { useRef, type ReactElement } from "react";
 import type { Dizionario } from "../../i18n/it";
 import { riempi, type Lingua } from "../../i18n/lingue";
-import { dataConPreposizione, dataDellaVersione, versione, versioneDiProva } from "../prodotto";
+import { dataConPreposizione, dataDellaVersione, numeroDiBuild, versione, versioneDiProva } from "../prodotto";
 import { Descrizione, Finestra, Rinuncia, stili } from "./Finestra";
 
 export function FinestraInformazioni({ aperta, testi, lingua, chiudi }: { aperta: boolean; testi: Dizionario; lingua: Lingua; chiudi: () => void }): ReactElement {
@@ -16,7 +16,7 @@ export function FinestraInformazioni({ aperta, testi, lingua, chiudi }: { aperta
       <Descrizione className={stili.spiegazione}>{testi.informazioniMotto}</Descrizione>
       <p className={`${stili.spiegazione} ${stili.informazioni}`}>
         <span className={stili.versione} data-versione={versione}>
-          {riempi(testi.informazioniVersione, { versione, data: dataConPreposizione(dataDellaVersione, lingua) })}
+          {riempi(testi.informazioniVersione, { versione, build: String(numeroDiBuild), data: dataConPreposizione(dataDellaVersione, lingua) })}
         </span>
         {versioneDiProva(versione) && <span>{testi.informazioniProva}</span>}
       </p>

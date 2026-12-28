@@ -11,7 +11,7 @@
 //   («Salva»: una finestra della pagina chiuderebbe il menu da sé, e la mutazione «la voce non chiude» uscirebbe
 //   verde); una voce non disponibile si raggiunge e non fa nulla.
 // - Il menu «Aiuto»: l'ultimo della barra, alla destra di «Impostazioni» (il pulsante «Esempi» non c'è più), con la
-//   guida (F1, scritto accanto), «Per cominciare», «Esempi…» e «Informazioni su AlgoDesign»; le informazioni dicono la versione e la data lette da `package.json`
+//   guida (F1, scritto accanto), «Per cominciare», «Esempi…» e «Informazioni su AlgoDesign»; le informazioni dicono la versione, il numero di build e la data letti da `package.json`
 //   (dal disco, non dal programma), ed Esc rimette il fuoco sul pulsante del menu.
 // - La riga di stato: una sola percentuale in tutta la finestra (controllo positivo: una seconda, messa nella
 //   barra, si conta); un clic sulla percentuale torna al 100%; meno, più, «Adatta», che poi cambia nome e torna
@@ -331,7 +331,9 @@ test("una voce non disponibile si raggiunge dalla tastiera e non fa nulla, né c
 // ----------------------------------------------------------------------------------------- il menu «Aiuto»
 
 /** Versione e data come le dice il file, letto qui dal disco (non dal programma che le mostra). */
-const pacchetto = JSON.parse(readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8")) as { version: string; dataDiRilascio: string };
+const pacchetto = JSON.parse(readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8")) as { version: string; numeroDiBuild: number; dataDiRilascio: string };
+/** La riga della versione: la versione, il numero di build fra parentesi, poi la data. */
+const rigaDellaVersione = `Versione ${pacchetto.version} (b${pacchetto.numeroDiBuild}) ${dataConPreposizione(pacchetto.dataDiRilascio, "it")}`;
 
 test("il menu «Aiuto» è l'ultimo della barra, alla destra di «Impostazioni», con la guida, «Esempi…» e «Informazioni su AlgoDesign»; le informazioni dicono la versione dei file, ed Esc rimette il fuoco sul pulsante del menu", async ({ page }) => {
   await apriVuota(page, { lingua: "it" });
@@ -373,7 +375,7 @@ test("il menu «Aiuto» è l'ultimo della barra, alla destra di «Impostazioni»
   await page.keyboard.press("Enter");
   const informazioni = page.getByRole("dialog", { name: it.informazioniTitolo, exact: true });
   await expect(informazioni).toBeVisible();
-  await expect(informazioni.locator("[data-versione]")).toHaveText(riempi(it.informazioniVersione, { versione: pacchetto.version, data: dataConPreposizione(pacchetto.dataDiRilascio, "it") }));
+  await expect(informazioni.locator("[data-versione]")).toHaveText(rigaDellaVersione);
   await expect(informazioni).toContainText(it.informazioniLicenza);
   await expect.poll(() => informazioni.evaluate((el) => el.contains(document.activeElement))).toBe(true);
   await page.keyboard.press("Escape");
