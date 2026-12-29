@@ -82,20 +82,21 @@
 
 /* Un nome più lungo prende lo spazio che c'è, e sta su una riga se ci sta; dove manca va a capo, ma la sua colonna non
    scende sotto questa misura. Col programma dello scheduler del corpus (un vettore di record, tre segni) la tabella sta
-   nei 384 pixel della colonna a 1093 × 614. */
+   nei 384 pixel della colonna a 1093 × 614. Cinque rem e non cinque e mezzo: coi caratteri più larghi di Linux
+   (DejaVu Sans) la tabella usciva di 13 pixel, e il «⋯» in fondo alla riga restava tagliato. */
 .nome[data-lungo] {
   /* La linea di base è quella della prima riga (di un `inline-block` è quella dell'ultima): tipo, natura e ruolo stanno
      all'altezza dell'inizio del nome. */
   display: inline-table;
   inline-size: auto;
-  min-inline-size: 5.5rem;
+  min-inline-size: 5rem;
   max-inline-size: none;
   overflow-wrap: anywhere;
 }
 
 /* Il nome lungo di un record nella colonna del tipo cede prima di quello del dato. */
 .tabella td .nome[data-lungo] {
-  min-inline-size: 4.5rem;
+  min-inline-size: 4rem;
 }
 
 /* Tipo, natura e ruolo vanno a capo fra le parole («vettore di 5» sopra «Processo»): su una riga sola prendevano la

@@ -167,8 +167,9 @@ test("durante il trascinamento la copia segue il puntatore, i «+» dove il bloc
   const iniziale = await stato(flowchart);
   const blocco = pulsante(flowchart, nomeBlocco(se));
   const bersaglio = nomeDelPunto(PRINCIPALE, 1, 6);
-  // Il blocco non fa scorrere la vista col tocco e non seleziona il testo che attraversa.
-  expect(await blocco.evaluate((e) => [getComputedStyle(e).touchAction, getComputedStyle(e).userSelect])).toEqual(["none", "none"]);
+  // Il blocco non fa scorrere la vista col tocco e non seleziona il testo che attraversa. La regola della selezione sta sul
+  // disegno: sul blocco il WebKit la dà nella proprietà col prefisso, Chromium in tutte e due.
+  expect(await blocco.evaluate((e) => [getComputedStyle(e).touchAction, getComputedStyle(e).getPropertyValue("-webkit-user-select")])).toEqual(["none", "none"]);
   // Fermo: niente copia, niente «+» spenti.
   expect(await aspetto(flowchart)).toEqual({ copie: 0, opacitaDellaCopia: null, spenti: 0, opacitaDelloSpento: null, bersagli: [] });
 
