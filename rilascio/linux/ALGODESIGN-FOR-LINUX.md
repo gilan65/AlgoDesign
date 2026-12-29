@@ -59,14 +59,14 @@ AlgoDesign separates the two tasks: first you **design** the algorithm as a flow
 
 ### What was tested
 
-- **On a real desktop**: Ubuntu 26.04 with GNOME (Wayland), in a virtual machine with a 1280 × 800 screen: the extraction with the file manager, the double-click on the AppImage, the windows to open and save a file, running an array of 1000 elements with the “in a row” trace table, printing to a file, exporting the flowchart to PNG, the command-line tool in the terminal.
+- **On a real desktop**: Ubuntu 26.04 with GNOME (Wayland), in a virtual machine with a 1280 × 800 screen: the extraction with the file manager, the double-click on the AppImage, the windows to open and save a file, running an array of 1000 elements with the “in a row” trace table, printing to a file (compared sheet by sheet with Windows), exporting the flowchart to PNG, the command-line tool in the terminal.
 - **On freshly installed Ubuntu 22.04 and 24.04**, without WebKit in the system: the downloaded archive, the fingerprint checked, the extraction with `tar`, the start with FUSE as a double-click does, the window drawn.
 - **On Ubuntu 22.04, with automatic tests on the AppImage**: running a program, an array of 1000 elements, the window to open a file, nothing written outside the `data` folder.
 - **On Ubuntu 24.04, the automatic tests of the interface**, which use the application as a person would, and the generated Python and C code compared with the run in AlgoDesign.
 
 ### What is different
 
-- **Printing**: in the **Project** menu “Print…” opens the “Print” window of AlgoDesign, and its “Print…” button opens that of the system. The sheets are the same as on Windows, and each one is already portrait or landscape: it is not chosen there. To get a PDF choose “Print to File”: the suggested name is that of the project. For a PDF with the flowchart alone there is also “Export the flowchart (image or PDF)…”, in the **Project** menu: there the sheet is portrait or landscape depending on its shape.
+- **Printing**: in the **Project** menu “Print…” opens the “Print” window of AlgoDesign, and its “Print…” button opens that of the system. The sheets are the same as on Windows, and each one is already portrait or landscape: it is not chosen there. To get a PDF choose “Print to File”: the suggested name is that of the project and, when the PDF is saved, AlgoDesign tells its name and folder, with “Show in folder”. For a PDF with the flowchart alone there is also “Export the flowchart (image or PDF)…”, in the **Project** menu: there the sheet is portrait or landscape depending on its shape.
 - **The windows to open and save a file** are those of the desktop (GTK), with the title in the language of AlgoDesign.
 - **Step in and Step out from the keyboard** (F11, Shift+F11): if the desktop keeps them for itself, use the **Step in** and **Step out** buttons of the bar.
 - **An HTML page of the command-line tool**, opened with a double-click, may open in the text editor instead of the browser: right-click → “Open With” → the browser.
@@ -85,7 +85,7 @@ With the `data` folder, AlgoDesign writes nothing of its own outside it. The sys
 
 ### If something goes wrong
 
-First look at the part “Difetti noti” (known defects) of the release notes: if the defect is there, it is already known. The release notes are in Italian; the known defects are two. The generated Python and C read a real only with the point, `7.5`, while AlgoDesign also accepts the comma. And AlgoDesign may warn that an array filled one element at a time “may have no value yet” even when the program is right: the program runs all the same, and the warning usually goes away by giving the array an initial value. For any other defect the guide to reporting a malfunction, `guide/GUIDE-TO-REPORTING-A-MALFUNCTION.md`, says how to let us know. If AlgoDesign does not start, start it from the terminal and copy the messages it writes into the report.
+First look at the part “Difetti noti” (known defects) of the release notes: if the defect is there, it is already known. The release notes are in Italian; there are two known defects. The generated Python and C read a real only with the point, `7.5`, while AlgoDesign also accepts the comma. And AlgoDesign may warn that an array “may have no value yet” when, inside a loop, an element is read on a line before the one that fills it, even if the program is right: the program runs all the same, and the warning goes away if you fill the first elements before the loop. For any other defect the guide to reporting a malfunction, `guide/GUIDE-TO-REPORTING-A-MALFUNCTION.md`, says how to let us know. If AlgoDesign does not start, start it from the terminal and copy the messages it writes into the report.
 
 ## How it was developed
 

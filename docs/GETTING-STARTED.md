@@ -38,11 +38,11 @@ The flowchart is finished:
 
 ![The even or odd flowchart: Start, read number, the If with the two Writes, End](img/en/06-flowchart.svg)
 
-Save the project with **Save as** (Ctrl+Shift+S), from the **Project** menu: the file has the `.algo` extension.
+Save the project with **Save as** (Ctrl+Shift+S, on the Mac ⇧⌘S), from the **Project** menu: the file has the `.algo` extension.
 
 ## 5. Running step by step
 
-Press **Step** (F10) in the toolbar: on the right of the flowchart the **trace table** and the **console** appear. Press **Step** again: the program reaches the Read and waits. At the bottom of the console type `7` and press Enter.
+Press **Step** (F10, on the Mac fn+F6) in the toolbar: on the right of the flowchart the **trace table** and the **console** appear. Press **Step** again: the program reaches the Read and waits. At the bottom of the console type `7` and press Enter.
 
 ![The console waiting for the value of number, with the field in the red box](img/en/07-valore-da-scrivere.png)
 
@@ -54,7 +54,7 @@ The trace table has one row for each action: the value of each data item and the
 
 ![The trace table, with the row of the condition in the red box](img/en/09-tabella-di-traccia.png)
 
-Press **Continue** (F5), the button that takes the place of “Run” during the run, to reach the end: the console writes `odd`.
+Press **Continue** (F5, on the Mac fn+F5), the button that takes the place of “Run” during the run, to reach the end: the console writes `odd`.
 
 ## 6. A test case
 

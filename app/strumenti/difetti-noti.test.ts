@@ -76,7 +76,9 @@ const NUMERI = ["zero", "one", "two", "three", "four", "five", "six"];
 for (const [sistema, guida] of [["linux", "rilascio/linux/ALGODESIGN-FOR-LINUX.md"], ["macos", "rilascio/macos/ALGODESIGN-FOR-MAC.md"]] as const)
   test(`la guida in inglese per ${sistema} dice tanti difetti noti quante sono le voci della sua nota`, () => {
     const voci = vociDeiDifettiNoti(leggi(note[sistema]))!;
-    expect(/the known defects are (\w+)\./.exec(leggi(guida))?.[1]).toBe(NUMERI[voci.length]!);
+    // «there is one known defect» e «there are two known defects»: il verbo e il nome vanno col numero.
+    const detti = /\bthere (is|are) (\w+) known (defects?)\b/.exec(leggi(guida));
+    expect(detti?.slice(1)).toEqual(voci.length === 1 ? ["is", "one", "defect"] : ["are", NUMERI[voci.length]!, "defects"]);
   });
 
 test("il rilevatore delle voci solo di Windows riconosce il titolo e non le altre voci", () => {

@@ -59,14 +59,14 @@ AlgoDesign separa i due compiti: prima si **progetta** l'algoritmo come flowchar
 
 ### Che cosa è stato provato
 
-- **Su un desktop vero**: Ubuntu 26.04 con GNOME (Wayland), in una macchina virtuale con uno schermo di 1280 × 800: l'estrazione col gestore dei file, il doppio clic sull'AppImage, le finestre per aprire e salvare un file, l'esecuzione di un vettore di 1000 elementi con la tabella di traccia «in fila», la stampa su file, l'esportazione del flowchart in PNG, lo strumento a riga di comando nel terminale.
+- **Su un desktop vero**: Ubuntu 26.04 con GNOME (Wayland), in una macchina virtuale con uno schermo di 1280 × 800: l'estrazione col gestore dei file, il doppio clic sull'AppImage, le finestre per aprire e salvare un file, l'esecuzione di un vettore di 1000 elementi con la tabella di traccia «in fila», la stampa su file (confrontata foglio per foglio con quella di Windows), l'esportazione del flowchart in PNG, lo strumento a riga di comando nel terminale.
 - **Su Ubuntu 22.04 e 24.04 appena installati**, senza WebKit nel sistema: l'archivio scaricato, l'impronta controllata, l'estrazione con `tar`, l'avvio con FUSE come fa un doppio clic, la finestra disegnata.
 - **Su Ubuntu 22.04, con prove automatiche sull'AppImage**: l'esecuzione di un programma, un vettore di 1000 elementi, la finestra per aprire un file, nulla scritto fuori dalla cartella `data`.
 - **Su Ubuntu 24.04, le prove automatiche dell'interfaccia**, che usano l'applicazione come farebbe una persona, e il codice generato in Python e in C confrontato con l'esecuzione in AlgoDesign.
 
 ### Che cosa è diverso
 
-- **La stampa**: dal menu **Progetto** «Stampa…» apre la finestra «Stampa» di AlgoDesign, e il suo pulsante «Stampa…» quella del sistema. I fogli sono gli stessi che su Windows e ognuno ha già il suo verso: lì non si sceglie. Per avere un PDF si sceglie «Stampa su file»: il nome proposto è quello del progetto. Per un PDF col solo flowchart c'è anche «Esporta il flowchart (immagine o PDF)…», nel menu **Progetto**: lì il foglio è verticale o orizzontale secondo la sua forma.
+- **La stampa**: dal menu **Progetto** «Stampa…» apre la finestra «Stampa» di AlgoDesign, e il suo pulsante «Stampa…» quella del sistema. I fogli sono gli stessi che su Windows e ognuno ha già il suo verso: lì non si sceglie. Per avere un PDF si sceglie «Stampa su file»: il nome proposto è quello del progetto e, quando il PDF è salvato, AlgoDesign ne dice il nome e la cartella, con «Mostra nella cartella». Per un PDF col solo flowchart c'è anche «Esporta il flowchart (immagine o PDF)…», nel menu **Progetto**: lì il foglio è verticale o orizzontale secondo la sua forma.
 - **Le finestre per aprire e salvare un file** sono quelle del desktop (GTK), col titolo nella lingua di AlgoDesign.
 - **Entra ed Esci da tastiera** (F11, Maiusc+F11): se il desktop li tiene per sé, usa i pulsanti **Entra** ed **Esci** della barra.
 - **Una pagina HTML dello strumento a riga di comando**, aperta con un doppio clic, può aprirsi nell'editor di testo invece che nel browser: tasto destro → «Apri con» → il browser.
