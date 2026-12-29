@@ -11,10 +11,11 @@
 // mostra sempre se le disegna la pagina (misurato in Safari nel Mac virtuale 27, lo stesso WebKit dell'app).
 // Una barra che compare stringe la vista dei dati, i testi vanno a capo e la vista si allunga: chiusa la scheda di un dato, la
 // barra se ne va se senza di lei tutto ci sta (restava, perché la vista allungata da lei non ci stava più).
+// La barra dell'app anche dove il foglio di stile dà un colore alle barre di Windows (finestre, menu, codice).
 // La PREMESSA, fuori dal marcatore: con «Solo mentre scorri» una zona che scorre non dà spazio alla barra (l'imitazione
 // è accesa); il guscio simulato c'è.
 // CHE COSA NON GUARDA: il WebKit vero del Mac (lo guarda la prova sull'app nel Mac virtuale); l'inglese.
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { it } from "../i18n/it";
 import { apriVuota, costruisciFinzione } from "./pagina";
 import { carica, quiete } from "./stati-dell-app";
@@ -145,6 +146,38 @@ test("con «Solo mentre scorri» la barra non copre l'ultima riga del codice gen
   expect([scorrendo.scorreInGiu, sempre.scorreInGiu], "PREMESSA: il codice scorre in giù").toEqual([true, true]);
   expect(sempre.luce, "con «Sempre visibili» il solo margine di sempre").toBeLessThan(SPAZIO_DELLA_BARRA);
   await passo("sotto l'ultima riga del codice lo spazio della barra", async () => scorrendo.luce >= SPAZIO_DELLA_BARRA, async () => JSON.stringify(scorrendo));
+});
+
+test("sul Mac con «Sempre visibili» la barra dell'app c'è anche nella finestra «Stampa», in un menu e nel codice", async ({ page }) => {
+  // Un motore che legge `scrollbar-color` ignora le regole `::-webkit-scrollbar` dove la trova: la barra di macOS compare solo
+  // mentre si scorre. Chromium fa lo stesso, e qui la barra dell'app si riconosce dai suoi 12 pixel.
+  await page.setViewportSize({ width: 1093, height: 500 });
+  await carica(page, "esempio");
+  const barra = (dove: Locator) =>
+    dove.evaluate((primo) => {
+      let z = primo as HTMLElement;
+      while (!["auto", "scroll"].includes(getComputedStyle(z).overflowY)) z = z.parentElement!;
+      const s = getComputedStyle(z);
+      return { scorre: z.scrollHeight > z.clientHeight, barra: Math.round(z.offsetWidth - z.clientWidth - parseFloat(s.borderLeftWidth) - parseFloat(s.borderRightWidth)) };
+    });
+  const viste: Record<string, unknown> = {};
+  await page.getByRole("button", { name: it.pannelloCodice, exact: true }).click();
+  await expect(page.locator("pre").first()).toBeVisible();
+  await quiete(page, 400);
+  viste.codice = await barra(page.locator("pre").first());
+  await page.setViewportSize({ width: 1093, height: 260 });
+  await page.getByRole("banner").getByRole("button", { name: it.menuProgetto, exact: true }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await quiete(page);
+  viste.menu = await barra(page.getByRole("menu"));
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1093, height: 500 });
+  await page.keyboard.press("Meta+p");
+  const finestra = page.getByRole("dialog");
+  await expect(finestra).toBeVisible();
+  await quiete(page);
+  viste.finestra = await barra(finestra);
+  expect(viste).toEqual({ codice: { scorre: true, barra: 12 }, menu: { scorre: true, barra: 12 }, finestra: { scorre: true, barra: 12 } });
 });
 
 test("chiusa la scheda di un dato, la barra della vista dei dati resta solo se serve", async ({ page }) => {

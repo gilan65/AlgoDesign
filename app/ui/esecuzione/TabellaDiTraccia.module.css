@@ -182,7 +182,12 @@
 .scorre th[data-gruppo] {
   cursor: grab;
   touch-action: none;
+}
+
+/* I titoli si trascinano, si aprono e si stringono: il doppio clic non ne seleziona una parola. */
+.scorre thead th {
   user-select: none;
+  -webkit-user-select: none;
 }
 
 .scorre th:focus-visible {

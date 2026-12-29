@@ -58,6 +58,33 @@ impl From<composizione::Guasto> for Errore {
 /// Come finisce un'operazione di stampa del sistema: riuscita o no (`Ok(false)` è anche «Annulla»), o perché non è partita.
 pub type Esito = Result<bool, Errore>;
 
+/// L'evento della pagina che dice un PDF salvato dalla stampa (`eventoDelPdfSalvato` in `ui/file.ts`).
+const EVENTO_DEL_PDF: &str = "algodesign-pdf-salvato";
+
+/// Lo script che dà alla pagina il percorso di un PDF salvato dalla stampa, com'è.
+pub fn pdf_salvato_alla_pagina(percorso: &Path) -> String {
+    let dettaglio = serde_json::to_string(&percorso.to_string_lossy()).unwrap_or_else(|_| "null".into());
+    format!("window.dispatchEvent(new CustomEvent('{EVENTO_DEL_PDF}', {{ detail: {dettaglio} }}))")
+}
+
+/// Il file è un PDF: dal pannello del Mac si salva anche un PostScript, e l'avviso direbbe il falso.
+fn e_un_pdf(file: &Path) -> bool {
+    use std::io::Read;
+    let mut inizio = [0; 5];
+    std::fs::File::open(file).and_then(|mut f| f.read_exact(&mut inizio)).is_ok() && inizio == *b"%PDF-"
+}
+
+/// Chi dice alla pagina il PDF salvato dal pannello o dal dialogo di stampa.
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+fn dice_il_pdf(finestra: &tauri::WebviewWindow) -> impl Fn(&Path) + Send + 'static {
+    let pagina = finestra.clone();
+    move |file| {
+        if e_un_pdf(file) {
+            let _ = pagina.eval(pdf_salvato_alla_pagina(file));
+        }
+    }
+}
+
 /// Quanto si aspetta il motore per un gruppo di fogli: di solito meno di un secondo. Su Linux il motore è molto più lento con
 /// tanti fogli (45 secondi per 768, in una macchina virtuale con due processori), e il limite non deve fermare chi lavora.
 const LIMITE_DEL_GRUPPO: Duration = Duration::from_secs(if cfg!(target_os = "linux") { 300 } else { 60 });
@@ -328,10 +355,11 @@ pub fn apri_stampa(finestra: tauri::WebviewWindow, stampa: tauri::State<'_, Stam
         let (_, pdf) = stampa.composto(contenuto, righe).inspect_err(|e| eprintln!("stampa: PDF non composto: {e:?}"))?;
         eprintln!("stampa: composti {contenuto} e {righe} gruppi, {} byte, {} ms", pdf.len(), da.elapsed().as_millis());
         let (dillo, fine) = std::sync::mpsc::channel();
+        let salvato = Box::new(dice_il_pdf(&finestra));
         finestra
             .with_webview(move |w| {
                 // SAFETY: come in `stampa_gruppo`.
-                unsafe { crate::stampa_mac::apri_il_pannello(w.ns_window().cast(), &pdf, &nome, dillo) }
+                unsafe { crate::stampa_mac::apri_il_pannello(w.ns_window().cast(), &pdf, &nome, salvato, dillo) }
             })
             .map_err(|e| Errore::interno(e.to_string()))?;
         let aperto = || {
@@ -365,8 +393,9 @@ pub fn apri_stampa(finestra: tauri::WebviewWindow, stampa: tauri::State<'_, Stam
         };
         let (dillo, fine) = std::sync::mpsc::channel();
         let proposto = nome_di_file(&nome);
+        let salvato = dice_il_pdf(&finestra);
         finestra
-            .with_webview(move |w| crate::stampa_linux::apri_il_dialogo(&w.inner(), &nome, &proposto, consegna, dillo))
+            .with_webview(move |w| crate::stampa_linux::apri_il_dialogo(&w.inner(), &nome, &proposto, consegna, salvato, dillo))
             .map_err(|e| Errore::interno(e.to_string()))?;
         attendi_la_chiusura(&fine, OGNI_QUANTO, crate::stampa_linux::dialogo_aperto).inspect_err(|e| eprintln!("stampa: non riuscita: {e:?}"))
     }
@@ -390,6 +419,28 @@ mod prove {
 
     fn scrive(pdf: &[u8]) -> impl FnOnce(&Path) -> Result<(), Errore> + '_ {
         move |file| std::fs::write(file, pdf).map_err(Errore::sistema)
+    }
+
+    #[test]
+    fn il_percorso_del_pdf_arriva_alla_pagina_intatto() {
+        let codice = pdf_salvato_alla_pagina(Path::new("C:\\compiti\\l'orario \"1\".pdf"));
+        assert_eq!(codice, r#"window.dispatchEvent(new CustomEvent('algodesign-pdf-salvato', { detail: "C:\\compiti\\l'orario \"1\".pdf" }))"#);
+        assert_eq!(pdf_salvato_alla_pagina(Path::new("/home/pino/Città/media.pdf")), r#"window.dispatchEvent(new CustomEvent('algodesign-pdf-salvato', { detail: "/home/pino/Città/media.pdf" }))"#);
+    }
+
+    #[test]
+    fn si_dice_salvato_solo_un_pdf() {
+        let base = crate::cartella_di_prova("stampa-un-pdf");
+        let scritto = |nome: &str, byte: &[u8]| {
+            std::fs::write(base.join(nome), byte).unwrap();
+            e_un_pdf(&base.join(nome))
+        };
+        assert!(scritto("media.pdf", CONTENUTO));
+        assert!(!scritto("media.ps", b"%!PS-Adobe-3.0"));
+        assert!(!scritto("vuoto.pdf", b""));
+        assert!(!e_un_pdf(&base.join("non c'è.pdf")));
+        assert!(!e_un_pdf(&base));
+        std::fs::remove_dir_all(&base).unwrap();
     }
 
     #[test]

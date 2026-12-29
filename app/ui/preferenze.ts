@@ -64,7 +64,7 @@ export type TestoDeiBlocchi = "normale" | "125" | "150";
  * parole e righe un poco più distanti) o molto spaziato (le misure di WCAG 1.4.12). Solo sullo schermo. */
 export type SpaziaturaDelTesto = "normale" | "piu" | "molto";
 /** Le barre di scorrimento, solo sul Mac: sempre visibili (le disegna la pagina) o solo mentre si scorre, come le mostra
- * macOS di partenza. Il WebKit del Mac non legge `scrollbar-color`: senza le barre disegnate chi non scorre non vede che
+ * macOS di partenza. Senza le barre disegnate dalla pagina chi non scorre non vede che
  * c'è altro (misurato nel Mac virtuale 27). Su Windows e Linux le barre si vedono già e la scelta non c'è. */
 export type BarreDiScorrimento = "sempre" | "scorrendo";
 

@@ -18,21 +18,12 @@ use windows::Win32::UI::Shell::SHGetPathFromIDListW;
 use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowThreadProcessId, IsWindowVisible, SW_HIDE, ShowWindowAsync};
 use windows::core::{BOOL, HSTRING, Interface};
 
-/// L'evento della pagina che dice il PDF salvato (`eventoDelPdfSalvato` in `ui/file.ts`).
-const EVENTO: &str = "algodesign-pdf-salvato";
-
 /// Dove Windows annota i PDF scelti nelle finestre per aprire e salvare.
 const RECENTI: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\ComDlg32\OpenSavePidlMRU\pdf";
 
 /// Quanto può essere vecchio il file per essere quello appena salvato, e quante volte lo si cerca, ogni decimo di secondo.
 const APPENA: Duration = Duration::from_secs(10);
 const TENTATIVI: u32 = 30;
-
-/// Lo script che dà alla pagina il percorso, com'è.
-fn detto_alla_pagina(percorso: &Path) -> String {
-    let dettaglio = serde_json::to_string(&percorso.to_string_lossy()).unwrap_or_else(|_| "null".into());
-    format!("window.dispatchEvent(new CustomEvent('{EVENTO}', {{ detail: {dettaglio} }}))")
-}
 
 /// Un valore binario della chiave dei PDF recenti.
 fn valore(nome: &str) -> Option<Vec<u8>> {
@@ -131,7 +122,7 @@ pub fn ascolta(finestra: &tauri::WebviewWindow) -> tauri::Result<()> {
 fn racconta(pagina: &tauri::WebviewWindow, da: SystemTime) {
     for _ in 0..TENTATIVI {
         if let Some(percorso) = ultimo_scelto().filter(|p| scritto_dopo(p, da)) {
-            let _ = pagina.eval(detto_alla_pagina(&percorso));
+            let _ = pagina.eval(crate::stampa::pdf_salvato_alla_pagina(&percorso));
             return;
         }
         std::thread::sleep(Duration::from_millis(100));
@@ -154,12 +145,6 @@ fn racconta(pagina: &tauri::WebviewWindow, da: SystemTime) {
 #[cfg(test)]
 mod prove {
     use super::*;
-
-    #[test]
-    fn il_percorso_arriva_alla_pagina_intatto() {
-        let codice = detto_alla_pagina(Path::new("C:\\compiti\\l'orario \"1\".pdf"));
-        assert_eq!(codice, r#"window.dispatchEvent(new CustomEvent('algodesign-pdf-salvato', { detail: "C:\\compiti\\l'orario \"1\".pdf" }))"#);
-    }
 
     #[test]
     fn il_piu_recente_e_il_primo_dell_elenco() {

@@ -235,6 +235,20 @@
   display: none;
 }
 
+/* Le barre sempre visibili per i WebKit del Mac e di Linux, come nelle finestre (`Finestra.module.css`): quella di GTK sparisce
+   dopo pochi secondi, e di un menu più alto della finestra restava solo l'ultima voce tagliata. */
+:root:not([data-barre="scorrendo"]) .tendina::-webkit-scrollbar {
+  inline-size: 12px;
+  block-size: 12px;
+}
+
+:root:not([data-barre="scorrendo"]) .tendina::-webkit-scrollbar-thumb {
+  background: var(--colore-barra-di-scorrimento);
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background-clip: padding-box;
+}
+
 .voce {
   display: flex;
   column-gap: 0.5rem;

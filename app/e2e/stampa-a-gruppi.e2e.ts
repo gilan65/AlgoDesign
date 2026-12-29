@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import { it } from "../i18n/it";
 import { riempi } from "../i18n/lingue";
 import { leggiPdf } from "../strumenti/lettore-pdf";
+import { coiTasti } from "../ui/comandi";
 import type { ChiamataDiStampa, StampaSimulata } from "./finzione-tauri";
 import { apriVuota, costruisciFinzione, voceDelMenu, voceDellAiuto } from "./pagina";
 import { righeNelLato } from "./stampa-pagina";
@@ -191,7 +192,7 @@ for (const s of SISTEMI)
         await expect.poll(async () => (await chiamate(page)).length).toBe(1);
         await expect(messaggio(page)).toHaveCount(atteso);
         // La riga in basso dice la stessa cosa, mai «Pronto» accanto a una stampa che si prepara.
-        await expect(page.locator("[data-stato-esecuzione]")).toHaveText(atteso === 1 ? it.stampaPreparazione : it.statoPronto);
+        await expect(page.locator("[data-stato-esecuzione]")).toHaveText(atteso === 1 ? it.stampaPreparazione : coiTasti(it.statoPronto, it, s.nome === "Mac"));
       }
     });
 

@@ -26,6 +26,14 @@ test("F5, F10, F11, Maiusc+F11, Maiusc+F5 e F9 sono i tasti dell'esecuzione; con
     expect(tastoDellEsecuzione(t)).toBeNull();
 });
 
+test("sul Mac F6, F7, Maiusc+F7 e F8 fanno ciò che altrove fanno F10, F11, Maiusc+F11 e F9, che macOS tiene per sé; chi li ha liberati li usa ancora", () => {
+  const mac = [tasto("F6"), tasto("F7"), tasto("F7", { shift: true }), tasto("F8"), tasto("F5"), tasto("F10"), tasto("F11"), tasto("F9")];
+  expect(mac.map((t) => tastoDellEsecuzione(t, true))).toEqual(["F10", "F11", "Maiusc+F11", "F9", "F5", "F10", "F11", "F9"]);
+  // Maiusc+F6 e Maiusc+F8 no, come Maiusc+F10 e Maiusc+F9; fuori dal Mac i tasti nuovi non fanno nulla.
+  expect([tasto("F6", { shift: true }), tasto("F8", { shift: true }), tasto("F6", { ctrl: true })].map((t) => tastoDellEsecuzione(t, true))).toEqual([null, null, null]);
+  expect(mac.slice(0, 4).map((t) => tastoDellEsecuzione(t, false))).toEqual([null, null, null, null]);
+});
+
 const atteso: Record<Situazione, Record<TastoDellEsecuzione, Azione>> = {
   ferma: { F5: "esegui", F10: "passo", F11: "passo", "Maiusc+F11": "nulla", "Maiusc+F5": "nulla", F9: "punto" },
   "in pausa": { F5: "continua", F10: "un passo", F11: "entra", "Maiusc+F11": "esci", "Maiusc+F5": "ferma", F9: "punto" },
