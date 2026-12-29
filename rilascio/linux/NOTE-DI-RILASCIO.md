@@ -14,7 +14,7 @@ Con questa versione la stampa è la stessa su Windows, su Linux e sul Mac. Ci so
 - **Se la stampa non riesce**, AlgoDesign dice che cosa è successo e che cosa fare. «Riprova…» riapre la finestra «Stampa» con le scelte di prima.
 - **Mentre i fogli si preparano**, la riga di stato dice «Preparazione della stampa…».
 - **Un vettore riempito in un ciclo e letto dopo il ciclo** non dà più l'avviso che «potrebbe non avere ancora un valore». Vale anche per le matrici, per le tabelle e per i vettori riempiti da una procedura. Se il ciclo ne riempie solo una parte, l'esecuzione si ferma sulla lettura dell'elemento senza valore e indica il blocco.
-- **«Informazioni su AlgoDesign»** dice, accanto alla versione, anche un numero che indica la copia esatta, per esempio «(b320)»: scrivilo quando segnali un problema.
+- **«Informazioni su AlgoDesign»** dice, accanto alla versione, anche un numero che indica la copia esatta, per esempio «(b321)»: scrivilo quando segnali un problema.
 
 ### Correzioni
 

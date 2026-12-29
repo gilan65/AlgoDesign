@@ -23,7 +23,7 @@
 // dove finisce il testo; la prova `finestra-del-disco.test.ts` pretende che corrispondano.
 //
 // Che cosa NON guarda: come il Finder disegna davvero la finestra (lo mostrano le fotografie nei Mac virtuali); la
-// larghezza vera dei nomi sotto le icone (si tiene una distanza fra le colonne che basta ai nomi del pacchetto).
+// larghezza vera dei nomi sotto le icone, che si stima dalle lettere (i nomi in maiuscolo sono i più larghi).
 
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -49,8 +49,12 @@ export const finestra = { x: 0, y: 2000, larghezza: 320, altezza: 660, barraDelT
  * bassa e sotto uno sfondo alto quanto il contenuto resta una striscia bianca; i passi nei primi 210 punti. */
 export const sfondo = { larghezza: 320, altezza: 640, larghezzaDeiPassi: 210, spazioDellIcona: 112 } as const;
 
-/** Le icone e i loro nomi, e lo spazio che un nome occupa sotto l'icona (a capo dal Finder). */
-export const icone = { dimensione: 64, testo: 12, larghezzaDelNome: 160, altezzaConIlNome: 110 } as const;
+/** Le icone e i loro nomi. Misurato su macOS 13.3 e 27: «ALGODESIGN-FOR-MAC.md» è largo 163 punti su una riga sola (7,8 per
+ * lettera), e il Finder mette ogni icona 15 punti più a destra di dove la si chiede. */
+export const icone = { dimensione: 64, testo: 12, larghezzaDiUnaLettera: 7.8, spostamento: 15, altezzaConIlNome: 110 } as const;
+
+/** Lo spazio che un nome occupa sotto l'icona. */
+export const larghezzaDelNome = (voce: string): number => Math.max(icone.dimensione, Math.ceil(voce.length * icone.larghezzaDiUnaLettera));
 
 /** L'app, l'unica voce in vista. */
 export const app = "AlgoDesign.app";
@@ -60,6 +64,9 @@ export const vociPerPrime: readonly string[] = ["ALGODESIGN-PER-MAC.md", "ALGODE
 
 const inVista = { x: 105, y: 52 };
 const colonne = [80, 240] as const;
+/** Un nome più largo della sua metà della finestra sta da solo, in mezzo a una riga: accanto a un altro usciva dal bordo. */
+const alCentro = finestra.larghezza / 2 - icone.spostamento;
+const daSolo = (voce: string): boolean => larghezzaDelNome(voce) > 2 * (finestra.larghezza - colonne[1] - icone.spostamento);
 const primaRigaFuori = 708;
 const passoDiRiga = 120;
 
@@ -68,12 +75,22 @@ export type Posizione = { readonly x: number; readonly y: number };
 /** Le voci al primo livello del disco, coi nomi che vede il Finder (senza la barra delle cartelle). */
 export const vociDelDisco = (): string[] => elencoDelMac.map((v) => v.replace(/\/$/, ""));
 
-/** Dove sta ogni voce: l'app in alto nello spazio dell'icona; le altre, in due colonne, sotto la fine dello sfondo. */
+/** Dove sta ogni voce: l'app in alto nello spazio dell'icona; le altre sotto la fine dello sfondo, in due colonne, e una voce
+ * dal nome lungo su una riga sua. */
 export function posizioniDelleVoci(voci: readonly string[] = vociDelDisco()): Map<string, Posizione> {
   const posizioni = new Map<string, Posizione>();
   if (voci.includes(app)) posizioni.set(app, inVista);
   const altre = [...vociPerPrime.filter((v) => voci.includes(v)), ...voci.filter((v) => v !== app && !vociPerPrime.includes(v)).sort()];
-  altre.forEach((v, i) => posizioni.set(v, { x: colonne[i % colonne.length]!, y: primaRigaFuori + passoDiRiga * Math.floor(i / colonne.length) }));
+  let riga = 0;
+  let colonna = 0;
+  for (const v of altre) {
+    if (colonna > 0 && (colonna === colonne.length || daSolo(v))) {
+      riga++;
+      colonna = 0;
+    }
+    posizioni.set(v, { x: daSolo(v) ? alCentro : colonne[colonna]!, y: primaRigaFuori + passoDiRiga * riga });
+    colonna = daSolo(v) ? colonne.length : colonna + 1;
+  }
   return posizioni;
 }
 
@@ -93,14 +110,15 @@ export function difettiDellePosizioni(posizioni: ReadonlyMap<string, Posizione>,
       continue;
     }
     if (p.y - meta < visibile) difetti.push(`in vista: ${v} (${p.x}, ${p.y}), solo l'app lo è`);
-    if (p.x - icone.larghezzaDelNome / 2 < 0 || p.x + icone.larghezzaDelNome / 2 > finestra.larghezza) difetti.push(`oltre i bordi: ${v} (${p.x}, ${p.y})`);
+    const centro = p.x + icone.spostamento;
+    if (centro - larghezzaDelNome(v) / 2 < 0 || centro + larghezzaDelNome(v) / 2 > finestra.larghezza) difetti.push(`oltre i bordi: ${v} (${p.x}, ${p.y})`);
   }
   const elenco = [...posizioni];
   for (let i = 0; i < elenco.length; i++)
     for (let j = i + 1; j < elenco.length; j++) {
       const [a, pa] = elenco[i]!;
       const [b, pb] = elenco[j]!;
-      if (Math.abs(pa.x - pb.x) < icone.larghezzaDelNome && Math.abs(pa.y - pb.y) < icone.altezzaConIlNome) difetti.push(`si sovrappongono: ${a} e ${b}`);
+      if (Math.abs(pa.x - pb.x) < (larghezzaDelNome(a) + larghezzaDelNome(b)) / 2 && Math.abs(pa.y - pb.y) < icone.altezzaConIlNome) difetti.push(`si sovrappongono: ${a} e ${b}`);
     }
   return difetti;
 }

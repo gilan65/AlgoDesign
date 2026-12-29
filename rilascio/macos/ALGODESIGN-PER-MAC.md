@@ -66,10 +66,10 @@ Se vuoi controllare l'impronta del file: il file `.sha256` accanto al file `.dmg
 
 ### Che cosa è stato provato
 
-- **Il primo avvio col file `.dmg`**, su macOS 13.3 e su macOS 27, in Mac virtuali su un Mac con chip Apple, come lo farebbe chi non l'ha mai usato: il file scaricato con Safari e con Chrome, lo sblocco nelle Impostazioni di Sistema, la copia in Applicazioni, la riapertura da lì dopo un riavvio. Su macOS 27 anche con un utente che non amministra il Mac, che ritrova AlgoDesign con Spotlight.
+- **Il primo avvio col file `.dmg`**, su macOS 13.3 e su macOS 27, in Mac virtuali su un Mac con chip Apple, come lo farebbe chi non l'ha mai usato: il file scaricato con Safari, lo sblocco nelle Impostazioni di Sistema, la copia in Applicazioni, la riapertura da lì e con Spotlight dopo un riavvio. Su macOS 27 anche in inglese, fino alla copia in Applicazioni.
 - **L'uso**, su macOS 13.3 e su macOS 27, in italiano e, in parte, in inglese, negli stessi Mac virtuali: la stampa in PDF (confrontata foglio per foglio con quella di Windows), il messaggio che dice dov'è il PDF, i tasti dell'esecuzione, i nomi lunghi, l'uscita con ⌘Q con modifiche non salvate.
-- **Su una versione precedente**, la 1.1.0, negli stessi Mac virtuali: un file aperto dal Terminale, le finestre per aprire e salvare un file, l'esportazione del flowchart in PNG, il Tab nelle finestre, lo strumento a riga di comando nel Terminale.
-- **Su macOS 13.2.1**, la versione di macOS subito prima della 13.3, con AlgoDesign 1.1.1: il rifiuto di macOS.
+- **Su una versione precedente**, la 1.1.0 o la 1.1.1, negli stessi Mac virtuali: il file scaricato con Chrome, un utente che non amministra il Mac e che ritrova AlgoDesign con Spotlight (su macOS 27), un file aperto dal Terminale, le finestre per aprire e salvare un file, l'esportazione del flowchart in PNG, il Tab nelle finestre, lo strumento a riga di comando nel Terminale.
+- **Su macOS 13.2.1**, la versione di macOS subito prima della 13.3: il rifiuto di macOS.
 - **Su macOS 15 con chip Apple, con prove automatiche**: l'avvio, anche nella parte per i processori Intel (con Rosetta), l'uscita e i menu coi tasti veri, e le prove dell'interfaccia, che usano l'applicazione come farebbe una persona.
 
 ### Che cosa è diverso
