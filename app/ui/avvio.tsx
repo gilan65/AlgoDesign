@@ -5,6 +5,7 @@ import { Applicazione } from "./Applicazione";
 import { annotaErrore, ascoltaGliErrori } from "./errori-dell-app";
 import { ErroreInatteso, opzioniDellaRadice } from "./ErroreInatteso";
 import { fuocoAlClic } from "./fuoco-al-clic";
+import { nienteSelezioneDalTrascinamento } from "./niente-selezione-dal-trascinamento";
 import { segnaLeBarre } from "./piattaforma";
 import { leggiPreferenze, preferenzeDa } from "./preferenze";
 import { suggerimentiAlClic } from "./suggerimenti-al-clic";
@@ -16,6 +17,8 @@ ascoltaGliErrori();
 fuocoAlClic();
 // Il suggerimento di un pulsante premuto non resta sopra ciò che il pulsante ha aperto (`suggerimenti-al-clic.ts`).
 suggerimentiAlClic();
+// Trascinare una maniglia o l'intestazione di una colonna non seleziona il testo vicino (`niente-selezione-dal-trascinamento.ts`).
+nienteSelezioneDalTrascinamento();
 
 const radice = document.getElementById("radice");
 if (!radice) throw new Error("manca l'elemento #radice in index.html");

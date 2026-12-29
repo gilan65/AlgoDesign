@@ -512,6 +512,30 @@ test("con modifiche non salvate Nuovo, Apri, un esempio e la chiusura chiedono p
 // ------------------------------------------------------------------------------------- gli esempi
 
 /** I nomi nell'ordine dei loro file: «Media dei voti coi cicli per.algo» prima di «Media dei voti.algo». */
+test("nelle finestre che chiedono una scelta il pulsante col fuoco ha il contorno anche quando il fuoco non viene dai tasti", async ({ page }) => {
+  // Dopo un clic del mouse Chromium e il WebKit del Mac dicono di no a `:focus-visible` anche al fuoco dato dalla finestra: il
+  // pulsante che risponde a Invio non si riconosceva. Lo stesso per un pulsante tenuto premuto col mouse.
+  await apriVuota(page, { lingua: "it" });
+  await cambiaAutore(page, "Prima");
+  await comando(page, it.menuProgetto).click();
+  await page.getByRole("menuitem").first().click();
+  const domanda = allerta(page, riempi(it.modificheTitolo, { nome: it.progettoSenzaNome }));
+  await expect(domanda).toBeVisible();
+  const contorno = (nome: string) =>
+    domanda.getByRole("button", { name: nome, exact: true }).evaluate((b) => {
+      const s = getComputedStyle(b);
+      return { fuoco: b === document.activeElement, dichiarato: b.matches(":focus-visible"), stile: s.outlineStyle, spesso: s.outlineWidth };
+    });
+  expect(await contorno(it.modificheSalva)).toMatchObject({ fuoco: true, stile: "solid", spesso: "3px" });
+  await domanda.getByRole("button", { name: it.modificheNonSalvare, exact: true }).hover();
+  await page.mouse.down();
+  expect(await contorno(it.modificheNonSalvare)).toEqual({ fuoco: true, dichiarato: false, stile: "solid", spesso: "3px" });
+  // Il pulsante lasciato fuori non risponde.
+  await page.mouse.move(2, 2);
+  await page.mouse.up();
+  await expect(domanda).toBeVisible();
+});
+
 const inOrdineDiFile = (nomi: readonly string[]) => nomi.map((n) => `${n}.algo`).sort().map((f) => f.slice(0, -".algo".length));
 
 /** I nomi dei progetti nell'elenco degli esempi che si vede (il grassetto di ogni riga). */

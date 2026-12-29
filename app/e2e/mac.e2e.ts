@@ -12,6 +12,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { en } from "../i18n/en";
 import { it } from "../i18n/it";
+import { riempi } from "../i18n/lingue";
 import { vociDelMenu } from "../ui/menu";
 import { apri, apriVuota, costruisciFinzione, scegliLingua, TASTI_DI_WINDOWS_E_LINUX, voceDelMenu, webkitFuoriDaLinux } from "./pagina";
 
@@ -44,11 +45,37 @@ test.describe("sul Mac", () => {
     await expect(nellaBarra(page, it.salva)).toHaveAttribute("title", `${it.salva} (⌘S)`);
     await expect(nellaBarra(page, it.salva)).toHaveAttribute("aria-keyshortcuts", "Meta+S");
     await expect(nellaBarra(page, it.ripeti)).toHaveAttribute("title", `${it.ripeti} (⇧⌘Z)`);
-    await expect(nellaBarra(page, it.ferma)).toHaveAttribute("title", `${it.ferma} (⇧F5)`);
+    await expect(nellaBarra(page, it.ferma)).toHaveAttribute("title", `${it.ferma} (fn+⇧F5)`);
     await expect((await voceDelMenu(page, it.salvaConNome)).locator("[data-tasto]")).toHaveText("⇧⌘S");
     await page.keyboard.press("Escape");
     const [prima, dopo] = await indietroSulPrimoBlocco(page);
     expect(dopo).toBe(prima - 1);
+  });
+
+  test("i tasti dell'esecuzione che macOS non tiene per sé: fn+F6 fa un passo, fn+F8 mette la pausa, fn+⇧F8 il riquadro del dato; la riga di stato li dice", async ({ page }) => {
+    await apri(page, { lingua: "it" });
+    const stato = page.locator("[data-stato-esecuzione]");
+    await expect(stato).toHaveText("Pronto: fn+F5 esegue, fn+F6 fa un passo");
+    const passo = nellaBarra(page, it.unPasso);
+    await expect(passo).toHaveAttribute("title", /\(fn\+F6\)$/);
+    await expect(passo).toHaveAttribute("aria-keyshortcuts", "F6");
+    const blocco = page.locator("[data-blocco]").nth(1);
+    await blocco.click();
+    const pausaQui = nellaBarra(page, it.puntoDiInterruzione);
+    await expect(pausaQui).toHaveAttribute("aria-pressed", "false");
+    await page.keyboard.press("F8");
+    await expect(pausaQui).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("F8");
+    await expect(pausaQui).toHaveAttribute("aria-pressed", "false");
+    await page.keyboard.press("F6");
+    await expect(stato).toHaveText(riempi(it.statoInPausa, { n: "1" }));
+    await page.keyboard.press("F6");
+    await expect(stato).toHaveText(riempi(it.statoInPausa, { n: "2" }));
+    const riquadro = page.locator("[data-watch-fermo]");
+    await blocco.focus();
+    await page.keyboard.press("Shift+F8");
+    await expect(riquadro).toBeFocused();
+    await expect(riquadro).toHaveAccessibleDescription("fn+⇧F8 mostra il dato successivo del blocco; Esc chiude.");
   });
 
   test("il menu del Mac nella lingua dell'interfaccia, di nuovo a ogni cambio; Informazioni e Impostazioni dal menu", async ({ page }) => {

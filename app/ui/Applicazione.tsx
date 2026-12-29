@@ -96,9 +96,9 @@ import { EditorDelValore } from "./disegno/EditorDelValore";
 import { copiaDelBlocco, escluso, riquadroDellaCopia, soloIlBlocco, sottoalberoDelTratto } from "./disegno/bersaglio";
 import { ElencoDeiBlocchi, type Scelta } from "./disegno/ElencoDeiBlocchi";
 import { applicaLaChiusura } from "./chiusura";
-import { suggerimento, tastoDelComando, tastoDiEliminazione, tastoMostrato, tastoSullaPiattaforma } from "./comandi";
+import { coiTasti, suggerimento, tastoDelComando, tastoDiEliminazione, tastoMostrato, tastoSullaPiattaforma } from "./comandi";
 import { eventoDelMenu, impostaMenu, VOCI_DELL_INTERFACCIA, type VoceDellInterfaccia } from "./menu";
-import { segnaLeBarre, sistemaDelMotore, sulMac } from "./piattaforma";
+import { segnaLeBarre, sistemaDelMotore, sulMac, tastoFunzione } from "./piattaforma";
 import { bloccoNelPosto, campoDiTesto, comandoDelFile, comandoDellAiuto, comandoDellaCronologia, lasciaLaPagina, nelCampo, tastoCheElimina } from "./modifiche";
 import { testiDeiCodiciCol, testoDelMessaggio, testoDellaSegnalazione, type Codice } from "../i18n/codici";
 import { testiDeiMotivi } from "../i18n/motivi";
@@ -819,7 +819,7 @@ export function Applicazione({
   const dallUltima: { readonly motivo: string } | { readonly caso: Extract<DallEsecuzione, { ok: true }>; readonly radice: string | undefined } | undefined = !scelte.offriCasoDallEsecuzione
     ? undefined
     : !composto.ok
-      ? { motivo: composto.motivo === "output perso" ? testi.casoDallEsecuzioneOutputPerso : composto.motivo === "valori modificati" ? testi.casoDallEsecuzioneValoriModificati : testi.casoDallEsecuzioneNonFinita }
+      ? { motivo: composto.motivo === "output perso" ? testi.casoDallEsecuzioneOutputPerso : composto.motivo === "valori modificati" ? testi.casoDallEsecuzioneValoriModificati : coiTasti(testi.casoDallEsecuzioneNonFinita, testi) }
       : !stessoProgrammaDellEsecuzione
         ? { motivo: testi.casoDallEsecuzioneCambiato }
         : { caso: composto, radice: esecuzione!.funzione };
@@ -2164,7 +2164,7 @@ export function Applicazione({
    * perché. */
   function alternaIlPunto(): void {
     if (scelto === null) {
-      setAvviso(sceltoValore !== null ? testi.annuncioPuntoSuUnValore : testi.annuncioSenzaBlocco);
+      setAvviso(sceltoValore !== null ? testi.annuncioPuntoSuUnValore : coiTasti(testi.annuncioSenzaBlocco, testi));
       return;
     }
     if (!puntoPossibile(scelto)) {
@@ -2593,7 +2593,7 @@ export function Applicazione({
   const statoInParole = attesaDellaStampa ? testi.stampaPreparazione : tutti
     ? testi.statoCasi
     : statoEs === undefined
-      ? testi.statoPronto
+      ? coiTasti(testi.statoPronto, testi)
       : statoEs.genere === "pausa" || statoEs.genere === "pronta"
         ? riempi(testi.statoInPausa, { n: String(esecuzione!.passi) })
         : statoEs.genere === "in corso"
@@ -2830,7 +2830,7 @@ export function Applicazione({
     // Maiusc+F9: il watch dalla tastiera, finché i nomi nel disegno ci sono (durante l'esecuzione, e dopo la fine finché il
     // progetto non cambia).
     const conIlWatch = (e.target as Element).closest?.("[data-blocco], [data-restituisce]");
-    if (e.key === "F9" && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && nomiNelDisegno && conIlWatch instanceof SVGGElement) {
+    if (tastoFunzione(e.key) === "F9" && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && nomiNelDisegno && conIlWatch instanceof SVGGElement) {
       e.preventDefault();
       watchDaTastiera(conIlWatch);
       return;
@@ -3881,7 +3881,7 @@ export function Applicazione({
     return () => window.removeEventListener(eventoDiApertura, apri);
   });
 
-  // Su Windows un PDF salvato dall'anteprima di stampa si dice come ogni altro file scritto.
+  // Un PDF salvato dalla stampa si dice come ogni altro file scritto (su Windows dall'anteprima, sul Mac dal pannello, su Linux con «Stampa su file»).
   useEffect(() => {
     const detto = (e: Event) => {
       const percorso: unknown = (e as CustomEvent).detail;

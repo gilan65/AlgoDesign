@@ -595,13 +595,15 @@ On the Mac AlgoDesign works the same way, with the Mac keys. With the mouse poin
 | Ctrl+X, Ctrl+C, Ctrl+V | ⌘X, ⌘C, ⌘V | Cut, Copy, Paste |
 | Del | ⌫ | Deletes the chosen block, data item or case |
 | Ctrl+Enter | ⌘↩ | Confirms the fields of a test case, also from the expected output |
-| F5, F10, F9, Shift+F5 | fn+F5, fn+F10, fn+F9, fn+⇧F5 | Run, Step, Pause here, Stop |
-| F11, Shift+F11 | fn+F11, fn+⇧F11 | Step in, Step out |
+| F5, Shift+F5 | fn+F5, fn+⇧F5 | Run, Stop |
+| F10, F9 | fn+F6, fn+F8 | Step, Pause here |
+| F11, Shift+F11 | fn+F7, fn+⇧F7 | Step in, Step out |
+| Shift+F9 | fn+⇧F8 | The box with the data of the chosen block, during the run (§5) |
 | F1 | fn+F1 | The student guide |
 | Ctrl +, Ctrl −, Ctrl 0 | ⌘+, ⌘−, ⌘0 | The whole interface one step larger or smaller, or back to 100% (§14) |
 | the Menu key, or Shift+F10 | the right button, or Ctrl+click | the menu of a block, a data item, a case, a column, a procedure or a function |
 
-On Mac keyboards the keys F1…F12 control brightness, volume and the like: to use them as function keys you hold down **fn**. Some, such as F11, macOS may keep for itself (F11 shows the desktop). The buttons of the bar do the same things and always work.
+On Mac keyboards the keys F1…F12 control brightness, volume and the like: to use them as function keys you hold down **fn**. F9, F10 and F11 macOS keeps for itself even with **fn** (they move the windows and show the desktop): this is why Step, Pause here, Step in and Step out have other keys on the Mac. The buttons of the bar do the same things and always work.
 
 **Tab** moves only between the fields, and skips the buttons, until “Keyboard navigation” is turned on in System Settings, “Keyboard”: it is a choice of macOS, which holds for all apps.
 

@@ -22,7 +22,7 @@ import { en } from "../i18n/en";
 import { it } from "../i18n/it";
 import { Applicazione } from "./Applicazione";
 import { Barra } from "./Barra";
-import { suggerimento, tastoDelComando, tastoDiEliminazione, tastoMostrato, catalogo as tuttiIComandi, type Comando, type IdComando } from "./comandi";
+import { coiTasti, suggerimento, tastoDelComando, tastoDiEliminazione, tastoMostrato, catalogo as tuttiIComandi, type Comando, type IdComando } from "./comandi";
 import { tastoDellEsecuzione } from "./esecuzione/tasti";
 import { comandoDelFile, comandoDellAiuto, comandoDellaCronologia } from "./modifiche";
 
@@ -132,9 +132,9 @@ function evento(tasto: string) {
 }
 
 /** Il comando che la finestra fa con quel tasto, secondo i suoi riconoscitori; `null` se nessuno. */
-function riconosciuto(e: ReturnType<typeof evento>): IdComando | null {
+function riconosciuto(e: ReturnType<typeof evento>, mac = false): IdComando | null {
   const esecuzione = { F5: "esegui", F10: "passo", F11: "entra", "Maiusc+F11": "esci", "Maiusc+F5": "ferma", F9: "punto" } as const;
-  const t = tastoDellEsecuzione(e);
+  const t = tastoDellEsecuzione(e, mac);
   return comandoDelFile(e) ?? comandoDellaCronologia(e) ?? comandoDellAiuto(e) ?? (t === null ? null : esecuzione[t]);
 }
 
@@ -197,8 +197,17 @@ test("i tasti si scrivono con Ctrl fuori dal Mac e coi simboli del Mac sul Mac, 
     stampa: "Ctrl+P",
     guida: "F1",
   });
-  expect(scritti(true)).toEqual({ nuovo: "⌘N", apri: "⌘O", salva: "⌘S", salvaConNome: "⇧⌘S", annulla: "⌘Z", ripeti: "⇧⌘Z", esegui: "F5", passo: "F10", entra: "F11", esci: "⇧F11", ferma: "⇧F5", punto: "F9", stampa: "⌘P", guida: "F1" });
-  const sbagliati = conTasto.filter((id) => riconosciuto(evento(tastoDelComando(id, true)!)) !== id);
+  expect(scritti(true)).toEqual({ nuovo: "⌘N", apri: "⌘O", salva: "⌘S", salvaConNome: "⇧⌘S", annulla: "⌘Z", ripeti: "⇧⌘Z", esegui: "fn+F5", passo: "fn+F6", entra: "fn+F7", esci: "fn+⇧F7", ferma: "fn+⇧F5", punto: "fn+F8", stampa: "⌘P", guida: "fn+F1" });
+  // Per gli ausili il tasto è quello che arriva alla pagina, senza `fn`.
+  expect([tastoDelComando("passo", true), tastoDelComando("esci", true), tastoDelComando("passo", false)]).toEqual(["F6", "Shift+F7", "F10"]);
+  // Le frasi coi tasti: sul Mac i suoi, fuori non cambia nulla.
+  const frasi = (t: typeof it | typeof en) => [t.statoPronto, t.casoDallEsecuzioneNonFinita, t.annuncioSenzaBlocco, t.watchDaTastiera];
+  for (const t of [it, en]) expect(frasi(t).map((f) => coiTasti(f, t, false))).toEqual(frasi(t));
+  expect([it, en].map((t) => coiTasti(t.statoPronto, t, true))).toEqual(["Pronto: fn+F5 esegue, fn+F6 fa un passo", "Ready: fn+F5 runs, fn+F6 takes a step"]);
+  expect([it, en].map((t) => coiTasti(t.watchDaTastiera, t, true))).toEqual(["fn+⇧F8 mostra il dato successivo del blocco; Esc chiude.", "fn+⇧F8 shows the block's next data item; Esc closes."]);
+  expect(coiTasti(it.annuncioSenzaBlocco, it, true)).toContain("fn+F8");
+  expect(coiTasti(it.casoDallEsecuzioneNonFinita, it, true)).toContain("con fn+F5,");
+  const sbagliati = conTasto.filter((id) => riconosciuto(evento(tastoDelComando(id, true)!), true) !== id);
   expect(sbagliati).toEqual([]);
   // Il tasto che elimina, nelle due lingue fuori dal Mac e sul Mac; e il suggerimento intero.
   expect([tastoMostrato(tastoDiEliminazione(false), it, false), tastoMostrato(tastoDiEliminazione(false), en, false), tastoMostrato(tastoDiEliminazione(true), it, true)]).toEqual(["Canc", "Del", "⌫"]);

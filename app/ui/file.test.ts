@@ -19,10 +19,13 @@ test("il guscio manda alla pagina l'evento di apertura di un file dal Finder del
   expect(guscio).toContain("new CustomEvent('{EVENTO_DI_APERTURA}'");
 });
 
-test("il guscio manda alla pagina l'evento del PDF salvato dall'anteprima che l'interfaccia ascolta", () => {
-  const guscio = readFileSync(new URL("../shell/src/pdf_salvato.rs", import.meta.url), "utf8");
-  expect([...guscio.matchAll(/^const EVENTO: &str = "([^"]*)";/gm)].map((m) => m[1])).toEqual([eventoDelPdfSalvato]);
-  expect(guscio).toContain("new CustomEvent('{EVENTO}'");
+test("il guscio manda alla pagina l'evento del PDF salvato dalla stampa che l'interfaccia ascolta", () => {
+  const sorgente = (nome: string) => readFileSync(new URL(`../shell/src/${nome}`, import.meta.url), "utf8");
+  const guscio = sorgente("stampa.rs");
+  expect([...guscio.matchAll(/^const EVENTO_DEL_PDF: &str = "([^"]*)";/gm)].map((m) => m[1])).toEqual([eventoDelPdfSalvato]);
+  expect(guscio).toContain("new CustomEvent('{EVENTO_DEL_PDF}'");
+  // Lo mandano la stampa del Mac e di Linux (il pannello e il dialogo dicono il file) e quella di Windows, con lo stesso script.
+  for (const nome of ["stampa.rs", "pdf_salvato.rs"]) expect(sorgente(nome)).toMatch(/\.eval\((crate::stampa::)?pdf_salvato_alla_pagina\(/);
 });
 
 test("il guscio manda alla pagina l'evento di chiusura che l'interfaccia ascolta", () => {

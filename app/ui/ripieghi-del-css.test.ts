@@ -3,6 +3,9 @@
 // Mac) non lo conosce: la dichiarazione è scartata e il segno non c'è. Il ripiego è la stessa `content` senza la barra
 // subito prima, nella stessa regola: chi conosce la barra usa l'ultima, chi non la conosce si ferma alla prima.
 //
+// `user-select` senza prefisso nessun WebKit lo legge (misurato in quello di Linux: `CSS.supports` dice di no): accanto vuole
+// `-webkit-user-select` con lo stesso valore, o il testo si seleziona lo stesso.
+//
 // CHE COSA NON GUARDA: le altre proprietà nuove (si misurano nei Mac virtuali, `docs` di lavoro), il CSS dentro i
 // componenti (lo stile in linea dei `.tsx`), i fogli della stampa del nucleo.
 import { expect, test } from "bun:test";
@@ -22,6 +25,14 @@ function senzaRipiego(css: string): string[] {
     });
   }
   return mancano;
+}
+
+/** Le `user-select` senza la gemella `-webkit-` con lo stesso valore, nella stessa regola. */
+function senzaPrefisso(css: string): string[] {
+  return css.replace(/\/\*[\s\S]*?\*\//g, "").split("}").flatMap((regola) => {
+    const dichiarazioni = regola.slice(regola.lastIndexOf("{") + 1).split(";").map((d) => d.trim().replace(/\s*:\s*/, ": "));
+    return dichiarazioni.filter((d) => d.startsWith("user-select: ") && !dichiarazioni.includes(`-webkit-${d}`)).map((d) => `${regola.slice(0, regola.lastIndexOf("{")).trim()} { ${d} }`);
+  });
 }
 
 /** I file `.css` sotto la cartella dell'interfaccia, dal disco. */
@@ -53,4 +64,15 @@ test("ogni `content` col testo alternativo nell'interfaccia ha il ripiego senza 
   expect(conBarra.map((f) => relative(cartella, f).replaceAll("\\", "/"))).toContain("dati/VistaDati.module.css");
   const mancano = conBarra.flatMap((f) => senzaRipiego(readFileSync(f, "utf8")).map((d) => `${relative(cartella, f)}: ${d}`));
   expect(mancano).toEqual([]);
+});
+
+test("ogni `user-select` dell'interfaccia ha accanto quella col prefisso del WebKit", () => {
+  // Il rilevatore: senza la gemella, o con un altro valore, si vede; un commento non conta.
+  expect(senzaPrefisso("a { user-select: none; }")).toEqual(["a { user-select: none }"]);
+  expect(senzaPrefisso("a { -webkit-user-select: text; user-select: none; }")).toHaveLength(1);
+  expect(senzaPrefisso("/* user-select: none; */ a { user-select: none; -webkit-user-select: none; }")).toEqual([]);
+  const cartella = import.meta.dir;
+  const usano = fileCss(cartella).filter((f) => /[^-]user-select/.test(readFileSync(f, "utf8")));
+  expect(usano.map((f) => relative(cartella, f).replaceAll("\\", "/"))).toContain("disegno/Flowchart.module.css");
+  expect(usano.flatMap((f) => senzaPrefisso(readFileSync(f, "utf8")).map((d) => `${relative(cartella, f)}: ${d}`))).toEqual([]);
 });

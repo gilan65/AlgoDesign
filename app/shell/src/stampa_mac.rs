@@ -16,8 +16,9 @@ use objc2::encode::{Encode, Encoding, RefEncode};
 use objc2::ffi::NSUInteger;
 use objc2::runtime::{AnyClass, AnyObject, Bool, ClassBuilder, Sel};
 use objc2::{class, msg_send, sel};
-use std::ffi::{CString, c_void};
-use std::path::Path;
+use std::ffi::{CStr, CString, OsStr, c_char, c_void};
+use std::os::unix::ffi::OsStrExt;
+use std::path::{Path, PathBuf};
 use std::ptr::null_mut;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicPtr, Ordering};
@@ -104,12 +105,58 @@ unsafe fn impostazioni(orizzontale: bool, [sopra, destra, sotto, sinistra]: [f64
     }
 }
 
+/// Riceve il PDF che chi stampa ha salvato dal pannello.
+type Salvato = Box<dyn Fn(&Path) + Send>;
+
+/// A chi dire la fine di un'operazione di stampa; `salvato` solo per il pannello, non per i gruppi.
+struct Fine {
+    dillo: Sender<Esito>,
+    salvato: Option<Salvato>,
+}
+
+/// Il PDF scritto da un'operazione finita, se chi stampa ha scelto di salvarlo (misurato sul 27: `NSPrintSaveJob` e il file).
+/// Un file nella cartella temporanea è di passaggio per un'altra applicazione: non l'ha salvato nessuno.
+unsafe fn pdf_salvato(operazione: *mut AnyObject) -> Option<PathBuf> {
+    unsafe {
+        let info: *mut AnyObject = msg_send![operazione, printInfo];
+        let disposizione: *mut AnyObject = msg_send![info, jobDisposition];
+        if disposizione.is_null() {
+            return None;
+        }
+        let salva: Bool = msg_send![disposizione, isEqualToString: testo("NSPrintSaveJob")];
+        if !salva.as_bool() {
+            return None;
+        }
+        let voci: *mut AnyObject = msg_send![info, dictionary];
+        let indirizzo: *mut AnyObject = msg_send![voci, objectForKey: testo("NSJobSavingURL")];
+        if indirizzo.is_null() {
+            return None;
+        }
+        let percorso: *mut AnyObject = msg_send![indirizzo, path];
+        if percorso.is_null() {
+            return None;
+        }
+        let byte: *const c_char = msg_send![percorso, UTF8String];
+        if byte.is_null() {
+            return None;
+        }
+        let file = PathBuf::from(OsStr::from_bytes(CStr::from_ptr(byte).to_bytes()));
+        (file.is_file() && !file.starts_with(std::env::temp_dir())).then_some(file)
+    }
+}
+
 /// Un oggetto solo, per tutta la vita dell'app, che riceve la fine delle operazioni di stampa.
 fn chi_ascolta() -> Option<*mut AnyObject> {
     extern "C-unwind" fn finita(_chi: &AnyObject, _comando: Sel, operazione: *mut AnyObject, riuscita: Bool, contesto: *mut c_void) {
         // SAFETY: il contesto è quello che `avvia` ha dato all'operazione, che lo rende una volta sola.
-        let dillo = unsafe { Box::from_raw(contesto.cast::<Sender<Esito>>()) };
-        let _ = dillo.send(Ok(riuscita.as_bool()));
+        let fine = unsafe { Box::from_raw(contesto.cast::<Fine>()) };
+        if let Some(salvato) = fine.salvato.as_ref().filter(|_| riuscita.as_bool()) {
+            // SAFETY: l'operazione è viva fino al `release` qui sotto.
+            if let Some(file) = unsafe { pdf_salvato(operazione) } {
+                salvato(&file);
+            }
+        }
+        let _ = fine.dillo.send(Ok(riuscita.as_bool()));
         // SAFETY: chiude il `retain` di `avvia`.
         let _: () = unsafe { msg_send![operazione, release] };
     }
@@ -125,14 +172,14 @@ fn chi_ascolta() -> Option<*mut AnyObject> {
 }
 
 /// Fa partire l'operazione come foglio della finestra; la fine arriva a `dillo`.
-unsafe fn avvia(operazione: *mut AnyObject, finestra: *mut AnyObject, dillo: Sender<Esito>) {
+unsafe fn avvia(operazione: *mut AnyObject, finestra: *mut AnyObject, fine: Fine) {
     let Some(ascolta) = chi_ascolta() else {
-        let _ = dillo.send(Err(Errore::interno("chi ascolta la fine della stampa non c'è")));
+        let _ = fine.dillo.send(Err(Errore::interno("chi ascolta la fine della stampa non c'è")));
         return;
     };
     unsafe {
         let _: *mut AnyObject = msg_send![operazione, retain];
-        let contesto = Box::into_raw(Box::new(dillo)).cast::<c_void>();
+        let contesto = Box::into_raw(Box::new(fine)).cast::<c_void>();
         let _: () = msg_send![operazione, runOperationModalForWindow: finestra, delegate: ascolta, didRunSelector: sel!(stampa:riuscita:contesto:), contextInfo: contesto];
     }
 }
@@ -160,16 +207,16 @@ pub unsafe fn stampa_su_file(vista: *mut AnyObject, finestra: *mut AnyObject, fi
         let _: () = msg_send![operazione, setShowsPrintPanel: false];
         let _: () = msg_send![operazione, setShowsProgressPanel: false];
         let _: () = msg_send![operazione, setCanSpawnSeparateThread: true];
-        avvia(operazione, finestra, dillo);
+        avvia(operazione, finestra, Fine { dillo, salvato: None });
     }
 }
 
 /// Apre il pannello di stampa di macOS sul PDF, col verso di ogni foglio e il nome proposto. Torna subito: la chiusura a
-/// `dillo`, con «Annulla» come `Ok(false)`.
+/// `dillo`, con «Annulla» come `Ok(false)`; a `salvato`, prima, il PDF che chi stampa ha salvato da lì.
 ///
 /// # Safety
 /// Sul filo principale, con una finestra viva (o nulla: allora è un errore).
-pub unsafe fn apri_il_pannello(finestra: *mut AnyObject, pdf: &[u8], nome: &str, dillo: Sender<Esito>) {
+pub unsafe fn apri_il_pannello(finestra: *mut AnyObject, pdf: &[u8], nome: &str, salvato: Salvato, dillo: Sender<Esito>) {
     unsafe {
         let documento = apri_il_pdf(pdf);
         let fogli = if documento.is_null() { 0 } else { CGPDFDocumentGetNumberOfPages(documento) };
@@ -185,7 +232,7 @@ pub unsafe fn apri_il_pannello(finestra: *mut AnyObject, pdf: &[u8], nome: &str,
         let vista: *mut AnyObject = msg_send![vista, autorelease];
         let operazione: *mut AnyObject = msg_send![class!(NSPrintOperation), printOperationWithView: vista, printInfo: impostazioni(false, [0.0; 4])];
         let _: () = msg_send![operazione, setJobTitle: testo(if nome.trim().is_empty() { "AlgoDesign" } else { nome })];
-        avvia(operazione, finestra, dillo);
+        avvia(operazione, finestra, Fine { dillo, salvato: Some(salvato) });
     }
 }
 

@@ -595,13 +595,15 @@ Sul Mac AlgoDesign funziona allo stesso modo, con i tasti del Mac. Col puntatore
 | Ctrl+X, Ctrl+C, Ctrl+V | ⌘X, ⌘C, ⌘V | Taglia, Copia, Incolla |
 | Canc | ⌫ | Elimina il blocco, il dato o il test scelto |
 | Ctrl+Invio | ⌘↩ | Conferma i campi di un test, anche dall'output atteso |
-| F5, F10, F9, Maiusc+F5 | fn+F5, fn+F10, fn+F9, fn+⇧F5 | Esegui, Passo, Pausa qui, Ferma |
-| F11, Maiusc+F11 | fn+F11, fn+⇧F11 | Entra, Esci |
+| F5, Maiusc+F5 | fn+F5, fn+⇧F5 | Esegui, Ferma |
+| F10, F9 | fn+F6, fn+F8 | Passo, Pausa qui |
+| F11, Maiusc+F11 | fn+F7, fn+⇧F7 | Entra, Esci |
+| Maiusc+F9 | fn+⇧F8 | Il riquadro coi dati del blocco scelto, durante l'esecuzione (§5) |
 | F1 | fn+F1 | La guida per lo studente |
 | Ctrl +, Ctrl −, Ctrl 0 | ⌘+, ⌘−, ⌘0 | Tutta l'interfaccia più grande o più piccola di un passo, o di nuovo al 100% (§14) |
 | il tasto Menu, o Maiusc+F10 | il tasto destro, o Ctrl+clic | il menu di un blocco, di un dato, di un test, di una colonna, di una procedura o di una funzione |
 
-Sulle tastiere del Mac i tasti F1…F12 regolano luminosità, volume e simili: per usarli come tasti funzione si tiene premuto **fn**. Alcuni, come F11, macOS può tenerli per sé (F11 mostra la scrivania). I pulsanti della barra fanno le stesse cose e funzionano sempre.
+Sulle tastiere del Mac i tasti F1…F12 regolano luminosità, volume e simili: per usarli come tasti funzione si tiene premuto **fn**. F9, F10 e F11 macOS li tiene per sé anche con **fn** (spostano le finestre e mostrano la scrivania): per questo Passo, Pausa qui, Entra ed Esci sul Mac hanno altri tasti. I pulsanti della barra fanno le stesse cose e funzionano sempre.
 
 **Il Tab** passa solo fra i campi, e salta i pulsanti, finché nelle Impostazioni di Sistema, «Tastiera», non si accende «Navigazione da tastiera»: è una scelta di macOS, che vale per tutte le app.
 

@@ -6,6 +6,13 @@ import type { Sistema } from "../core/registrazione/formato";
 
 export const sulMac = (): boolean => navigator.userAgent.includes("Macintosh");
 
+/** I tasti funzione che macOS tiene per sé anche con `fn` (F9 Mission Control, F10 le finestre dell'app, F11 la scrivania: provato
+ * sulla tastiera di un MacBook) e quelli che sul Mac ne fanno le veci. */
+export const TASTI_DEL_MAC: Readonly<Record<string, string>> = { F9: "F8", F10: "F6", F11: "F7" };
+
+/** Il tasto funzione col nome che ha fuori dal Mac: lì F6 vale F10, F7 F11, F8 F9. Chi ha liberato gli altri li usa ancora. */
+export const tastoFunzione = (key: string, mac = sulMac()): string => (mac ? (Object.keys(TASTI_DEL_MAC).find((t) => TASTI_DEL_MAC[t] === key) ?? key) : key);
+
 /** Le barre di scorrimento sul Mac (la scelta delle Impostazioni, `BarreDiScorrimento`): il segno sulla radice della
  * pagina, che `tema.css` legge per disegnarle sempre («sempre») e i fogli delle finestre per non disegnarle
  * («scorrendo»). Fuori dal Mac nessun segno: le barre si vedono già. */

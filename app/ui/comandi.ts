@@ -5,15 +5,15 @@
 //
 // - La disponibilità non è scritta qui: la dà la finestra in ogni momento (un comando senza azione è
 //   raggiungibile col fuoco ma non fa nulla, `aria-disabled`).
-// - Il tasto si scrive coi nomi standard (quelli di `aria-keyshortcuts`), con Ctrl: sul Mac diventa Cmd
-//   (`tastoDelComando`) e si mostra coi simboli del Mac (`tastoMostrato`); lo riconoscono `modifiche.ts` e la
+// - Il tasto si scrive coi nomi standard (quelli di `aria-keyshortcuts`), con Ctrl: sul Mac diventa Cmd, e F9, F10 e F11
+//   diventano F8, F6 e F7 (`tastoDelComando`) e si mostra coi simboli del Mac (`tastoMostrato`); lo riconoscono `modifiche.ts` e la
 //   tabella per situazione di `esecuzione/tasti.ts`, che restano dove sono perché hanno regole che il catalogo
 //   non porta (Cmd al posto di Ctrl, Ctrl+Maiusc+Z, che cosa fa F5 in ogni situazione): la prova controlla che
 //   dicano la stessa cosa. I tasti che valgono sul blocco col fuoco (Canc, Ctrl+C, Ctrl+X) non si scrivono:
 //   dalla barra non valgono.
 import type { Dizionario } from "../i18n/it";
 import type { icone } from "./icone";
-import { sulMac } from "./piattaforma";
+import { sulMac, TASTI_DEL_MAC } from "./piattaforma";
 
 /** I gruppi della barra, in ordine di lavoro; lo zoom sta nella riga di stato. */
 export const GRUPPI = ["progetto", "modifica", "esecuzione", "viste", "applicazione"] as const;
@@ -120,21 +120,26 @@ export function tastoDelComando(id: IdComando, mac = sulMac()): string | undefin
   return id === "ripeti" ? "Meta+Shift+Z" : tastoSullaPiattaforma(t, mac);
 }
 
-/** Un tasto scritto con Ctrl («Control+X»), sulla piattaforma: sul Mac col Cmd («Meta+X»). */
-export const tastoSullaPiattaforma = (tasto: string, mac = sulMac()): string => (mac ? tasto.replace("Control", "Meta") : tasto);
+/** Un tasto scritto con Ctrl («Control+X») o un tasto funzione, sulla piattaforma: sul Mac col Cmd («Meta+X»), e al posto dei
+ * tasti funzione che macOS tiene per sé quelli che ne fanno le veci. */
+export const tastoSullaPiattaforma = (tasto: string, mac = sulMac()): string => (mac ? tasto.replace("Control", "Meta").replace(/F\d+$/, (f) => TASTI_DEL_MAC[f] ?? f) : tasto);
+
+/** Una frase dell'interfaccia coi tasti funzione scritti com'è fuori dal Mac: sul Mac quelli del Mac («fn+F6», «fn+⇧F8»). */
+export const coiTasti = (frase: string, testi: Dizionario, mac = sulMac()): string =>
+  mac ? frase.replace(/(Maiusc\+|Shift\+)?\b(F\d+)\b/g, (_, maiusc: string | undefined, f: string) => tastoMostrato(tastoSullaPiattaforma(maiusc ? `Shift+${f}` : f, mac), testi, mac)) : frase;
 
 /** I simboli del Mac per i modificatori, nell'ordine in cui macOS li scrive (⌃⌥⇧⌘), e per i tasti di cancellazione. */
 const SIMBOLI_DEL_MAC: Readonly<Record<string, string>> = { Control: "⌃", Alt: "⌥", Shift: "⇧", Meta: "⌘", Backspace: "⌫", Delete: "⌦", Enter: "↩" };
 
 /** Il tasto come si legge nella lingua dell'interfaccia: «Ctrl+Maiusc+S», «Canc», «Ctrl+Invio»; sul Mac coi simboli,
- * «⇧⌘S», «⌫», «⌘↩». */
+ * «⇧⌘S», «⌫», «⌘↩», e coi tasti funzione `fn`, che sulle tastiere del Mac serve: «fn+F5», «fn+⇧F5». */
 export function tastoMostrato(tasto: string, testi: Dizionario, mac = sulMac()): string {
   const parti = tasto.split("+");
   if (mac) {
     const ordine = ["Control", "Alt", "Shift", "Meta"];
     const modificatori = ordine.filter((m) => parti.includes(m)).map((m) => SIMBOLI_DEL_MAC[m]);
     const tasti = parti.filter((p) => !ordine.includes(p)).map((p) => SIMBOLI_DEL_MAC[p] ?? p);
-    return [...modificatori, ...tasti].join("");
+    return (tasti.some((t) => /^F\d+$/.test(t)) ? "fn+" : "") + [...modificatori, ...tasti].join("");
   }
   return parti.map((p) => (p === "Control" ? "Ctrl" : p === "Shift" ? testi.tastoMaiusc : p === "Delete" ? testi.tastoCanc : p === "Enter" ? testi.tastoInvio : p)).join("+");
 }

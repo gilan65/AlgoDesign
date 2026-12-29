@@ -24,6 +24,8 @@ import { memo, useEffect, useId, useLayoutEffect, useRef, useState, type ReactEl
 import type { ChiamataNelWatch, DatoNelWatch } from "../../core/esecuzione/traccia";
 import type { Dizionario } from "../../i18n/it";
 import { riempi } from "../../i18n/lingue";
+import { coiTasti } from "../comandi";
+import { tastoFunzione } from "../piattaforma";
 import stili from "./Watch.module.css";
 
 /** Quanto il riquadro sta staccato dal nome, e dal bordo della finestra. */
@@ -225,7 +227,7 @@ export const Watch = memo(function Watch({
       onKeyDown={
         tastiera
           ? (e) => {
-              if (e.key !== "F9" || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+              if (tastoFunzione(e.key) !== "F9" || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
               e.preventDefault();
               tastiera.prossimo();
             }
@@ -238,7 +240,7 @@ export const Watch = memo(function Watch({
     >
       {tastiera && (
         <span id={idDellAiuto} hidden>
-          {testi.watchDaTastiera}
+          {coiTasti(testi.watchDaTastiera, testi)}
         </span>
       )}
       {intestazione}

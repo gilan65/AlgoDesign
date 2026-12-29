@@ -15,6 +15,8 @@
 // - Prima della tabella la finestra guarda le finestre aperte (lì nessun tasto dell'esecuzione fa nulla) e i
 //   campi aperti (confermati prima di cominciare un'esecuzione, come fanno i comandi dei file).
 
+import { sulMac, tastoFunzione } from "../piattaforma";
+
 export const TASTI = ["F5", "F10", "F11", "Maiusc+F11", "Maiusc+F5", "F9"] as const;
 export type TastoDellEsecuzione = (typeof TASTI)[number];
 
@@ -39,9 +41,10 @@ const tabella: Record<Situazione, Record<TastoDellEsecuzione, Azione>> = {
 export const azioneDelTasto = (s: Situazione, t: TastoDellEsecuzione): Azione => tabella[s][t];
 
 /** Il tasto dell'esecuzione premuto, se lo è: senza Ctrl, Alt né Cmd; Maiusc solo con F5 e F11 (Maiusc+F10 apre il
- * menu di un dato, Ctrl+F5 è un tasto di ricarica). */
-export function tastoDellEsecuzione(premuto: { key: string; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }): TastoDellEsecuzione | null {
-  const { key, ctrlKey, metaKey, shiftKey, altKey } = premuto;
+ * menu di un dato, Ctrl+F5 è un tasto di ricarica). Sul Mac anche F6, F7 e F8 (`tastoFunzione`). */
+export function tastoDellEsecuzione(premuto: { key: string; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }, mac = sulMac()): TastoDellEsecuzione | null {
+  const { ctrlKey, metaKey, shiftKey, altKey } = premuto;
+  const key = tastoFunzione(premuto.key, mac);
   if (ctrlKey || metaKey || altKey) return null;
   if (key === "F5") return shiftKey ? "Maiusc+F5" : "F5";
   if (key === "F11") return shiftKey ? "Maiusc+F11" : "F11";
