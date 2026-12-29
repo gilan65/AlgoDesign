@@ -221,7 +221,7 @@ struct Fine {
 unsafe extern "C" fn mandato(_lavoro: *mut Lavoro, dati: *mut c_void, errore: *const GError) {
     // SAFETY: `dati` è la `Fine` di `manda`, che `libera` toglie dopo; l'errore resta di GTK.
     let (fine, errore) = unsafe { (&*dati.cast::<Fine>(), (!errore.is_null()).then(|| from_glib_none::<_, glib::Error>(errore))) };
-    if let (None, Some(file)) = (&errore, fine.file.as_deref().filter(|f| f.is_file())) {
+    if let (None, Some(file)) = (&errore, fine.file.as_deref()) {
         (fine.salvato)(file);
     }
     let _ = fine.dillo.send(errore.map_or(Ok(true), |e| Err(Errore::consegna(e))));

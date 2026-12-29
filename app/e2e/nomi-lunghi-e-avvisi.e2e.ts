@@ -221,7 +221,7 @@ test("in «Informazioni» il nome di un file sta su una riga sola", async ({ pag
   expect(await righe("LICENSE-DOCS")).toBe(1);
 });
 
-test("il doppio clic su «Inizio» e su «Fine» non seleziona il testo; la scheda di una funzione non si seleziona, e col fuoco non si sposta", async ({ page }) => {
+test("il doppio clic su «Inizio», su «Fine» e sui titoli della tabella di traccia non seleziona il testo; la scheda di una funzione non si seleziona, e col fuoco non si sposta", async ({ page }) => {
   await apri(page, LUNGHI, { width: 1366, height: 768 });
   const selezione = () => page.evaluate(() => getSelection()!.toString());
   const doppio = async (quale: string) => {
@@ -234,6 +234,13 @@ test("il doppio clic su «Inizio» e su «Fine» non seleziona il testo; la sche
   await page.evaluate(() => getSelection()!.removeAllRanges());
   expect.soft(await doppio('svg [data-forma="inizio"]')).toBe("");
   expect.soft(await doppio('svg [data-forma="fine"]')).toBe("");
+  // I titoli della tabella di traccia: «Regola», e il nome del gruppo di colonne.
+  await page.keyboard.press("F10");
+  const titoli = page.locator("table:has(tr[data-prossima]) thead th");
+  await expect(titoli.first()).toBeVisible();
+  expect.soft(await titoli.evaluateAll((t) => t.filter((e) => getComputedStyle(e).userSelect !== "none").map((e) => e.textContent)), "titoli che si selezionano").toEqual([]);
+  expect(await titoli.count(), "PREMESSA: i titoli ci sono").toBeGreaterThan(3);
+  await page.keyboard.press("Shift+F5");
   await page.locator("[data-elenco-funzioni]").click();
   await page.locator('[data-voce-funzione="f2"]').click();
   const scheda = page.locator('[data-scheda="f2"]');

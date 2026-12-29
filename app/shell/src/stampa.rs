@@ -67,12 +67,21 @@ pub fn pdf_salvato_alla_pagina(percorso: &Path) -> String {
     format!("window.dispatchEvent(new CustomEvent('{EVENTO_DEL_PDF}', {{ detail: {dettaglio} }}))")
 }
 
+/// Il file è un PDF: dal pannello del Mac si salva anche un PostScript, e l'avviso direbbe il falso.
+fn e_un_pdf(file: &Path) -> bool {
+    use std::io::Read;
+    let mut inizio = [0; 5];
+    std::fs::File::open(file).and_then(|mut f| f.read_exact(&mut inizio)).is_ok() && inizio == *b"%PDF-"
+}
+
 /// Chi dice alla pagina il PDF salvato dal pannello o dal dialogo di stampa.
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 fn dice_il_pdf(finestra: &tauri::WebviewWindow) -> impl Fn(&Path) + Send + 'static {
     let pagina = finestra.clone();
     move |file| {
-        let _ = pagina.eval(pdf_salvato_alla_pagina(file));
+        if e_un_pdf(file) {
+            let _ = pagina.eval(pdf_salvato_alla_pagina(file));
+        }
     }
 }
 
@@ -417,6 +426,21 @@ mod prove {
         let codice = pdf_salvato_alla_pagina(Path::new("C:\\compiti\\l'orario \"1\".pdf"));
         assert_eq!(codice, r#"window.dispatchEvent(new CustomEvent('algodesign-pdf-salvato', { detail: "C:\\compiti\\l'orario \"1\".pdf" }))"#);
         assert_eq!(pdf_salvato_alla_pagina(Path::new("/home/pino/Città/media.pdf")), r#"window.dispatchEvent(new CustomEvent('algodesign-pdf-salvato', { detail: "/home/pino/Città/media.pdf" }))"#);
+    }
+
+    #[test]
+    fn si_dice_salvato_solo_un_pdf() {
+        let base = crate::cartella_di_prova("stampa-un-pdf");
+        let scritto = |nome: &str, byte: &[u8]| {
+            std::fs::write(base.join(nome), byte).unwrap();
+            e_un_pdf(&base.join(nome))
+        };
+        assert!(scritto("media.pdf", CONTENUTO));
+        assert!(!scritto("media.ps", b"%!PS-Adobe-3.0"));
+        assert!(!scritto("vuoto.pdf", b""));
+        assert!(!e_un_pdf(&base.join("non c'è.pdf")));
+        assert!(!e_un_pdf(&base));
+        std::fs::remove_dir_all(&base).unwrap();
     }
 
     #[test]

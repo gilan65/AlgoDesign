@@ -141,7 +141,7 @@ unsafe fn pdf_salvato(operazione: *mut AnyObject) -> Option<PathBuf> {
             return None;
         }
         let file = PathBuf::from(OsStr::from_bytes(CStr::from_ptr(byte).to_bytes()));
-        (file.is_file() && !file.starts_with(std::env::temp_dir())).then_some(file)
+        (!file.starts_with(std::env::temp_dir())).then_some(file)
     }
 }
 
