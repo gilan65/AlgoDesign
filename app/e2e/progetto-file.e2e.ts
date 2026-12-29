@@ -72,7 +72,7 @@ import { testiDeiMotivi } from "../i18n/motivi";
 import { misuraIlCorpus } from "../strumenti/corpus";
 import { eventoDiChiusura } from "../ui/file";
 import type { Finzione } from "./finzione-tauri";
-import { apriEsempio, apriVuota, AUTORE_DELLE_PROVE, costruisciFinzione, eliminaLEsempio, esempiDelCorpus, rispondiAllAutore, rispondiAllAutoreSeChiede, voceDelMenu, voceDellAiuto } from "./pagina";
+import { apriEsempio, apriVuota, AUTORE_DELLE_PROVE, costruisciFinzione, eliminaLEsempio, esempiDelCorpus, rispondiAllAutore, rispondiAllAutoreSeChiede, voceDelMenu, voceDellAiuto, webkitFuoriDaLinux } from "./pagina";
 
 test.beforeAll(costruisciFinzione);
 test.use({ viewport: { width: 1920, height: 1080 } });
@@ -512,7 +512,7 @@ test("con modifiche non salvate Nuovo, Apri, un esempio e la chiusura chiedono p
 // ------------------------------------------------------------------------------------- gli esempi
 
 /** I nomi nell'ordine dei loro file: «Media dei voti coi cicli per.algo» prima di «Media dei voti.algo». */
-test("nelle finestre che chiedono una scelta il pulsante col fuoco ha il contorno anche quando il fuoco non viene dai tasti", async ({ page }) => {
+test("nelle finestre che chiedono una scelta il pulsante col fuoco ha il contorno anche quando il fuoco non viene dai tasti", async ({ page, browserName }) => {
   // Dopo un clic del mouse Chromium e il WebKit del Mac dicono di no a `:focus-visible` anche al fuoco dato dalla finestra: il
   // pulsante che risponde a Invio non si riconosceva. Lo stesso per un pulsante tenuto premuto col mouse.
   await apriVuota(page, { lingua: "it" });
@@ -527,6 +527,9 @@ test("nelle finestre che chiedono una scelta il pulsante col fuoco ha il contorn
       return { fuoco: b === document.activeElement, dichiarato: b.matches(":focus-visible"), stile: s.outlineStyle, spesso: s.outlineWidth };
     });
   expect(await contorno(it.modificheSalva)).toMatchObject({ fuoco: true, stile: "solid", spesso: "3px" });
+  // Il WebKit del Mac, e quello di Playwright per Windows, al mouse premuto non dà il fuoco a un pulsante (`ui/fuoco-al-clic.ts`):
+  // lì un pulsante premuto non risponde a Invio, e il contorno non c'è.
+  if (webkitFuoriDaLinux(browserName)) return;
   await domanda.getByRole("button", { name: it.modificheNonSalvare, exact: true }).hover();
   await page.mouse.down();
   expect(await contorno(it.modificheNonSalvare)).toEqual({ fuoco: true, dichiarato: false, stile: "solid", spesso: "3px" });

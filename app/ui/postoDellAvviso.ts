@@ -1,5 +1,5 @@
 // Dove mostrare l'avviso perché non copra una forma del flowchart: un blocco, «Inizio», «Fine», una parte di un ciclo, un
-// valore iniziale. Il suo posto è in basso, al centro della vista; se lì sta sopra una forma si prova in un angolo della
+// valore iniziale, né finisca sotto la guida aperta. Il suo posto è in basso, al centro della vista; se lì sta sopra una forma si prova in un angolo della
 // vista, dal più vicino, con una larghezza più stretta. Nessun angolo libero: resta il suo posto.
 //
 // Si misura sull'elemento vero: la larghezza provata si scrive nel suo stile, si legge il riquadro e si rimette com'era,
@@ -36,7 +36,9 @@ export function angoloLibero(avviso: HTMLElement, tela: HTMLElement, area: { rea
   // Ogni forma disegnata ha `data-forma`; `data-blocco` sta solo sui blocchi che si scelgono.
   const forme = riquadri("[data-forma]");
   const blocchi = riquadri("[data-blocco]");
-  const libero = (r: Riquadro, da: readonly Riquadro[]) => !da.some((b) => siToccano(r, b));
+  // La guida aperta sta sopra l'avviso: sotto di lei non si vedrebbe.
+  const guida = [...document.querySelectorAll("[data-finestra-guida]")].map((g) => g.getBoundingClientRect());
+  const libero = (r: Riquadro, da: readonly Riquadro[]) => ![...guida, ...da].some((b) => siToccano(r, b));
   const tutto = [...forme, ...riquadri("[data-punto]")];
   // Una proprietà alla volta: l'attributo `style` intero la pagina costruita non lo lascia scrivere (la sua politica di
   // sicurezza, `style-src 'self'`), e l'avviso resterebbe nell'angolo in alto, sopra i comandi.

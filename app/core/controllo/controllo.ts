@@ -1270,6 +1270,22 @@ export function controlla(p: Progetto, limiti: Tetti): EsitoDelControllo {
   /** Gli effetti di ogni procedura sui parametri per riferimento e per uscita, calcolati una volta (`effettiDi`). */
   const effetti = new Map<Funzione, { lettiPrima: Set<string>; daranno: Set<string> }>();
 
+  /** I dati che ogni funzione scrive su qualche strada, anche attraverso una procedura che li scrive: si parte da ciò che
+   * scrive lei e si cresce lungo i salti. Un parametro per uscita passato solo alla procedura stessa non lo scrive nessuno. */
+  const scrivono = new Map(riepiloghi.map((r) => [r.funzione, new Set(r.provenienze.keys())]));
+  for (let cambiato = true; cambiato; ) {
+    cambiato = false;
+    for (const r of riepiloghi)
+      for (const s of r.salti) {
+        const parametri = s.procedura.data.filter((d) => d.parameter !== undefined);
+        const suoi = scrivono.get(r.funzione)!;
+        s.argomenti.forEach((a, i) => {
+          if (a.riferimento === undefined || suoi.has(a.riferimento)) return;
+          if (parametri[i]!.parameter === "reference" || scrivono.get(s.procedura)!.has(parametri[i]!.name)) (suoi.add(a.riferimento), (cambiato = true));
+        });
+      }
+  }
+
   // Un riferimento vuole il valore: un dato che su nessuna strada ne ha uno prima del salto è un errore. Qui solo dove è
   // certo; altrove lo ferma l'interprete al legame.
   const versoOut = parametriVersoOut();
@@ -1462,13 +1478,14 @@ export function controlla(p: Progetto, limiti: Tetti): EsitoDelControllo {
 
   /** Ciò che una procedura fa ai suoi parametri per riferimento e per uscita: quelli che legge prima di dar loro un
    * valore, e quelli a cui dà certamente un valore prima di tornare. Con la ricorsione la procedura si incontra mentre
-   * la si sta percorrendo: lì vale l'ultima stima, che parte da «non ne legge nessuno, li dà tutti» e si rifà finché non
+   * la si sta percorrendo: lì vale l'ultima stima, che parte da «non ne legge nessuno, dà tutti quelli che scrive su qualche
+   * strada» (`scrivono`: con «li dà tutti» un ciclo che richiama solo la procedura stessa la confermerebbe) e si rifà finché non
    * cambia più (dà un valore se lo danno le strade che finiscono; legge prima se una strada qualunque lo fa). */
   function effettiDi(g: Funzione): { lettiPrima: Set<string>; daranno: Set<string> } {
     const giaVisti = effetti.get(g);
     if (giaVisti !== undefined) return giaVisti;
     const perRiferimento = g.data.filter((d) => d.parameter === "reference" || d.parameter === "out").map((d) => d.name);
-    let stima = { lettiPrima: new Set<string>(), daranno: new Set(perRiferimento) };
+    let stima = { lettiPrima: new Set<string>(), daranno: new Set(perRiferimento.filter((n) => scrivono.get(g)!.has(n))) };
     for (;;) {
       effetti.set(g, stima);
       const lettiPrima = new Set<string>();

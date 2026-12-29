@@ -60,6 +60,7 @@ import type { FaseDelCiclo } from "../../core/interprete/interprete";
 import type { NomeNelDisegno } from "../../core/disegno/nomi";
 import { geometriaPredefinita, type GeometriaDelTema } from "../../core/disegno/tema";
 import type { Posto } from "../../core/modifica/operazioni";
+import { tastoSullaPiattaforma } from "../comandi";
 import type { PuntiDiInserimento } from "../preferenze";
 import { chiaveDelPosto, type Voce } from "./accessibile";
 import { bersaglio, latoDellArea, nelDisegno, type Bersaglio, type Coordinate, type Copia } from "./bersaglio";
@@ -394,7 +395,7 @@ function Strato({ voce, interazione, elementi, valori, puntiPerPosto, lato, ragg
           aria-invalid={segno === "errore" ? true : undefined}
           aria-current={interazione.corrente != null && ids.includes(interazione.corrente) ? "step" : undefined}
           aria-describedby={descrizione ? idDescrizione : undefined}
-          aria-keyshortcuts={interazione.nomi?.get(voce.id)?.length ? "Shift+F9" : undefined}
+          aria-keyshortcuts={interazione.nomi?.get(voce.id)?.length ? tastoSullaPiattaforma("Shift+F9") : undefined}
           className={classi(stili.blocco, scelto && stili.selezionato, inMovimento?.dentro.has(voce.id) && stili.spostato, segno === "errore" && stili.conErrore, segno === "avviso" && stili.conAvviso)}
           // Il fuoco su un blocco della scelta la lascia com'è (il trascinamento di un blocco scelto porta gli altri; Maiusc+frecce
           // ci porta il fuoco); il clic sceglie il blocco solo, o con Maiusc allarga la scelta fino a lui.
@@ -467,7 +468,7 @@ function Strato({ voce, interazione, elementi, valori, puntiPerPosto, lato, ragg
           data-restituisce={voce.id}
           aria-invalid={segno === "errore" ? true : undefined}
           aria-describedby={descrizione ? idDescrizione : undefined}
-          aria-keyshortcuts={interazione.nomi?.get(voce.id)?.length ? "Shift+F9" : undefined}
+          aria-keyshortcuts={interazione.nomi?.get(voce.id)?.length ? tastoSullaPiattaforma("Shift+F9") : undefined}
           className={classi(stili.blocco, segno === "errore" && stili.conErrore, segno === "avviso" && stili.conAvviso)}
           onDoubleClick={interazione.solaLettura ? undefined : () => interazione.apriRestituisce?.()}
         >

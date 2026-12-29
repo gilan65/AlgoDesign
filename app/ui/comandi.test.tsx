@@ -18,6 +18,9 @@
 //   catalogo non li scrive.
 import { expect, test } from "bun:test";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { Glob } from "bun";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { en } from "../i18n/en";
 import { it } from "../i18n/it";
 import { Applicazione } from "./Applicazione";
@@ -207,6 +210,15 @@ test("i tasti si scrivono con Ctrl fuori dal Mac e coi simboli del Mac sul Mac, 
   expect([it, en].map((t) => coiTasti(t.watchDaTastiera, t, true))).toEqual(["fn+⇧F8 mostra il dato successivo del blocco; Esc chiude.", "fn+⇧F8 shows the block's next data item; Esc closes."]);
   expect(coiTasti(it.annuncioSenzaBlocco, it, true)).toContain("fn+F8");
   expect(coiTasti(it.casoDallEsecuzioneNonFinita, it, true)).toContain("con fn+F5,");
+  // Tutte le frasi dell'interfaccia che nominano un tasto funzione passano da `coiTasti` dove si mostrano: un testo nuovo con
+  // «F5» qui è rosso finché non ha il suo posto nell'elenco e la sua chiamata.
+  const conFunzione = (t: typeof it | typeof en) => Object.entries(t).flatMap(([chiave, frase]) => (typeof frase === "string" && /\bF\d{1,2}\b/.test(frase) ? [chiave] : [])).sort();
+  const mostrate = ["annuncioSenzaBlocco", "casoDallEsecuzioneNonFinita", "guidaChiudiSuggerimento", "statoPronto", "watchDaTastiera"];
+  expect([conFunzione(it), conFunzione(en)]).toEqual([mostrate, mostrate]);
+  const sorgenti = [...new Glob("**/*.tsx").scanSync(import.meta.dir)].filter((f) => !f.includes(".test.")).map((f) => readFileSync(join(import.meta.dir, f), "utf8"));
+  const grezze = mostrate.map((chiave) => [chiave, sorgenti.flatMap((s) => s.match(new RegExp(`.{0,12}\\btesti\\.${chiave}\\b`, "g")) ?? [])] as const);
+  expect(grezze.filter(([, usi]) => usi.length === 0)).toEqual([]);
+  expect(grezze.flatMap(([, usi]) => usi.filter((u) => !u.includes("coiTasti(testi.")))).toEqual([]);
   const sbagliati = conTasto.filter((id) => riconosciuto(evento(tastoDelComando(id, true)!), true) !== id);
   expect(sbagliati).toEqual([]);
   // Il tasto che elimina, nelle due lingue fuori dal Mac e sul Mac; e il suggerimento intero.

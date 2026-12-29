@@ -14,9 +14,16 @@
 // istante nell'angolo della finestra, copre il pulsante e poi va al suo posto (misurato in Chromium), e una finestra che
 // cresce sposta i suoi pulsanti: il suggerimento tornava subito.
 //
+// Sul Mac non basta: il motore dà il testo ad AppKit quando il mouse arriva, e una pressione in quell'istante lo lasciava comparire un
+// secondo dopo sopra ciò che si era aperto. A ogni ritiro il guscio lo toglie anche lì (`shell/src/suggerimento.rs`).
+//
 // CHE COSA NON GUARDA: ciò che non è un pulsante o una voce di menu (le celle col testo intero nel `title`, le etichette);
 // un pulsante spento, il cui suggerimento dice perché lo è; una finestra aperta coi tasti col puntatore del mouse fermo su
 // un pulsante.
+
+import { invoke } from "@tauri-apps/api/core";
+import { annotaErrore } from "./errori-dell-app";
+import { sulMac } from "./piattaforma";
 
 const PULSANTI = 'button, summary, [role="button"], [role^="menuitem"]';
 
@@ -50,8 +57,13 @@ function ritira(elemento: Element): () => void {
   };
 }
 
-/** Installa il ritiro dei suggerimenti sul documento; restituisce la funzione che lo toglie. */
-export function suggerimentiAlClic(documento: Document = document): () => void {
+/** Chiede al guscio, sul solo Mac, di togliere il suggerimento che il motore ha già dato al sistema. */
+export async function ritiraNelMotore(mac = sulMac()): Promise<void> {
+  if (mac && "__TAURI_INTERNALS__" in window) await invoke("ritira_il_suggerimento");
+}
+
+/** Installa il ritiro dei suggerimenti sul documento, con ciò che lo toglie anche nel motore; restituisce la funzione che lo toglie. */
+export function suggerimentiAlClic(documento: Document = document, nelMotore: () => void = () => void ritiraNelMotore().catch((e: unknown) => annotaErrore("suggerimento non ritirato", e))): () => void {
   let ritirato: { elemento: Element; x: number; y: number; ridai: () => void } | null = null;
   const ridai = () => {
     ritirato?.ridai();
@@ -61,7 +73,9 @@ export function suggerimentiAlClic(documento: Document = document): () => void {
     const elemento = elementoColSuggerimento(e.target);
     if (elemento !== null && ritirato?.elemento === elemento) return;
     ridai();
-    if (elemento !== null) ritirato = { elemento, x: e.clientX, y: e.clientY, ridai: ritira(elemento) };
+    if (elemento === null) return;
+    ritirato = { elemento, x: e.clientX, y: e.clientY, ridai: ritira(elemento) };
+    nelMotore();
   };
   const mosso = (e: PointerEvent) => {
     if (ritirato === null || (e.clientX === ritirato.x && e.clientY === ritirato.y)) return;

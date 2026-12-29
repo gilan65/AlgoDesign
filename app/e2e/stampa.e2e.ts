@@ -252,7 +252,7 @@ test("[Stampa] il nome proposto per il PDF è quello del progetto, senza i carat
   await finestra(page).getByRole("button", { name: it.stampa, exact: true }).click();
   await expect.poll(titoli).toEqual(["Media prova 12"]);
   await dopoLaStampa(page);
-  expect(await page.title()).toBe(prima);
+  await expect(page).toHaveTitle(prima);
 });
 
 test("[Stampa] i dati di un programma coi record: una tabella per record in cima, coi campi e il loro tipo; poi le costanti comuni e i dati, con la tabella e il record come tipi", async ({ page }) => {

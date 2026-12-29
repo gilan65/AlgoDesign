@@ -70,6 +70,15 @@ for (const sistema of ["linux", "macos"] as const) {
   });
 }
 
+// Le guide in inglese per il Mac e per Linux dicono quanti sono i difetti noti e quali, perché le note sono in italiano: il
+// numero è quello delle voci della nota dello stesso sistema.
+const NUMERI = ["zero", "one", "two", "three", "four", "five", "six"];
+for (const [sistema, guida] of [["linux", "rilascio/linux/ALGODESIGN-FOR-LINUX.md"], ["macos", "rilascio/macos/ALGODESIGN-FOR-MAC.md"]] as const)
+  test(`la guida in inglese per ${sistema} dice tanti difetti noti quante sono le voci della sua nota`, () => {
+    const voci = vociDeiDifettiNoti(leggi(note[sistema]))!;
+    expect(/the known defects are (\w+)\./.exec(leggi(guida))?.[1]).toBe(NUMERI[voci.length]!);
+  });
+
 test("il rilevatore delle voci solo di Windows riconosce il titolo e non le altre voci", () => {
   const windows = vociDeiDifettiNoti(leggi(note.windows))!;
   // Controllo positivo sulla nota vera: almeno una voce comune e, dalla 1.1.0, una solo di Windows.

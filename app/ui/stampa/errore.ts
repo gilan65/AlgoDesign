@@ -7,6 +7,10 @@
 import type { Dizionario } from "../../i18n/it";
 import { riempi } from "../../i18n/lingue";
 
+/** L'evento con cui il guscio di Linux dà alla pagina un errore della stampante arrivato dopo la risposta di `apri_stampa`
+ * (`EVENTO_DELL_ERRORE` in `shell/src/stampa.rs`): il `detail` è l'errore. */
+export const eventoDellaStampaNonRiuscita = "algodesign-stampa-non-riuscita";
+
 export function testoDellErroreDiStampa(e: unknown, testi: Dizionario): string {
   const { genere, dettaglio } = (e ?? {}) as { genere?: unknown; dettaglio?: unknown };
   // Che cosa è successo, le parole del sistema fra virgolette (possono essere in un'altra lingua), che cosa fare.

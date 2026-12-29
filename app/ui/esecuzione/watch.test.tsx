@@ -500,6 +500,14 @@ test("dalla tastiera: Maiusc+F9 su un blocco ferma il riquadro del suo primo dat
   const b7 = document.querySelector<SVGGElement>('[data-blocco="b7"]')!;
   // Il tasto è scritto sul blocco per gli ausili, solo dove ci sono nomi.
   expect([b7.getAttribute("aria-keyshortcuts"), document.querySelector('[data-blocco="b5"]')?.getAttribute("aria-keyshortcuts") ?? null]).toEqual(["Shift+F9", null]);
+  // Sul Mac F9 lo tiene macOS: il tasto dichiarato è quello che arriva alla pagina.
+  Object.defineProperty(navigator, "userAgent", { value: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)", configurable: true });
+  try {
+    await premi("F6");
+    expect(b7.getAttribute("aria-keyshortcuts")).toBe("Shift+F8");
+  } finally {
+    Reflect.deleteProperty(navigator, "userAgent");
+  }
   const maiuscF9 = async (dove: Element) => {
     await act(async () => {
       fireEvent.keyDown(dove, { key: "F9", shiftKey: true });

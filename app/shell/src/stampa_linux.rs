@@ -13,7 +13,7 @@
 //!
 //! CHE COSA NON GUARDA: una carta diversa dall'A4 nella stampante; se la stampante ha stampato (il lavoro è della coda).
 
-use crate::stampa::{Errore, Esito, Parita, Scelta};
+use crate::stampa::{Errore, Esito, Parita, Scelta, di_la_fine};
 use gtk::ffi::{GtkPageRange, GtkPageSetup, GtkPrintSettings, GtkWidget, GtkWindow};
 use gtk::glib::ffi::{GDestroyNotify, GError, gboolean};
 use gtk::glib::translate::{ToGlibPtr, from_glib_full, from_glib_none};
@@ -123,8 +123,9 @@ pub fn dialogo_aperto() -> bool {
 
 /// Apre il dialogo di stampa di GTK, col nome `proposto` per il file; `nome` è quello del lavoro nella coda di una stampante.
 /// Con «Stampa» `consegna` prepara i fogli scelti e li dà alla stampante. Con «Stampa su file» `salvato` riceve il PDF, quando
-/// è scritto. A `dillo` arriva la fine: `Ok(false)` con «Annulla», un errore se i fogli non sono arrivati.
-pub fn apri_il_dialogo(vista: &WebView, nome: &str, proposto: &str, consegna: impl Fn(&Scelta, &dyn Fn(&Path) -> Result<(), Errore>) -> Result<(), Errore> + 'static, salvato: impl Fn(&Path) + 'static, dillo: Sender<Esito>) {
+/// è scritto. A `dillo` arriva la fine: `Ok(false)` con «Annulla», un errore se i fogli non sono arrivati; a `in_ritardo` lo
+/// stesso errore, se nessuno aspetta più `dillo`.
+pub fn apri_il_dialogo(vista: &WebView, nome: &str, proposto: &str, consegna: impl Fn(&Scelta, &dyn Fn(&Path) -> Result<(), Errore>) -> Result<(), Errore> + 'static, salvato: impl Fn(&Path) + 'static, in_ritardo: impl Fn(&Errore) + 'static, dillo: Sender<Esito>) {
     let finestra = vista.toplevel().and_then(|f| f.downcast::<gtk::Window>().ok());
     let impostazioni = gtk::PrintSettings::new();
     impostazioni.set(gtk::PRINT_SETTINGS_OUTPUT_BASENAME, Some(proposto));
@@ -142,9 +143,10 @@ pub fn apri_il_dialogo(vista: &WebView, nome: &str, proposto: &str, consegna: im
     dialogo.connect_destroy(|_| APERTO.store(false, Ordering::SeqCst));
     let titolo = CString::new(nome.replace('\0', "")).unwrap_or_default();
     let salvato: Rc<dyn Fn(&Path)> = Rc::new(salvato);
+    let in_ritardo: Rc<dyn Fn(&Errore)> = Rc::new(in_ritardo);
     dialogo.connect_response(move |d, risposta| {
         if risposta == gtk::ResponseType::Ok {
-            if let Err(e) = manda(d, &titolo, &consegna, &salvato, &dillo) {
+            if let Err(e) = manda(d, &titolo, &consegna, &salvato, &in_ritardo, &dillo) {
                 let _ = dillo.send(Err(e));
             }
         } else {
@@ -158,7 +160,7 @@ pub fn apri_il_dialogo(vista: &WebView, nome: &str, proposto: &str, consegna: im
 }
 
 /// I fogli scelti nel dialogo, dati alla stampante scelta; quando li ha presi, o non ci riesce, lo dice `dillo`.
-fn manda(dialogo: &gtk::Dialog, titolo: &CString, consegna: &impl Fn(&Scelta, &dyn Fn(&Path) -> Result<(), Errore>) -> Result<(), Errore>, salvato: &Rc<dyn Fn(&Path)>, dillo: &Sender<Esito>) -> Result<(), Errore> {
+fn manda(dialogo: &gtk::Dialog, titolo: &CString, consegna: &impl Fn(&Scelta, &dyn Fn(&Path) -> Result<(), Errore>) -> Result<(), Errore>, salvato: &Rc<dyn Fn(&Path)>, in_ritardo: &Rc<dyn Fn(&Errore)>, dillo: &Sender<Esito>) -> Result<(), Errore> {
     // SAFETY: come in `apri_il_dialogo`; il lavoro è nostro fino a `g_object_unref`, e mentre lavora lo tiene GTK.
     unsafe {
         let d: *mut Dialogo = ToGlibPtr::<*mut gtk::ffi::GtkDialog>::to_glib_none(dialogo).0.cast();
@@ -180,7 +182,7 @@ fn manda(dialogo: &gtk::Dialog, titolo: &CString, consegna: &impl Fn(&Scelta, &d
             Ok(())
         });
         if esito.is_ok() {
-            gtk_print_job_send(lavoro, Some(mandato), Box::into_raw(Box::new(Fine { dillo: dillo.clone(), salvato: Rc::clone(salvato), file })).cast(), Some(libera));
+            gtk_print_job_send(lavoro, Some(mandato), Box::into_raw(Box::new(Fine { dillo: dillo.clone(), salvato: Rc::clone(salvato), in_ritardo: Rc::clone(in_ritardo), file })).cast(), Some(libera));
         }
         gobject_ffi::g_object_unref(lavoro.cast());
         esito
@@ -215,6 +217,7 @@ unsafe fn scelta(lavoro: *mut Lavoro) -> Scelta {
 struct Fine {
     dillo: Sender<Esito>,
     salvato: Rc<dyn Fn(&Path)>,
+    in_ritardo: Rc<dyn Fn(&Errore)>,
     file: Option<PathBuf>,
 }
 
@@ -224,7 +227,7 @@ unsafe extern "C" fn mandato(_lavoro: *mut Lavoro, dati: *mut c_void, errore: *c
     if let (None, Some(file)) = (&errore, fine.file.as_deref()) {
         (fine.salvato)(file);
     }
-    let _ = fine.dillo.send(errore.map_or(Ok(true), |e| Err(Errore::consegna(e))));
+    di_la_fine(&fine.dillo, errore.map_or(Ok(true), |e| Err(Errore::consegna(e))), &*fine.in_ritardo);
 }
 
 unsafe extern "C" fn libera(dati: *mut c_void) {

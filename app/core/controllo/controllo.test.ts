@@ -1326,6 +1326,8 @@ describe("avvisi delle tappe 1 e 2", () => {
   const ch = dato("ch", "character");
   const vuoti = procedura("f2", "riempi", [par("u", "integer", "out", { size: 3 }), dato("i", "integer")], [per("c1", "i", [assegna("c2", "u[i - 1]", "i")])]);
   const forse = procedura("f3", "forse", [par("u", "integer", "out", { size: 3 }), par("dai", "boolean")], [{ id: "d1", kind: "if", condition: "dai", then: [assegna("d2", "u[0]", "1")], else: [] }]);
+  // Passa il vettore solo a sé stessa: nessuna riga del programma lo scrive.
+  const visita = procedura("f4", "visita", [par("u", "integer", "out", { size: 3 }), par("q", "integer"), dato("i", "integer")], [per("v1", "i", [salta("v2", "visita", "u", "q - 1")])]);
   const riempiti: readonly (readonly [string, Json[], Json[], string[], Json[]?])[] = [
     // Le forme che un ciclo riempie: nessun avviso.
     ["per", [w, n], [per("b1", "n", [assegna("b2", "w[n - 1]", "n")]), scrivi("b3", "w[0]")], []],
@@ -1349,6 +1351,7 @@ describe("avvisi delle tappe 1 e 2", () => {
     ["RESTA il vettore letto nel ciclo prima che il ciclo lo scriva", [w, n], [per("b1", "n", [scrivi("b2", "w[0]"), assegna("b3", "w[0]", "n")])], ["b2 w"]],
     ["RESTA il se del ciclo letto subito dopo, nello stesso giro", [w, n, cond], [per("b1", "n", [se("b2", [assegna("b3", "w[0]", "n")], []), scrivi("b4", "w[0]")])], ["b4 w"]],
     ["RESTA il vettore che il ciclo passa per uscita a chi può non riempirlo", [w, n], [per("b1", "n", [assegna("b2", "w[0]", "n"), salta("b3", "forse", "w", "false")]), scrivi("b4", "w[0]")], ["b4 w"], [forse]],
+    ["RESTA il vettore passato per uscita a una procedura che in un ciclo richiama solo sé stessa", [w], [salta("b1", "visita", "w", "2"), scrivi("b2", "w[0]")], ["b2 w"], [visita]],
   ];
   for (const [forma, data, body, attesi, procedure] of riempiti)
     test(`il vettore riempito in un ciclo: ${forma}`, () => {

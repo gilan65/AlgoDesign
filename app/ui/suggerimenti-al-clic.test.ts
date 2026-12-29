@@ -5,7 +5,8 @@
 // CHE COSA NON GUARDA: il suggerimento disegnato, che è una finestra del motore fuori dalla pagina (si guarda in
 // fotografia nella finestra vera); i pulsanti veri dell'app (`e2e/barra.e2e.ts`, `e2e/stampa.e2e.ts`).
 import { afterEach, expect, test } from "bun:test";
-import { suggerimentiAlClic } from "./suggerimenti-al-clic";
+import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
+import { ritiraNelMotore, suggerimentiAlClic } from "./suggerimenti-al-clic";
 
 let togli: (() => void) | null = null;
 afterEach(() => {
@@ -104,6 +105,30 @@ test("cambiato mentre è ritirato resta ritirato e torna il testo nuovo; tolto, 
   await unGiro();
   manda("pointermove", el("altrove"), FUORI);
   expect(titolo("apre")).toBeNull();
+});
+
+test("il motore toglie il suggerimento a ogni ritiro, e solo allora; nel guscio lo si chiede sul solo Mac", async () => {
+  pagina();
+  let tolti = 0;
+  togli = suggerimentiAlClic(document, () => tolti++);
+  for (const id of ["spento", "cella", "senza"]) premi(id);
+  expect(tolti).toBe(0);
+  premi("apre");
+  premi("icona");
+  expect(tolti).toBe(1);
+  premi("voce");
+  expect(tolti).toBe(2);
+
+  const chiesti: string[] = [];
+  mockIPC((comando) => void chiesti.push(comando));
+  try {
+    await ritiraNelMotore(false);
+    expect(chiesti).toEqual([]);
+    await ritiraNelMotore(true);
+    expect(chiesti).toEqual(["ritira_il_suggerimento"]);
+  } finally {
+    clearMocks();
+  }
 });
 
 test("un pulsante sparito non trattiene il prossimo", () => {
