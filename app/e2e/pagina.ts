@@ -95,6 +95,10 @@ export async function apriVuota(
     }, disegni);
   await page.addInitScript(finzione);
   await page.goto("/");
+  // L'app montata, coi suoi gestori: si monta dopo le preferenze e i caratteri, e nel WebKit un tasto o un evento mandato subito
+  // dopo il caricamento della pagina non arrivava a nessuno.
+  await page.locator("#radice > *").first().waitFor({ state: "attached" });
+  await page.evaluate(() => new Promise<void>((si) => requestAnimationFrame(() => setTimeout(si))));
 }
 
 /** Apre la finestra con la preferenza salvata data; con `disegni`, la pagina di prova dei disegni; con

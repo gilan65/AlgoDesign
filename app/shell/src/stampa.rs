@@ -18,6 +18,7 @@
 use crate::composizione;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::Duration;
 
@@ -65,6 +66,27 @@ const EVENTO_DEL_PDF: &str = "algodesign-pdf-salvato";
 pub fn pdf_salvato_alla_pagina(percorso: &Path) -> String {
     let dettaglio = serde_json::to_string(&percorso.to_string_lossy()).unwrap_or_else(|_| "null".into());
     format!("window.dispatchEvent(new CustomEvent('{EVENTO_DEL_PDF}', {{ detail: {dettaglio} }}))")
+}
+
+/// L'evento della pagina che dice una stampa non riuscita quando il comando ha già risposto (`eventoDellaStampaNonRiuscita` in
+/// `ui/stampa/errore.ts`).
+#[cfg(any(test, target_os = "linux"))]
+const EVENTO_DELL_ERRORE: &str = "algodesign-stampa-non-riuscita";
+
+/// Lo script che dà alla pagina un errore arrivato dopo la risposta del comando.
+#[cfg(any(test, target_os = "linux"))]
+fn errore_alla_pagina(errore: &Errore) -> String {
+    let dettaglio = serde_json::to_string(errore).unwrap_or_else(|_| "null".into());
+    format!("window.dispatchEvent(new CustomEvent('{EVENTO_DELL_ERRORE}', {{ detail: {dettaglio} }}))")
+}
+
+/// La fine di un lavoro della stampante, a chi aspetta il dialogo; se non aspetta più (il dialogo si chiude subito, e una
+/// stampante di rete può rispondere molto dopo), un errore lo riceve `in_ritardo`: nessun errore si perde.
+#[cfg(any(test, target_os = "linux"))]
+pub fn di_la_fine(dillo: &std::sync::mpsc::Sender<Esito>, esito: Esito, in_ritardo: &dyn Fn(&Errore)) {
+    if let Err(std::sync::mpsc::SendError(Err(e))) = dillo.send(esito) {
+        in_ritardo(&e);
+    }
 }
 
 /// Il file è un PDF: dal pannello del Mac si salva anche un PostScript, e l'avviso direbbe il falso.
@@ -128,13 +150,31 @@ impl Gruppi {
     }
 }
 
-/// Un file nella cartella temporanea della stampa, che c'è solo per il tempo di `usa`, anche se finisce con un errore.
-fn col_file_temporaneo<T>(cartella: &Path, usa: impl FnOnce(&Path) -> Result<T, Errore>) -> Result<T, Errore> {
-    // Resta solo se una stampa di prima ha scritto dopo che non la si aspettava più.
-    let _ = std::fs::remove_dir_all(cartella);
-    std::fs::create_dir_all(cartella).map_err(Errore::sistema)?;
+/// Una cartella nuova in `temporanee`, che su Mac e Linux solo chi usa l'app può aprire. Il nome cambia a ogni file: su Linux la
+/// cartella delle temporanee è di tutti gli utenti, e una che c'è già può essere di un altro; e un motore che non si aspettava
+/// più, se scrive in ritardo, non scrive nel file della stampa dopo.
+fn cartella_nuova(temporanee: &Path) -> std::io::Result<PathBuf> {
+    static QUANTE: AtomicU32 = AtomicU32::new(0);
+    let mut esito = Err(std::io::ErrorKind::AlreadyExists.into());
+    for _ in 0..1000 {
+        let cartella = temporanee.join(format!("{NOME_DELLA_CARTELLA}{}-{}", std::process::id(), QUANTE.fetch_add(1, Ordering::Relaxed)));
+        #[allow(unused_mut)]
+        let mut crea = std::fs::DirBuilder::new();
+        #[cfg(unix)]
+        std::os::unix::fs::DirBuilderExt::mode(&mut crea, 0o700);
+        esito = crea.create(&cartella).map(|()| cartella);
+        if !esito.as_ref().is_err_and(|e| e.kind() == std::io::ErrorKind::AlreadyExists) {
+            break;
+        }
+    }
+    esito
+}
+
+/// Un file in una cartella sua dentro `temporanee`, che c'è solo per il tempo di `usa`, anche se finisce con un errore.
+fn col_file_temporaneo<T>(temporanee: &Path, usa: impl FnOnce(&Path) -> Result<T, Errore>) -> Result<T, Errore> {
+    let cartella = cartella_nuova(temporanee).map_err(Errore::sistema)?;
     let esito = usa(&cartella.join(FILE_DEL_GRUPPO));
-    let _ = std::fs::remove_dir_all(cartella);
+    let _ = std::fs::remove_dir_all(&cartella);
     esito
 }
 
@@ -147,10 +187,11 @@ impl StampaInCorso {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// Un gruppo: `stampa` lo scrive nel file dato, dentro `cartella`, che c'è solo per questo tempo; risponde i fogli usciti.
-    fn gruppo(&self, cartella: &Path, parte: &str, indice: u32, stampa: impl FnOnce(&Path) -> Result<(), Errore>) -> Result<u32, Errore> {
+    /// Un gruppo: `stampa` lo scrive nel file dato, in una cartella di `temporanee` che c'è solo per questo tempo; risponde i
+    /// fogli usciti.
+    fn gruppo(&self, temporanee: &Path, parte: &str, indice: u32, stampa: impl FnOnce(&Path) -> Result<(), Errore>) -> Result<u32, Errore> {
         self.gruppi().parte(parte, indice)?;
-        let pdf = col_file_temporaneo(cartella, |file| {
+        let pdf = col_file_temporaneo(temporanee, |file| {
             stampa(file)?;
             std::fs::read(file).map_err(|e| Errore::interno(format!("il PDF del gruppo: {e}")))
         })?;
@@ -233,15 +274,10 @@ fn nome_di_file(nome: &str) -> String {
     if fine == 0 { "AlgoDesign".to_owned() } else { pulito[..fine].to_owned() }
 }
 
-/// Come si chiama la cartella temporanea della stampa, prima del numero del processo.
+/// Come si chiama una cartella temporanea della stampa, prima del numero del processo e di quello della cartella.
 const NOME_DELLA_CARTELLA: &str = "algodesign-stampa-";
 /// Il file di un gruppo, dentro quella cartella.
 const FILE_DEL_GRUPPO: &str = "gruppo.pdf";
-
-/// La cartella temporanea della stampa di questo processo.
-fn cartella_della_stampa() -> PathBuf {
-    std::env::temp_dir().join(format!("{NOME_DELLA_CARTELLA}{}", std::process::id()))
-}
 
 /// Toglie da `temporanee` le cartelle della stampa di processi che non ci sono più (`vivo`): un'app chiusa a forza mentre i
 /// fogli si preparano lascia la sua. Si toglie solo ciò che la stampa ci mette, il file del gruppo: una cartella con altro
@@ -249,7 +285,7 @@ fn cartella_della_stampa() -> PathBuf {
 fn togli_le_abbandonate(temporanee: &Path, vivo: impl Fn(u32) -> bool) {
     for voce in std::fs::read_dir(temporanee).into_iter().flatten().flatten() {
         let nome = voce.file_name();
-        let Some(pid) = nome.to_str().and_then(|n| n.strip_prefix(NOME_DELLA_CARTELLA)).and_then(|n| n.parse().ok()) else { continue };
+        let Some(pid) = nome.to_str().and_then(|n| n.strip_prefix(NOME_DELLA_CARTELLA)).and_then(|n| n.split('-').next()?.parse().ok()) else { continue };
         if vivo(pid) || !voce.file_type().is_ok_and(|t| t.is_dir()) {
             continue;
         }
@@ -318,7 +354,7 @@ pub fn stampa_gruppo(finestra: tauri::WebviewWindow, stampa: tauri::State<'_, St
     {
         let da = std::time::Instant::now();
         let margini = [sopra, destra, sotto, sinistra].map(in_punti);
-        let fogli = stampa.gruppo(&cartella_della_stampa(), &parte, indice, |file| {
+        let fogli = stampa.gruppo(&std::env::temp_dir(), &parte, indice, |file| {
             let (dillo, fine) = std::sync::mpsc::channel();
             let file = file.to_owned();
             finestra
@@ -386,7 +422,7 @@ pub fn apri_stampa(finestra: tauri::WebviewWindow, stampa: tauri::State<'_, Stam
             }
             let pdf = gruppi.composti(Some(&quali))?;
             eprintln!("stampa: scelti {} fogli su {fogli}, {} byte", quali.len(), pdf.len());
-            col_file_temporaneo(&cartella_della_stampa(), |file| {
+            col_file_temporaneo(&std::env::temp_dir(), |file| {
                 std::fs::write(file, &pdf).map_err(Errore::sistema)?;
                 prendi(file)
             })
@@ -394,8 +430,13 @@ pub fn apri_stampa(finestra: tauri::WebviewWindow, stampa: tauri::State<'_, Stam
         let (dillo, fine) = std::sync::mpsc::channel();
         let proposto = nome_di_file(&nome);
         let salvato = dice_il_pdf(&finestra);
+        let pagina = finestra.clone();
+        let in_ritardo = move |e: &Errore| {
+            eprintln!("stampa: non riuscita, a dialogo già chiuso: {e:?}");
+            let _ = pagina.eval(errore_alla_pagina(e));
+        };
         finestra
-            .with_webview(move |w| crate::stampa_linux::apri_il_dialogo(&w.inner(), &nome, &proposto, consegna, salvato, dillo))
+            .with_webview(move |w| crate::stampa_linux::apri_il_dialogo(&w.inner(), &nome, &proposto, consegna, salvato, in_ritardo, dillo))
             .map_err(|e| Errore::interno(e.to_string()))?;
         attendi_la_chiusura(&fine, OGNI_QUANTO, crate::stampa_linux::dialogo_aperto).inspect_err(|e| eprintln!("stampa: non riuscita: {e:?}"))
     }
@@ -416,6 +457,11 @@ mod prove {
 
     const CONTENUTO: &[u8] = include_bytes!("../dati-di-prova/linux-contenuto.pdf");
     const RIGHE: &[u8] = include_bytes!("../dati-di-prova/linux-righe.pdf");
+
+    /// I nomi rimasti in una cartella.
+    fn restano(cartella: &Path) -> Vec<String> {
+        std::fs::read_dir(cartella).unwrap().map(|v| v.unwrap().file_name().into_string().unwrap()).collect()
+    }
 
     fn scrive(pdf: &[u8]) -> impl FnOnce(&Path) -> Result<(), Errore> + '_ {
         move |file| std::fs::write(file, pdf).map_err(Errore::sistema)
@@ -454,12 +500,11 @@ mod prove {
     #[test]
     fn i_gruppi_stampati_diventano_un_pdf_e_nessun_file_resta() {
         let base = crate::cartella_di_prova("stampa-gruppi");
-        let cartella = base.join("stampa");
         let s = StampaInCorso::default();
-        assert_eq!(s.gruppo(&cartella, "contenuto", 0, scrive(CONTENUTO)), Ok(1));
-        assert!(!cartella.exists());
-        assert_eq!(s.gruppo(&cartella, "righe", 0, scrive(RIGHE)), Ok(1));
-        assert!(!cartella.exists());
+        assert_eq!(s.gruppo(&base, "contenuto", 0, scrive(CONTENUTO)), Ok(1));
+        assert_eq!(restano(&base), [""; 0]);
+        assert_eq!(s.gruppo(&base, "righe", 0, scrive(RIGHE)), Ok(1));
+        assert_eq!(restano(&base), [""; 0]);
         let (gruppi, pdf) = s.composto(1, 1).unwrap();
         assert_eq!(composizione::quanti_fogli(&pdf), Ok(1));
         // I fogli scelti nel dialogo si compongono dagli stessi gruppi.
@@ -472,27 +517,70 @@ mod prove {
     #[test]
     fn dopo_un_errore_nessun_file_resta_e_la_stampa_dopo_comincia_da_capo() {
         let base = crate::cartella_di_prova("stampa-errori");
-        let cartella = base.join("stampa");
         let s = StampaInCorso::default();
-        s.gruppo(&cartella, "contenuto", 0, scrive(CONTENUTO)).unwrap();
+        s.gruppo(&base, "contenuto", 0, scrive(CONTENUTO)).unwrap();
         // Il motore scrive metà file e poi dice di no; un file che non è un PDF; un file mai scritto.
         let a_meta = |file: &Path| {
             std::fs::write(file, b"%PDF-1.3").unwrap();
             Err(Errore::sistema("il motore non stampa"))
         };
-        assert_eq!(s.gruppo(&cartella, "contenuto", 1, a_meta), Err(Errore::sistema("il motore non stampa")));
-        assert!(!cartella.exists());
-        assert!(s.gruppo(&cartella, "contenuto", 1, scrive(b"niente")).is_err());
-        assert!(!cartella.exists());
-        assert!(s.gruppo(&cartella, "contenuto", 1, |_| Ok(())).unwrap_err().dettaglio.starts_with("il PDF del gruppo"));
-        assert!(!cartella.exists());
-        // Ciò che una stampa abbandonata ha lasciato si toglie alla prossima.
-        std::fs::create_dir_all(&cartella).unwrap();
-        std::fs::write(cartella.join("gruppo.pdf"), b"vecchio").unwrap();
-        assert_eq!(s.gruppo(&cartella, "contenuto", 0, scrive(CONTENUTO)), Ok(1));
-        assert!(!cartella.exists());
+        assert_eq!(s.gruppo(&base, "contenuto", 1, a_meta), Err(Errore::sistema("il motore non stampa")));
+        assert!(s.gruppo(&base, "contenuto", 1, scrive(b"niente")).is_err());
+        assert!(s.gruppo(&base, "contenuto", 1, |_| Ok(())).unwrap_err().dettaglio.starts_with("il PDF del gruppo"));
+        assert_eq!(restano(&base), [""; 0]);
+        // Un motore che non si aspettava più scrive nel suo file, non in quello della stampa dopo.
+        let mut vecchio = PathBuf::new();
+        assert!(s.gruppo(&base, "contenuto", 1, |file| { vecchio = file.to_owned(); Err(Errore::interno("scaduto")) }).is_err());
+        let esito = s.gruppo(&base, "contenuto", 0, |file| {
+            assert_ne!(file, vecchio);
+            assert!(std::fs::write(&vecchio, b"in ritardo").is_err(), "la cartella di prima non c'è più");
+            scrive(CONTENUTO)(file)
+        });
+        assert_eq!(esito, Ok(1));
+        assert_eq!(restano(&base), [""; 0]);
         assert_eq!(s.gruppi().contenuto.len(), 1);
         std::fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
+    fn la_cartella_della_stampa_e_nuova_e_solo_di_chi_usa_l_app() {
+        let base = crate::cartella_di_prova("stampa-cartella");
+        let prima = cartella_nuova(&base).unwrap();
+        // I nomi che verrebbero dopo ci sono già, come se li avesse creati un altro utente: non si usano e non si toccano.
+        let n: u32 = prima.to_str().unwrap().rsplit('-').next().unwrap().parse().unwrap();
+        let altrui: Vec<PathBuf> = (1..=40).map(|i| base.join(format!("{NOME_DELLA_CARTELLA}{}-{}", std::process::id(), n + i))).collect();
+        for a in &altrui {
+            // Una prova accanto può aver già preso il numero, in un'altra cartella: qui i nomi sono liberi.
+            std::fs::create_dir(a).unwrap();
+            std::fs::write(a.join(FILE_DEL_GRUPPO), b"di un altro").unwrap();
+        }
+        let nuova = cartella_nuova(&base).unwrap();
+        assert!(!altrui.contains(&nuova) && nuova != prima, "{nuova:?}");
+        assert_eq!(std::fs::read_dir(&nuova).unwrap().count(), 0);
+        assert!(altrui.iter().all(|a| std::fs::read(a.join(FILE_DEL_GRUPPO)).unwrap() == b"di un altro"));
+        #[cfg(unix)]
+        assert_eq!(std::os::unix::fs::PermissionsExt::mode(&std::fs::metadata(&nuova).unwrap().permissions()) & 0o777, 0o700);
+        // Senza la cartella delle temporanee è un errore, non un giro senza fine.
+        assert!(cartella_nuova(&base.join("non c'è")).is_err());
+        std::fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
+    fn un_errore_della_stampante_arriva_anche_a_dialogo_gia_chiuso() {
+        let in_ritardo = std::cell::RefCell::new(vec![]);
+        let annota = |e: &Errore| in_ritardo.borrow_mut().push(errore_alla_pagina(e));
+        let rotto = || Err(Errore::consegna("la coda non risponde"));
+        // Chi aspetta c'è ancora: lo riceve lui, una volta sola.
+        let (dillo, fine) = channel::<Esito>();
+        di_la_fine(&dillo, rotto(), &annota);
+        assert_eq!(fine.recv(), Ok(rotto()));
+        assert!(in_ritardo.borrow().is_empty());
+        // Non aspetta più: un errore va alla pagina, una stampa riuscita no.
+        drop(fine);
+        di_la_fine(&dillo, Ok(true), &annota);
+        assert!(in_ritardo.borrow().is_empty());
+        di_la_fine(&dillo, rotto(), &annota);
+        assert_eq!(*in_ritardo.borrow(), [r#"window.dispatchEvent(new CustomEvent('algodesign-stampa-non-riuscita', { detail: {"genere":"consegna","dettaglio":"la coda non risponde"} }))"#]);
     }
 
     #[test]
@@ -505,9 +593,9 @@ mod prove {
             }
         };
         crea("algodesign-stampa-11", None);
-        crea("algodesign-stampa-12", Some("gruppo.pdf"));
+        crea("algodesign-stampa-12-3", Some("gruppo.pdf"));
         // Di un'app ancora aperta; con un file che la stampa non scrive; di altri programmi, o con un nome che non è il nostro.
-        crea("algodesign-stampa-13", Some("gruppo.pdf"));
+        crea("algodesign-stampa-13-0", Some("gruppo.pdf"));
         crea("algodesign-stampa-14", Some("appunti.txt"));
         crea("algodesign-stampa-15b", None);
         crea("altro-programma-11", None);
@@ -515,8 +603,8 @@ mod prove {
         togli_le_abbandonate(&base, |pid| pid == 13);
         let mut restano: Vec<_> = std::fs::read_dir(&base).unwrap().map(|v| v.unwrap().file_name().into_string().unwrap()).collect();
         restano.sort();
-        assert_eq!(restano, ["algodesign-stampa-13", "algodesign-stampa-14", "algodesign-stampa-15b", "algodesign-stampa-16", "altro-programma-11"]);
-        assert!(base.join("algodesign-stampa-13").join("gruppo.pdf").exists());
+        assert_eq!(restano, ["algodesign-stampa-13-0", "algodesign-stampa-14", "algodesign-stampa-15b", "algodesign-stampa-16", "altro-programma-11"]);
+        assert!(base.join("algodesign-stampa-13-0").join("gruppo.pdf").exists());
         // Questo processo c'è; senza la cartella delle temporanee non succede nulla.
         #[cfg(any(target_os = "macos", target_os = "linux"))]
         assert!(processo_vivo(std::process::id()));

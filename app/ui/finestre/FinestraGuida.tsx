@@ -22,6 +22,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type R
 import { createPortal } from "react-dom";
 import type { Dizionario } from "../../i18n/it";
 import { riempi, type Lingua } from "../../i18n/lingue";
+import { coiTasti } from "../comandi";
 import { Divisore } from "../Divisore";
 import { idDellAncora } from "../guida/guida";
 import { guide } from "../guida/guide" with { type: "macro" };
@@ -217,7 +218,7 @@ function Guida({ testi, lingua, memoria, vaiA, chiudi }: { testi: Dizionario; li
         <h2 id="titolo-della-guida" className={stili.titolo}>
           {testi.guidaTitolo}
         </h2>
-        <button type="button" className={stiliDellaFinestra.comando} title={testi.guidaChiudiSuggerimento} onClick={chiudi}>
+        <button type="button" className={stiliDellaFinestra.comando} title={coiTasti(testi.guidaChiudiSuggerimento, testi)} onClick={chiudi}>
           {testi.chiudiEsc}
         </button>
       </div>

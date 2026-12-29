@@ -15,7 +15,7 @@ use windows::Win32::Foundation::{HWND, LPARAM};
 use windows::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_BINARY, RegGetValueW};
 use windows::Win32::UI::Shell::Common::ITEMIDLIST;
 use windows::Win32::UI::Shell::SHGetPathFromIDListW;
-use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowThreadProcessId, IsWindowVisible, SW_HIDE, ShowWindowAsync};
+use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GWL_STYLE, GetWindowLongPtrW, GetWindowThreadProcessId, IsWindowVisible, SW_HIDE, ShowWindowAsync, WS_CAPTION};
 use windows::core::{BOOL, HSTRING, Interface};
 
 /// Dove Windows annota i PDF scelti nelle finestre per aprire e salvare.
@@ -65,15 +65,17 @@ fn scritto_dopo(percorso: &Path, da: SystemTime) -> bool {
     fresco && std::fs::read(percorso).is_ok_and(|b| b.starts_with(b"%PDF-") && b.windows(5).rev().take(1024).any(|f| f == b"%%EOF"))
 }
 
-/// Nasconde la finestra dell'elenco: chiuso, svanisce in due decimi di secondo e si vedrebbe un lampo. È l'unica finestra
-/// visibile del processo del motore: l'anteprima di stampa sta dentro quella dell'app.
+/// Nasconde la finestra dell'elenco: chiuso, svanisce in due decimi di secondo e si vedrebbe un lampo. È una finestra senza
+/// barra del titolo del processo del motore. Con la barra ce n'è un'altra: quella da browser di un PDF aperto dall'elenco,
+/// che non si tocca. L'anteprima di stampa sta dentro la finestra dell'app.
 fn nascondi(processo: u32) {
     unsafe extern "system" fn una(finestra: HWND, processo: LPARAM) -> BOOL {
         // SAFETY: la finestra la dà `EnumWindows`, e `suo` vive quanto la chiamata.
         unsafe {
             let mut suo = 0;
             GetWindowThreadProcessId(finestra, Some(&mut suo));
-            if suo as isize == processo.0 && IsWindowVisible(finestra).as_bool() {
+            let col_titolo = GetWindowLongPtrW(finestra, GWL_STYLE) as u32 & WS_CAPTION.0 == WS_CAPTION.0;
+            if suo as isize == processo.0 && IsWindowVisible(finestra).as_bool() && !col_titolo {
                 let _ = ShowWindowAsync(finestra, SW_HIDE);
             }
         }

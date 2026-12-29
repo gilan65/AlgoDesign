@@ -2800,9 +2800,9 @@ function giudicaLaPaginaPreparata(lingua: Lingua, pagina: DallaPagina): void {
 }
 
 /** La clausola STAMPA senza Playwright collegato e la TRACCE (stampa): il profilo della WebView tolto (un profilo
- * nuovo: la sua prima stampa scrive cose che le altre non scrivono), le preferenze tolte, l'avviso all'utente; poi la
+ * nuovo: la sua prima stampa scrive cose che le altre non scrivono), le preferenze tolte; poi la
  * prima fotografia del registro, l'avvio SENZA la porta di debug col riferimento della tappa 3, la seconda fotografia ad
- * app aperta; l'utente fa Ctrl+P, «Stampa…», «Salva come PDF» nella finestra di stampa di Edge e «Salva»; la prova compila la
+ * app aperta; l'avviso all'utente, che fa Ctrl+P, «Stampa…», «Salva come PDF» nella finestra di stampa di Edge e «Salva»; la prova compila la
  * «Salva con nome», cercata nei soli processi discendenti dell'app (è del runtime WebView2), col percorso del PDF; la
  * terza fotografia dopo la chiusura per PID; il rumore in due intervalli a vuoto. Restituisce il rumore, per la sonda. */
 async function giroDellaStampa(lingua: Lingua, pagina: DallaPagina): Promise<Set<string>> {
@@ -2815,11 +2815,6 @@ async function giroDellaStampa(lingua: Lingua, pagina: DallaPagina): Promise<Set
   await cancella(join(dati, "webview"));
   rmSync(join(dati, "preferenze.json"), { force: true });
   writeFileSync(progettoFuori, testoDellaStampa);
-  await avvisaLUtente(
-    `Prova sul prodotto: la stampa.\n\nDopo «OK» si apre AlgoDesign col progetto «${nomeProgetto}». Fai tu, senza toccare altro:\n` +
-      `1. Ctrl+P\n2. «${testi.stampa}» nella finestra «${testi.stampaTitolo}»\n3. nella finestra di stampa di Edge, la destinazione «Salva come PDF»\n4. «Salva»\n\n` +
-      "Il nome del file lo scrive la prova. Poi AlgoDesign si chiude da sé e la prova continua per qualche minuto senza di te.",
-  );
   const inizio = Date.now();
   const r1 = await fotografaRegistro();
   if (!(await portaLibera())) rosso("PROVA", `la porta ${portaDebug} è occupata prima dell'avvio`);
@@ -2837,6 +2832,13 @@ async function giroDellaStampa(lingua: Lingua, pagina: DallaPagina): Promise<Set
   // Il profilo nuovo si scrive all'avvio: la seconda fotografia qualche secondo dopo che la finestra si vede.
   await Bun.sleep(5_000);
   const r2 = await fotografaRegistro();
+  // L'avviso solo adesso, a fotografia fatta: chi è svelto finiva i gesti prima che la prova cominciasse a cercare la finestra
+  // del file (visto: PDF salvato a mano, e cinque minuti di attesa a vuoto).
+  await avvisaLUtente(
+    `Prova sul prodotto: la stampa.\n\nAlgoDesign è aperta col progetto «${nomeProgetto}». Dopo «OK» fai tu, senza toccare altro:\n` +
+      `1. un clic su AlgoDesign, poi Ctrl+P\n2. «${testi.stampa}» nella finestra «${testi.stampaTitolo}»\n3. nella finestra di stampa di Edge, la destinazione «Salva come PDF»\n4. «Salva»\n\n` +
+      "Fermati lì: il nome del file lo scrive la prova, e preme lei. Poi AlgoDesign si chiude da sé e la prova continua per qualche minuto senza di te.",
+  );
   riga(`  STAMPA: app aperta SENZA Playwright collegato (PID ${proc.pid}); l'utente fa Ctrl+P, «${testi.stampa}», «Salva come PDF», «Salva». Attesa fino a 5 minuti.`);
   let esito = "";
   for (const fine = Date.now() + 5 * 60_000; Date.now() < fine && proc.exitCode === null; ) {

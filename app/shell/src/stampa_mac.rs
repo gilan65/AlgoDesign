@@ -141,7 +141,9 @@ unsafe fn pdf_salvato(operazione: *mut AnyObject) -> Option<PathBuf> {
             return None;
         }
         let file = PathBuf::from(OsStr::from_bytes(CStr::from_ptr(byte).to_bytes()));
-        (!file.starts_with(std::env::temp_dir())).then_some(file)
+        // Le due strade della stessa cartella (`/var` è un collegamento a `/private/var`) si confrontano sciolte.
+        let vera = |p: &Path| p.canonicalize().unwrap_or_else(|_| p.to_owned());
+        (!vera(&file).starts_with(vera(&std::env::temp_dir()))).then_some(file)
     }
 }
 

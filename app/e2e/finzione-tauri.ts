@@ -74,6 +74,8 @@ export interface Finzione {
   mostrate?: string[];
   /** Le dimensioni dell'interfaccia chieste al guscio (`imposta_zoom`), in ordine: il fattore, 1 … 2. */
   zoom?: number[];
+  /** Quante volte è stato chiesto al guscio di togliere il suggerimento di un pulsante premuto (`ritira_il_suggerimento`, sul solo Mac). */
+  suggerimentiRitirati?: number;
   /** La copia in Applicazioni, solo sul Mac: lo stato che dice il guscio (`stato_della_copia`; assente, nessuna proposta,
    * come fuori dal Mac), letto a ogni richiesta, così una prova lo cambia fra due richieste. */
   copia?: Record<string, unknown>;
@@ -275,6 +277,9 @@ mockIPC((comando, argomenti) => {
       // Il guscio vero porta la pagina al fattore (uno dei sei passi, o rifiuta); qui si registra.
       if (![1, 1.1, 1.25, 1.5, 1.75, 2].includes(a.fattore as number)) return Promise.reject(`dimensione dell'interfaccia non ammessa: ${String(a.fattore)}`);
       (f.zoom ??= []).push(a.fattore as number);
+      return null;
+    case "ritira_il_suggerimento":
+      f.suggerimentiRitirati = (f.suggerimentiRitirati ?? 0) + 1;
       return null;
     case "stampa_gruppo":
       return (async () => {

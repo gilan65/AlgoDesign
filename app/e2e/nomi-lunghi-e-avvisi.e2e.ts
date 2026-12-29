@@ -2,7 +2,7 @@
 //
 // - L'AVVISO sopra il flowchart non copre nessuna forma disegnata se un angolo della vista è libero: né i blocchi, né
 //   «Inizio» e «Fine», né le parti di un ciclo (la sua condizione, il suo passo), né i valori iniziali. Controllo positivo:
-//   al suo posto di partenza, in basso al centro, una forma la coprirebbe.
+//   al suo posto di partenza, in basso al centro, una forma la coprirebbe. Con la guida aperta non finisce sotto la guida.
 // - IL NOME DI UN GRUPPO nella tabella di traccia, con la tabella spostata di lato: comincia dopo le colonne ferme e finisce
 //   dentro la tabella, coi puntini se non ci sta. Controllo positivo: a ogni misura almeno un gruppo è coperto in parte.
 // - I NOMI DI QUARANTA LETTERE: nella vista dei dati ogni colonna resta nel pannello, anche col tipo che è un record dal nome
@@ -84,6 +84,40 @@ test("l'avviso non copre «Inizio», «Fine» né le parti di un ciclo, se un an
   console.log("[avviso] misure in cui al suo posto coprirebbe una forma: " + premesse + "; copre una forma e nessun angolo è libero: " + senzaPosto);
   expect(premesse, "PREMESSA: al suo posto coprirebbe una forma").toBeGreaterThan(10);
   expect(viste).toEqual([]);
+});
+
+test("con la guida aperta l'avviso non le finisce sotto, se un angolo è libero", async ({ page }) => {
+  test.setTimeout(60_000);
+  await apri(page, TRIANGOLO, { width: 1300, height: 800 });
+  // Un avviso che resta: «Pausa qui» senza un blocco scelto.
+  await page.keyboard.press("F9");
+  await expect(page.getByRole("status")).not.toContainText("prova.algo");
+  await page.keyboard.press("F1");
+  await expect(page.locator("[data-finestra-guida]")).toBeVisible();
+  const sotto: string[] = [];
+  let premesse = 0;
+  for (const width of [1100, 1300, 1500, 1700])
+    for (const height of [560, 640, 800]) {
+      await page.setViewportSize({ width, height });
+      await quiete(page, 60);
+      const c = await page.evaluate(() => {
+        const a = document.querySelector('output[role="status"]')!.parentElement!.getBoundingClientRect();
+        const g = document.querySelector("[data-finestra-guida]")!.getBoundingClientRect();
+        const ostacoli = [g, ...[...document.querySelectorAll("svg [data-forma]")].map((f) => f.getBoundingClientRect())];
+        const libero = (x: number, y: number, da: DOMRect[]) => !da.some((r) => x < r.right && r.left < x + a.width && y < r.bottom && r.top < y + a.height);
+        let v = document.querySelector("svg [data-forma]") as Element;
+        while (!["auto", "scroll"].includes(getComputedStyle(v).overflowY)) v = v.parentElement!;
+        const t = v.getBoundingClientRect();
+        const angoli = [t.top + 12, t.top + v.clientHeight - 12 - a.height].flatMap((y) => [t.left + 12, t.left + v.clientWidth - 12 - a.width].map((x) => libero(x, y, ostacoli)));
+        // Un angolo libero dalle forme che sta sotto la guida: lì finiva l'avviso.
+        const tranello = [t.top + 12, t.top + v.clientHeight - 12 - a.height].some((y) => libero(t.left + v.clientWidth - 12 - a.width, y, ostacoli.slice(1)) && !libero(t.left + v.clientWidth - 12 - a.width, y, [g]));
+        return { coperto: !libero(a.left, a.top, [g]), unPosto: angoli.includes(true), tranello };
+      });
+      if (c.tranello && c.unPosto) premesse++;
+      if (c.coperto && c.unPosto) sotto.push(width + " × " + height);
+    }
+  expect(premesse, "PREMESSA: un angolo sotto la guida è libero dalle forme").toBeGreaterThan(0);
+  expect(sotto).toEqual([]);
 });
 
 const QUADRATI = progetto([

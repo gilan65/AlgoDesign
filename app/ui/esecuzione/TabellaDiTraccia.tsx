@@ -1155,6 +1155,7 @@ export const TabellaDiTraccia = memo(function TabellaDiTraccia({
                       rowSpan={g.voci[0]!.genere === "chiuso" ? 2 : undefined}
                       className={stili.gruppo}
                       data-chiusa={g.voci[0]!.genere === "chiuso" ? chiaveDelChiuso(g.blocco) : undefined}
+                      data-segnata={g.voci[0]!.genere === "chiuso" && chiaveDelChiuso(g.blocco) === colonnaDelPasso ? "" : undefined}
                     >
                       <button type="button" className={stili.nomeDelGruppo} aria-expanded={g.voci[0]!.genere !== "chiuso"} data-gruppo-di={g.blocco} title={riempi(g.voci[0]!.genere === "chiuso" ? testi.tracciaRiapriIlGruppo : testi.tracciaStringiIlGruppo, { nome: nomeDelGruppo(g.blocco) })} onClick={() => apriOChiudi(g.blocco!)}>
                         {/* Le colonne si aprono di lato, non lì sotto. */}

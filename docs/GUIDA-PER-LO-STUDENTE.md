@@ -23,7 +23,7 @@ Ogni comando si dà anche da tastiera: Tab porta da un elemento all'altro, Invio
 
 ## 3. Il primo progetto, passo per passo <!-- #per-cominciare -->
 
-Come esempio, un programma che legge un numero intero e scrive se è pari o dispari. Lo stesso esempio, con le figure di ogni passo, è nella guida «per cominciare», `PER-COMINCIARE.md`, che nel pacchetto sta accanto all'applicazione, nel repository nella cartella `docs`.
+Come esempio, un programma che legge un numero intero e scrive se è pari o dispari. Lo stesso esempio, con le figure di ogni passo, è nella guida «per cominciare», `PER-COMINCIARE.md`, che nel pacchetto sta nella cartella `guide`, nel repository nella cartella `docs`.
 
 ### Il progetto
 
@@ -288,7 +288,7 @@ Anche una procedura o una funzione ha i suoi test, che la provano da sola: il §
 
 ## 8. Il codice generato
 
-Il pulsante **Codice**, nel gruppo delle viste, apre a destra del flowchart la colonna del **codice generato**, con le schede dei linguaggi: di partenza **Pseudocodice** (nella lingua dell'interfaccia), **Python** e **C**, ma quali linguaggi hanno una scheda, e in che ordine, si sceglie nelle Impostazioni (§14); all'avvio si vede la prima. Il codice segue ogni modifica del flowchart; con un progetto che ha errori, al posto del codice c'è l'invito a correggerli. Una riga lunga non va a capo: il riquadro del codice scorre di lato, con la barra di scorrimento in vista. «Codice» e «Tabella» si alternano nella stessa colonna. Fra i linguaggi che si attivano nelle Impostazioni c'è anche **Accademico**, lo pseudocodice delle Selezioni scolastiche delle Olimpiadi di Informatica: come si usa per allenarsi lo spiega la guida ad «Accademico», il file `GUIDA-AD-ACCADEMICO.md`, che nel pacchetto sta accanto all'applicazione (e anche nel pacchetto dello strumento `algodesign-tools`), nel repository nella cartella `docs`. Si attiva allo stesso modo il **TypeScript**, che si esegue con Node.js (più sotto).
+Il pulsante **Codice**, nel gruppo delle viste, apre a destra del flowchart la colonna del **codice generato**, con le schede dei linguaggi: di partenza **Pseudocodice** (nella lingua dell'interfaccia), **Python** e **C**, ma quali linguaggi hanno una scheda, e in che ordine, si sceglie nelle Impostazioni (§14); all'avvio si vede la prima. Il codice segue ogni modifica del flowchart; con un progetto che ha errori, al posto del codice c'è l'invito a correggerli. Una riga lunga non va a capo: il riquadro del codice scorre di lato, con la barra di scorrimento in vista. «Codice» e «Tabella» si alternano nella stessa colonna. Fra i linguaggi che si attivano nelle Impostazioni c'è anche **Accademico**, lo pseudocodice delle Selezioni scolastiche delle Olimpiadi di Informatica: come si usa per allenarsi lo spiega la guida ad «Accademico», il file `GUIDA-AD-ACCADEMICO.md`, che nel pacchetto sta nella cartella `guide` (e anche nel pacchetto dello strumento `algodesign-tools`), nel repository nella cartella `docs`. Si attiva allo stesso modo il **TypeScript**, che si esegue con Node.js (più sotto).
 
 Durante l'esecuzione con Passo o con l'Animata il codice evidenzia la riga (o le righe) del blocco corrente; con Esegui, la riga dove l'esecuzione si ferma su un punto di interruzione o su un errore. Così si vede, azione per azione, a che cosa corrisponde ogni blocco.
 
@@ -538,9 +538,9 @@ Di partenza è scelto il solo **Flowchart**: le altre parti si spuntano. Il codi
 
 **Stampa…**, in fondo alla finestra, apre la finestra di stampa di Edge, il componente di Windows che disegna la finestra di AlgoDesign: lì si sceglie la stampante e si vedono i fogli come usciranno. Per avere un PDF scegli la destinazione **Salva come PDF**, poi **Salva**, e scrivi il nome del file nella finestra di Windows. Sui fogli ci sono solo l'intestazione e il piè di pagina di AlgoDesign, non la data, il titolo e l'indirizzo che Edge aggiunge alle pagine web.
 
-**Su Linux** «Stampa…» apre la finestra di stampa del sistema. Per avere un PDF scegli la destinazione **Stampa su file**: il nome proposto è quello del progetto. Poi fai clic su **Stampa**. I fogli sono gli stessi che su Windows, e ognuno ha già il suo verso: lì non si sceglie. Un flowchart che si restringe per stare nel foglio può avere il testo appena più piccolo, perché il carattere del sistema è diverso.
+**Su Linux** «Stampa…» apre la finestra di stampa del sistema. Per avere un PDF scegli la destinazione **Stampa su file**: il nome proposto è quello del progetto. Poi fai clic su **Stampa**. I fogli sono gli stessi che su Windows e ognuno ha già il suo verso: lì non si sceglie. Un flowchart che si restringe per stare nel foglio può avere il testo appena più piccolo, perché il carattere del sistema è diverso.
 
-**Sul Mac** «Stampa…» apre la finestra di stampa di macOS: per avere un PDF si fa clic su **«PDF»**, e il nome proposto è quello del progetto. I fogli sono gli stessi che su Windows; un flowchart che si restringe per stare nel foglio può avere il testo appena più piccolo, perché il carattere del sistema è diverso (§16).
+**Sul Mac** «Stampa…» apre la finestra di stampa di macOS: per avere un PDF si fa clic su **«PDF»** e il nome proposto è quello del progetto. I fogli sono gli stessi che su Windows; un flowchart che si restringe per stare nel foglio può avere il testo appena più piccolo, perché il carattere del sistema è diverso (§16).
 
 ### Esportare il flowchart
 
@@ -577,7 +577,7 @@ Se AlgoDesign fa qualcosa che non dovrebbe, lo si può segnalare perché venga c
 2. Se il malfunzionamento si può ripetere, scegli **Attiva la registrazione delle esecuzioni**, ripeti ciò che hai fatto e salva di nuovo: il secondo file è più dettagliato. La riga di stato dice «In registrazione» e quante esecuzioni ci sono: la prima è l'ultima fatta prima di attivarla, che conta anche lei («1 esecuzione (quella appena fatta)»); le esecuzioni stanno solo in memoria e alla chiusura si perdono. Allega il secondo file se il malfunzionamento si è ripetuto, altrimenti il primo.
 3. Apri https://github.com/gilan65/AlgoDesign/issues/new, scrivi che cosa hai fatto e che cosa ti aspettavi e allega il file. AlgoDesign non invia nulla da solo. Una segnalazione è pubblica, e il file contiene il progetto: rileggilo prima.
 
-Tutto il percorso è nella guida per segnalare un malfunzionamento, `GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md`, che nel pacchetto sta accanto all'applicazione, nel repository nella cartella `docs`.
+Tutto il percorso è nella guida per segnalare un malfunzionamento, `GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md`, che nel pacchetto sta nella cartella `guide`, nel repository nella cartella `docs`.
 
 ## 16. Sul Mac
 
@@ -629,7 +629,7 @@ Aperta dal file scaricato, AlgoDesign propone in cima alla sua finestra di mette
 
 Le preferenze, gli esempi e i dati della finestra stanno nella Libreria dell'utente, in quattro posti col nome `io.github.gilan65.algodesign`. Per toglierli, nel Finder si sceglie «Vai», «Vai alla cartella…», si scrive `~/Library` e si spostano nel Cestino `Application Support/io.github.gilan65.algodesign`, `Caches/io.github.gilan65.algodesign`, `WebKit/io.github.gilan65.algodesign` e `Preferences/io.github.gilan65.algodesign.plist`.
 
-Come si scarica e si avvia il programma è nel file `LEGGIMI.md`; su Linux anche nel file `ALGODESIGN-PER-LINUX.md`, sul Mac nel file `ALGODESIGN-PER-MAC.md`, accanto all'applicazione (più in basso nella finestra coi passi).
+Come si scarica e si avvia l'applicazione è nel file `LEGGIMI.md`; su Linux anche nel file `ALGODESIGN-PER-LINUX.md`, sul Mac nel file `ALGODESIGN-PER-MAC.md`, accanto all'applicazione (più in basso nella finestra coi passi).
 
 ## 17. Licenza di questa guida
 

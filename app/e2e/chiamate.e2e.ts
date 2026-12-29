@@ -195,7 +195,7 @@ const colonnaDelPasso = (page: Page) =>
     const segnata = segno === null ? undefined : cambiate.find((r) => Math.abs(r.left - segno.left) < 2);
     // Più larga del posto comincia accanto alle ferme; altrimenti si vede intera.
     const inVista = segnata !== undefined && segnata.left >= ferme - 1.5 && (segnata.right <= fine + 1.5 || segnata.width > fine - ferme);
-    return { cambiate: cambiate.length, segnata: segnata !== undefined, inVista, regola: t.querySelector('tbody tr[aria-current="true"] > :nth-child(2)')?.textContent ?? "" };
+    return { cambiate: cambiate.length, segnata: segnata !== undefined, inVista, intestazioni: t.querySelectorAll("thead th[data-segnata]").length, regola: t.querySelector('tbody tr[aria-current="true"] > :nth-child(2)')?.textContent ?? "" };
   });
 
 for (const [nome, testo, chiuso] of [
@@ -210,15 +210,20 @@ for (const [nome, testo, chiuso] of [
       await expect(page.getByRole("status")).toHaveText(riempi(it.apertoIl, { file: "tre livelli.algo" }));
       const nascoste: string[] = [];
       let guardate = 0;
+      let chiusure = 0;
       for (let i = 0; i < 60 && (await stato(page).textContent()) !== it.statoFinita; i++) {
         await premi(page, "F11");
         const gruppo = page.locator(`button[data-gruppo-di="${chiuso ?? ""}"][aria-expanded="true"]`);
-        if ((await gruppo.count()) > 0) await gruppo.click();
+        if ((await gruppo.count()) > 0) {
+          await gruppo.click();
+          chiusure++;
+        }
         const p = await colonnaDelPasso(page);
         if (p.cambiate === 0) continue;
         guardate++;
-        if (!p.segnata || !p.inVista) nascoste.push(p.regola);
+        // Segnata anche nell'intestazione: il nome della colonna, o del gruppo se è chiuso.
+        if (!p.segnata || !p.inVista || p.intestazioni !== 1) nascoste.push(p.regola);
       }
-      expect({ viewport, nascoste, guardate: guardate > 3 }).toEqual({ viewport, nascoste: [], guardate: true });
+      expect({ viewport, nascoste, guardate: guardate > 3, chiuso: chiusure > 0 }).toEqual({ viewport, nascoste: [], guardate: true, chiuso: chiuso !== null });
     }
   });

@@ -1009,7 +1009,8 @@ async function portaBuild(): Promise<void> {
 
 // I test Rust del guscio. Corsa vera senza sonda: exit 0 e ogni riga `test …` a `ok` (un binario che
 // abortisce non stampa le righe dei test non finiti: lo dice l'exit code). Un test ignorato è rosso,
-// anche col motivo (`test x ... ignored, <motivo>`, che esce con exit 0). Ogni riga che comincia con
+// anche col motivo (`test x ... ignored, <motivo>`, che esce con exit 0), tranne quelli dichiarati in
+// `testAMano`, confrontati nei due versi: uno in più o uno che non è più ignorato è rosso. Ogni riga che comincia con
 // `test ` e non è il riepilogo deve essere riconosciuta: una forma che il riconoscitore non conosce è
 // rossa, invece di sparire dal conto. Poi la sonda, un test d'integrazione (cargo raccoglie da sé
 // `shell/tests/*.rs`) eseguito da solo con `--test`, che deve fallire. Dopo il build: il guscio
@@ -1021,6 +1022,15 @@ const comandoCargo = ["cargo", "test", "--no-fail-fast", "--manifest-path", "she
 // Il nome può contenere spazi (`x - should panic`, i test della documentazione); l'esito è la prima
 // parola dopo `...`, seguita al più da `, <motivo>`.
 const rigaTest = /^test (.+?) \.\.\. (\S+?)(?:, .*)?\s*$/;
+
+/** I test che si lanciano a mano, perché vogliono ciò che nel repository non c'è (il motivo è nel loro `#[ignore]`). */
+const testAMano: readonly string[] = ["composizione::prove::i_pdf_veri_dei_motori"];
+
+/** I test non verdi, e quelli dichiarati a mano che non risultano ignorati. */
+const nonVerdi = (prove: readonly { nome: string; esito: string }[], aMano: readonly string[]): string[] => [
+  ...prove.filter((p) => p.esito !== "ok" && !(p.esito === "ignored" && aMano.includes(p.nome))).map((p) => `test non verde: ${p.nome} (${p.esito})`),
+  ...aMano.filter((n) => !prove.some((p) => p.nome === n && p.esito === "ignored")).map((n) => `test dichiarato a mano e non ignorato: ${n}`),
+];
 
 function righeTest(uscita: string): { nome: string; esito: string }[] {
   return uscita
@@ -1036,11 +1046,14 @@ async function portaCargo(): Promise<void> {
   const vera = await esegui(comandoCargo);
   const vere = righeTest(vera.uscita);
   const problemi = [
-    ...vere.filter((p) => p.esito !== "ok").map((p) => `test non verde: ${p.nome} (${p.esito})`),
+    ...nonVerdi(vere, testAMano),
     ...(vera.codice !== 0 ? [`exit ${vera.codice}: ${[...vera.uscita.matchAll(/^error.*$/gm)].map((m) => m[0]).join(" · ") || "dettaglio nel log"}`] : []),
     ...(vere.length === 0 ? ["nessun test vero eseguito"] : []),
   ];
   if (problemi.length > 0) rosso("cargo test", problemi.join("; "));
+  // Controllo positivo dell'eccezione, sulle righe vere: tolta la dichiarazione l'ignorato è rosso, e lo è una dichiarazione di troppo.
+  const accesi = [nonVerdi(vere, testAMano.slice(1)), nonVerdi(vere, [...testAMano, vere.find((p) => p.esito === "ok")!.nome])].map((x) => x.length);
+  if (accesi.join() !== "1,1") rosso("cargo test", `controllo positivo SPENTO sui test a mano: ${accesi.join(", ")} differenze invece di 1 e 1`);
 
   // Controllo positivo, in una corsa a parte.
   const cartella = join(radice, cartellaTestCargo);
@@ -1053,7 +1066,7 @@ async function portaCargo(): Promise<void> {
   const dellaSonda = righeTest(sonda.uscita);
   if (sonda.codice === 0 || dellaSonda.length !== 1 || dellaSonda[0]!.nome !== nomeTestSonda || dellaSonda[0]!.esito !== "FAILED")
     rosso("cargo test", `controllo positivo SPENTO: la corsa della sonda (exit ${sonda.codice}) non ha il solo test sonda fallito`);
-  riga(`PORTA cargo test: VERDE | exit 0, ogni test ok | controllo positivo acceso (corsa a parte: exit ${sonda.codice}, 1 fallimento, la sonda) | test eseguiti: ${vere.length}`);
+  riga(`PORTA cargo test: VERDE | exit 0, ogni test ok | controllo positivo acceso (corsa a parte: exit ${sonda.codice}, 1 fallimento, la sonda) | test eseguiti: ${vere.length - testAMano.length}, a mano ${testAMano.length} (${testAMano.join(", ")}; controllo positivo acceso nei due versi)`);
 }
 
 // --------------------------------------------------------------------------------------- playwright
@@ -1321,7 +1334,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "mac.e2e.ts": 4,
   "modifica-dati.e2e.ts": 10,
   "modifica.e2e.ts": 7,
-  "nomi-lunghi-e-avvisi.e2e.ts": 5,
+  "nomi-lunghi-e-avvisi.e2e.ts": 6,
   "pagina-affiancata.e2e.ts": 4,
   "pagina-di-prova.e2e.ts": 11,
   "parametri.e2e.ts": 3,
@@ -1336,7 +1349,7 @@ const proveAttesePerSpec: Record<string, number> = {
   "segnala.e2e.ts": 4,
   "scorrimento.e2e.ts": 2,
   "stampa.e2e.ts": 16,
-  "stampa-a-gruppi.e2e.ts": 33,
+  "stampa-a-gruppi.e2e.ts": 37,
   "progetto-file.e2e.ts": 14,
   "riesegui.e2e.ts": 18,
   "tabella.e2e.ts": 9,

@@ -189,11 +189,11 @@ import { ValoriModificati } from "./finestre/ValoriModificati";
 import { ConfermaSostituzione } from "./finestre/ConfermaSostituzione";
 import { ConfermaTogli, type DaTogliere } from "./finestre/ConfermaTogli";
 import { PercorsoACapo } from "./PercorsoACapo";
-import { FinestraErrori, type Riprova, type VoceDiErrore } from "./finestre/FinestraErrori";
+import { FinestraErrori, type VoceDiErrore } from "./finestre/FinestraErrori";
 import { FinestraEsempi } from "./finestre/FinestraEsempi";
 import { FinestraEsporta } from "./finestre/FinestraEsporta";
 import { FinestraStampa, type DaStampare } from "./stampa/FinestraStampa";
-import { testoDellErroreDiStampa } from "./stampa/errore";
+import { eventoDellaStampaNonRiuscita, testoDellErroreDiStampa } from "./stampa/errore";
 import { siStampaAGruppi, stampaAGruppi, unVersoPerStampa, type VistaDellaStampa } from "./stampa/a-gruppi";
 import { righeDeiFogli } from "./stampa/gruppi";
 import { PaginaStampata } from "./stampa/PaginaStampata";
@@ -526,7 +526,7 @@ export function Applicazione({
   // perché ciò che si stampa è quello del clic. E se la preparazione dura abbastanza da notarsi.
   const [staStampando, setStaStampando] = useState(false);
   const [attesaDellaStampa, setAttesaDellaStampa] = useState(false);
-  const [errori, setErrori] = useState<{ titolo: string; voci: readonly VoceDiErrore[]; riprova?: Riprova } | null>(null);
+  const [errori, setErrori] = useState<{ titolo: string; voci: readonly VoceDiErrore[] } | { daStampa: unknown } | null>(null);
   // La dimensione di tutta l'interfaccia: il guscio porta la pagina al passo scelto, all'avvio (la scelta ricordata) e a
   // ogni cambio (Impostazioni, tasti, pulsantino). La pagina nasce al 100%: finché la scelta è quella, non si chiede
   // nulla. Se il sistema rifiuta, la finestra degli errori lo dice.
@@ -645,6 +645,11 @@ export function Applicazione({
     riscontro(testo);
     setFileDellAvviso({ avviso: testo, percorso });
   };
+  /** L'avviso di un passo (o nessuno), al posto di quello che c'è. I passi dell'animata, che dice la striscia, lasciano al riscontro
+   * di un file scritto il suo tempo: il PDF della stampa la sospende, e lei riprende subito dopo. */
+  const fileDellAvvisoOra = useRef(fileDellAvviso);
+  fileDellAvvisoOra.current = fileDellAvviso;
+  const avvisoDiUnPasso = (nuovo: string | null) => setAvviso((a) => (animataOra.current && a !== null && a === fileDellAvvisoOra.current?.avviso ? a : nuovo));
   useEffect(() => {
     if (avviso === null || avviso !== avvisoATempo || avvisoTrattenuto.puntatore || avvisoTrattenuto.fuoco) return;
     const t = setTimeout(() => setAvviso((a) => (a === avviso ? null : a)), DURATA_DEL_RISCONTRO);
@@ -1472,7 +1477,7 @@ export function Applicazione({
     const a = riquadroDellAvviso.current;
     const nuovo = avviso === null || pausaNellaStriscia || !t || !a || areaDelFlowchart === null ? null : angoloLibero(a, t, areaDelFlowchart);
     setAngoloDellAvviso((v) => (v?.left === nuovo?.left && v?.top === nuovo?.top && v?.larghezza === nuovo?.larghezza ? v : nuovo));
-  }, [avviso, areaDelFlowchart, disegno, scala, pausaNellaStriscia]);
+  }, [avviso, areaDelFlowchart, disegno, scala, pausaNellaStriscia, guidaAperta]);
   // L'avviso si sposta trascinando la sua maniglia; la posizione scelta vale finché resta lui: chiuso (con la ×, o da
   // un comando che lo toglie, come ogni passo dell'esecuzione) o sostituito da un altro, il prossimo torna al posto calcolato.
   const riquadroDellAvviso = useRef<HTMLDivElement>(null);
@@ -1959,7 +1964,7 @@ export function Applicazione({
       return;
     }
     esecuzione!.comanda(comando);
-    setAvviso(null);
+    avvisoDiUnPasso(null);
     ridisegna();
   }
   /** «Riesegui»: col programma cambiato, un'esecuzione nuova fino allo stesso passaggio, senza ribattere le letture; prima, se serve, la domanda di salvare, poi, con
@@ -2073,7 +2078,7 @@ export function Applicazione({
           ? riempi(testi.annuncioPausa, { blocco: nome, n: String(es.passi) })
           : riempi(testi.annuncioRipresa, { funzione: es.progetto.functions.find((f) => f.id === r.funzione)?.name ?? "", valore: tabellaMostrata?.valoreRestituito(r) ?? "", blocco: nome, n: String(es.passi) });
       // Agli ausili lo dice l'avviso; agli occhi la striscia in cima al flowchart (l'avviso resta nascosto alla vista).
-      setAvviso(detto);
+      avvisoDiUnPasso(detto);
       setAnnuncioDellaPausa(detto);
       // L'animata arrivata su un punto di interruzione si ferma lì, con la regola del passo (un valore iniziale non ne
       // ha, e in un ciclo il punto ferma solo il controllo); sulla ripresa no: il punto ha fermato l'azione, prima.
@@ -2271,6 +2276,17 @@ export function Applicazione({
     setMenuDellaFunzione(null);
     setFinestra({ genere: "stampa" });
   }
+  /** La finestra degli errori. Quello della stampa si compone a ogni disegno, coi testi e i comandi di adesso: fra il clic su
+   * «Stampa…» e l'errore l'app si usa, e il «Riprova…» preparato al clic non vedrebbe i campi aperti dopo (li chiuderebbe col
+   * loro testo) né un'esecuzione partita nel frattempo. */
+  const erroriMostrati =
+    errori === null || !("daStampa" in errori)
+      ? errori
+      : {
+          titolo: testi.stampaErroreTitolo,
+          voci: [{ testo: testoDellErroreDiStampa(errori.daStampa, testi) }],
+          ...(stampaDisponibile ? { riprova: { nome: testi.stampaRiprova, suggerimento: testi.stampaRiprovaSuggerimento, fai: apriLaStampa } } : {}),
+        };
   /** Il disegno di una funzione per la stampa, come quello della sua scheda (le costanti comuni nel programma principale). */
   const disegnoPerLaStampa = (f: Funzione) => disegnoDellaFunzione(progetto, f, misuraDelTesto, lingua, opzioniDelDisegno);
   /** I segni dell'esecuzione sul flowchart di una funzione (il suo disegno `d`), con le regole della scheda mostrata: il
@@ -3890,6 +3906,15 @@ export function Applicazione({
     window.addEventListener(eventoDelPdfSalvato, detto);
     return () => window.removeEventListener(eventoDelPdfSalvato, detto);
   });
+  // Su Linux una stampante di rete può rifiutare i fogli molto dopo che la finestra di stampa si è chiusa: l'errore si dice lo stesso.
+  useEffect(() => {
+    const nonRiuscita = (e: Event) => {
+      annotaErrore("stampa non riuscita", (e as CustomEvent).detail);
+      setErrori({ daStampa: (e as CustomEvent).detail });
+    };
+    window.addEventListener(eventoDellaStampaNonRiuscita, nonRiuscita);
+    return () => window.removeEventListener(eventoDellaStampaNonRiuscita, nonRiuscita);
+  }, []);
 
   // Sul Mac il menu in cima allo schermo, nella lingua dell'interfaccia. Le sue voci Informazioni e Impostazioni
   // fanno ciò che fanno nella barra, ma non sopra un'altra finestra (come i tasti globali).
@@ -4945,11 +4970,7 @@ export function Applicazione({
         stampa={(s) =>
           void stampaIlProgetto(s).catch((e: unknown) => {
             annotaErrore("stampa non riuscita", e);
-            setErrori({
-              titolo: testi.stampaErroreTitolo,
-              voci: [{ testo: testoDellErroreDiStampa(e, testi) }],
-              riprova: { nome: testi.stampaRiprova, suggerimento: testi.stampaRiprovaSuggerimento, fai: apriLaStampa },
-            });
+            setErrori({ daStampa: e });
           })
         }
         rinuncia={() => setFinestra(null)}
@@ -5067,7 +5088,7 @@ export function Applicazione({
         vaiA={vaiAllaGuida}
         chiudi={() => setGuidaAperta(false)}
       />
-      <FinestraErrori errori={errori} testi={testi} chiudi={() => setErrori(null)} />
+      <FinestraErrori errori={erroriMostrati} testi={testi} chiudi={() => setErrori(null)} />
       {/* L'avviso sopra il flowchart: si chiude con la ×, mai col clic sull'avviso stesso, che può partire per errore; si
           sposta trascinando la maniglia a sinistra. */}
       <div

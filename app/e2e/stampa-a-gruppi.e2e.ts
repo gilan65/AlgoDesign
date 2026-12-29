@@ -37,6 +37,14 @@ const LUNGO = JSON.stringify({
   functions: [{ id: "f1", kind: "main", data: [], body: Array.from({ length: 200 }, (_, i) => ({ id: `b${i + 1}`, kind: "write", values: [`"${i}"`], newline: true })), end: { id: "b201" } }],
 });
 
+/** Un «per» coi suoi campi: il passo si scrive a parole, e non si conferma. */
+const CON_UN_PER = JSON.stringify({
+  format: "algodesign",
+  schema_version: 2,
+  metadata: { name: "un ciclo" },
+  functions: [{ id: "f1", kind: "main", data: [{ name: "i", type: "integer" }], body: [{ id: "b1", kind: "for", counter: "i", from: "1", to: "3", body: [{ id: "b2", kind: "write", values: ["i"], newline: true }] }], end: { id: "b3" } }],
+});
+
 const finestra = (page: Page) => page.getByRole("dialog", { name: it.stampaTitolo, exact: true });
 const casella = (page: Page, nome: string) => finestra(page).locator("label", { has: page.locator(`xpath=./span/span[1][normalize-space(.)="${nome}"]`) }).getByRole("checkbox");
 const chiamate = (page: Page) => page.evaluate(() => window.__finzione__.stampa?.chiamate ?? []);
@@ -229,6 +237,54 @@ for (const s of SISTEMI)
         await expect(await voceDelMenu(page, it.stampa)).toBeEnabled();
       });
 
+    test(`[Stampa a gruppi] su ${s.nome}: «Riprova…» non chiude i campi aperti mentre i fogli si preparavano, col testo che non si può confermare`, async ({ page }) => {
+      await conIlGuscio(page, { trattieni: ["contenuto:0"], rifiuta: "contenuto:0" }, {}, CON_UN_PER);
+      await stampa(page, []);
+      await expect.poll(async () => (await chiamate(page)).length).toBe(1);
+      await page.locator('svg [data-blocco="b1"]').first().dblclick();
+      const passo = page.getByRole("textbox", { name: it.campoPasso, exact: true });
+      await passo.fill("due");
+      await page.evaluate(() => window.__libera__!());
+      const detto = page.getByRole("alertdialog", { name: it.stampaErroreTitolo, exact: true });
+      await detto.getByRole("button", { name: it.stampaRiprova, exact: true }).click();
+      await expect(detto).toHaveCount(0);
+      // Come «Stampa…» dal menu: la conferma dei campi non riesce, l'avviso lo dice e il testo resta.
+      await expect(page.getByRole("status")).toHaveText(it.modificaRifiutata);
+      await expect(passo).toHaveValue("due");
+      await expect(finestra(page)).toHaveCount(0);
+    });
+
+    test(`[Stampa a gruppi] su ${s.nome}: il PDF salvato durante l'esecuzione animata resta detto mentre l'animata riprende`, async ({ page }) => {
+      await conIlGuscio(page, { trattieni: ["pannello"] }, { velocitaAnimata: "veloce" }, LUNGO);
+      await page.getByRole("banner").getByRole("button", { name: it.animata, exact: true }).click();
+      const passi = async () => Number(/\d+/.exec((await page.locator("[data-stato-esecuzione]").textContent()) ?? "")?.[0] ?? 0);
+      await expect.poll(passi).toBeGreaterThan(1);
+      await expect(async () => {
+        await page.locator("body").press(`${s.nome === "Mac" ? "Meta" : "Control"}+p`);
+        await expect(finestra(page)).toBeVisible({ timeout: 1000 });
+      }).toPass();
+      await finestra(page).getByRole("button", { name: it.stampa, exact: true }).click();
+      await expect.poll(async () => (await chiamate(page)).at(-1)?.comando).toBe("pannello");
+      // Come il guscio: prima il PDF salvato, poi la risposta del pannello.
+      await page.evaluate(() => {
+        window.dispatchEvent(new CustomEvent("algodesign-pdf-salvato", { detail: "/Users/prova/media.pdf" }));
+        window.__libera__!();
+      });
+      const salvato = riempi(it.stampaPdfSalvatoIn, { file: "media.pdf", cartella: "/Users/prova" });
+      await expect(page.getByRole("status")).toHaveText(salvato);
+      await expect.poll(passi).toBeGreaterThan(0);
+      const prima = await passi();
+      await expect.poll(passi).toBeGreaterThan(prima + 2);
+      await expect(page.getByRole("status")).toHaveText(salvato);
+      await expect(page.getByRole("button", { name: it.mostraNellaCartella, exact: true })).toBeVisible();
+      if (s.nome !== "Linux") return;
+      // Un errore della stampante arrivato a comando già finito ha la stessa finestra, con «Riprova…».
+      await page.evaluate(() => window.dispatchEvent(new CustomEvent("algodesign-stampa-non-riuscita", { detail: { genere: "consegna", dettaglio: "la coda non risponde" } })));
+      const detto = page.getByRole("alertdialog", { name: it.stampaErroreTitolo, exact: true });
+      await expect(detto.locator("[data-voce-di-errore]")).toContainText("Il sistema risponde: «la coda non risponde».");
+      await expect(detto.getByRole("button", { name: it.stampaRiprova, exact: true })).toBeVisible();
+    });
+
     test(`[Stampa a gruppi] su ${s.nome}: il codice a 8 punti e 13,87 pixel da una riga all'altra partendo da misure intere, i numeri di riga scuri, i testi del flowchart alla spaziatura misurata`, async ({ page }) => {
       await conIlGuscio(page, { trattieni: ["contenuto:0"] });
       await stampa(page, [it.stampaCodice, it.stampaAffiancati]);
@@ -363,13 +419,16 @@ test.describe("su Windows", () => {
     await expect.poll(() => stampe(page)).toBe(1);
     expect({ comandi: await chiamate(page), larghezze: await page.locator("[data-stampa] section[style*=width]").count(), unVerso: await page.locator("[data-un-verso]").count() }).toEqual({ comandi: [], larghezze: 0, unVerso: 0 });
     // Il passo del codice stampato: 8 punti di Cascadia Mono, 0,5859 em. Il carattere è quello dell'app, già caricato.
-    const passo = await page.locator("[data-stampa] pre").first().evaluate((p) => {
+    // Il WebKit, che su Windows non c'è, rifà i caratteri della pagina quando arriva lo stile dei fogli: lì si ricarica.
+    const rifatto = page.context().browser()?.browserType().name() === "webkit";
+    const passo = await page.locator("[data-stampa] pre").first().evaluate(async (p, rifatto) => {
       const c = document.createElement("canvas").getContext("2d")!;
       const famiglia = getComputedStyle(document.documentElement).getPropertyValue("--carattere-codice-stampato");
       c.font = `8pt ${famiglia}`;
       const nostro = [...document.fonts].find((f) => f.family.replaceAll('"', "") === famiglia.split(",")[0]!.trim().replaceAll('"', ""));
+      if (rifatto) await nostro?.load();
       return { stato: nostro?.status, mm: (c.measureText("0".repeat(100)).width / 100) * 25.4 / 96, usato: (p as HTMLElement).isConnected };
-    });
+    }, rifatto);
     expect(passo.stato).toBe("loaded");
     expect(passo.mm).toBeCloseTo(1.6536, 2);
     // La riga più lunga che l'a capo lascia sul foglio verticale (107 colonne), con ↵ in fondo.

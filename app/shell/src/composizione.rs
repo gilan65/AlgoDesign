@@ -806,12 +806,19 @@ mod prove {
         assert!(componi(&[&pagina("")], &[&righe]).is_ok());
         for voci in ["/Contents [4 0 R 4 0 R]", "/Rotate 90 /Contents 4 0 R", "/MediaBox [0 0 842]", "/Contents 1 0 R", "/Contents 5 0 R", "/Contents 6 0 R", "/Resources << /Font 7 0 R >> /Contents 4 0 R"] {
             let esito = componi(&[&pagina(voci)], &[&righe]);
-            assert!(matches!(&esito, Err(Guasto::NonAtteso(perche)) if perche != "non ancora scritto"), "{voci}: {esito:?}");
+            assert!(matches!(&esito, Err(Guasto::NonAtteso(_))), "{voci}: {esito:?}");
+        }
+        // Un file cifrato, o con una tabella che rimanda a un'altra.
+        let intero = String::from_utf8(pagina("/Contents 4 0 R")).unwrap();
+        for k in ["Prev", "XRefStm", "Encrypt"] {
+            let storto = intero.replacen("/Root", &format!("/{k} 9 /Root"), 1);
+            assert_ne!(storto, intero);
+            assert_eq!(componi(&[storto.as_bytes()], &[&righe]), Err(Guasto::NonAtteso(format!("/{k} nella chiusura"))));
         }
         // Un albero delle pagine che torna su se stesso si ferma.
         let anello = pdf(&[(1, "<< /Pages 2 0 R >>".into()), (2, "<< /Type /Pages /Kids [2 0 R] >>".into())]);
         for strano in [&anello[..], b"GIF89a, non un PDF"] {
-            assert!(matches!(componi(&[strano], &[&righe]), Err(Guasto::NonAtteso(perche)) if perche != "non ancora scritto"));
+            assert!(matches!(componi(&[strano], &[&righe]), Err(Guasto::NonAtteso(_))));
         }
         assert_eq!(componi(&[], &[]), Err(Guasto::NonAtteso("nessun foglio".into())));
     }
