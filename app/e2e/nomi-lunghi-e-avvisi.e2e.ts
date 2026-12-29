@@ -204,10 +204,12 @@ test("coi nomi di quaranta lettere le colonne dei dati restano nel pannello e il
         return r.getClientRects().length;
       };
       const spezzate = [...t.querySelectorAll<HTMLElement>("tr[data-dato] > td")].filter((c) => /^(intero|reale|variabile)$/.test(c.textContent!) && righeDi(c) > 1).map((c) => c.textContent!);
-      // Accanto a un nome su più righe, il tipo sta all'altezza della prima: la prima riga di testo delle due celle.
+      // Accanto a un nome su più righe, il tipo sta all'altezza della prima: la prima riga di testo delle due celle (il testo
+      // vero: il riquadro del nome, nel WebKit di Linux, comincia 5 pixel più in alto delle sue lettere).
       const prima = (c: Element) => {
+        const testo = document.createTreeWalker(c, NodeFilter.SHOW_TEXT).nextNode()!;
         const r = document.createRange();
-        r.selectNodeContents(c);
+        r.selectNodeContents(testo);
         return r.getClientRects()[0]!.top;
       };
       const sfalsate = [...t.querySelectorAll("tr[data-dato]")].map((x) => Math.round(prima(x.children[1]!) - prima(x.children[0]!))).filter((d) => Math.abs(d) > 3);
@@ -263,8 +265,16 @@ test("il doppio clic su «Inizio», su «Fine» e sui titoli della tabella di tr
     await page.mouse.dblclick(r.x + r.width / 2, r.y + r.height / 2);
     return selezione();
   };
-  // Controllo positivo: la frase sopra i dati si seleziona, e la stessa lettura lo vede.
-  expect(await doppio('[role="tabpanel"] p'), "PREMESSA: un testo qualunque si seleziona").not.toBe("");
+  // Controllo positivo: la frase sopra i dati si seleziona, e la stessa lettura lo vede. Il clic sta sulla prima parola: a metà
+  // del paragrafo, coi caratteri di Linux, la seconda riga è già finita e non c'è testo.
+  const parola = await page.locator('[role="tabpanel"] p').first().evaluate((p) => {
+    const r = document.createRange();
+    r.selectNodeContents(p);
+    const q = r.getClientRects()[0]!;
+    return { x: q.left + 12, y: q.top + q.height / 2 };
+  });
+  await page.mouse.dblclick(parola.x, parola.y);
+  expect(await selezione(), "PREMESSA: un testo qualunque si seleziona").not.toBe("");
   await page.evaluate(() => getSelection()!.removeAllRanges());
   expect.soft(await doppio('svg [data-forma="inizio"]')).toBe("");
   expect.soft(await doppio('svg [data-forma="fine"]')).toBe("");
