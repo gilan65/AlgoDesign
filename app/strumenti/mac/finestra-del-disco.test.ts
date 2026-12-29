@@ -29,18 +29,22 @@ test("ogni voce del disco ha un posto e ogni posto una voce: in vista la sola ap
   expect(voci).toContain(app);
   expect([...posizioni.keys()].sort()).toEqual([...voci].sort());
   expect(difettiDellePosizioni(posizioni)).toEqual([]);
-  // Fuori dalla vista, per prime la guida del Mac nelle due lingue (la prima riga, da sinistra) e la cartella delle guide.
+  // Fuori dalla vista, per prime la guida del Mac nelle due lingue (una riga ciascuna) e la cartella delle guide.
   const altre = [...posizioni].filter(([v]) => v !== app).sort(([, a], [, b]) => a.y - b.y || a.x - b.x).map(([v]) => v);
   expect(altre.slice(0, vociPerPrime.length)).toEqual([...vociPerPrime]);
 });
 
-test("il rilevatore dei difetti si accende: una voce in vista, due nomi sovrapposti, una voce senza posto, un posto senza voce", () => {
+test("il rilevatore dei difetti si accende: una voce in vista, due nomi sovrapposti, un nome lungo oltre il bordo, una voce senza posto, un posto senza voce", () => {
   const giuste = posizioniDelleVoci();
   const [prima, seconda] = vociPerPrime as [string, string];
   const inVista = new Map(giuste).set(prima, { x: 255, y: 52 });
   expect(difettiDellePosizioni(inVista).filter((d) => d.startsWith("in vista:"))).toEqual([`in vista: ${prima} (255, 52), solo l'app lo è`]);
   const sovrapposte = new Map(giuste).set(seconda, { ...giuste.get(prima)! });
   expect(difettiDellePosizioni(sovrapposte).filter((d) => d.startsWith("si sovrappongono:"))).toEqual([`si sovrappongono: ${prima} e ${seconda}`]);
+  // La disposizione di prima: le due guide accanto, e la seconda tagliata dal bordo della finestra.
+  const y = giuste.get(prima)!.y;
+  const accanto = new Map(giuste).set(prima, { x: 80, y }).set(seconda, { x: 240, y });
+  expect(difettiDellePosizioni(accanto).filter((d) => d.startsWith("oltre i bordi:"))).toEqual([`oltre i bordi: ${seconda} (240, ${y})`]);
   const senza = new Map(giuste);
   senza.delete(seconda);
   senza.set("estranea.txt", { x: 85, y: 2000 });

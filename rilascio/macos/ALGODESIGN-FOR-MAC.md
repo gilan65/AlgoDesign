@@ -66,10 +66,10 @@ If you want to check the fingerprint of the file: the `.sha256` file next to the
 
 ### What was tested
 
-- **The first start with the `.dmg` file**, on macOS 13.3 and on macOS 27, in virtual Macs on a Mac with an Apple chip, as someone who has never used it would do it: the file downloaded with Safari and with Chrome, the unblocking in System Settings, the copy into Applications, the reopening from there after a restart. On macOS 27 also with a user who does not manage the Mac, who finds AlgoDesign again with Spotlight.
+- **The first start with the `.dmg` file**, on macOS 13.3 and on macOS 27, in virtual Macs on a Mac with an Apple chip, as someone who has never used it would do it: the file downloaded with Safari, the unblocking in System Settings, the copy into Applications, the reopening from there and with Spotlight after a restart. On macOS 27 also in English, up to the copy into Applications.
 - **Use**, on macOS 13.3 and on macOS 27, in Italian and partly in English, in the same virtual Macs: printing to PDF (compared sheet by sheet with Windows), the message that tells where the PDF is, the keys to run the program, long names, quitting with ⌘Q with unsaved changes.
-- **On an earlier version**, 1.1.0, in the same virtual Macs: a file opened from the Terminal, the windows to open and save a file, exporting the flowchart to PNG, the Tab key in the windows, the command-line tool in the Terminal.
-- **On macOS 13.2.1**, the version of macOS just before 13.3, with AlgoDesign 1.1.1: the refusal by macOS.
+- **On an earlier version**, 1.1.0 or 1.1.1, in the same virtual Macs: the file downloaded with Chrome, a user who does not manage the Mac and who finds AlgoDesign again with Spotlight (on macOS 27), a file opened from the Terminal, the windows to open and save a file, exporting the flowchart to PNG, the Tab key in the windows, the command-line tool in the Terminal.
+- **On macOS 13.2.1**, the version of macOS just before 13.3: the refusal by macOS.
 - **On macOS 15 with an Apple chip, with automatic tests**: the start, also in the part for Intel processors (with Rosetta), quitting and the menus with the real keys, and the tests of the interface, which use the application as a person would.
 
 ### What is different
