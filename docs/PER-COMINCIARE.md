@@ -38,11 +38,11 @@ Il flowchart è finito:
 
 ![Il flowchart di pari o dispari: Inizio, leggi numero, il Se con le due Scritture, Fine](img/it/06-flowchart.svg)
 
-Salva il progetto con **Salva con nome** (Ctrl+Maiusc+S), dal menu **Progetto**: il file ha l'estensione `.algo`.
+Salva il progetto con **Salva con nome** (Ctrl+Maiusc+S, sul Mac ⇧⌘S), dal menu **Progetto**: il file ha l'estensione `.algo`.
 
 ## 5. Eseguire passo passo
 
-Premi **Passo** (F10) nella barra: a destra del flowchart compaiono la **tabella di traccia** e la **console**. Premi ancora **Passo**: il programma arriva alla Lettura e aspetta. In fondo alla console scrivi `7` e premi Invio.
+Premi **Passo** (F10, sul Mac fn+F6) nella barra: a destra del flowchart compaiono la **tabella di traccia** e la **console**. Premi ancora **Passo**: il programma arriva alla Lettura e aspetta. In fondo alla console scrivi `7` e premi Invio.
 
 ![La console che aspetta il valore di numero, con il campo nel riquadro rosso](img/it/07-valore-da-scrivere.png)
 
@@ -54,7 +54,7 @@ La tabella di traccia ha una riga per ogni azione: il valore di ogni dato e l'es
 
 ![La tabella di traccia, con la riga della condizione nel riquadro rosso](img/it/09-tabella-di-traccia.png)
 
-Premi **Continua** (F5), il pulsante che durante l'esecuzione prende il posto di «Esegui», per arrivare alla fine: la console scrive `dispari`.
+Premi **Continua** (F5, sul Mac fn+F5), il pulsante che durante l'esecuzione prende il posto di «Esegui», per arrivare alla fine: la console scrive `dispari`.
 
 ## 6. Un test
 

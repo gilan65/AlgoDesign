@@ -4,23 +4,33 @@ Versione {{delData}}, per i Mac con chip Apple e per quelli con processore Intel
 
 ## Che cosa c'è di nuovo
 
-Questa versione ha solo correzioni. Le novità della 1.1.0, che trovi anche qui, sono nel registro delle modifiche, `CHANGELOG.md`.
+Con questa versione la stampa è la stessa su Windows, su Linux e sul Mac. Sono cambiati i tasti per eseguire il programma passo per passo. Ci sono anche alcune novità più piccole e molte correzioni. Questa versione ha anche le novità delle precedenti: sono elencate nel registro delle modifiche, `CHANGELOG.md`.
 
-- **Il primo avvio sul Mac non finisce più nel Cestino.** AlgoDesign per il Mac si scarica in un file `.dmg`, che si apre con una finestra piccola coi sei passi da fare: aperta da lì, macOS non propone più di spostarla nel Cestino. Alla prima apertura AlgoDesign si offre di copiarsi fra le tue app: le volte dopo si apre subito, senza la password. I passi, con le figure, sono anche nel README; lo zip c'è ancora, fra gli altri file.
-- **Rinominare un dato** cambia sempre il nome anche nelle regole. Prima, se scrivevi un nome che non va bene (già usato, vuoto o con uno spazio) e poi lo correggevi, il flowchart restava col nome vecchio. Vale anche per i parametri, i record e i loro campi; una frase dice se le regole sono cambiate o che cosa manca.
-- **Con la scheda di un dato aperta**, il doppio clic su un altro dato apre proprio quello, e il clic sul suo segno d'errore o sul suo menu «⋯» non si perde più. Lo stesso vale per i record e per i test.
-- **L'errore e i pulsanti «Conferma» e «Annulla»** restano in vista nella scheda di un dato, di un record o di un test, anche sullo schermo piccolo di un portatile.
-- **La vista dei dati si legge meglio**: il nome di un dato non si spezza più a metà parola quando c'è posto, una riga sotto i dati dice come si modificano, e quando c'è un solo avviso o errore la riga di stato ha «Leggi l'avviso» o «Leggi l'errore». I messaggi sul flowchart vanno in un angolo dove non coprono i blocchi, se ce n'è uno libero.
-- **La finestra non scorre più tutta intera** quando l'elenco dei dati è lungo: scorre solo la vista dei dati.
-- **Nella tabella di traccia**, in pausa, la riga «▶» della prossima azione dice «da eseguire». Prima le sue celle erano vuote, e sembrava che i valori si fossero persi.
-- **Nelle finestre**, il percorso lungo di una cartella e il nome lungo di un gruppo di esempi vanno a capo invece di uscire dal bordo.
-- **Su macOS 13** i titoli dentro le finestre, come «Stampa» e le Impostazioni, stanno su una riga, e quelle finestre non scorrono più di lato. Negli «Esempi», cercando, gli esempi trovati non finiscono più fuori vista.
-- **Sul Mac**, dove si cerca o si scrive un nome, macOS non cambia più da sé ciò che scrivi (per esempio «media» in «Media»), e negli «Esempi» il clic su «Apri» non va più perso. Coi nomi lunghi la vista dei dati non scorre più di lato.
-- **Sul Mac**, con le barre di scorrimento visibili solo mentre si scorre, l'ultima riga della tabella di traccia e quella del codice non restano più coperte.
-- **La stampa sul Mac**: la finestra «Stampa» dice che tutti i fogli si stampano in verticale, anche quando scegli «Su fogli orizzontali».
-- **Le parole e i segni**: le parti di una finestra fra cui si passa con un clic si chiamano sempre «schede», e la freccia di «Apri recenti» è più visibile.
-- **La guida per lo studente** spiega come si passa da un carattere al suo codice e da una lettera minuscola alla maiuscola.
-- **La guida per il Mac** c'è anche in inglese: `ALGODESIGN-FOR-MAC.md`.
+### Novità
+
+- **La stampa è la stessa su Windows, su Linux e sul Mac.** Su Linux e sul Mac ogni foglio è verticale o orizzontale come su Windows, anche dentro la stessa stampa. In alto c'è il nome del progetto e della parte; in basso, se li lasci scelti, il numero di pagina e la data con l'ora. Prima i fogli avevano tutti lo stesso verso e quelle righe mancavano. Nella finestra di stampa del sistema il verso non si sceglie più.
+- **I tasti dell'esecuzione sono cambiati.** Ora «Passo» è fn+F6, «Entra» è fn+F7, «Esci» è fn+⇧F7 e «Pausa qui» è fn+F8 (⇧ è il tasto Maiusc). Il riquadro coi dati di un blocco si apre con fn+⇧F8. Prima servivano fn+F9, fn+F10 e fn+F11, che macOS usa per spostare le finestre e mostrare la scrivania. Se nelle Impostazioni di Sistema li hai tolti a macOS, funzionano ancora.
+- **Quando salvi un PDF dalla stampa**, AlgoDesign dice il nome del file e la cartella, con «Mostra nella cartella» accanto. Il nome proposto è quello del progetto, non più «AlgoDesign».
+- **«Flowchart e codice affiancati»**, nella finestra «Stampa», si sceglie con un clic solo: «Flowchart» e «Codice in» vengono spuntati insieme. Sotto «Progetto», «Dati» e «Test» la finestra dice che cosa stampano, o perché non si possono scegliere.
+- **Se i fogli non si possono preparare**, AlgoDesign lo dice e «Riprova…» riapre la finestra «Stampa» con le scelte di prima.
+- **Mentre i fogli si preparano**, la riga di stato dice «Preparazione della stampa…».
+- **Un vettore riempito in un ciclo e letto dopo il ciclo** non dà più l'avviso che «potrebbe non avere ancora un valore». Vale anche per le matrici, per le tabelle e per i vettori riempiti da una procedura. Se il ciclo ne riempie solo una parte, l'esecuzione si ferma sulla lettura dell'elemento senza valore e indica il blocco.
+- **«Informazioni su AlgoDesign»** dice, accanto alla versione, anche un numero che indica la copia esatta, per esempio «(b320)»: scrivilo quando segnali un problema.
+
+### Correzioni
+
+- **Su macOS 27** la barra di scorrimento c'è di nuovo nelle finestre, nei menu lunghi e nel codice generato. Nelle stampe i bordi delle tabelle sono spessi come su Windows.
+- **La tabella dei dati stampata** è chiusa anche a destra.
+- **La striscia che propone di copiare AlgoDesign in Applicazioni** ha i pulsanti accanto al testo, dove le notifiche di macOS non li coprono.
+- **Le tabelle stampate** dei dati, dei record e dei test restano dentro il foglio anche con una parola molto lunga, che va a capo.
+- **La tabella di traccia**, quando una funzione ritorna, mostra la colonna del dato che riceve il valore: prima poteva restare nascosta sotto la colonna «Regola», che resta ferma. Se hai stretto in una sola le colonne di una procedura o di una funzione, quando cambia un suo dato viene evidenziata quella colonna. Il nome sopra le colonne di una funzione resta leggibile mentre la tabella scorre.
+- **I messaggi sul flowchart**, quando c'è un angolo libero, non coprono più «Inizio», «Fine» e le parti di un ciclo e non finiscono sotto la guida aperta. Il percorso lungo di una cartella va a capo dentro il messaggio. La conferma di un file salvato non sparisce più al primo passo dell'esecuzione animata.
+- **I nomi lunghi** nella scheda «Dati» vanno a capo e non spingono più fuori le altre colonne. In «Procedure e funzioni», coi nomi lunghi, il menu «⋯» resta sempre in vista mentre la tabella scorre di lato.
+- **Nella scheda «Dati»** la barra di scorrimento sparisce quando non serve più, dopo che hai chiuso i campi di un dato.
+- **La scritta che compare col puntatore del mouse su un pulsante** sparisce quando lo premi e non copre più ciò che si è aperto.
+- **Nelle finestre che chiedono una scelta**, un contorno mostra quale pulsante risponde a Invio.
+- **I segni ▼ e ▲** mostrano dove si apre e si chiude una parte, come «Altre opzioni ▼». Nelle Impostazioni i pulsanti ↑ e ↓ spostano un linguaggio del codice generato nell'elenco.
+- **Copiando il codice generato** con ⌘C, i numeri di riga restano fuori. Trascinando un messaggio o il titolo di una colonna non viene più selezionato il testo vicino.
 
 ## Che cosa c'è
 
@@ -52,6 +62,7 @@ Ciò che è previsto per le prossime versioni e che oggi non c'è. Non sono dife
 - **Il codice generato è semplice, da leggere**: non controlla i calcoli che il C lascia senza una regola (un intero che esce dal suo intervallo, una divisione intera per zero, un indice fuori dal vettore, un reale fuori dall'intervallo degli interi convertito in intero, un dato letto prima di avere un valore), né un reale che diventa infinito o non è un numero. Un commento in testa al programma Python, C e TypeScript lo dice; AlgoDesign, invece, ferma l'esecuzione su ognuno di questi errori e indica il blocco. Su questi calcoli il Python, il C e il TypeScript generati possono dare risultati diversi fra loro.
 - **Un ciclo che non finisce**: AlgoDesign ferma l'esecuzione dopo un milione di azioni; il Python, il C e il TypeScript generati non hanno questo limite e il programma va fermato a mano.
 - **Il Python generato** vuole Python 3.11 o successivo; il C generato si compila con un compilatore C11; il TypeScript generato si esegue con Node.js 24.
+- **La stampa di un flowchart molto grande**: se si restringe per stare nel foglio, il suo testo può essere appena più piccolo che su Windows e il flowchart può dividersi fra i fogli in un altro punto, perché il carattere del sistema è diverso.
 - **La pagina di prova** è provata in Chrome, in Edge e in Firefox. In Safari non è provata: per la riga dell'errore la pagina potrebbe mostrare «?», col motivo giusto.
 - **Lo strumento a riga di comando** scrive solo i file che il comando produce e i suoi messaggi sono in italiano.
 - **Al primo avvio macOS blocca AlgoDesign e lo strumento a riga di comando**, che non sono firmati da Apple: come aprirli è nel `ALGODESIGN-PER-MAC.md` e nel `LEGGIMI.md` dello strumento. ⚠️ Se una finestra di macOS propone «Sposta nel Cestino», non sceglierlo mai: l'app finirebbe nel Cestino. Le volte dopo AlgoDesign si apre dalla cartella Applicazioni, dal Dock o con Spotlight, non dal file scaricato.
@@ -64,4 +75,4 @@ Ciò che è previsto per le prossime versioni e che oggi non c'è. Non sono dife
 I difetti già conosciuti e non ancora corretti in questa versione. Se ne trovi un altro, la guida per segnalare un malfunzionamento, `guide/GUIDA-PER-SEGNALARE-UN-MALFUNZIONAMENTO.md`, dice come farlo sapere.
 
 - **La virgola nei reali, nel codice generato.** AlgoDesign accetta un reale letto scritto con la virgola, `7,5`, come col punto; il codice generato lo legge solo col punto: lo stesso input `7,5` nel Python o nel C generati è un valore non valido. Negli input dei test che vuoi provare anche col codice generato, scrivi i reali col punto.
-- **Un avviso di troppo sui vettori.** Se riempi un vettore un elemento alla volta, in un ciclo o con una procedura, AlgoDesign può avvisare che il dato «potrebbe non avere ancora un valore» anche quando il programma è giusto. È un avviso, non un errore: il programma si esegue lo stesso. Di solito sparisce dando al vettore un valore iniziale.
+- **Un avviso di troppo sui vettori, in un caso.** Se in un ciclo un elemento di un vettore viene letto in una riga che sta prima di quella che lo riempie, AlgoDesign può avvisare che il dato «potrebbe non avere ancora un valore» anche quando il programma è giusto. Succede, per esempio, coi numeri di Fibonacci calcolati con un «se» dentro il ciclo. È un avviso, non un errore: il programma si esegue lo stesso. Sparisce se riempi i primi elementi prima del ciclo.

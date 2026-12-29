@@ -1,8 +1,8 @@
 {
   "name": "algodesign",
-  "version": "1.1.1",
-  "numeroDiBuild": 319,
-  "dataDiRilascio": "2026-12-18",
+  "version": "1.1.2",
+  "numeroDiBuild": 320,
+  "dataDiRilascio": "2026-12-30",
   "private": true,
   "type": "module",
   "scripts": {

@@ -2,6 +2,45 @@
 
 Le novità e le correzioni di ogni versione, dalla più recente. Il dettaglio di una versione è nelle sue note di rilascio (`NOTE-DI-RILASCIO.md`); come si usa AlgoDesign è nella guida per lo studente (`GUIDA-PER-LO-STUDENTE.md`).
 
+## 1.1.2, 30 dicembre 2026
+
+La stampa è la stessa su Windows, su Linux e sul Mac. Quando salvi un PDF dalla stampa, AlgoDesign dice dove si trova. Sul Mac sono cambiati i tasti per eseguire il programma passo per passo. Le correzioni riguardano la tabella di traccia, i messaggi e i nomi lunghi.
+
+### Novità
+
+- **La stampa è la stessa su Windows, su Linux e sul Mac.** Su Linux e sul Mac ogni foglio è verticale o orizzontale come su Windows, anche dentro la stessa stampa. In alto c'è il nome del progetto e della parte; in basso, se li lasci scelti, il numero di pagina e la data con l'ora. Prima i fogli avevano tutti lo stesso verso e quelle righe mancavano. Nella finestra di stampa del sistema il verso non si sceglie più.
+- **Quando salvi un PDF dalla stampa** (su Windows con «Salva come PDF»), AlgoDesign dice il nome del file e la cartella, con «Mostra nella cartella» accanto. Il nome proposto è quello del progetto.
+- **«Flowchart e codice affiancati»**, nella finestra «Stampa», si sceglie con un clic solo: «Flowchart» e «Codice in» vengono spuntati insieme. Sotto «Progetto», «Dati» e «Test» la finestra dice che cosa stampano, o perché non si possono scegliere.
+- **Se i fogli non si possono preparare**, AlgoDesign lo dice e «Riprova…» riapre la finestra «Stampa» con le scelte di prima. Su Linux lo fa anche quando il PDF non è stato salvato o la stampante non ha ricevuto i fogli.
+- **Un vettore riempito in un ciclo e letto dopo il ciclo** non dà più l'avviso che «potrebbe non avere ancora un valore». Vale anche per le matrici, per le tabelle e per i vettori riempiti da una procedura. Se il ciclo ne riempie solo una parte, l'esecuzione si ferma sulla lettura dell'elemento senza valore e indica il blocco.
+- **«Informazioni su AlgoDesign»** dice, accanto alla versione, anche un numero che indica la copia esatta, per esempio «(b320)»: scrivilo quando segnali un problema.
+
+### Correzioni su tutti i sistemi
+
+- **Le tabelle stampate** dei dati, dei record e dei test restano dentro il foglio anche con una parola molto lunga, che va a capo.
+- **La tabella di traccia**, quando una funzione ritorna, mostra la colonna del dato che riceve il valore: prima poteva restare nascosta sotto la colonna «Regola», che resta ferma. Se hai stretto in una sola le colonne di una procedura o di una funzione, quando cambia un suo dato viene evidenziata quella colonna. Il nome sopra le colonne di una funzione resta leggibile mentre la tabella scorre.
+- **I messaggi sul flowchart**, quando c'è un angolo libero, non coprono più «Inizio», «Fine» e le parti di un ciclo e non finiscono sotto la guida aperta. Il percorso lungo di una cartella va a capo dentro il messaggio. La conferma di un file salvato non sparisce più al primo passo dell'esecuzione animata.
+- **I nomi lunghi** nella scheda «Dati» vanno a capo e non spingono più fuori le altre colonne. In «Procedure e funzioni», coi nomi lunghi, il menu «⋯» resta sempre in vista mentre la tabella scorre di lato.
+- **Nella scheda «Dati»** la barra di scorrimento sparisce quando non serve più, dopo che hai chiuso i campi di un dato.
+- **La scritta che compare col puntatore del mouse su un pulsante** sparisce quando lo premi e non copre più ciò che si è aperto.
+- **Nelle finestre che chiedono una scelta**, un contorno mostra quale pulsante risponde a Invio.
+- **I segni ▼ e ▲** mostrano dove si apre e si chiude una parte, come «Altre opzioni ▼». Nelle Impostazioni i pulsanti ↑ e ↓ spostano un linguaggio del codice generato nell'elenco.
+
+### Correzioni su Linux
+
+- **Mentre i fogli si preparano**, la riga di stato dice «Preparazione della stampa…».
+- **Un errore della stampante** che arriva quando la finestra di stampa è già chiusa ora viene mostrato.
+- **Copiando il codice generato** con Ctrl+C, i numeri di riga restano fuori. Trascinando un messaggio o il titolo di una colonna non viene più selezionato il testo vicino.
+
+### Novità e correzioni sul Mac
+
+- **I tasti dell'esecuzione sono cambiati.** Ora «Passo» è fn+F6, «Entra» è fn+F7, «Esci» è fn+⇧F7 e «Pausa qui» è fn+F8 (⇧ è il tasto Maiusc). Il riquadro coi dati di un blocco si apre con fn+⇧F8. Prima servivano fn+F9, fn+F10 e fn+F11, che macOS usa per spostare le finestre e mostrare la scrivania. Se nelle Impostazioni di Sistema li hai tolti a macOS, funzionano ancora.
+- **Mentre i fogli si preparano**, la riga di stato dice «Preparazione della stampa…».
+- **Su macOS 27** la barra di scorrimento c'è di nuovo nelle finestre, nei menu lunghi e nel codice generato. Nelle stampe i bordi delle tabelle sono spessi come su Windows.
+- **La tabella dei dati stampata** è chiusa anche a destra.
+- **La striscia che propone di copiare AlgoDesign in Applicazioni** ha i pulsanti accanto al testo, dove le notifiche di macOS non li coprono.
+- **Copiando il codice generato** con ⌘C, i numeri di riga restano fuori. Trascinando un messaggio o il titolo di una colonna non viene più selezionato il testo vicino.
+
 ## 1.1.1, 18 dicembre 2026
 
 Una versione con solo correzioni, per Windows, Linux e Mac. Le due più importanti: un dato rinominato cambia sempre nome anche nelle regole e, sul Mac, il primo avvio non finisce più nel Cestino.

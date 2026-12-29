@@ -6,7 +6,8 @@
 // Misurato nel Finder di macOS 27, su uno schermo di 1291 punti:
 // - la posizione si conta dal BASSO dello schermo: una `y` più grande dello schermo porta la finestra sotto la barra dei
 //   menu, su qualunque altezza di schermo;
-// - il Finder non fa una finestra più stretta di circa 316 punti: lo sfondo è largo quanto la finestra;
+// - il Finder non fa una finestra più stretta di circa 316 punti: lo sfondo è largo quanto la finestra, appena sopra quel
+//   minimo, perché a destra dei passi resti meno spazio vuoto;
 // - l'altezza chiesta comprende la barra del titolo (32 punti): il contenuto visibile è l'altezza meno la barra;
 // - le Impostazioni di Sistema si aprono a 229 punti dal bordo sinistro: i passi stanno nei primi 210.
 //
@@ -42,10 +43,11 @@ export const fileDelloSfondo = {
 } as const;
 
 /** La finestra: `y` grande la porta sotto la barra dei menu; larghezza e altezza comprendono la barra del titolo. */
-export const finestra = { x: 0, y: 2000, larghezza: 340, altezza: 660, barraDelTitolo: 32 } as const;
+export const finestra = { x: 0, y: 2000, larghezza: 320, altezza: 660, barraDelTitolo: 32 } as const;
 
-/** Lo sfondo: largo quanto la finestra, alto quanto il suo contenuto; i passi nei primi 210 punti. */
-export const sfondo = { larghezza: 340, altezza: 628, larghezzaDeiPassi: 210, spazioDellIcona: 112 } as const;
+/** Lo sfondo: largo quanto la finestra e un po' più alto del suo contenuto, perché su macOS 13 la barra del titolo è più
+ * bassa e sotto uno sfondo alto quanto il contenuto resta una striscia bianca; i passi nei primi 210 punti. */
+export const sfondo = { larghezza: 320, altezza: 640, larghezzaDeiPassi: 210, spazioDellIcona: 112 } as const;
 
 /** Le icone e i loro nomi, e lo spazio che un nome occupa sotto l'icona (a capo dal Finder). */
 export const icone = { dimensione: 64, testo: 12, larghezzaDelNome: 160, altezzaConIlNome: 110 } as const;
@@ -57,7 +59,7 @@ export const app = "AlgoDesign.app";
 export const vociPerPrime: readonly string[] = ["ALGODESIGN-PER-MAC.md", "ALGODESIGN-FOR-MAC.md", "guide"];
 
 const inVista = { x: 105, y: 52 };
-const colonne = [85, 255] as const;
+const colonne = [80, 240] as const;
 const primaRigaFuori = 708;
 const passoDiRiga = 120;
 
